@@ -69,3 +69,11 @@ export function bridaCircularTipo2({ dDucto, f }: { dDucto: number; f: number })
   const nCalc = Db * PI_BRIDA / 60;
   return { fAplicado, fCorregido: f < F_MIN, nCalc, D1, De, Db, n: Math.max(4, Math.ceil(nCalc - 1e-9)) };
 }
+
+/** Espirotubo: diámetro nominal → [espesor (mm), COPIC]. Espesor 0,5 mm hasta Ø200 y 0,8 mm por encima. */
+export const ESPIRO_COPIC: Record<number, string> = {
+  80: '11281113', 100: '11281116', 125: '11281111', 160: '11281130', 180: '11281104', 200: '11281118',
+  224: '11281117', 250: '11281108', 280: '11281134', 300: '11281114', 315: '11281133',
+};
+export const ESPIRO_DIAMETROS = Object.keys(ESPIRO_COPIC).map(Number);
+export const espesorEspiro = (d: number) => (d <= 200 ? 0.5 : 0.8);

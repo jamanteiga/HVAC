@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaCircularTipo2, F_MIN, F_MIN_RECT } from '../engine/components';
+import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -13,6 +13,7 @@ const field: React.CSSProperties = { width: 130, background: 'transparent', colo
 function BridaCircularNoEstanca() {
   const [d, setD] = useState(''), [tipo, setTipo] = useState<'circular' | 'espiro'>('circular'), [f, setF] = useState('35');
   const dd = parseNum(d), ff = parseNum(f);
+  const esp = tipo === 'espiro';
   const r = dd != null && dd > 0 && ff != null ? bridaCircularNoEstanca({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
@@ -20,14 +21,18 @@ function BridaCircularNoEstanca() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src="./img/brida-circular.png" alt="Brida circular: Di, Db, De y taladros" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-detalle.png" alt="Detalle de la brida: espesor 3, F, taladro Ø12" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
-          <Row label="ØDe ducto" color={C.in} unit="mm"><input value={d} onChange={e => setD(e.target.value)} inputMode="decimal" style={field} /></Row>
-          <Row label="Tipo de ducto" color={C.in} unit=""><select value={tipo} onChange={e => setTipo(e.target.value as any)} style={field}><option value="circular" style={{ color: '#111' }}>Circular</option><option value="espiro" style={{ color: '#111' }}>Espirotubo</option></select></Row>
+          <Row label="Tipo de ducto" color={C.in} unit=""><select value={tipo} onChange={e => { const t = e.target.value as any; setTipo(t); if (t === 'espiro' && !ESPIRO_DIAMETROS.includes(parseNum(d) ?? -1)) setD(''); }} style={field}><option value="circular" style={{ color: '#111' }}>Circular</option><option value="espiro" style={{ color: '#111' }}>Espirotubo</option></select></Row>
+          <Row label={esp ? 'ØDe ducto (espirotubo, diámetros disponibles)' : 'ØDe ducto'} color={C.in} unit="mm">{esp
+            ? <select value={d} onChange={e => setD(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{ESPIRO_DIAMETROS.map(v => <option key={v} value={String(v)} style={{ color: '#111' }}>{v}</option>)}</select>
+            : <input value={d} onChange={e => setD(e.target.value)} inputMode="decimal" style={field} />}</Row>
           <Row label={`F (mínimo ${F_MIN} mm)`} color={C.in} unit="mm"><input value={f} onChange={e => setF(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label={tipo === 'espiro' ? 'Holgura ØDi = ØDe ducto + 5' : 'Holgura ØDi = ØDe ducto + 2'} color={C.mid} unit="mm">{r ? fmt(r.holgura, 0) : ''}</Row>
           <Row label="F aplicado" color={C.mid} unit="mm"><span style={{ color: r?.fCorregido ? '#b00020' : undefined }}>{r ? fmt(r.fAplicado, 2) : ''}</span></Row>
           <Row label="n calculado = ØDb · 3,14 / 60" color={C.mid} unit="">{r ? fmt(r.nCalc, 2) : ''}</Row>
           <Row label="Espesor de la brida" color={C.mid} unit="mm">3</Row>
           <Row label="COPIC · chapa de acero galvanizada, 3 mm de espesor" color={C.mid} unit="">11614801</Row>
+          {esp && <Row label="Espesor del espirotubo" color={C.mid} unit="mm">{r ? fmt(espesorEspiro(dd!), 1) : ''}</Row>}
+          {esp && <Row label="COPIC · espirotubo" color={C.mid} unit="">{r ? ESPIRO_COPIC[dd!] ?? '' : ''}</Row>}
           <Row label="ØDi" color={C.out} unit="mm" bold>{r ? fmt(r.Di) : ''}</Row>
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
