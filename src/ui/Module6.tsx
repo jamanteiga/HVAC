@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
+import { Button, Card, Tab, TabList, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
 import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
@@ -126,16 +126,24 @@ function BridaCircularTipo2() {
 }
 
 export function Module6() {
+  const [sub, setSub] = useState<'bridas' | 'juntas'>('bridas');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card><Title3>Dimensionado componentes</Title3>
-        <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text></Card>
-      <div style={{ maxWidth: 1480, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
-        <BridaCircularNoEstanca />
-        <BridaRectangular tipo={1} />
-        <BridaCircularTipo2 />
-        <BridaRectangular tipo={2} />
-      </div>
+      <Card><Title3>Componentes</Title3>
+        <TabList selectedValue={sub} onTabSelect={(_, x) => setSub(x.value as any)}>
+          <Tab value="bridas">Bridas</Tab>
+          <Tab value="juntas">Juntas</Tab>
+        </TabList>
+        {sub === 'bridas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text>}
+      </Card>
+      {sub === 'bridas' && (
+        <div style={{ maxWidth: 1480, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
+          <BridaCircularNoEstanca />
+          <BridaRectangular tipo={1} />
+          <BridaCircularTipo2 />
+          <BridaRectangular tipo={2} />
+        </div>
+      )}
     </div>
   );
 }
