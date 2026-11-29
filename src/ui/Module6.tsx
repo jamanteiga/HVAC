@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaRectangularTipo1, F_MIN, F_MIN_RECT } from '../engine/components';
+import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaCircularTipo2, F_MIN, F_MIN_RECT } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -86,6 +86,34 @@ function BridaRectangularTipo1() {
   );
 }
 
+function BridaCircularTipo2() {
+  const [d, setD] = useState(''), [f, setF] = useState('35');
+  const dd = parseNum(d), ff = parseNum(f);
+  const r = dd != null && dd > 0 && ff != null ? bridaCircularTipo2({ dDucto: dd, f: ff }) : null;
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src="./img/brida2.png" alt="Brida circular tipo 2: D1, Db, De y taladros" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida2-detalle.png" alt="Detalle 6E-2: espesor 6, F, taladro Ø12" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <Row label="ØDe ducto" color={C.in} unit="mm"><input value={d} onChange={e => setD(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label={`F (mínimo ${F_MIN} mm)`} color={C.in} unit="mm"><input value={f} onChange={e => setF(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label="Holgura ØD1 = ØDe ducto + 2" color={C.mid} unit="mm">{r ? fmt(2, 0) : ''}</Row>
+          <Row label="F aplicado" color={C.mid} unit="mm"><span style={{ color: r?.fCorregido ? '#b00020' : undefined }}>{r ? fmt(r.fAplicado, 2) : ''}</span></Row>
+          <Row label="n calculado = ØDb · 3,14 / 60" color={C.mid} unit="">{r ? fmt(r.nCalc, 2) : ''}</Row>
+          <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>
+          <Row label="COPIC · chapa de 6 mm" color={C.mid} unit="">11614926</Row>
+          <Row label="ØD1" color={C.out} unit="mm" bold>{r ? fmt(r.D1) : ''}</Row>
+          <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
+          <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
+          <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
+          {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 export function Module6() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
@@ -94,6 +122,7 @@ export function Module6() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
         <BridaCircularNoEstanca />
         <BridaRectangularTipo1 />
+        <BridaCircularTipo2 />
       </div>
     </div>
   );

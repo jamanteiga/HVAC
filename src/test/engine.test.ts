@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, bridaRectangularTipo1, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -287,5 +287,15 @@ describe('brida rectangular tipo 1', () => {
     expect(r.n).toBe(2 * (taladrosLado(542) + taladrosLado(342)) - 4);
     const q = bridaRectangularTipo1({ alto: 300, ancho: 500, f1: 40, f2: 20 });
     expect([q.F1, q.F2, q.f2Corregido, q.copic]).toEqual([40, 30, true, '11614926']);
+  });
+});
+
+describe('brida circular tipo 2', () => {
+  it('n redondeado al alza (entero)', () => {
+    const r = bridaCircularTipo2({ dDucto: 200, f: 35 });
+    expect([r.D1, r.De, r.Db]).toEqual([202, 272, 242]);
+    expect(r.nCalc).toBeCloseTo(12.6643, 3); expect(r.n).toBe(13);
+    expect(bridaCircularTipo2({ dDucto: 100, f: 20 }).fCorregido).toBe(true);
+    expect(bridaCircularTipo2({ dDucto: 10, f: 35 }).n).toBe(4);
   });
 });

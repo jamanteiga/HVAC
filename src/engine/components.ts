@@ -60,3 +60,12 @@ export function bridaRectangularTipo1({ alto, ancho, f1, f2 }: BridaRectIn): Bri
     espesor: 4, copic: perfil ? '11412198' : '11614926', material: perfil ? 'Perfil 35x6' : 'Chapa de 6 mm',
   };
 }
+
+// ── Brida circular tipo 2 (unión ducto estanco – ducto estanco) ──
+export interface BridaT2Out { fAplicado: number; fCorregido: boolean; nCalc: number; D1: number; De: number; Db: number; n: number }
+/** ØD1 = ØDducto + 2; ØDe = ØD1 + 2·F (F ≥ 35); ØDb = ØDe − 30; n = ØDb·3,14/60 redondeado al alza (entero), mínimo 4. */
+export function bridaCircularTipo2({ dDucto, f }: { dDucto: number; f: number }): BridaT2Out {
+  const fAplicado = Math.max(f, F_MIN), D1 = dDucto + 2, De = D1 + 2 * fAplicado, Db = De - 30;
+  const nCalc = Db * PI_BRIDA / 60;
+  return { fAplicado, fCorregido: f < F_MIN, nCalc, D1, De, Db, n: Math.max(4, Math.ceil(nCalc - 1e-9)) };
+}
