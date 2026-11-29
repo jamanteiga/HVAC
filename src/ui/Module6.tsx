@@ -5,10 +5,10 @@ import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
 const C = { in: '#b9e6a5', mid: '#d9c4f0', out: '#fff3a6', head: '#00b0f0' };
-const cell: React.CSSProperties = { padding: '3px 8px', color: '#111', borderBottom: '1px solid rgba(0,0,0,.12)' };
+const cell: React.CSSProperties = { padding: '4px 8px', color: '#111', borderBottom: '1px solid rgba(0,0,0,.12)' };
 const fmt = (v: number, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 150 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
-const field: React.CSSProperties = { width: 130, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 13, padding: '2px 0' };
+const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 160 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
+const field: React.CSSProperties = { width: 140, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 15, padding: '2px 0' };
 
 function BridaCircularNoEstanca() {
   const [d, setD] = useState(''), [tipo, setTipo] = useState<'circular' | 'espiro'>('circular'), [f, setF] = useState('35');
@@ -17,7 +17,7 @@ function BridaCircularNoEstanca() {
   const r = dd != null && dd > 0 && ff != null ? bridaCircularNoEstanca({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src="./img/brida-circular.png" alt="Brida circular: Di, Db, De y taladros" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-detalle.png" alt="Detalle de la brida: espesor 3, F, taladro Ø12" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
@@ -39,7 +39,7 @@ function BridaCircularNoEstanca() {
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
-          {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
+          {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
         </tbody>
       </table>
     </Card>
@@ -57,7 +57,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src={tipo === 1 ? './img/brida-rect.png' : './img/brida-rect2.png'} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={tipo === 1 ? './img/brida-rect-detalle.png' : './img/brida-rect2-detalle.png'} alt={tipo === 1 ? 'Detalle 6C-2: perfil, F, taladro Ø12' : 'Detalle 6F-2: chapa, F, taladro Ø12'} style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
@@ -79,8 +79,8 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
           <Row label="Ancho total exterior brida (D) = B + 2·F2" color={C.out} unit="mm" bold>{r ? fmt(r.D) : ''}</Row>
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
-          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
-          {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
+          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
+          {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
       </table>
       <Dialog open={popup} onOpenChange={(_, d) => setPopup(d.open)}>
@@ -100,7 +100,7 @@ function BridaCircularTipo2() {
   const r = dd != null && dd > 0 && ff != null ? bridaCircularTipo2({ dDucto: dd, f: ff }) : null;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src="./img/brida2.png" alt="Brida circular tipo 2: D1, Db, De y taladros" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida2-detalle.png" alt="Detalle 6E-2: espesor 6, F, taladro Ø12" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
@@ -115,7 +115,7 @@ function BridaCircularTipo2() {
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
-          {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
+          {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
         </tbody>
       </table>
     </Card>
@@ -127,7 +127,7 @@ export function Module6() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card><Title3>Dimensionado componentes</Title3>
         <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text></Card>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
+      <div style={{ maxWidth: 1480, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
         <BridaCircularNoEstanca />
         <BridaRectangular tipo={1} />
         <BridaCircularTipo2 />
