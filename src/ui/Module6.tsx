@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Text, Title3 } from '@fluentui/react-components';
+import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
 import { bridaCircularNoEstanca, bridaRectangularTipo1, F_MIN, F_MIN_RECT } from '../engine/components';
 import { parseNum } from './DataGrid';
 
@@ -44,7 +44,9 @@ function BridaRectangularTipo1() {
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
   const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : null;
   const bc = r != null && r.B < r.C;
-  const inp = (v: string, set: (s: string) => void, mal = false) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom }} />;
+  const [popup, setPopup] = useState(false);
+  const alBlur = () => { if (bc) setPopup(true); };
+  const inp = (v: string, set: (s: string) => void, mal = false) => <input value={v} onChange={e => set(e.target.value)} onBlur={alBlur} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom }} />;
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
@@ -73,6 +75,13 @@ function BridaRectangularTipo1() {
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
       </table>
+      <Dialog open={popup} onOpenChange={(_, d) => setPopup(d.open)}>
+        <DialogSurface><DialogBody>
+          <DialogTitle>Aviso · brida rectangular</DialogTitle>
+          <DialogContent>Se exige B ≥ C: el ancho del conducto (W) debe ser mayor o igual que el alto (A). Ahora B = {r ? fmt(r.B) : ''} mm y C = {r ? fmt(r.C) : ''} mm. Corrige los valores marcados en rojo.</DialogContent>
+          <DialogActions><Button appearance="primary" onClick={() => setPopup(false)}>Aceptar</Button></DialogActions>
+        </DialogBody></DialogSurface>
+      </Dialog>
     </Card>
   );
 }
