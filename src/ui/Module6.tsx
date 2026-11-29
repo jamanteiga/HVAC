@@ -127,9 +127,11 @@ export function Module6() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card><Title3>Dimensionado componentes</Title3>
         <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text></Card>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: '100%' }}><BridaCircularNoEstanca /><BridaCircularTipo2 /></div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: '100%' }}><BridaRectangular tipo={1} /><BridaRectangular tipo={2} /></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(800px, 100%), 800px))', gap: 16, alignItems: 'start' }}>
+        <BridaCircularNoEstanca />
+        <BridaRectangular tipo={1} />
+        <BridaCircularTipo2 />
+        <BridaRectangular tipo={2} />
       </div>
     </div>
   );
