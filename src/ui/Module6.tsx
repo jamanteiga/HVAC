@@ -164,8 +164,8 @@ export function Module6() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card><Title3>Componentes</Title3>
         <TabList selectedValue={sub} onTabSelect={(_, x) => setSub(x.value as any)}>
-          <Tab value="bridas">Bridas</Tab>
-          <Tab value="juntas">Juntas</Tab>
+          <Tab value="bridas">6.1 Bridas</Tab>
+          <Tab value="juntas">6.2 Juntas</Tab>
         </TabList>
         {sub === 'bridas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text>}
       </Card>
