@@ -43,8 +43,8 @@ function BridaRectangularTipo1() {
   const [a, setA] = useState(''), [w, setW] = useState(''), [f1, setF1] = useState('35'), [f2, setF2] = useState('35');
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
   const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : null;
-  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
   const bc = r != null && r.B < r.C;
+  const inp = (v: string, set: (s: string) => void, mal = false) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom }} />;
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
@@ -52,8 +52,9 @@ function BridaRectangularTipo1() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><img src="./img/brida-rect.png" alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-rect-detalle.png" alt="Detalle 6C-2: perfil, F, taladro Ø12" style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
-          <Row label="Alto del conducto (A)" color={C.in} unit="mm">{inp(a, setA)}</Row>
-          <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW)}</Row>
+          {bc && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: B debe ser ≥ C (ancho W ≥ alto A). Valores incorrectos en rojo: corrige A y W.</td></tr>}
+          <Row label="Alto del conducto (A)" color={C.in} unit="mm">{inp(a, setA, bc)}</Row>
+          <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW, bc)}</Row>
           <Row label={`F1 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f1, setF1)}</Row>
           <Row label={`F2 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f2, setF2)}</Row>
           <Row label="Ancho interior brida (B) = W + 2  (B ≥ C)" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.B) : ''}</span></Row>
@@ -69,7 +70,6 @@ function BridaRectangularTipo1() {
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
-          {bc && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>Se exige B ≥ C: el ancho del conducto (W) debe ser mayor o igual que el alto (A). Intercambia ambos valores.</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
       </table>
