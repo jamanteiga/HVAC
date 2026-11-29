@@ -15,3 +15,48 @@ export function bridaCircularNoEstanca({ dDucto, espiro, f }: BridaIn): BridaOut
   const nCalc = Db * PI_BRIDA / 60;
   return { holgura, fAplicado, fCorregido: f < F_MIN, nCalc, Di, De, Db, n: Math.max(4, parSuperior(nCalc)) };
 }
+
+// ── Brida rectangular tipo 1 (unión ducto no estanco – ducto estanco) ──
+export const F_MIN_RECT = 30;
+export interface BridaRectIn { alto: number; ancho: number; f1: number; f2: number }
+export interface BridaRectOut {
+  B: number; C: number; F1: number; F2: number; f1Corregido: boolean; f2Corregido: boolean;
+  D: number; E: number; M: number; N: number; nM: number; nN: number; n: number;
+  espesor: number; copic: string; material: string;
+}
+/**
+ * Nº de taladros en un lado de longitud L entre centros de taladros extremos (a 15 mm del borde).
+ * Desde cada extremo se colocan taladros cada 60 mm mientras el vano central supere 150 mm
+ * (así el vano restante nunca queda < 30 mm); con vano central entre 75 y 150 mm se añade
+ * un taladro en el punto medio (vanos ≤ 75 mm y > 37,5 mm). Vano ≤ 75 mm: no se añade nada.
+ */
+export function taladrosLado(L: number): number {
+  if (!(L > 0)) return 1;
+  let n = 2, g = L;
+  while (g > 150) { n += 2; g -= 120; }
+  if (g > 75) n += 1;
+  return n;
+}
+/** Posiciones (mm desde un extremo) de los taladros de un lado. */
+export function posicionesLado(L: number): number[] {
+  if (!(L > 0)) return [0];
+  const a: number[] = [0], b: number[] = [L]; let g = L;
+  while (g > 150) { a.push(a[a.length - 1] + 60); b.unshift(b[0] - 60); g -= 120; }
+  const mid = g > 75 ? [(a[a.length - 1] + b[0]) / 2] : [];
+  return [...a, ...mid, ...b];
+}
+/**
+ * B = W+2, C = A+2, D = B+2·F2, E = C+2·F1 (F1, F2 ≥ 30), M = D−30, N = E−30.
+ * n = 2·(nM + nN) − 4. Espesor de la brida 4 mm. Material: chapa de 6 mm (COPIC 11614926) si F > 35;
+ * perfil 35x6 (COPIC 11412198) si F1 = F2 = 35.
+ */
+export function bridaRectangularTipo1({ alto, ancho, f1, f2 }: BridaRectIn): BridaRectOut {
+  const F1 = Math.max(f1, F_MIN_RECT), F2 = Math.max(f2, F_MIN_RECT);
+  const B = ancho + 2, C = alto + 2, D = B + 2 * F2, E = C + 2 * F1, M = D - 30, N = E - 30;
+  const nM = taladrosLado(M), nN = taladrosLado(N);
+  const perfil = F1 === 35 && F2 === 35;
+  return {
+    B, C, F1, F2, f1Corregido: f1 < F_MIN_RECT, f2Corregido: f2 < F_MIN_RECT, D, E, M, N, nM, nN, n: 2 * (nM + nN) - 4,
+    espesor: 4, copic: perfil ? '11412198' : '11614926', material: perfil ? 'Perfil 35x6' : 'Chapa de 6 mm',
+  };
+}

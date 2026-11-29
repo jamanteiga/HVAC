@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, bridaRectangularTipo1, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -266,4 +266,26 @@ describe('Brida circular para ducto no estanco', () => {
     expect(r.Di).toBe(105); expect(r.fCorregido).toBe(true); expect(r.De).toBe(175); expect(r.Db).toBe(145); expect(r.n).toBe(8);   // 7,59 → 8
   });
   it('mínimo 4 taladros', () => { expect(bridaCircularNoEstanca({ dDucto: 10, espiro: false, f: 35 }).n).toBe(4); });
+});
+
+describe('brida rectangular tipo 1', () => {
+  it('taladros por lado', () => {
+    expect(taladrosLado(60)).toBe(2); expect(taladrosLado(75)).toBe(2); expect(taladrosLado(100)).toBe(3);
+    expect(taladrosLado(150)).toBe(3); expect(taladrosLado(151)).toBe(4); expect(taladrosLado(200)).toBe(5);
+    expect(posicionesLado(200)).toEqual([0, 60, 100, 140, 200]);
+  });
+  it('separación entre taladros centrales entre 31 y 75 mm (salvo lados cortos)', () => {
+    for (let L = 76; L <= 2000; L += 1) {
+      const p = posicionesLado(L);
+      for (let i = 1; i < p.length; i++) { const d = p[i] - p[i - 1]; expect(d).toBeLessThanOrEqual(75.5); expect(d).toBeGreaterThanOrEqual(30); }
+    }
+  });
+  it('dimensiones', () => {
+    const r = bridaRectangularTipo1({ alto: 300, ancho: 500, f1: 35, f2: 35 });
+    expect([r.B, r.C, r.D, r.E, r.M, r.N]).toEqual([502, 302, 572, 372, 542, 342]);
+    expect(r.copic).toBe('11412198');
+    expect(r.n).toBe(2 * (taladrosLado(542) + taladrosLado(342)) - 4);
+    const q = bridaRectangularTipo1({ alto: 300, ancho: 500, f1: 40, f2: 20 });
+    expect([q.F1, q.F2, q.f2Corregido, q.copic]).toEqual([40, 30, true, '11614926']);
+  });
 });
