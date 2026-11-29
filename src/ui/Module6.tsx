@@ -44,6 +44,7 @@ function BridaRectangularTipo1() {
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
   const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
+  const bc = r != null && r.B < r.C;
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
@@ -55,8 +56,8 @@ function BridaRectangularTipo1() {
           <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW)}</Row>
           <Row label={`F1 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f1, setF1)}</Row>
           <Row label={`F2 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f2, setF2)}</Row>
-          <Row label="Ancho interior brida (B) = W + 2" color={C.mid} unit="mm">{r ? fmt(r.B) : ''}</Row>
-          <Row label="Alto interior brida (C) = A + 2" color={C.mid} unit="mm">{r ? fmt(r.C) : ''}</Row>
+          <Row label="Ancho interior brida (B) = W + 2  (B ≥ C)" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.B) : ''}</span></Row>
+          <Row label="Alto interior brida (C) = A + 2" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.C) : ''}</span></Row>
           <Row label="Ancho patrón taladros (M) = D − 30" color={C.mid} unit="mm">{r ? fmt(r.M) : ''}</Row>
           <Row label="Alto patrón taladros (N) = E − 30" color={C.mid} unit="mm">{r ? fmt(r.N) : ''}</Row>
           <Row label="F1 aplicado" color={C.mid} unit="mm"><span style={rojo(r?.f1Corregido)}>{r ? fmt(r.F1) : ''}</span></Row>
@@ -68,6 +69,7 @@ function BridaRectangularTipo1() {
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
+          {bc && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>Se exige B ≥ C: el ancho del conducto (W) debe ser mayor o igual que el alto (A). Intercambia ambos valores.</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
       </table>
