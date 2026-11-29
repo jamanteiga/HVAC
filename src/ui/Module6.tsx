@@ -16,7 +16,7 @@ function BridaCircularNoEstanca() {
   const esp = tipo === 'espiro';
   const r = dd != null && dd > 0 && ff != null ? bridaCircularNoEstanca({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', width: 800, maxWidth: '100%' }}>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
         <tbody>
@@ -56,7 +56,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
   const inp = (v: string, set: (s: string) => void, mal = false) => <input value={v} onChange={e => set(e.target.value)} onBlur={alBlur} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom }} />;
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', width: 800, maxWidth: '100%' }}>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
         <tbody>
@@ -99,7 +99,7 @@ function BridaCircularTipo2() {
   const dd = parseNum(d), ff = parseNum(f);
   const r = dd != null && dd > 0 && ff != null ? bridaCircularTipo2({ dDucto: dd, f: ff }) : null;
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', width: 800, maxWidth: '100%' }}>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO</th></tr></thead>
         <tbody>
@@ -127,7 +127,7 @@ export function Module6() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card><Title3>Dimensionado componentes</Title3>
         <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text></Card>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(800px, 100%), 800px))', gap: 16, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
         <BridaCircularNoEstanca />
         <BridaRectangular tipo={1} />
         <BridaCircularTipo2 />
