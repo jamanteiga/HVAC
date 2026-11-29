@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Button, Card, Tab, TabList, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
+import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
 import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
@@ -23,10 +23,12 @@ function Ampliable({ children }: { children: React.ReactNode }) {
     if (!open) return;
     const fit = () => {
       const el = inner.current; if (!el) return;
-      const H = window.innerHeight * 0.87, Wmax = window.innerWidth * 0.98 - 4;
+      const H = window.innerHeight * 0.87, Wmax = window.innerWidth * 0.98;
       el.style.zoom = '1';
       const h1 = el.getBoundingClientRect().height; if (!h1) return;
-      el.style.zoom = String(Math.max(0.6, Math.min(Wmax / BASE_W, H / h1, 3)));
+      const z = Math.max(0.6, Math.min(Wmax / (BASE_W + 60), H / h1, 3));
+      el.style.zoom = String(z);
+      if (surf.current) surf.current.style.width = `${Math.round((BASE_W + 60) * z)}px`;
     };
     const t = setTimeout(fit, 60); window.addEventListener('resize', fit);
     return () => { clearTimeout(t); window.removeEventListener('resize', fit); };
@@ -35,7 +37,7 @@ function Ampliable({ children }: { children: React.ReactNode }) {
     <>
       <div title="Doble clic para ampliar" style={{ minWidth: 0 }} onDoubleClick={e => { if ((e.target as HTMLElement).closest('input,select,button')) return; setOpen(true); }}>{children}</div>
       <Dialog open={open} onOpenChange={(_, d) => setOpen(d.open)}>
-        <DialogSurface ref={surf} style={{ width: '98vw', maxWidth: '98vw', height: '96vh', maxHeight: '96vh', padding: 0, overflow: 'auto', background: '#f3f3f3' }}>
+        <DialogSurface ref={surf} style={{ width: 'min(1100px, 98vw)', maxWidth: '98vw', height: '96vh', maxHeight: '96vh', padding: 0, overflow: 'auto', background: '#f3f3f3' }}>
           <DialogBody style={{ display: 'block', position: 'relative' }}>
             <DialogTrigger disableButtonEnhancement><Button appearance="subtle" aria-label="Cerrar" style={{ position: 'absolute', top: 2, right: 6, zIndex: 5, color: '#111', fontSize: 22, minWidth: 40 }}>✕</Button></DialogTrigger>
             <Grande.Provider value={true}><div ref={inner} style={{ zoom: ZOOM, width: BASE_W, margin: '0 auto' }}>{children}</div></Grande.Provider>
@@ -172,16 +174,11 @@ function BridaCircularTipo2() {
   );
 }
 
-export function Module6() {
-  const [sub, setSub] = useState<'bridas' | 'juntas'>('bridas');
+export function Module6({ sub }: { sub: 'bridas' | 'juntas' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card><Title3>Componentes</Title3>
-        <TabList selectedValue={sub} onTabSelect={(_, x) => setSub(x.value as any)}>
-          <Tab value="bridas">6.1 Bridas</Tab>
-          <Tab value="juntas">6.2 Juntas</Tab>
-        </TabList>
-        {sub === 'bridas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma.</Text>}
+      <Card><Title3>{sub === 'bridas' ? '6.1 · Bridas' : '6.2 · Juntas'}</Title3>
+        {sub === 'bridas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'bridas' && (
         <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
