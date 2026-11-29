@@ -50,14 +50,19 @@ export function posicionesLado(L: number): number[] {
  * n = 2·(nM + nN) − 4. Espesor de la brida 4 mm. Material: chapa de 6 mm (COPIC 11614926) si F > 35;
  * perfil 35x6 (COPIC 11412198) si F1 = F2 = 35.
  */
-export function bridaRectangularTipo1({ alto, ancho, f1, f2 }: BridaRectIn): BridaRectOut {
+export function bridaRectangularTipo1(i: BridaRectIn): BridaRectOut { return bridaRectangular(i, 1); }
+/** Tipo 2 (estanco-estanco): misma geometría; espesor 6 mm; pletina 35x6 (COPIC 11412168) si F1 = F2 = 35, si no chapa de 6 mm (11614926). */
+export function bridaRectangularTipo2(i: BridaRectIn): BridaRectOut { return bridaRectangular(i, 2); }
+function bridaRectangular({ alto, ancho, f1, f2 }: BridaRectIn, tipo: 1 | 2): BridaRectOut {
   const F1 = Math.max(f1, F_MIN_RECT), F2 = Math.max(f2, F_MIN_RECT);
   const B = ancho + 2, C = alto + 2, D = B + 2 * F2, E = C + 2 * F1, M = D - 30, N = E - 30;
   const nM = taladrosLado(M), nN = taladrosLado(N);
   const perfil = F1 === 35 && F2 === 35;
   return {
     B, C, F1, F2, f1Corregido: f1 < F_MIN_RECT, f2Corregido: f2 < F_MIN_RECT, D, E, M, N, nM, nN, n: 2 * (nM + nN) - 4,
-    espesor: 4, copic: perfil ? '11412198' : '11614926', material: perfil ? 'Perfil 35x6' : 'Chapa de 6 mm',
+    espesor: tipo === 1 ? 4 : 6,
+    copic: perfil ? (tipo === 1 ? '11412198' : '11412168') : '11614926',
+    material: perfil ? (tipo === 1 ? 'Perfil 35x6' : 'Pletina de 35x6') : 'Chapa de 6 mm',
   };
 }
 

@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaRectangularTipo1, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -304,5 +304,13 @@ describe('espirotubo brida', () => {
   it('copic y espesor', () => {
     expect(ESPIRO_DIAMETROS).toEqual([80, 100, 125, 160, 180, 200, 224, 250, 280, 300, 315]);
     expect(ESPIRO_COPIC[224]).toBe('11281117'); expect(espesorEspiro(200)).toBe(0.5); expect(espesorEspiro(224)).toBe(0.8);
+  });
+});
+
+describe('brida rectangular tipo 2', () => {
+  it('copic y espesor', () => {
+    const a = bridaRectangularTipo2({ alto: 300, ancho: 500, f1: 35, f2: 35 });
+    expect([a.copic, a.espesor, a.D, a.E, a.n]).toEqual(['11412168', 6, 572, 372, 30]);
+    expect(bridaRectangularTipo2({ alto: 300, ancho: 500, f1: 40, f2: 40 }).copic).toBe('11614926');
   });
 });
