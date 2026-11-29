@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, pesoBridaCircular, pesoBridaRectangular, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -312,5 +312,16 @@ describe('brida rectangular tipo 2', () => {
     const a = bridaRectangularTipo2({ alto: 300, ancho: 500, f1: 35, f2: 35 });
     expect([a.copic, a.espesor, a.D, a.E, a.n]).toEqual(['11412168', 6, 572, 372, 30]);
     expect(bridaRectangularTipo2({ alto: 300, ancho: 500, f1: 40, f2: 40 }).copic).toBe('11614926');
+  });
+});
+
+describe('peso de brida', () => {
+  it('circular y rectangular', () => {
+    // Ø202/272, 13 taladros, 6 mm
+    const a = Math.PI / 4 * (272 ** 2 - 202 ** 2) - 13 * Math.PI * 36;
+    expect(pesoBridaCircular(272, 202, 13, 6)).toBeCloseTo(a * 6 * 7850e-9, 6);
+    expect(pesoBridaCircular(272, 202, 13, 6)).toBeCloseTo(1.6, 0);
+    const r = pesoBridaRectangular(572, 372, 502, 302, 30, 4);
+    expect(r).toBeCloseTo((572 * 372 - 502 * 302 - (4 - Math.PI) * 225 - 30 * Math.PI * 36) * 4 * 7850e-9, 6);
   });
 });

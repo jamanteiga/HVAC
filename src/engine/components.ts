@@ -82,3 +82,13 @@ export const ESPIRO_COPIC: Record<number, string> = {
 };
 export const ESPIRO_DIAMETROS = Object.keys(ESPIRO_COPIC).map(Number);
 export const espesorEspiro = (d: number) => (d <= 200 ? 0.5 : 0.8);
+
+// ── Peso de la brida (acero, 7850 kg/m³) ──
+export const RHO_ACERO = 7850; // kg/m³
+const kg = (areaMm2: number, e: number) => Math.max(0, areaMm2) * e * RHO_ACERO * 1e-9;
+const AGUJERO = Math.PI * 12 * 12 / 4; // taladro Ø12
+/** Corona circular ØDe/ØDi con n taladros Ø12 y espesor e (mm). */
+export const pesoBridaCircular = (De: number, Di: number, n: number, e: number) => kg(Math.PI / 4 * (De * De - Di * Di) - n * AGUJERO, e);
+/** Rectangular D×E con hueco B×C, esquinas R15, n taladros Ø12 y espesor e (mm). */
+export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number) =>
+  kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * AGUJERO, e);

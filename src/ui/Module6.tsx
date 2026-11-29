@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT } from '../engine/components';
+import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -20,7 +20,7 @@ function BridaCircularNoEstanca() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/brida-circular.png" alt="Brida circular: Di, Db, De y taladros" style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-detalle.png" alt="Detalle de la brida: espesor 3, F, taladro Ø12" style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/brida-circular.png" alt="Brida circular: Di, Db, De y taladros" style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-detalle.png" alt="Detalle de la brida: espesor 3, F, taladro Ø12" style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           <Row label="Tipo de ducto" color={C.in} unit=""><select value={tipo} onChange={e => { const t = e.target.value as any; setTipo(t); if (t === 'espiro' && !ESPIRO_DIAMETROS.includes(parseNum(d) ?? -1)) setD(''); }} style={field}><option value="circular" style={{ color: '#111' }}>Circular</option><option value="espiro" style={{ color: '#111' }}>Espirotubo</option></select></Row>
           <Row label={esp ? 'ØDe ducto (espirotubo, diámetros disponibles)' : 'ØDe ducto'} color={C.in} unit="mm">{esp
             ? <select value={d} onChange={e => setD(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{ESPIRO_DIAMETROS.map(v => <option key={v} value={String(v)} style={{ color: '#111' }}>{v}</option>)}</select>
@@ -39,6 +39,7 @@ function BridaCircularNoEstanca() {
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
+          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.Di, r.n, esp ? espesorEspiro(dd!) : 3), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
         </tbody>
       </table>
@@ -60,7 +61,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src={tipo === 1 ? './img/brida-rect.png' : './img/brida-rect2.png'} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={tipo === 1 ? './img/brida-rect-detalle.png' : './img/brida-rect2-detalle.png'} alt={tipo === 1 ? 'Detalle 6C-2: perfil, F, taladro Ø12' : 'Detalle 6F-2: chapa, F, taladro Ø12'} style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src={tipo === 1 ? './img/brida-rect.png' : './img/brida-rect2.png'} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={tipo === 1 ? './img/brida-rect-detalle.png' : './img/brida-rect2-detalle.png'} alt={tipo === 1 ? 'Detalle 6C-2: perfil, F, taladro Ø12' : 'Detalle 6F-2: chapa, F, taladro Ø12'} style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           {bc && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: B debe ser ≥ C (ancho W ≥ alto A). Valores incorrectos en rojo: corrige A y W.</td></tr>}
           <Row label="Alto del conducto (A)" color={C.in} unit="mm">{inp(a, setA, bc)}</Row>
           <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW, bc)}</Row>
@@ -79,6 +80,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
           <Row label="Ancho total exterior brida (D) = B + 2·F2" color={C.out} unit="mm" bold>{r ? fmt(r.D) : ''}</Row>
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
+          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaRectangular(r.D, r.E, r.B, r.C, r.n, r.espesor), 3) : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
@@ -103,7 +105,7 @@ function BridaCircularTipo2() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 15 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/brida2.png" alt="Brida circular tipo 2: D1, Db, De y taladros" style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida2-detalle.png" alt="Detalle 6E-2: espesor 6, F, taladro Ø12" style={{ flex: '0 1 calc(25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/brida2.png" alt="Brida circular tipo 2: D1, Db, De y taladros" style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida2-detalle.png" alt="Detalle 6E-2: espesor 6, F, taladro Ø12" style={{ flex: '0 1 calc(31.25% - 4px)', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           <Row label="ØDe ducto" color={C.in} unit="mm"><input value={d} onChange={e => setD(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label={`F (mínimo ${F_MIN} mm)`} color={C.in} unit="mm"><input value={f} onChange={e => setF(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label="Holgura ØD1 = ØDe ducto + 2" color={C.mid} unit="mm">{r ? fmt(2, 0) : ''}</Row>
@@ -115,6 +117,7 @@ function BridaCircularTipo2() {
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
+          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.D1, r.n, 6), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
         </tbody>
       </table>
