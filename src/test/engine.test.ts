@@ -252,3 +252,18 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   });
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
+
+import { bridaCircularNoEstanca, parSuperior } from '../engine/components';
+describe('Brida circular para ducto no estanco', () => {
+  it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
+  it('ducto circular Ø200, F 35', () => {
+    const r = bridaCircularNoEstanca({ dDucto: 200, espiro: false, f: 35 });
+    expect(r.Di).toBe(202); expect(r.De).toBe(272); expect(r.Db).toBe(242);
+    expect(r.nCalc).toBeCloseTo(242 * 3.14 / 60, 6); expect(r.n).toBe(14);   // 12,66 → 14
+  });
+  it('espirotubo suma 5 y F menor que 35 se corrige', () => {
+    const r = bridaCircularNoEstanca({ dDucto: 100, espiro: true, f: 20 });
+    expect(r.Di).toBe(105); expect(r.fCorregido).toBe(true); expect(r.De).toBe(175); expect(r.Db).toBe(145); expect(r.n).toBe(8);   // 7,59 → 8
+  });
+  it('mínimo 4 taladros', () => { expect(bridaCircularNoEstanca({ dDucto: 10, espiro: false, f: 35 }).n).toBe(4); });
+});
