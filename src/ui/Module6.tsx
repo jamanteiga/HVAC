@@ -15,7 +15,7 @@ function BridaCircularNoEstanca() {
   const dd = parseNum(d), ff = parseNum(f);
   const r = dd != null && dd > 0 && ff != null ? bridaCircularNoEstanca({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', width: 960, maxWidth: '100%' }}>
+    <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
         <tbody>
@@ -46,7 +46,7 @@ function BridaRectangularTipo1() {
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
   const rojo = (c?: boolean) => ({ color: c ? '#b00020' : undefined });
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', width: 960, maxWidth: '100%' }}>
+    <Card style={{ padding: 0, overflow: 'hidden', width: 840, maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO</th></tr></thead>
         <tbody>
