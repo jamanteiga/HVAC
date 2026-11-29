@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, Card, Tab, TabList, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
 import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
@@ -13,18 +13,32 @@ const field: React.CSSProperties = { width: 140, background: 'transparent', colo
 // Vista ampliada: doble clic sobre una tabla la abre en una ventana grande (X o Esc para cerrar).
 // El contenido ampliado es el mismo elemento (mismo estado), así que los datos se sincronizan con la tabla origen.
 const Grande = createContext(false);
-const ZOOM = 1.3;
-const imgBasis = (g: boolean) => (g ? 'calc(46% - 4px)' : 'calc(31.25% - 4px)');
+const ZOOM = 1.3, BASE_W = 880; // ancho base (px) de la tabla ampliada antes del zoom
+const imgBasis = (g: boolean) => (g ? 'calc(48% - 4px)' : 'calc(31.25% - 4px)');
 function Ampliable({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const surf = useRef<HTMLDivElement | null>(null), inner = useRef<HTMLDivElement | null>(null);
+  // Ajusta el zoom para que la tabla ocupe toda la ventana disponible del monitor.
+  useEffect(() => {
+    if (!open) return;
+    const fit = () => {
+      const el = inner.current; if (!el) return;
+      const H = window.innerHeight * 0.87, Wmax = window.innerWidth * 0.98 - 4;
+      el.style.zoom = '1';
+      const h1 = el.getBoundingClientRect().height; if (!h1) return;
+      el.style.zoom = String(Math.max(0.6, Math.min(Wmax / BASE_W, H / h1, 3)));
+    };
+    const t = setTimeout(fit, 60); window.addEventListener('resize', fit);
+    return () => { clearTimeout(t); window.removeEventListener('resize', fit); };
+  }, [open]);
   return (
     <>
       <div title="Doble clic para ampliar" style={{ minWidth: 0 }} onDoubleClick={e => { if ((e.target as HTMLElement).closest('input,select,button')) return; setOpen(true); }}>{children}</div>
       <Dialog open={open} onOpenChange={(_, d) => setOpen(d.open)}>
-        <DialogSurface style={{ width: 'min(1500px, 96vw)', maxWidth: '96vw', maxHeight: '96vh', padding: 0, overflow: 'auto', background: '#f3f3f3' }}>
+        <DialogSurface ref={surf} style={{ width: '98vw', maxWidth: '98vw', height: '96vh', maxHeight: '96vh', padding: 0, overflow: 'auto', background: '#f3f3f3' }}>
           <DialogBody style={{ display: 'block', position: 'relative' }}>
             <DialogTrigger disableButtonEnhancement><Button appearance="subtle" aria-label="Cerrar" style={{ position: 'absolute', top: 2, right: 6, zIndex: 5, color: '#111', fontSize: 22, minWidth: 40 }}>✕</Button></DialogTrigger>
-            <Grande.Provider value={true}><div style={{ zoom: ZOOM }}>{children}</div></Grande.Provider>
+            <Grande.Provider value={true}><div ref={inner} style={{ zoom: ZOOM, width: BASE_W, margin: '0 auto' }}>{children}</div></Grande.Provider>
           </DialogBody>
         </DialogSurface>
       </Dialog>
