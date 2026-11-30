@@ -96,8 +96,8 @@ const agujero = (d: number) => Math.PI * d * d / 4;
 export const pesoBridaCircular = (De: number, Di: number, n: number, e: number, dTaladro = 12) => kg(Math.PI / 4 * (De * De - Di * Di) - n * agujero(dTaladro), e);
 /** Rectangular D×E con hueco B×C, esquinas R15, n taladros Ø12 y espesor e (mm). */
 /** Rectangular con hueco B×C de esquinas redondeadas (radio R) y esquinas exteriores R15. */
-export const pesoBridaRectangularRadio = (D: number, E: number, B: number, C: number, R: number, n: number, e: number) =>
-  kg(D * E - (4 - Math.PI) * 15 * 15 - (B * C - (4 - Math.PI) * R * R) - n * AGUJERO, e);
+export const pesoBridaRectangularRadio = (D: number, E: number, B: number, C: number, R: number, n: number, e: number, dTaladro = 12) =>
+  kg(D * E - (4 - Math.PI) * 15 * 15 - (B * C - (4 - Math.PI) * R * R) - n * agujero(dTaladro), e);
 export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number, dTaladro = 12) =>
   kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * agujero(dTaladro), e);
 
@@ -129,4 +129,9 @@ export function bridaRectangularTipo4({ alto, ancho }: { alto: number; ancho: nu
   const B = ancho + 2, C = alto + 2, D = B + 60, E = C + 60, M = D - 30, N = E - 30;
   const nM = taladrosLado4(M), nN = taladrosLado4(N);
   return { B, C, D, E, M, N, nM, nN, n: 2 * (nM + nN) - 4 };
+}
+
+/** Tipo 6 (montaje en mallas y penetraciones): como el tipo 4 más R = radio exterior del ducto + 1; chapa de acero de 4 mm; taladros Ø7. */
+export function bridaRectangularTipo6({ alto, ancho, rExt }: { alto: number; ancho: number; rExt: number }): BridaRect4Out & { R: number; espesor: number } {
+  return { ...bridaRectangularTipo4({ alto, ancho }), R: rExt + 1, espesor: 4 };
 }
