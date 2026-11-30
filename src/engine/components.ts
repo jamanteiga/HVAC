@@ -145,7 +145,7 @@ export const ABRAZADERA: Record<number, { espesor: string; copic: string }> = {
   250: { espesor: '240–260', copic: '22112326' },
 };
 export const JUNTA_DN = Object.keys(JUNTA_ESPIRO).map(Number);
-/** Junta circular: ØDe = ØDi = ØDN − 2. */
-export function juntaCircular(dn: number) { return { De: dn - 2, Di: dn - 2 }; }
-/** Junta rectangular: interior E = A+2 (alto), F = B+2 (ancho). */
-export function juntaRectangular(alto: number, ancho: number) { return { E: alto + 2, F: ancho + 2 }; }
+/** Junta circular/espirotubo: ØDe = ØDN − 2, ØDi = ØDN + 2. */
+export function juntaCircular(dn: number) { return { De: dn - 2, Di: dn + 2 }; }
+/** Junta rectangular: E = A+2, F = B+2, G = A, H = B, J = G+2, K = J+2. */
+export function juntaRectangular(alto: number, ancho: number) { const G = alto, H = ancho, J = G + 2; return { E: alto + 2, F: ancho + 2, G, H, J, K: J + 2 }; }

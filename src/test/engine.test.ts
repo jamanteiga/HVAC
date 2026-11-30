@@ -367,8 +367,8 @@ describe('brida rectangular tipo 6', () => {
 
 import { juntaCircular, juntaRectangular, JUNTA_ESPIRO, ABRAZADERA } from '../engine/components';
 describe('Juntas pasamuros 6.3', () => {
-  it('circular: De = Di = DN − 2', () => { expect(juntaCircular(200)).toEqual({ De: 198, Di: 198 }); });
-  it('rectangular: E = A+2, F = B+2', () => { expect(juntaRectangular(300, 500)).toEqual({ E: 302, F: 502 }); });
+  it('circular: De = DN − 2, Di = DN + 2', () => { expect(juntaCircular(200)).toEqual({ De: 198, Di: 202 }); });
+  it('rectangular: E, F, G, H, J, K', () => { expect(juntaRectangular(300, 500)).toEqual({ E: 302, F: 502, G: 300, H: 500, J: 302, K: 304 }); });
   it('tablas espirotubo y abrazaderas', () => {
     expect(JUNTA_ESPIRO[250]).toBe('16832961'); expect(ABRAZADERA[125]).toEqual({ espesor: '120–140', copic: '22112382' });
   });
