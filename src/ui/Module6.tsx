@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
+import { bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -48,19 +48,19 @@ function Ampliable({ children }: { children: React.ReactNode }) {
   );
 }
 
-function BridaCircularNoEstanca() {
+function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
   const g = useContext(Grande);
   const [d, setD] = useState(''), [tipo, setTipo] = useState<'circular' | 'espiro'>('circular'), [f, setF] = useState('35');
   const dd = parseNum(d), ff = parseNum(f);
   const esp = tipo === 'espiro';
-  const r = dd != null && dd > 0 && ff != null ? bridaCircularNoEstanca({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
+  const r = dd != null && dd > 0 && ff != null ? (t4 ? bridaCircularTipo4 : bridaCircularNoEstanca)({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{t4 ? 'BRIDA CIRCULAR TIPO 4 PARA MALLAS Y ESPIROTUBO' : 'BRIDA CIRCULAR TIPO 1 PARA DUCTO NO ESTANCO'}</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/brida-circular.png" alt="Brida circular: Di, Db, De y taladros" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/brida-detalle.png" alt="Detalle de la brida: espesor 3, F, taladro Ø12" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src={t4 ? './img/brida4.png' : './img/brida-circular.png'} alt="Brida circular: Di, Db, De y taladros" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={t4 ? './img/brida4-detalle.png' : './img/brida-detalle.png'} alt="Detalle de la brida" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           <Row label="Tipo de ducto" color={C.in} unit=""><select value={tipo} onChange={e => { const t = e.target.value as any; setTipo(t); if (t === 'espiro' && !ESPIRO_DIAMETROS.includes(parseNum(d) ?? -1)) setD(''); }} style={field}><option value="circular" style={{ color: '#111' }}>Circular</option><option value="espiro" style={{ color: '#111' }}>Espirotubo</option></select></Row>
           <Row label={esp ? 'ØDe ducto (espirotubo, diámetros disponibles)' : 'ØDe ducto'} color={C.in} unit="mm">{esp
             ? <select value={d} onChange={e => setD(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{ESPIRO_DIAMETROS.map(v => <option key={v} value={String(v)} style={{ color: '#111' }}>{v}</option>)}</select>
@@ -68,7 +68,8 @@ function BridaCircularNoEstanca() {
           <Row label={`F (mínimo ${F_MIN} mm)`} color={C.in} unit="mm"><input value={f} onChange={e => setF(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label={tipo === 'espiro' ? 'Holgura ØDi = ØDe ducto + 5' : 'Holgura ØDi = ØDe ducto + 2'} color={C.mid} unit="mm">{r ? fmt(r.holgura, 0) : ''}</Row>
           <Row label="F aplicado" color={C.mid} unit="mm"><span style={{ color: r?.fCorregido ? '#b00020' : undefined }}>{r ? fmt(r.fAplicado, 2) : ''}</span></Row>
-          <Row label="n calculado = ØDb · 3,14 / 60" color={C.mid} unit="">{r ? fmt(r.nCalc, 2) : ''}</Row>
+          <Row label={t4 ? 'n calculado = ØDb · 3,14 / 150 (mín. 3)' : 'n calculado = ØDb · 3,14 / 60'} color={C.mid} unit="">{r ? fmt(r.nCalc, 2) : ''}</Row>
+          {t4 && <Row label="Fijación al ducto: remache POP cerrado Ø4,8" color={C.mid} unit="">{null}</Row>}
           {esp
             ? <Row label="Espesor de la brida (espirotubo)" color={C.mid} unit="mm">{r ? fmt(espesorEspiro(dd!), 1) : ''}</Row>
             : <Row label="Espesor de la brida" color={C.mid} unit="mm">3</Row>}
@@ -79,7 +80,7 @@ function BridaCircularNoEstanca() {
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
-          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.Di, r.n, esp ? espesorEspiro(dd!) : 3), 3) : ''}</Row>
+          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.Di, r.n, esp ? espesorEspiro(dd!) : 3, t4 ? 7 : 12), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
         </tbody>
       </table>
@@ -192,7 +193,7 @@ export function Module6({ sub }: { sub: 'bridas' | 'juntas' }) {
           <BridaRectangular tipo={1} />
           <BridaCircularTipo2 />
           <BridaRectangular tipo={2} />
-          <div />
+          <BridaCircularNoEstanca t4 />
           <BridaRectangular tipo={3} />
         </div>
       )}

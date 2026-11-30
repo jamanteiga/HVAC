@@ -91,11 +91,21 @@ export const espesorEspiro = (d: number) => (d <= 200 ? 0.5 : 0.8);
 export const RHO_ACERO = 7850; // kg/m³
 const kg = (areaMm2: number, e: number) => Math.max(0, areaMm2) * e * RHO_ACERO * 1e-9;
 const AGUJERO = Math.PI * 12 * 12 / 4; // taladro Ø12
+const agujero = (d: number) => Math.PI * d * d / 4;
 /** Corona circular ØDe/ØDi con n taladros Ø12 y espesor e (mm). */
-export const pesoBridaCircular = (De: number, Di: number, n: number, e: number) => kg(Math.PI / 4 * (De * De - Di * Di) - n * AGUJERO, e);
+export const pesoBridaCircular = (De: number, Di: number, n: number, e: number, dTaladro = 12) => kg(Math.PI / 4 * (De * De - Di * Di) - n * agujero(dTaladro), e);
 /** Rectangular D×E con hueco B×C, esquinas R15, n taladros Ø12 y espesor e (mm). */
 /** Rectangular con hueco B×C de esquinas redondeadas (radio R) y esquinas exteriores R15. */
 export const pesoBridaRectangularRadio = (D: number, E: number, B: number, C: number, R: number, n: number, e: number) =>
   kg(D * E - (4 - Math.PI) * 15 * 15 - (B * C - (4 - Math.PI) * R * R) - n * AGUJERO, e);
 export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number) =>
   kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * AGUJERO, e);
+
+/**
+ * Brida circular tipo 4 (mallas y espirotubo): mismas medidas que el tipo 1 (ØDi = ØDe ducto + 2 / + 5, ØDe = ØDi + 2·F, F ≥ 35, ØDb = ØDe − 30)
+ * pero n = ØDb·3,14/150, mínimo 3, redondeado al alza (entero). Taladros Ø7.
+ */
+export function bridaCircularTipo4(i: BridaIn): BridaOut {
+  const b = bridaCircularNoEstanca(i), nCalc = b.Db * PI_BRIDA / 150;
+  return { ...b, nCalc, n: Math.max(3, Math.ceil(nCalc - 1e-9)) };
+}

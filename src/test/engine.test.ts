@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, pesoBridaCircular, pesoBridaRectangular, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, pesoBridaCircular, pesoBridaRectangular, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaCircularTipo4, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -332,5 +332,14 @@ describe('brida rectangular con radio interior', () => {
     expect([r.R, r.B, r.C, r.D, r.E, r.n, r.copic, r.espesor]).toEqual([51, 502, 302, 572, 372, 30, '11614926', 6]);
     const p = pesoBridaRectangularRadio(572, 372, 502, 302, 51, 30, 6);
     expect(p).toBeCloseTo((572 * 372 - (4 - Math.PI) * 225 - (502 * 302 - (4 - Math.PI) * 51 * 51) - 30 * Math.PI * 36) * 6 * 7850e-9, 6);
+  });
+});
+
+describe('brida circular tipo 4', () => {
+  it('n = ØDb·3,14/150 al alza, mínimo 3', () => {
+    const r = bridaCircularTipo4({ dDucto: 300, espiro: false, f: 35 });
+    expect([r.Di, r.De, r.Db]).toEqual([302, 372, 342]);
+    expect(r.nCalc).toBeCloseTo(7.1592, 3); expect(r.n).toBe(8);
+    expect(bridaCircularTipo4({ dDucto: 80, espiro: true, f: 35 }).n).toBe(3);
   });
 });
