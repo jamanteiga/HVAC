@@ -135,3 +135,17 @@ export function bridaRectangularTipo4({ alto, ancho }: { alto: number; ancho: nu
 export function bridaRectangularTipo6({ alto, ancho, rExt }: { alto: number; ancho: number; rExt: number }): BridaRect4Out & { R: number; espesor: number } {
   return { ...bridaRectangularTipo4({ alto, ancho }), R: rExt + 1, espesor: 4 };
 }
+
+// ---- 6.3 Juntas pasamuros ----
+// Juntas flexibles para espirotubo (COPIC) y abrazaderas (rango de espesor de unión + COPIC) por ØDN.
+export const JUNTA_ESPIRO: Record<number, string> = { 80: '16832950', 100: '16832951', 125: '16832953', 160: '16832960', 180: '16832956', 200: '16832957', 250: '16832961' };
+export const ABRAZADERA: Record<number, { espesor: string; copic: string }> = {
+  80: { espesor: '70–90', copic: '22112330' }, 100: { espesor: '90–110', copic: '22112318' }, 125: { espesor: '120–140', copic: '22112382' },
+  160: { espesor: '150–170', copic: '22112336' }, 180: { espesor: '160–180', copic: '22112307' }, 200: { espesor: '190–210', copic: '22112361' },
+  250: { espesor: '240–260', copic: '22112326' },
+};
+export const JUNTA_DN = Object.keys(JUNTA_ESPIRO).map(Number);
+/** Junta circular: ØDe = ØDi = ØDN − 2. */
+export function juntaCircular(dn: number) { return { De: dn - 2, Di: dn - 2 }; }
+/** Junta rectangular: interior E = A+2 (alto), F = B+2 (ancho). */
+export function juntaRectangular(alto: number, ancho: number) { return { E: alto + 2, F: ancho + 2 }; }

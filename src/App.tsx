@@ -31,8 +31,9 @@ export default function App() {
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {open6 && <Tab value="6.1" style={{ marginLeft: 28 }}>6.1 · Bridas</Tab>}
+            {open6 && <Tab value="6.1" style={{ marginLeft: 28 }}>6.1 · Bridas para ductos</Tab>}
             {open6 && <Tab value="6.2" style={{ marginLeft: 28 }}>6.2 · Juntas</Tab>}
+            {open6 && <Tab value="6.3" style={{ marginLeft: 28 }}>6.3 · Juntas pasamuros</Tab>}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
@@ -49,7 +50,7 @@ export default function App() {
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <Text style={{ color: 'var(--subtle)' }}>{[d.codigo, d.buque, d.tipoBuque].filter(Boolean).join(' · ')}</Text>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'juntas' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
+          <div style={{ flex: 1, minHeight: 0 }}>{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'juntas' : m === '6.3' ? 'pasamuros' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
         </main>
       </div>
     </FluentProvider>

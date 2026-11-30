@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
+import { bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -234,12 +234,60 @@ function BridaCircularTipo2() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'juntas' }) {
+
+function JuntaPasamuros() {
+  const [tipo, setTipo] = useState<'circular' | 'rectangular' | 'oval'>('circular');
+  const [esp, setEsp] = useState(false);
+  const [dn, setDn] = useState(''), [dnEsp, setDnEsp] = useState(String(JUNTA_DN[0]));
+  const [a, setA] = useState(''), [b, setB] = useState(''), [gg, setGg] = useState(''), [hh, setHh] = useState('');
+  const dnv = esp ? Number(dnEsp) : parseNum(dn);
+  const rc = tipo === 'circular' && dnv != null && dnv > 0 ? juntaCircular(dnv) : null;
+  const av = parseNum(a), bv = parseNum(b);
+  const rr = tipo === 'rectangular' && av != null && bv != null && av > 0 && bv > 0 ? juntaRectangular(av, bv) : null;
+  const sel: React.CSSProperties = { ...field, width: 160 };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 'rectangular' ? 'JUNTAS PARA BRIDA RECTANGULAR' : tipo === 'oval' ? 'JUNTAS PARA BRIDA OVAL' : 'JUNTAS PARA BRIDA CIRCULAR'}</th></tr></thead>
+        <tbody>
+          <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={e => setTipo(e.target.value as any)} style={sel}><option value="circular">Circular</option><option value="rectangular">Rectangular</option><option value="oval">Oval</option></select></Row>
+          {tipo === 'circular' && <>
+            <Row label="Espirotubo (conducto flexible)" color={C.in} unit=""><input type="checkbox" checked={esp} onChange={e => setEsp(e.target.checked)} style={{ width: 20, height: 20 }} /></Row>
+            <Row label="ØDN" color={C.in} unit="mm">{esp
+              ? <select value={dnEsp} onChange={e => setDnEsp(e.target.value)} style={sel}>{JUNTA_DN.map(d => <option key={d} value={d}>{d}</option>)}</select>
+              : <input value={dn} onChange={e => setDn(e.target.value)} inputMode="decimal" style={field} />}</Row>
+            <Row label="ØDe = ØDN − 2" color={C.out} unit="mm" bold>{rc ? fmt(rc.De, 0) : ''}</Row>
+            <Row label="ØDi = ØDN − 2" color={C.out} unit="mm" bold>{rc ? fmt(rc.Di, 0) : ''}</Row>
+            {esp && rc && <>
+              <Row label="COPIC · junta espirotubo" color={C.mid} unit="">{JUNTA_ESPIRO[dnv as number]}</Row>
+              <Row label="Abrazadera · espesor de unión" color={C.mid} unit="mm">{ABRAZADERA[dnv as number].espesor}</Row>
+              <Row label="COPIC · abrazadera" color={C.mid} unit="">{ABRAZADERA[dnv as number].copic}</Row>
+            </>}
+          </>}
+          {tipo === 'rectangular' && <>
+            <Row label="Alto del conducto (A)" color={C.in} unit="mm"><input value={a} onChange={e => setA(e.target.value)} inputMode="decimal" style={field} /></Row>
+            <Row label="Ancho del conducto (B)" color={C.in} unit="mm"><input value={b} onChange={e => setB(e.target.value)} inputMode="decimal" style={field} /></Row>
+            <Row label="Alto interior junta (E) = A + 2" color={C.mid} unit="mm">{rr ? fmt(rr.E, 0) : ''}</Row>
+            <Row label="Ancho interior junta (F) = B + 2" color={C.mid} unit="mm">{rr ? fmt(rr.F, 0) : ''}</Row>
+            <Row label="Alto exterior junta (G)" color={C.in} unit="mm"><input value={gg} onChange={e => setGg(e.target.value)} inputMode="decimal" style={field} /></Row>
+            <Row label="Ancho exterior junta (H)" color={C.in} unit="mm"><input value={hh} onChange={e => setHh(e.target.value)} inputMode="decimal" style={field} /></Row>
+          </>}
+          {tipo === 'oval' && <tr><td colSpan={3} style={{ ...cell, fontSize: 14 }}>Conducto oval: pendiente de definir.</td></tr>}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export function Module6({ sub }: { sub: 'bridas' | 'juntas' | 'pasamuros' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card><Title3>{sub === 'bridas' ? '6.1 · Bridas' : '6.2 · Juntas'}</Title3>
-        {sub === 'bridas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
+      <Card><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : '6.3 · Juntas pasamuros'}</Title3>
+        {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
+      {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'bridas' && (
         <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
           <BridaCircularNoEstanca />
