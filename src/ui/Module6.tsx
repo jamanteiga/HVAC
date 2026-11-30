@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
+import { bridaCircularNoEstanca, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -88,11 +88,14 @@ function BridaCircularNoEstanca() {
   );
 }
 
-function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
+function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
   const g = useContext(Grande);
-  const [a, setA] = useState(''), [w, setW] = useState(''), [f1, setF1] = useState('35'), [f2, setF2] = useState('35');
+  const [a, setA] = useState(''), [w, setW] = useState(''), [f1, setF1] = useState('35'), [f2, setF2] = useState('35'), [rx, setRx] = useState('');
+  const rr = parseNum(rx);
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
-  const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null ? (tipo === 1 ? bridaRectangularTipo1 : bridaRectangularTipo2)({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : null;
+  const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null && (tipo !== 3 || (rr != null && rr >= 0) ) ? (tipo === 1 ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : tipo === 2 ? bridaRectangularTipo2({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : bridaRectangularRadio({ alto: aa, ancho: ww, f1: p1, f2: p2, rExt: rr! })) : null;
+  const R = tipo === 3 && rr != null ? rr + 1 : null;
+  const rMal = r != null && R != null && 2 * R > Math.min(r.B, r.C);
   const bc = r != null && r.B < r.C;
   const [popup, setPopup] = useState(false);
   const alBlur = () => { if (bc) setPopup(true); };
@@ -103,14 +106,15 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : tipo === 2 ? 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO' : 'BRIDA RECTANGULAR CON RADIO DE CURVATURA INTERIOR PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src={tipo === 1 ? './img/brida-rect.png' : './img/brida-rect2.png'} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={tipo === 1 ? './img/brida-rect-detalle.png' : './img/brida-rect2-detalle.png'} alt={tipo === 1 ? 'Detalle 6C-2: perfil, F, taladro Ø12' : 'Detalle 6F-2: chapa, F, taladro Ø12'} style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src={tipo === 1 ? './img/brida-rect.png' : tipo === 2 ? './img/brida-rect2.png' : './img/brida-radio.png'} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src={tipo === 1 ? './img/brida-rect-detalle.png' : tipo === 2 ? './img/brida-rect2-detalle.png' : './img/brida-radio-detalle.png'} alt={tipo === 1 ? 'Detalle 6C-2: perfil, F, taladro Ø12' : tipo === 2 ? 'Detalle 6F-2: chapa, F, taladro Ø12' : 'Detalle 6H-2: chapa, F, taladro Ø12'} style={{ flex: `0 1 ${imgBasis(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           {bc && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: B debe ser ≥ C (ancho W ≥ alto A). Valores incorrectos en rojo: corrige A y W.</td></tr>}
           <Row label="Alto del conducto (A)" color={C.in} unit="mm">{inp(a, setA, bc)}</Row>
           <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW, bc)}</Row>
           <Row label={`F1 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f1, setF1)}</Row>
           <Row label={`F2 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f2, setF2)}</Row>
+          {tipo === 3 && <Row label="Radio exterior ducto" color={C.in} unit="mm">{inp(rx, setRx)}</Row>}
           <Row label="Ancho interior brida (B) = W + 2  (B ≥ C)" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.B) : ''}</span></Row>
           <Row label="Alto interior brida (C) = A + 2" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.C) : ''}</span></Row>
           <Row label="Ancho patrón taladros (M) = D − 30" color={C.mid} unit="mm">{r ? fmt(r.M) : ''}</Row>
@@ -119,13 +123,15 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 }) {
           <Row label="F2 aplicado" color={C.mid} unit="mm"><span style={rojo(r?.f2Corregido)}>{r ? fmt(r.F2) : ''}</span></Row>
           {tipo === 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">4</Row>}
           {tipo === 1 && <Row label="COPIC · chapa de acero galvanizada, 4 mm de espesor" color={C.mid} unit="">11614926</Row>}
-          {tipo === 2 && <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>}
-          <Row label={r ? `COPIC · ${r.material}` : tipo === 1 ? 'COPIC · chapa de 6 mm (F > 35) / perfil 35x6 (F = 35)' : 'COPIC · chapa de 6 mm (F > 35) / pletina 35x6 (F = 35)'} color={C.mid} unit="">{r ? r.copic : ''}</Row>
+          {tipo !== 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>}
+          {tipo === 3 && <Row label="R = radio exterior ducto + 1" color={C.mid} unit="mm">{R != null ? fmt(R) : ''}</Row>}
+          <Row label={tipo === 3 ? 'COPIC · chapa de 6 mm' : r ? `COPIC · ${r.material}` : tipo === 1 ? 'COPIC · chapa de 6 mm (F > 35) / perfil 35x6 (F = 35)' : 'COPIC · chapa de 6 mm (F > 35) / pletina 35x6 (F = 35)'} color={C.mid} unit="">{r ? r.copic : ''}</Row>
           <Row label="Ancho total exterior brida (D) = B + 2·F2" color={C.out} unit="mm" bold>{r ? fmt(r.D) : ''}</Row>
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
-          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaRectangular(r.D, r.E, r.B, r.C, r.n, r.espesor), 3) : ''}</Row>
+          <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt((tipo === 3 ? pesoBridaRectangularRadio(r.D, r.E, r.B, r.C, R!, r.n, r.espesor) : pesoBridaRectangular(r.D, r.E, r.B, r.C, r.n, r.espesor)), 3) : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
+          {rMal && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>El radio R es demasiado grande para el hueco interior (2·R &gt; menor lado interior).</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
         </tbody>
       </table>
@@ -186,6 +192,8 @@ export function Module6({ sub }: { sub: 'bridas' | 'juntas' }) {
           <BridaRectangular tipo={1} />
           <BridaCircularTipo2 />
           <BridaRectangular tipo={2} />
+          <div />
+          <BridaRectangular tipo={3} />
         </div>
       )}
     </div>

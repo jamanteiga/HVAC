@@ -53,11 +53,15 @@ export function posicionesLado(L: number): number[] {
 export function bridaRectangularTipo1(i: BridaRectIn): BridaRectOut { return bridaRectangular(i, 1); }
 /** Tipo 2 (estanco-estanco): misma geometría; espesor 6 mm; pletina 35x6 (COPIC 11412168) si F1 = F2 = 35, si no chapa de 6 mm (11614926). */
 export function bridaRectangularTipo2(i: BridaRectIn): BridaRectOut { return bridaRectangular(i, 2); }
-function bridaRectangular({ alto, ancho, f1, f2 }: BridaRectIn, tipo: 1 | 2): BridaRectOut {
+/** Brida rectangular con radio de curvatura interior (estanco-estanco): R = radio exterior del ducto + 1 mm; chapa de 6 mm. */
+export function bridaRectangularRadio(i: BridaRectIn & { rExt: number }): BridaRectOut & { R: number } {
+  return { ...bridaRectangular(i, 3), R: i.rExt + 1 };
+}
+function bridaRectangular({ alto, ancho, f1, f2 }: BridaRectIn, tipo: 1 | 2 | 3): BridaRectOut {
   const F1 = Math.max(f1, F_MIN_RECT), F2 = Math.max(f2, F_MIN_RECT);
   const B = ancho + 2, C = alto + 2, D = B + 2 * F2, E = C + 2 * F1, M = D - 30, N = E - 30;
   const nM = taladrosLado(M), nN = taladrosLado(N);
-  const perfil = F1 === 35 && F2 === 35;
+  const perfil = tipo !== 3 && F1 === 35 && F2 === 35;
   return {
     B, C, F1, F2, f1Corregido: f1 < F_MIN_RECT, f2Corregido: f2 < F_MIN_RECT, D, E, M, N, nM, nN, n: 2 * (nM + nN) - 4,
     espesor: tipo === 1 ? 4 : 6,
@@ -90,5 +94,8 @@ const AGUJERO = Math.PI * 12 * 12 / 4; // taladro Ø12
 /** Corona circular ØDe/ØDi con n taladros Ø12 y espesor e (mm). */
 export const pesoBridaCircular = (De: number, Di: number, n: number, e: number) => kg(Math.PI / 4 * (De * De - Di * Di) - n * AGUJERO, e);
 /** Rectangular D×E con hueco B×C, esquinas R15, n taladros Ø12 y espesor e (mm). */
+/** Rectangular con hueco B×C de esquinas redondeadas (radio R) y esquinas exteriores R15. */
+export const pesoBridaRectangularRadio = (D: number, E: number, B: number, C: number, R: number, n: number, e: number) =>
+  kg(D * E - (4 - Math.PI) * 15 * 15 - (B * C - (4 - Math.PI) * R * R) - n * AGUJERO, e);
 export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number) =>
   kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * AGUJERO, e);
