@@ -253,7 +253,7 @@ describe('Distancia B (esquema P1-P3-P2)', () => {
   it('B negativo si β es muy pequeño', () => { expect(trianguloB({ x: 0, y: 0, z: 0 }, { x: 100, y: -500, z: 0 }, 15).B).toBeLessThan(0); });
 });
 
-import { bridaCircularNoEstanca, pesoBridaCircular, pesoBridaRectangular, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaCircularTipo4, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
+import { bridaCircularNoEstanca, pesoBridaCircular, pesoBridaRectangular, ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, bridaCircularTipo2, bridaCircularTipo4, bridaRectangularTipo4, taladrosLado4, posicionesLado4, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, taladrosLado, posicionesLado, parSuperior } from '../engine/components';
 describe('Brida circular para ducto no estanco', () => {
   it('par superior', () => { expect([parSuperior(3.2), parSuperior(4), parSuperior(4.01), parSuperior(9.3), parSuperior(10)]).toEqual([4, 4, 6, 10, 10]); });
   it('ducto circular Ø200, F 35', () => {
@@ -341,5 +341,19 @@ describe('brida circular tipo 4', () => {
     expect([r.Di, r.De, r.Db]).toEqual([302, 372, 342]);
     expect(r.nCalc).toBeCloseTo(7.1592, 3); expect(r.n).toBe(8);
     expect(bridaCircularTipo4({ dDucto: 80, espiro: true, f: 35 }).n).toBe(3);
+  });
+});
+
+describe('brida rectangular tipo 4 (mallas)', () => {
+  it('taladros por lado (hoja 6P tipos 4-6)', () => {
+    expect(taladrosLado4(100)).toBe(2); expect(taladrosLado4(120)).toBe(2); expect(taladrosLado4(121)).toBe(3);
+    expect(posicionesLado4(270)).toEqual([0, 135, 270]);
+    expect(posicionesLado4(271)).toEqual([0, 120, 151, 271]);
+    expect(posicionesLado4(400)).toEqual([0, 120, 200, 280, 400]);
+  });
+  it('dimensiones', () => {
+    const r = bridaRectangularTipo4({ alto: 300, ancho: 500 });
+    expect([r.B, r.C, r.D, r.E, r.M, r.N]).toEqual([502, 302, 562, 362, 532, 332]);
+    expect(r.n).toBe(2 * (taladrosLado4(532) + taladrosLado4(332)) - 4);
   });
 });

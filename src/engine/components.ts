@@ -98,8 +98,8 @@ export const pesoBridaCircular = (De: number, Di: number, n: number, e: number, 
 /** Rectangular con hueco B×C de esquinas redondeadas (radio R) y esquinas exteriores R15. */
 export const pesoBridaRectangularRadio = (D: number, E: number, B: number, C: number, R: number, n: number, e: number) =>
   kg(D * E - (4 - Math.PI) * 15 * 15 - (B * C - (4 - Math.PI) * R * R) - n * AGUJERO, e);
-export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number) =>
-  kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * AGUJERO, e);
+export const pesoBridaRectangular = (D: number, E: number, B: number, C: number, n: number, e: number, dTaladro = 12) =>
+  kg(D * E - B * C - (4 - Math.PI) * 15 * 15 - n * agujero(dTaladro), e);
 
 /**
  * Brida circular tipo 4 (mallas y espirotubo): mismas medidas que el tipo 1 (ØDi = ØDe ducto + 2 / + 5, ØDe = ØDi + 2·F, F ≥ 35, ØDb = ØDe − 30)
@@ -108,4 +108,25 @@ export const pesoBridaRectangular = (D: number, E: number, B: number, C: number,
 export function bridaCircularTipo4(i: BridaIn): BridaOut {
   const b = bridaCircularNoEstanca(i), nCalc = b.Db * PI_BRIDA / 150;
   return { ...b, nCalc, n: Math.max(3, Math.ceil(nCalc - 1e-9)) };
+}
+
+// ── Brida rectangular tipo 4 (mallas) ──
+/**
+ * Hoja 6P (tipos 4, 5 y 6): taladros extremos a 15 mm del borde; los siguientes cada 120 mm desde ellos y sucesivamente
+ * mientras el vano central no quede < 31 mm; si el vano central supera 120 mm se añade un taladro en el punto medio.
+ */
+export function posicionesLado4(L: number): number[] {
+  if (!(L > 0)) return [0];
+  const a: number[] = [0], b: number[] = [L]; let g = L;
+  while (g >= 271) { a.push(a[a.length - 1] + 120); b.unshift(b[0] - 120); g -= 240; }
+  const mid = g > 120 ? [(a[a.length - 1] + b[0]) / 2] : [];
+  return [...a, ...mid, ...b];
+}
+export const taladrosLado4 = (L: number) => posicionesLado4(L).length;
+export interface BridaRect4Out { B: number; C: number; D: number; E: number; M: number; N: number; nM: number; nN: number; n: number }
+/** B = W+2, C = A+2 (B ≥ C), D = B+60, E = C+60, M = D−30, N = E−30, taladros Ø7, n = 2·(nM+nN) − 4. */
+export function bridaRectangularTipo4({ alto, ancho }: { alto: number; ancho: number }): BridaRect4Out {
+  const B = ancho + 2, C = alto + 2, D = B + 60, E = C + 60, M = D - 30, N = E - 30;
+  const nM = taladrosLado4(M), nN = taladrosLado4(N);
+  return { B, C, D, E, M, N, nM, nN, n: 2 * (nM + nN) - 4 };
 }
