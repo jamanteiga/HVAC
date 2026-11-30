@@ -16,7 +16,7 @@ import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const [m, setM] = useState('1'); const d = useStore(s => s.project.design);
+  const [m, setM] = useState('1'); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi();
   useEffect(() => applyPalette(theme), [theme]);
   return (
@@ -24,15 +24,15 @@ export default function App() {
       <div style={{ display: 'flex', height: '100%' }}>
         <nav style={{ width: 232, padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación naval</Text></div>
-          <TabList vertical selectedValue={m} onTabSelect={(_, x) => setM(x.value === '6' ? '6.1' : x.value as string)} size="large">
+          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (open6) setOpen6(false); else { setOpen6(true); if (!m.startsWith('6')) setM('6.1'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
             <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>
             <Tab value="3" icon={<I3 />}>3 · Reportes</Tab>
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
-            <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes</Tab>
-            <Tab value="6.1" style={{ marginLeft: 28 }}>6.1 · Bridas</Tab>
-            <Tab value="6.2" style={{ marginLeft: 28 }}>6.2 · Juntas</Tab>
+            <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
+            {open6 && <Tab value="6.1" style={{ marginLeft: 28 }}>6.1 · Bridas</Tab>}
+            {open6 && <Tab value="6.2" style={{ marginLeft: 28 }}>6.2 · Juntas</Tab>}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
