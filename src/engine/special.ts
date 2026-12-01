@@ -28,3 +28,15 @@ export function trianguloB(p1: P3, p2: P3, betaGrados: number): TrianguloB {
   const proyeccion = dY / Math.tan(b);
   return { dX, dY, dZ: p2.z - p1.z, A: Math.hypot(dX, dY), proyeccion, longitud: dY / Math.sin(b), B: dX - proyeccion };
 }
+
+export interface AlineacionP1P2 { dX: number; dY: number; dZ: number; D: number; anguloP1P2: number; planta: number; longitudal: number; lateral: number; moverX: number; moverY: number; inclinacion: number }
+/** Alineación en planta de P2 con la recta que sale de P1 perpendicular a su cara (normal con azimut θ respecto a +X).
+ *  lateral = desviación de P2 respecto a esa recta (componente perpendicular a la normal);
+ *  mover = desplazamiento (X, Y) de P1 que deja P2 sobre la recta: lateral · t, con t = (−sen θ, cos θ).
+ *  inclinacion = pendiente que tendría que tener la recta para pasar por P2 (ΔZ frente a la distancia a lo largo de la normal). */
+export function alineacionP1P2(p1: P3, p2: P3, thetaGrados: number): AlineacionP1P2 {
+  const dX = p2.x - p1.x, dY = p2.y - p1.y, dZ = p2.z - p1.z, t = thetaGrados * Math.PI / 180;
+  const nx = Math.cos(t), ny = Math.sin(t), tx = -ny, ty = nx;
+  const longitudal = dX * nx + dY * ny, lateral = dX * tx + dY * ty;
+  return { dX, dY, dZ, D: Math.hypot(dX, dY, dZ), anguloP1P2: Math.atan2(dY, dX) * 180 / Math.PI, planta: Math.hypot(dX, dY), longitudal, lateral, moverX: lateral * tx, moverY: lateral * ty, inclinacion: Math.atan2(dZ, Math.abs(longitudal)) * 180 / Math.PI };
+}

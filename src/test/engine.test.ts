@@ -373,3 +373,17 @@ describe('Juntas pasamuros 6.3', () => {
     expect(JUNTA_ESPIRO[250]).toBe('16832961'); expect(ABRAZADERA[125]).toEqual({ espesor: '120–140', copic: '22112382' });
   });
 });
+
+import { alineacionP1P2 } from '../engine/special';
+describe('Alineación P1–P2 perpendicular a la cara', () => {
+  const p1 = { x: 57586.27, y: 3764.7, z: 30516.17 }, p2 = { x: 57858.98, y: 3492.01, z: 30593.83 };
+  it('datos de la foto: D = 393,40 y normal a −45° casi alineada', () => {
+    const r = alineacionP1P2(p1, p2, -45);
+    expect(r.D).toBeCloseTo(393.4, 1); expect(Math.abs(r.lateral)).toBeLessThan(0.02);
+    expect(r.moverX).toBeCloseTo(r.lateral * Math.SQRT1_2, 6); expect(r.moverY).toBeCloseTo(r.lateral * Math.SQRT1_2, 6);
+  });
+  it('mover P1 deja lateral = 0', () => {
+    const r = alineacionP1P2(p1, p2, 0); expect(r.lateral).toBeCloseTo(r.dY, 9);
+    const r2 = alineacionP1P2({ x: p1.x + r.moverX, y: p1.y + r.moverY, z: p1.z }, p2, 0); expect(Math.abs(r2.lateral)).toBeLessThan(1e-9);
+  });
+});

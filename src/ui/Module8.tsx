@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Card, Text, Title3 } from '@fluentui/react-components';
-import { CODOS_ESPECIALES, deltaX, trianguloB } from '../engine/special';
+import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2 } from '../engine/special';
 import { parseNum } from './DataGrid';
-import { parseCoords, combinarLecturas } from '../engine/ocr';
+import { leerCoords } from './leerCoords';
 const Vista3D = lazy(() => import('./Vista3D').then(m => ({ default: m.Vista3D })));
 
 // Colores de la hoja: verde = dato manual, amarillo = calculado.
@@ -12,6 +12,52 @@ const fmt = (v: number, d = 2) => v.toLocaleString('es-ES', { minimumFractionDig
 const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 140 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 70 }}>{unit}</td></tr>);
 const field: React.CSSProperties = { width: 120, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 13, padding: '2px 0' };
 
+
+function AlineacionP1P2() {
+  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('1');
+  const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
+  const leer = async (f: File) => {
+    setVista(URL.createObjectURL(f));
+    const { coords, mensaje } = await leerCoords(f, setEstado);
+    if (Object.keys(coords).length) { setP(o => ({ ...o, ...coords })); setOcr(Object.keys(coords)); }
+    setEstado(mensaje);
+  };
+  const ks = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2'], v = ks.map(k => parseNum(p[k] ?? '')), th = parseNum(ang), tl = parseNum(tol) ?? 1;
+  const r = v.every(x => x != null) && th != null ? alineacionP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th) : null;
+  const ok = r ? Math.abs(r.lateral) <= tl : false;
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ALINEACIÓN P1–P2 PERPENDICULAR A LA CARA</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: '4px 8px 8px' }}>
+            <div tabIndex={0} onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); leer(f); } }}
+              onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/')); if (f) leer(f); }}
+              style={{ border: '2px dashed #8a8a8a', borderRadius: 6, padding: 8, textAlign: 'center', color: '#333', fontSize: 12, background: '#fafafa' }}>
+              {vista ? <img src={vista} alt="Coordenadas pegadas" style={{ maxWidth: '100%', maxHeight: 200, display: 'block', margin: '0 auto 6px' }} /> : null}
+              Haz clic aquí y pega (Ctrl+V) la imagen con las coordenadas de P1 y P2, o arrástrala · <label style={{ textDecoration: 'underline', cursor: 'pointer' }}>elegir archivo<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) leer(f); e.target.value = ''; }} /></label>
+              {estado && <div style={{ marginTop: 4, color: '#111', fontWeight: 600 }}>{estado}</div>}
+            </div></td></tr>
+          {ks.map(k => <Row key={k} label={k[0].toUpperCase() + k[1] + (k[0] === 'z' ? ' (cota)' : '')} color={C.in} unit="mm"><input value={p[k] ?? ''} onChange={e => { setOcr(o => o.filter(x => x !== k)); setP(o => ({ ...o, [k]: e.target.value })); }} inputMode="decimal" style={ocr.includes(k) ? { ...field, outline: '2px solid #ff8c00' } : field} /></Row>)}
+          <Row label="Normal a la cara de P1: ángulo en planta desde +X (antihorario)" color={C.in} unit="°"><input value={ang} onChange={e => setAng(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label="Tolerancia de alineación" color={C.in} unit="mm"><input value={tol} onChange={e => setTol(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label="ΔX = X2 − X1" color={C.mid} unit="mm">{r ? fmt(r.dX) : ''}</Row>
+          <Row label="ΔY = Y2 − Y1" color={C.mid} unit="mm">{r ? fmt(r.dY) : ''}</Row>
+          <Row label="ΔZ = Z2 − Z1" color={C.mid} unit="mm">{r ? fmt(r.dZ) : ''}</Row>
+          <Row label="D (distancia 3D)" color={C.mid} unit="mm">{r ? fmt(r.D) : ''}</Row>
+          <Row label="Ángulo de P1→P2 en planta" color={C.mid} unit="°">{r ? fmt(r.anguloP1P2, 3) : ''}</Row>
+          <Row label="Distancia a lo largo de la normal" color={C.mid} unit="mm">{r ? fmt(r.longitudal) : ''}</Row>
+          <Row label="Desviación lateral de P2 respecto a la recta" color={C.calc} unit="mm" bold>{r ? <span style={{ color: ok ? undefined : '#b00020' }}>{fmt(r.lateral)}</span> : ''}</Row>
+          <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{r ? fmt(r.moverX) : ''}</Row>
+          <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{r ? fmt(r.moverY) : ''}</Row>
+          <Row label="Inclinación necesaria para llegar a P2 (por ΔZ)" color={C.mid} unit="°">{r ? fmt(r.inclinacion, 2) : ''}</Row>
+          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12, fontWeight: 700, color: ok ? '#116611' : '#b00020' }}>{ok ? `En planta P2 queda sobre la recta (desviación ${fmt(Math.abs(r.lateral))} mm ≤ ${fmt(tl)} mm).` : `En planta NO coinciden: mover P1 los valores indicados.`}{Math.abs(r.dZ) > tl ? ` En vertical hay ${fmt(Math.abs(r.dZ))} mm de diferencia de cota (no se corrige con X/Y).` : ''}</td></tr>}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 export function Module8() {
   const [dz, setDz] = useState(''); const [codo, setCodo] = useState('');
   const dx = codo ? deltaX(parseNum(dz) ?? NaN, +codo) : null;
@@ -19,30 +65,10 @@ export function Module8() {
   const set = (k: string) => (e: any) => { setOcrKeys(o => o.filter(x => x !== k)); setP(o => ({ ...o, [k]: e.target.value })); };
   const [ocrKeys, setOcrKeys] = useState<string[]>([]); const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null);
   const leer = async (f: File) => {
-    setVista(URL.createObjectURL(f)); setEstado('Leyendo la imagen… (la primera vez tarda unos segundos)');
-    try {
-      const { createWorker } = await import('tesseract.js');
-      const base = new URL('./ocr/', window.location.href).href;
-      const w = await createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true } as any);
-      const bmp = await createImageBitmap(f), textos: string[] = [];
-      // varias pasadas (escala/desenfoque/modo de página): en capturas de pantalla cada una acierta valores distintos
-      const pasadas: [number, number, string][] = [[1.5, 1, '4'], [2.5, 1.5, '4'], [3, 2, '4'], [2, 1, '6'], [1.5, 1, '11'], [2.5, 1.5, '11'], [1, 0, '4']];
-      let res = combinarLecturas([]), i = 0;
-      for (const [esc, blur, psm] of pasadas) {
-        i++; setEstado(`Leyendo la imagen… pasada ${i} de ${pasadas.length}`);
-        const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * esc); cv.height = Math.round(bmp.height * esc);
-        const g = cv.getContext('2d')!; g.filter = `grayscale(1) contrast(1.5) blur(${blur}px)`; g.drawImage(bmp, 0, 0, cv.width, cv.height);
-        await w.setParameters({ tessedit_pageseg_mode: psm as any });
-        try { textos.push((await w.recognize(cv)).data.text); } catch { continue; }
-        res = combinarLecturas(textos); if (res.completo) break;
-      }
-      await w.terminate();
-      let c = res.coords, avisos = res.avisos, ver = res.verificados;
-      if (Object.keys(c).length < 6) { const alt = textos.map(parseCoords).sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0] ?? {}; if (Object.keys(alt).length > Object.keys(c).length) { c = alt; avisos = []; ver = 0; } }
-      const n = Object.keys(c).length;
-      setP(o => ({ ...o, ...c })); setOcrKeys(Object.keys(c));
-      setEstado(n === 6 ? 'Coordenadas leídas (marcadas en naranja)' + (avisos.length ? ' · ATENCIÓN: ' + avisos.join('; ') : (ver >= 2 ? ': coinciden con DX/DY/DZ.' : ': revísalas.')) : n > 0 ? `Solo se han leído ${n} de 6 valores: completa el resto a mano.` : 'No he encontrado coordenadas en la imagen.');
-    } catch (e: any) { setEstado('Error al leer la imagen: ' + (e?.message ?? e)); }
+    setVista(URL.createObjectURL(f));
+    const { coords, mensaje } = await leerCoords(f, setEstado);
+    if (Object.keys(coords).length) { setP(o => ({ ...o, ...coords })); setOcrKeys(Object.keys(coords)); }
+    setEstado(mensaje);
   };
   const leerRef = useRef(leer); leerRef.current = leer;
   useEffect(() => {
@@ -103,6 +129,7 @@ export function Module8() {
           </tbody>
         </table>
       </Card>
+      <AlineacionP1P2 />
       </div>
     </div>
   );
