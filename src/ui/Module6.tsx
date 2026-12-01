@@ -285,7 +285,7 @@ function JuntaPasamuros() {
 export function Module6({ sub }: { sub: 'bridas' | 'juntas' | 'pasamuros' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : '6.3 · Juntas pasamuros'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : '6.3 · Juntas pasamuros'}</Title3>
         {sub === 'bridas' && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
