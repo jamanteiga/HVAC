@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Card, Text, Title3 } from '@fluentui/react-components';
 import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2, codoEjeX, evaluarCodos, type EstadoCodo } from '../engine/special';
 import { parseNum } from './DataGrid';
 import { leerCoords } from './leerCoords';
-const Vista3DAlin = lazy(() => import('./Vista3DAlineacion').then(m => ({ default: m.Vista3DAlineacion })));
-const Vista3D = lazy(() => import('./Vista3D').then(m => ({ default: m.Vista3D })));
+import { lazyRetry } from './lazyRetry';
+const Vista3DAlin = lazyRetry(() => import('./Vista3DAlineacion').then(m => ({ default: m.Vista3DAlineacion })));
+const Vista3D = lazyRetry(() => import('./Vista3D').then(m => ({ default: m.Vista3D })));
 
 // Colores de la hoja: verde = dato manual, amarillo = calculado.
 const C = { in: '#b9e6a5', calc: '#fff3a6', mid: '#d9c4f0', head: '#00b0f0' };
