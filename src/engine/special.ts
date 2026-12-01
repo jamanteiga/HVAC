@@ -40,3 +40,17 @@ export function alineacionP1P2(p1: P3, p2: P3, thetaGrados: number): AlineacionP
   const longitudal = dX * nx + dY * ny, lateral = dX * tx + dY * ty;
   return { dX, dY, dZ, D: Math.hypot(dX, dY, dZ), anguloP1P2: Math.atan2(dY, dX) * 180 / Math.PI, planta: Math.hypot(dX, dY), longitudal, lateral, moverX: lateral * tx, moverY: lateral * ty, inclinacion: Math.atan2(dZ, Math.abs(longitudal)) * 180 / Math.PI };
 }
+
+export interface CodoP1P2 { Lh: number; Lcodo: number; sobra: number; p1X: number; p1Y: number; p1N: number; p1T: number; p2X: number; p2Y: number; dZnecesario: number; ajusteZ: number }
+/** P1 y P2 pertenecen a un codo de ángulo α (inclinación de la recta P1–P2 respecto a la horizontal).
+ *  Distancia horizontal necesaria Lh = |ΔZ| / tan α; longitud del codo = |ΔZ| / sen α.
+ *  Opción A – mover P1 (X,Y): P1' = P2 − s·Lh·n, con s = signo del avance de P1→P2 a lo largo de la normal n (θ).
+ *  Opción B – mover P2 (X,Y): P2' = P1 + s·Lh·n.  Opción C – mantener X,Y y cambiar la cota: ΔZ' = avance·tan α. */
+export function codoP1P2(p1: P3, p2: P3, thetaGrados: number, alfaGrados: number): CodoP1P2 {
+  const a = alineacionP1P2(p1, p2, thetaGrados), t = thetaGrados * Math.PI / 180, al = alfaGrados * Math.PI / 180;
+  const nx = Math.cos(t), ny = Math.sin(t), s = a.longitudal >= 0 ? 1 : -1, Lh = Math.abs(a.dZ) / Math.tan(al);
+  const m1x = a.dX - s * Lh * nx, m1y = a.dY - s * Lh * ny; // desplazamiento de P1
+  const m2x = s * Lh * nx - a.dX, m2y = s * Lh * ny - a.dY; // desplazamiento de P2
+  const dZn = Math.abs(a.longitudal) * Math.tan(al);
+  return { Lh, Lcodo: Math.abs(a.dZ) / Math.sin(al), sobra: Math.abs(a.longitudal) - Lh, p1X: m1x, p1Y: m1y, p1N: a.longitudal - s * Lh, p1T: a.lateral, p2X: m2x, p2Y: m2y, dZnecesario: dZn, ajusteZ: Math.sign(a.dZ || 1) * dZn - a.dZ };
+}

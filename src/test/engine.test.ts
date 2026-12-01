@@ -387,3 +387,18 @@ describe('Alineación P1–P2 perpendicular a la cara', () => {
     const r2 = alineacionP1P2({ x: p1.x + r.moverX, y: p1.y + r.moverY, z: p1.z }, p2, 0); expect(Math.abs(r2.lateral)).toBeLessThan(1e-9);
   });
 });
+
+import { codoP1P2 } from '../engine/special';
+describe('Codo P1–P2', () => {
+  const p1 = { x: 57586.27, y: 3764.7, z: 30516.17 }, p2 = { x: 57858.98, y: 3492.01, z: 30593.83 };
+  it('15°: Lh = ΔZ/tan15 y al mover P1 la recta queda a 15°', () => {
+    const c = codoP1P2(p1, p2, -45, 15); expect(c.Lh).toBeCloseTo(289.83, 1); expect(c.Lcodo).toBeCloseTo(300.06, 1);
+    const q = { x: p1.x + c.p1X, y: p1.y + c.p1Y, z: p1.z }, a = alineacionP1P2(q, p2, -45);
+    expect(Math.abs(a.lateral)).toBeLessThan(1e-9); expect(a.inclinacion).toBeCloseTo(15, 6);
+  });
+  it('al mover P2 también queda a 15°', () => {
+    const c = codoP1P2(p1, p2, -45, 15), a = alineacionP1P2(p1, { x: p2.x + c.p2X, y: p2.y + c.p2Y, z: p2.z }, -45);
+    expect(Math.abs(a.lateral)).toBeLessThan(1e-9); expect(a.inclinacion).toBeCloseTo(15, 6);
+  });
+  it('cambiando solo la cota: ΔZ = avance·tan α', () => { const c = codoP1P2(p1, p2, -45, 15); expect(c.dZnecesario).toBeCloseTo(103.34, 1); });
+});

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Card, Text, Title3 } from '@fluentui/react-components';
-import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2 } from '../engine/special';
+import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2 } from '../engine/special';
 import { parseNum } from './DataGrid';
 import { leerCoords } from './leerCoords';
 const Vista3D = lazy(() => import('./Vista3D').then(m => ({ default: m.Vista3D })));
@@ -14,7 +14,7 @@ const field: React.CSSProperties = { width: 120, background: 'transparent', colo
 
 
 function AlineacionP1P2() {
-  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('1');
+  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('1'), [alfa, setAlfa] = useState('15');
   const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
   const leer = async (f: File) => {
     setVista(URL.createObjectURL(f));
@@ -25,6 +25,8 @@ function AlineacionP1P2() {
   const ks = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2'], v = ks.map(k => parseNum(p[k] ?? '')), th = parseNum(ang), tl = parseNum(tol) ?? 1;
   const r = v.every(x => x != null) && th != null ? alineacionP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th) : null;
   const ok = r ? Math.abs(r.lateral) <= tl : false;
+  const al = +alfa, c = r && th != null ? codoP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th, al) : null;
+  const okInc = r ? Math.abs(r.inclinacion - al) <= 0.1 : false;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
@@ -40,6 +42,7 @@ function AlineacionP1P2() {
             </div></td></tr>
           {ks.map(k => <Row key={k} label={k[0].toUpperCase() + k[1] + (k[0] === 'z' ? ' (cota)' : '')} color={C.in} unit="mm"><input value={p[k] ?? ''} onChange={e => { setOcr(o => o.filter(x => x !== k)); setP(o => ({ ...o, [k]: e.target.value })); }} inputMode="decimal" style={ocr.includes(k) ? { ...field, outline: '2px solid #ff8c00' } : field} /></Row>)}
           <Row label="Normal a la cara de P1: ángulo en planta desde +X (antihorario)" color={C.in} unit="°"><input value={ang} onChange={e => setAng(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label="Codo de (inclinación P1–P2)" color={C.in} unit="°"><select value={alfa} onChange={e => setAlfa(e.target.value)} style={field}>{CODOS_ESPECIALES.map(a => <option key={a} value={a} style={{ color: '#111' }}>{a}</option>)}</select></Row>
           <Row label="Tolerancia de alineación" color={C.in} unit="mm"><input value={tol} onChange={e => setTol(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label="ΔX = X2 − X1" color={C.mid} unit="mm">{r ? fmt(r.dX) : ''}</Row>
           <Row label="ΔY = Y2 − Y1" color={C.mid} unit="mm">{r ? fmt(r.dY) : ''}</Row>
@@ -48,10 +51,22 @@ function AlineacionP1P2() {
           <Row label="Ángulo de P1→P2 en planta" color={C.mid} unit="°">{r ? fmt(r.anguloP1P2, 3) : ''}</Row>
           <Row label="Distancia a lo largo de la normal" color={C.mid} unit="mm">{r ? fmt(r.longitudal) : ''}</Row>
           <Row label="Desviación lateral de P2 respecto a la recta" color={C.calc} unit="mm" bold>{r ? <span style={{ color: ok ? undefined : '#b00020' }}>{fmt(r.lateral)}</span> : ''}</Row>
-          <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{r ? fmt(r.moverX) : ''}</Row>
-          <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{r ? fmt(r.moverY) : ''}</Row>
-          <Row label="Inclinación necesaria para llegar a P2 (por ΔZ)" color={C.mid} unit="°">{r ? fmt(r.inclinacion, 2) : ''}</Row>
-          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12, fontWeight: 700, color: ok ? '#116611' : '#b00020' }}>{ok ? `En planta P2 queda sobre la recta (desviación ${fmt(Math.abs(r.lateral))} mm ≤ ${fmt(tl)} mm).` : `En planta NO coinciden: mover P1 los valores indicados.`}{Math.abs(r.dZ) > tl ? ` En vertical hay ${fmt(Math.abs(r.dZ))} mm de diferencia de cota (no se corrige con X/Y).` : ''}</td></tr>}
+          <Row label="Solo alinear en planta: mover P1 en X" color={C.calc} unit="mm" bold>{r ? fmt(r.moverX) : ''}</Row>
+          <Row label="Solo alinear en planta: mover P1 en Y" color={C.calc} unit="mm" bold>{r ? fmt(r.moverY) : ''}</Row>
+          <Row label="Inclinación actual de P1–P2 (por ΔZ)" color={C.mid} unit="°"><span style={{ color: okInc ? undefined : '#b00020' }}>{r ? fmt(r.inclinacion, 2) : ''}</span></Row>
+          <Row label="Distancia horizontal necesaria = ΔZ / tan α" color={C.mid} unit="mm">{c ? fmt(c.Lh) : ''}</Row>
+          <Row label="Longitud del codo P1–P2 = ΔZ / sen α" color={C.mid} unit="mm">{c ? fmt(c.Lcodo) : ''}</Row>
+          <Row label="Sobra (+) / falta (−) de distancia horizontal" color={C.mid} unit="mm">{c ? fmt(c.sobra) : ''}</Row>
+          <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>A) Mover P1 (X, Y) para que P2 quede en la recta y a α°</td></tr>
+          <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p1X) : ''}</Row>
+          <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p1Y) : ''}</Row>
+          <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>B) Mover P2 (X, Y), dejando P1 fijo</td></tr>
+          <Row label="Mover P2 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p2X) : ''}</Row>
+          <Row label="Mover P2 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p2Y) : ''}</Row>
+          <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>C) Sin mover X, Y: cambiar la cota</td></tr>
+          <Row label="ΔZ necesario = avance · tan α" color={C.calc} unit="mm" bold>{c ? fmt(c.dZnecesario) : ''}</Row>
+          <Row label="Cambio de cota de P2 (+ sube / − baja)" color={C.calc} unit="mm" bold>{c ? fmt(c.ajusteZ) : ''}</Row>
+          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12, fontWeight: 700, color: ok ? '#116611' : '#b00020' }}>{ok ? `En planta P2 queda sobre la recta (desviación ${fmt(Math.abs(r.lateral))} mm ≤ ${fmt(tl)} mm).` : `En planta NO coinciden: mover P1 los valores indicados.`}{okInc ? ` La inclinación es de ${fmt(al, 0)}°.` : ` La inclinación actual (${fmt(r.inclinacion)}°) no es la del codo (${fmt(al, 0)}°): usar A, B o C.`}</td></tr>}
         </tbody>
       </table>
     </Card>
