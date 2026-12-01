@@ -40,7 +40,7 @@ export function Module5() {
   const [rratio, setRratio] = useState('2'); const [oratio, setOratio] = useState('6');
   const [spD, setSpD] = useState(''); const [circD, setCircD] = useState('');  // Ø del diagrama: único para todos los tipos de conducto
   const [diagD, setDiagD] = useState('');
-  const [rstart, setRstart] = useState('100'); const [fixH, setFixH] = useState(''); const [fixW, setFixW] = useState('');
+  const [fixH, setFixH] = useState(''); const [fixW, setFixW] = useState('');
   const [omax, setOmax] = useState(''); const [paste, setPaste] = useState(''); const [sel, setSel] = useState<string | null>(null);
   const locales = p.design.locales ?? defaultLocales(); const L = locales.find(l => l.name === loc); const C = CRITERIOS_VEL.find(c => c.name === crit);
   const rng = C ? { name: C.name, min: C.vMin, max: C.vMax } : L ? { name: L.name, min: L.vMin, max: L.vMax } : { name: '', min: 7, max: 10 };
@@ -52,7 +52,7 @@ export function Module5() {
   const A = valid ? requiredArea(Q, V) : 0;
   const circ = useMemo(() => valid ? circularOptions(Q, V, circS, ctx) : [], [Q, V, circS, ctx, valid]);
   const hN = parseNum(fixH) ?? 0, wN = parseNum(fixW) ?? 0; const both = hN > 0 && wN > 0;
-  const RS = Math.max(50, parseNum(rstart) ?? 100); const series = { start: RS, step: 50 };
+  const RS = 100; const series = { start: RS, step: 50 };
   const DD = parseNum(diagD) ?? 0; const dReq = valid ? Math.sqrt((4 * A) / Math.PI) * 1000 : 0;
   const bgFor = (dd: number) => (d: number) => dd > 0 ? (d > dd + 1e-9 ? RED : GRN) : undefined; // verde si ≤ Ø del diagrama, rojo si lo supera
   const DC = DD, DS = DD; const dBg = bgFor(DD), dBgC = bgFor(DC), dBgS = bgFor(DS);
@@ -124,10 +124,9 @@ export function Module5() {
             <td style={{ ...td, color: r.v > V * 1.0000001 ? 'var(--over)' : undefined }}>{f(r.v)}</td><td style={td}>{r.dev >= 0 ? '+' : ''}{f(r.dev * 100, 1)} %</td><td style={td}>{f(r.dp, 3)}</td><td style={td}>{i === spBest ? 'Recomendado (v ≤ objetivo)' : ''}</td></tr>))}</tbody></table>
           {spBest < 0 && <MessageBar intent="warning"><MessageBarBody>Ningún Spiroduct de la tabla (hasta Ø315) cumple la velocidad con este caudal; usa el circular normalizado.</MessageBarBody></MessageBar>}</div>}
       </Card>}
-      {tab === 'rect' && <Card><Subtitle2>Rectangular — lados de 50 en 50 desde la medida inicial</Subtitle2>
+      {tab === 'rect' && <Card><Subtitle2>Rectangular — lados de 50 en 50 desde 100 mm</Subtitle2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
           <Field label="Ø hidráulico del diagrama (mm)">{num(diagD, setDiagD)}</Field>
-          <Field label="Medida inicial (mm)">{num(rstart, setRstart)}</Field>
           <Field label="Alto (mm)">{num(fixH, setFixH)}</Field><Field label="Ancho (mm)">{num(fixW, setFixW)}</Field></div>
         <Text size={200} style={{ color: 'var(--subtle)' }}>Indica alto y ancho para calcular la velocidad con el caudal; con solo uno se calcula el otro lado; sin ninguno se muestran alternativas.</Text>
         {reqLine}
