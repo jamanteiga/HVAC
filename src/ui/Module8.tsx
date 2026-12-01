@@ -72,6 +72,7 @@ function AlineacionP1P2() {
           <Row label="P1 corregido: X (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.x, 3) : ''}</Row>
           <Row label="P1 corregido: Y (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.y, 3) : ''}</Row>
           <Row label="Alargamiento de ducto antes de P1" color={C.calc} unit="mm" bold>{elong != null ? fmt(elong, 3) : ''}</Row>
+          <Row label="Alargar conducto hasta P2" color={C.calc} unit="mm" bold>{q && r ? fmt(Math.hypot(v[3]! - q.x, v[4]! - q.y, v[5]! - v[2]!), 3) : ''}</Row>
           <Row label="Desviación lateral residual con P1 corregido" color={C.mid} unit="mm">{res ? fmt(res.lateral, 4) : ''}</Row>
           <Row label="Inclinación resultante P1 corregido–P2" color={C.mid} unit="°">{res ? fmt(res.inclinacion, 4) : ''}</Row>
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>B) Mover P2 (X, Y), dejando P1 fijo</td></tr>
