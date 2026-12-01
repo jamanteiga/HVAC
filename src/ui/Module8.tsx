@@ -3,6 +3,7 @@ import { Card, Text, Title3 } from '@fluentui/react-components';
 import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2 } from '../engine/special';
 import { parseNum } from './DataGrid';
 import { leerCoords } from './leerCoords';
+const Vista3DAlin = lazy(() => import('./Vista3DAlineacion').then(m => ({ default: m.Vista3DAlineacion })));
 const Vista3D = lazy(() => import('./Vista3D').then(m => ({ default: m.Vista3D })));
 
 // Colores de la hoja: verde = dato manual, amarillo = calculado.
@@ -32,6 +33,10 @@ function AlineacionP1P2() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ALINEACIÓN P1–P2 PERPENDICULAR A LA CARA</th></tr></thead>
         <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 0 }}><Suspense fallback={<div style={{ padding: 16, color: '#111' }}>Cargando vista 3D…</div>}>
+            <Vista3DAlin d={{ ...(r ? { x1: v[0]!, y1: v[1]!, z1: v[2]!, x2: v[3]!, y2: v[4]!, z2: v[5]! } : { x1: 57586.27, y1: 3764.7, z1: 30516.17, x2: 57858.98, y2: 3492.01, z2: 30593.83 }), theta: th ?? -45, q1: r && c ? { x: v[0]! + c.p1X, y: v[1]! + c.p1Y } : null }} /></Suspense>
+            {!r && <div style={{ fontSize: 11, color: '#555', padding: '2px 8px 6px' }}>Ejemplo con los datos de la foto; rellena X1…Z2 para usar los tuyos.</div>}
+          </td></tr>
           <tr><td colSpan={3} style={{ background: '#fff', padding: '4px 8px 8px' }}>
             <div tabIndex={0} onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); leer(f); } }}
               onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/')); if (f) leer(f); }}
