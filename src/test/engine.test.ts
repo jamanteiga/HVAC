@@ -402,3 +402,16 @@ describe('Codo P1–P2', () => {
   });
   it('cambiando solo la cota: ΔZ = avance·tan α', () => { const c = codoP1P2(p1, p2, -45, 15); expect(c.dZnecesario).toBeCloseTo(103.34, 1); });
 });
+
+import { codoEjeX } from '../engine/special';
+describe('Codo con P2 fijo en eje X', () => {
+  const p1 = { x: 57219.98, y: 3281.5, z: 30534.29 }, p2 = { x: 57505.37, y: 3281.5, z: 30601.59 };
+  it('foto: mover P1 +34,223 en X, D = 293,22, nuevo D = 260,03', () => {
+    const c = codoEjeX(p1, p2, 15);
+    expect(c.D).toBeCloseTo(293.22, 2); expect(c.moverX).toBeCloseTo(34.223, 3); expect(c.x1).toBeCloseTo(57254.203, 3); expect(c.Dnuevo).toBeCloseTo(260.027, 3); expect(c.alargar).toBeCloseTo(34.223, 3);
+  });
+  it('P1 a la derecha de P2: mueve en sentido contrario y queda a 15°', () => {
+    const c = codoEjeX({ x: 100, y: 0, z: 0 }, { x: -200, y: 0, z: 50 }, 15), q = codoEjeX({ x: c.x1, y: 0, z: 0 }, { x: -200, y: 0, z: 50 }, 15);
+    expect(Math.abs(q.moverX)).toBeLessThan(1e-9); expect(q.inclinacion).toBeCloseTo(15, 9);
+  });
+});

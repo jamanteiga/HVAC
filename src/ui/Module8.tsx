@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Card, Text, Title3 } from '@fluentui/react-components';
-import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2 } from '../engine/special';
+import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2, codoEjeX } from '../engine/special';
 import { parseNum } from './DataGrid';
 import { leerCoords } from './leerCoords';
 const Vista3DAlin = lazy(() => import('./Vista3DAlineacion').then(m => ({ default: m.Vista3DAlineacion })));
@@ -88,6 +88,50 @@ function AlineacionP1P2() {
   );
 }
 
+function CodoEjeX() {
+  const [p, setP] = useState<Record<string, string>>({}); const [alfa, setAlfa] = useState('15');
+  const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
+  const leer = async (f: File) => {
+    setVista(URL.createObjectURL(f));
+    const { coords, mensaje } = await leerCoords(f, setEstado);
+    if (Object.keys(coords).length) { setP(o => ({ ...o, ...coords })); setOcr(Object.keys(coords)); }
+    setEstado(mensaje);
+  };
+  const ks = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2'], v = ks.map(k => parseNum(p[k] ?? ''));
+  const c = v.every(x => x != null) ? codoEjeX({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, +alfa) : null;
+  const okInc = c ? Math.abs(c.inclinacion - +alfa) <= 0.01 : false;
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODO CON P2 FIJO: MOVER P1 EN EJE X</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: '4px 8px 8px' }}>
+            <div tabIndex={0} onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); leer(f); } }}
+              onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/')); if (f) leer(f); }}
+              style={{ border: '2px dashed #8a8a8a', borderRadius: 6, padding: 8, textAlign: 'center', color: '#333', fontSize: 12, background: '#fafafa' }}>
+              {vista ? <img src={vista} alt="Coordenadas pegadas" style={{ maxWidth: '100%', maxHeight: 200, display: 'block', margin: '0 auto 6px' }} /> : null}
+              Haz clic aquí y pega (Ctrl+V) la imagen con las coordenadas de P1 y P2, o arrástrala · <label style={{ textDecoration: 'underline', cursor: 'pointer' }}>elegir archivo<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) leer(f); e.target.value = ''; }} /></label>
+              {estado && <div style={{ marginTop: 4, color: '#111', fontWeight: 600 }}>{estado}</div>}
+            </div></td></tr>
+          {ks.map(k => <Row key={k} label={k[0].toUpperCase() + k[1] + (k[0] === 'z' ? ' (cota)' : '')} color={C.in} unit="mm"><input value={p[k] ?? ''} onChange={e => { setOcr(o => o.filter(x => x !== k)); setP(o => ({ ...o, [k]: e.target.value })); }} inputMode="decimal" style={ocr.includes(k) ? { ...field, outline: '2px solid #ff8c00' } : field} /></Row>)}
+          <Row label="Codo de (inclinación P1–P2)" color={C.in} unit="°"><select value={alfa} onChange={e => setAlfa(e.target.value)} style={field}>{CODOS_ESPECIALES.map(a => <option key={a} value={a} style={{ color: '#111' }}>{a}</option>)}</select></Row>
+          <Row label="DX = X2 − X1" color={C.mid} unit="mm">{c ? fmt(c.dX) : ''}</Row>
+          <Row label="DY = Y2 − Y1" color={C.mid} unit="mm">{c ? fmt(c.dY) : ''}</Row>
+          <Row label="DZ = Z2 − Z1" color={C.mid} unit="mm">{c ? fmt(c.dZ) : ''}</Row>
+          <Row label="D (distancia a lo largo de la recta P1–P2)" color={C.mid} unit="mm">{c ? fmt(c.D) : ''}</Row>
+          <Row label="Inclinación actual de P1–P2" color={C.mid} unit="°"><span style={{ color: okInc ? undefined : '#b00020' }}>{c ? fmt(c.inclinacion, 3) : ''}</span></Row>
+          <Row label="Distancia horizontal necesaria = DZ / tan α" color={C.mid} unit="mm">{c ? fmt(c.Lh, 3) : ''}</Row>
+          <Row label="Mover P1 en X (+ hacia +X / − hacia −X)" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.moverX, 3) : ''}</Row>
+          <Row label="P1 corregido: X" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.x1, 3) : ''}</Row>
+          <Row label="Alargamiento de ducto antes de P1" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.alargar, 3) : ''}</Row>
+          <Row label="Alargar conducto hasta P2 (D nuevo)" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.Dnuevo, 3) : ''}</Row>
+          {c && !c.valido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 12 }}>|DY| es mayor que la distancia horizontal necesaria: con este codo no hay solución moviendo solo X.</td></tr>}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 export function Module8() {
   const [dz, setDz] = useState(''); const [codo, setCodo] = useState('');
   const dx = codo ? deltaX(parseNum(dz) ?? NaN, +codo) : null;
@@ -160,6 +204,7 @@ export function Module8() {
         </table>
       </Card>
       <AlineacionP1P2 />
+      <CodoEjeX />
       </div>
     </div>
   );

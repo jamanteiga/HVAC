@@ -54,3 +54,12 @@ export function codoP1P2(p1: P3, p2: P3, thetaGrados: number, alfaGrados: number
   const dZn = Math.abs(a.longitudal) * Math.tan(al);
   return { Lh, Lcodo: Math.abs(a.dZ) / Math.sin(al), sobra: Math.abs(a.longitudal) - Lh, p1X: m1x, p1Y: m1y, p1N: a.longitudal - s * Lh, p1T: a.lateral, p2X: m2x, p2Y: m2y, dZnecesario: dZn, ajusteZ: Math.sign(a.dZ || 1) * dZn - a.dZ };
 }
+
+export interface CodoEjeX { dX: number; dY: number; dZ: number; D: number; inclinacion: number; Lh: number; moverX: number; x1: number; dXnuevo: number; Dnuevo: number; alargar: number; valido: boolean }
+/** P2 fijo, P1 solo se mueve en X (recta P1–P2 paralela a X en planta si ΔY = 0). Para que la recta forme α con la horizontal:
+ *  distancia horizontal necesaria Lh = |ΔZ| / tan α; con ΔY ≠ 0, el nuevo |ΔX| = √(Lh² − ΔY²). Mover P1 = ΔX − signo·|ΔX nuevo|. */
+export function codoEjeX(p1: P3, p2: P3, alfaGrados: number): CodoEjeX {
+  const dX = p2.x - p1.x, dY = p2.y - p1.y, dZ = p2.z - p1.z, a = alfaGrados * Math.PI / 180, Lh = Math.abs(dZ) / Math.tan(a);
+  const valido = Lh >= Math.abs(dY), s = dX >= 0 ? 1 : -1, dXn = valido ? Math.sqrt(Lh * Lh - dY * dY) : NaN, mover = dX - s * dXn;
+  return { dX, dY, dZ, D: Math.hypot(dX, dY, dZ), inclinacion: Math.atan2(Math.abs(dZ), Math.hypot(dX, dY)) * 180 / Math.PI, Lh, moverX: mover, x1: p1.x + mover, dXnuevo: s * dXn, Dnuevo: Math.hypot(dXn, dY, dZ), alargar: s * mover, valido };
+}
