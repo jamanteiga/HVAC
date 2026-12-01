@@ -29,6 +29,7 @@ function AlineacionP1P2() {
   const al = +alfa, c = r && th != null ? codoP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th, al) : null;
   const rd = (x: number) => Math.round(x * 1000) / 1000;
   const q = r && c ? { x: rd(v[0]! + c.p1X), y: rd(v[1]! + c.p1Y) } : null;
+  const elong = q && r && th != null ? ((q.x - v[0]!) * Math.cos(th * Math.PI / 180) + (q.y - v[1]!) * Math.sin(th * Math.PI / 180)) * (r.longitudal >= 0 ? 1 : -1) : null;
   const res = q && r ? alineacionP1P2({ x: q.x, y: q.y, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th!) : null;
   const okInc = r ? Math.abs(r.inclinacion - al) <= 0.1 : false;
   return (
@@ -70,6 +71,7 @@ function AlineacionP1P2() {
           <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p1Y, 3) : ''}</Row>
           <Row label="P1 corregido: X (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.x, 3) : ''}</Row>
           <Row label="P1 corregido: Y (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.y, 3) : ''}</Row>
+          <Row label="Alargamiento de ducto antes de P1 (+ alargar / − acortar)" color={C.calc} unit="mm" bold>{elong != null ? fmt(elong, 3) : ''}</Row>
           <Row label="Desviación lateral residual con P1 corregido" color={C.mid} unit="mm">{res ? fmt(res.lateral, 4) : ''}</Row>
           <Row label="Inclinación resultante P1 corregido–P2" color={C.mid} unit="°">{res ? fmt(res.inclinacion, 4) : ''}</Row>
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>B) Mover P2 (X, Y), dejando P1 fijo</td></tr>
