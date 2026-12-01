@@ -63,3 +63,15 @@ export function codoEjeX(p1: P3, p2: P3, alfaGrados: number): CodoEjeX {
   const valido = Lh >= Math.abs(dY), s = dX >= 0 ? 1 : -1, dXn = valido ? Math.sqrt(Lh * Lh - dY * dY) : NaN, mover = dX - s * dXn;
   return { dX, dY, dZ, D: Math.hypot(dX, dY, dZ), inclinacion: Math.atan2(Math.abs(dZ), Math.hypot(dX, dY)) * 180 / Math.PI, Lh, moverX: mover, x1: p1.x + mover, dXnuevo: s * dXn, Dnuevo: Math.hypot(dXn, dY, dZ), alargar: s * mover, valido };
 }
+
+export interface EstadoCodo { alfa: number; Lh: number; margen: number; cumple: boolean; motivo: '' | 'falta' | 'solo-x' }
+/** ¿Qué codos estándar caben? Un codo de α cabe si la distancia horizontal que necesita (ΔZ / tan α) no supera la disponible
+ *  (P1 no puede alejarse de P2). `minimo` = |ΔY| cuando P1 solo se mueve en X (con menos horizontal que |ΔY| no hay solución). */
+export function evaluarCodos(disponible: number, dZ: number, minimo = 0): { codos: EstadoCodo[]; minimoQueCumple: number | null } {
+  const codos = CODOS_ESPECIALES.map(alfa => {
+    const Lh = Math.abs(dZ) / Math.tan(alfa * Math.PI / 180), margen = disponible - Lh;
+    const falta = margen < -1e-9, soloX = !falta && Lh < minimo - 1e-9;
+    return { alfa, Lh, margen, cumple: !falta && !soloX, motivo: (falta ? 'falta' : soloX ? 'solo-x' : '') as EstadoCodo['motivo'] };
+  });
+  return { codos, minimoQueCumple: codos.find(c => c.cumple)?.alfa ?? null };
+}

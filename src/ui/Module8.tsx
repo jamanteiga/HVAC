@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Card, Text, Title3 } from '@fluentui/react-components';
-import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2, codoEjeX } from '../engine/special';
+import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2, codoEjeX, evaluarCodos, type EstadoCodo } from '../engine/special';
 import { parseNum } from './DataGrid';
 import { leerCoords } from './leerCoords';
 const Vista3DAlin = lazy(() => import('./Vista3DAlineacion').then(m => ({ default: m.Vista3DAlineacion })));
@@ -13,6 +13,20 @@ const fmt = (v: number, d = 2) => v.toLocaleString('es-ES', { minimumFractionDig
 const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 140 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 70 }}>{unit}</td></tr>);
 const field: React.CSSProperties = { width: 120, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 13, padding: '2px 0' };
 
+
+function FilasCodos({ e, alfa, extra }: { e: { codos: EstadoCodo[]; minimoQueCumple: number | null } | null; alfa: number; extra?: string }) {
+  const sel = e?.codos.find(c => c.alfa === alfa);
+  const txt = (c: EstadoCodo) => `${c.alfa}° ${c.cumple ? '✓ sobran ' + fmt(c.margen, 2) : c.motivo === 'solo-x' ? '✗ no se alcanza solo en X' : '✗ faltan ' + fmt(-c.margen, 2)}`;
+  return <>
+    <tr><td colSpan={3} style={{ ...cell, fontSize: 13, fontWeight: 700, background: sel ? (sel.cumple ? '#c9f0c9' : '#ffc9c9') : '#fff', color: sel ? (sel.cumple ? '#116611' : '#b00020') : '#111' }}>
+      {!sel ? '' : sel.cumple ? `El codo de ${alfa}° CUMPLE (sobran ${fmt(sel.margen, 2)} mm de recorrido horizontal).`
+        : sel.motivo === 'solo-x' ? `El codo de ${alfa}° NO CUMPLE: moviendo solo X no hay solución (necesita ${fmt(sel.Lh, 2)} mm en horizontal y |ΔY| es mayor).`
+        : `El codo de ${alfa}° NO CUMPLE: no hay espacio, faltan ${fmt(-sel.margen, 2)} mm de recorrido horizontal.`}
+      {sel && !sel.cumple && (e!.minimoQueCumple != null ? ` Se podría hacer con un codo de ${e!.minimoQueCumple}°.` : (extra ? ' Moviendo solo X ningún codo estándar lo resuelve: usa la tabla «ALINEACIÓN P1–P2», que mueve P1 en X e Y.' : ' Ningún codo estándar lo resuelve con estas condiciones.'))}
+    </td></tr>
+    {e && <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Codos disponibles: {e.codos.map(txt).join(' · ')}{extra}</td></tr>}
+  </>;
+}
 
 function AlineacionP1P2() {
   const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('0,001'), [alfa, setAlfa] = useState('15');
@@ -32,6 +46,7 @@ function AlineacionP1P2() {
   const elong = q && r && th != null ? ((q.x - v[0]!) * Math.cos(th * Math.PI / 180) + (q.y - v[1]!) * Math.sin(th * Math.PI / 180)) * (r.longitudal >= 0 ? 1 : -1) : null;
   const res = q && r ? alineacionP1P2({ x: q.x, y: q.y, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th!) : null;
   const okInc = r ? Math.abs(r.inclinacion - al) <= 0.1 : false;
+  const est = r ? evaluarCodos(Math.abs(r.longitudal), r.dZ) : null;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
@@ -66,6 +81,7 @@ function AlineacionP1P2() {
           <Row label="Distancia horizontal necesaria = ΔZ / tan α" color={C.mid} unit="mm">{c ? fmt(c.Lh) : ''}</Row>
           <Row label="Longitud del codo P1–P2 = ΔZ / sen α" color={C.mid} unit="mm">{c ? fmt(c.Lcodo) : ''}</Row>
           <Row label="Sobra (+) / falta (−) de distancia horizontal" color={C.mid} unit="mm">{c ? fmt(c.sobra) : ''}</Row>
+          <FilasCodos e={est} alfa={al} />
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>A) Mover P1 (X, Y) para que P2 quede en la recta y a α°</td></tr>
           <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p1X, 3) : ''}</Row>
           <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p1Y, 3) : ''}</Row>
@@ -100,6 +116,7 @@ function CodoEjeX() {
   const ks = ['x1', 'y1', 'z1', 'x2', 'y2', 'z2'], v = ks.map(k => parseNum(p[k] ?? ''));
   const c = v.every(x => x != null) ? codoEjeX({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, +alfa) : null;
   const okInc = c ? Math.abs(c.inclinacion - +alfa) <= 0.01 : false;
+  const est = c ? evaluarCodos(Math.hypot(c.dX, c.dY), c.dZ, Math.abs(c.dY)) : null;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
@@ -121,6 +138,7 @@ function CodoEjeX() {
           <Row label="D (distancia a lo largo de la recta P1–P2)" color={C.mid} unit="mm">{c ? fmt(c.D) : ''}</Row>
           <Row label="Inclinación actual de P1–P2" color={C.mid} unit="°"><span style={{ color: okInc ? undefined : '#b00020' }}>{c ? fmt(c.inclinacion, 3) : ''}</span></Row>
           <Row label="Distancia horizontal necesaria = DZ / tan α" color={C.mid} unit="mm">{c ? fmt(c.Lh, 3) : ''}</Row>
+          <FilasCodos e={est} alfa={+alfa} extra=" (mm de recorrido horizontal)" />
           <Row label="Mover P1 en X (+ hacia +X / − hacia −X)" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.moverX, 3) : ''}</Row>
           <Row label="P1 corregido: X" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.x1, 3) : ''}</Row>
           <Row label="Alargamiento de ducto antes de P1" color={C.calc} unit="mm" bold>{c?.valido ? fmt(c.alargar, 3) : ''}</Row>

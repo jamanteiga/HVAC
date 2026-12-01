@@ -415,3 +415,15 @@ describe('Codo con P2 fijo en eje X', () => {
     expect(Math.abs(q.moverX)).toBeLessThan(1e-9); expect(q.inclinacion).toBeCloseTo(15, 9);
   });
 });
+
+import { evaluarCodos } from '../engine/special';
+describe('Qué codo cumple', () => {
+  it('foto: 182,49 horizontal, ΔZ 59,54 → 15° no cabe, 30° sí', () => {
+    const e = evaluarCodos(Math.hypot(21.24, -181.25), 59.54);
+    expect(e.codos[0].cumple).toBe(false); expect(e.codos[0].margen).toBeCloseTo(-39.716, 3); expect(e.codos[1].margen).toBeCloseTo(79.364, 3); expect(e.minimoQueCumple).toBe(30);
+  });
+  it('solo X: con |ΔY| = 181,25, el 30° (Lh 103,13) no tiene solución', () => {
+    const e = evaluarCodos(182.49, 59.54, 181.25); expect(e.codos[1].motivo).toBe('solo-x'); expect(e.minimoQueCumple).toBeNull();
+  });
+  it('el caso del eje X (293,22 / ΔZ 67,30): 15° cumple', () => { expect(evaluarCodos(285.39, 67.3).minimoQueCumple).toBe(15); });
+});
