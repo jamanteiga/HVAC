@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 export interface VAlin { x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; theta: number; q1?: { x: number; y: number } | null }
-const fmt = (v: number) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (v: number, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 function etiqueta(txt: string, color = '#111', esc = 1): THREE.Sprite {
   const c = document.createElement('canvas'); c.width = 640; c.height = 128;
@@ -56,8 +56,8 @@ export function Vista3DAlineacion({ d }: { d: VAlin }) {
     const pn = p1.clone().addScaledVector(n, along);   // punto de la normal a la altura de P2'
     linea([p2, p2s], 0x888888, true); linea([p1, p2s], 0x999999, true);
     punto(p2s, 0x999999, 0.45); txt("P2'", p2s.clone().sub(arriba), '#777', 3.5);
-    linea([pn, p2s], Math.abs(lat) < 1 ? 0x2e9e2e : 0xd00000);
-    if (Math.abs(lat) > 0.005) txt('desv. ' + fmt(lat), pn.clone().add(p2s).multiplyScalar(0.5).addScaledVector(tt, u * 7).sub(arriba), Math.abs(lat) < 1 ? '#2e9e2e' : '#d00000', 3.5);
+    linea([pn, p2s], Math.abs(lat) < 0.001 ? 0x2e9e2e : 0xd00000);
+    if (Math.abs(lat) > 0.005) txt('desv. ' + fmt(lat, 3), pn.clone().add(p2s).multiplyScalar(0.5).addScaledVector(tt, u * 7).sub(arriba), Math.abs(lat) < 0.001 ? '#2e9e2e' : '#d00000', 3.5);
     txt('ΔZ ' + fmt(d.z2 - d.z1), p2.clone().add(p2s).multiplyScalar(0.5).add(tt.clone().multiplyScalar(u * 8)), '#555', 3.5);
 
     // tubo P1–P2

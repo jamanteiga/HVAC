@@ -15,7 +15,7 @@ const field: React.CSSProperties = { width: 120, background: 'transparent', colo
 
 
 function AlineacionP1P2() {
-  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('1'), [alfa, setAlfa] = useState('15');
+  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('0,001'), [alfa, setAlfa] = useState('15');
   const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
   const leer = async (f: File) => {
     setVista(URL.createObjectURL(f));
@@ -27,6 +27,9 @@ function AlineacionP1P2() {
   const r = v.every(x => x != null) && th != null ? alineacionP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th) : null;
   const ok = r ? Math.abs(r.lateral) <= tl : false;
   const al = +alfa, c = r && th != null ? codoP1P2({ x: v[0]!, y: v[1]!, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th, al) : null;
+  const rd = (x: number) => Math.round(x * 1000) / 1000;
+  const q = r && c ? { x: rd(v[0]! + c.p1X), y: rd(v[1]! + c.p1Y) } : null;
+  const res = q && r ? alineacionP1P2({ x: q.x, y: q.y, z: v[2]! }, { x: v[3]!, y: v[4]!, z: v[5]! }, th!) : null;
   const okInc = r ? Math.abs(r.inclinacion - al) <= 0.1 : false;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', width: 560, maxWidth: '100%' }}>
@@ -34,7 +37,7 @@ function AlineacionP1P2() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ALINEACIÓN P1–P2 PERPENDICULAR A LA CARA</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 0 }}><Suspense fallback={<div style={{ padding: 16, color: '#111' }}>Cargando vista 3D…</div>}>
-            <Vista3DAlin d={{ ...(r ? { x1: v[0]!, y1: v[1]!, z1: v[2]!, x2: v[3]!, y2: v[4]!, z2: v[5]! } : { x1: 57586.27, y1: 3764.7, z1: 30516.17, x2: 57858.98, y2: 3492.01, z2: 30593.83 }), theta: th ?? -45, q1: r && c ? { x: v[0]! + c.p1X, y: v[1]! + c.p1Y } : null }} /></Suspense>
+            <Vista3DAlin d={{ ...(r ? { x1: v[0]!, y1: v[1]!, z1: v[2]!, x2: v[3]!, y2: v[4]!, z2: v[5]! } : { x1: 57586.27, y1: 3764.7, z1: 30516.17, x2: 57858.98, y2: 3492.01, z2: 30593.83 }), theta: th ?? -45, q1: q }} /></Suspense>
             {!r && <div style={{ fontSize: 11, color: '#555', padding: '2px 8px 6px' }}>Ejemplo con los datos de la foto; rellena X1…Z2 para usar los tuyos.</div>}
           </td></tr>
           <tr><td colSpan={3} style={{ background: '#fff', padding: '4px 8px 8px' }}>
@@ -55,23 +58,27 @@ function AlineacionP1P2() {
           <Row label="D (distancia 3D)" color={C.mid} unit="mm">{r ? fmt(r.D) : ''}</Row>
           <Row label="Ángulo de P1→P2 en planta" color={C.mid} unit="°">{r ? fmt(r.anguloP1P2, 3) : ''}</Row>
           <Row label="Distancia a lo largo de la normal" color={C.mid} unit="mm">{r ? fmt(r.longitudal) : ''}</Row>
-          <Row label="Desviación lateral de P2 respecto a la recta" color={C.calc} unit="mm" bold>{r ? <span style={{ color: ok ? undefined : '#b00020' }}>{fmt(r.lateral)}</span> : ''}</Row>
-          <Row label="Solo alinear en planta: mover P1 en X" color={C.calc} unit="mm" bold>{r ? fmt(r.moverX) : ''}</Row>
-          <Row label="Solo alinear en planta: mover P1 en Y" color={C.calc} unit="mm" bold>{r ? fmt(r.moverY) : ''}</Row>
+          <Row label="Desviación lateral de P2 respecto a la recta" color={C.calc} unit="mm" bold>{r ? <span style={{ color: ok ? undefined : '#b00020' }}>{fmt(r.lateral, 3)}</span> : ''}</Row>
+          <Row label="Solo alinear en planta: mover P1 en X" color={C.calc} unit="mm" bold>{r ? fmt(r.moverX, 3) : ''}</Row>
+          <Row label="Solo alinear en planta: mover P1 en Y" color={C.calc} unit="mm" bold>{r ? fmt(r.moverY, 3) : ''}</Row>
           <Row label="Inclinación actual de P1–P2 (por ΔZ)" color={C.mid} unit="°"><span style={{ color: okInc ? undefined : '#b00020' }}>{r ? fmt(r.inclinacion, 2) : ''}</span></Row>
           <Row label="Distancia horizontal necesaria = ΔZ / tan α" color={C.mid} unit="mm">{c ? fmt(c.Lh) : ''}</Row>
           <Row label="Longitud del codo P1–P2 = ΔZ / sen α" color={C.mid} unit="mm">{c ? fmt(c.Lcodo) : ''}</Row>
           <Row label="Sobra (+) / falta (−) de distancia horizontal" color={C.mid} unit="mm">{c ? fmt(c.sobra) : ''}</Row>
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>A) Mover P1 (X, Y) para que P2 quede en la recta y a α°</td></tr>
-          <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p1X) : ''}</Row>
-          <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p1Y) : ''}</Row>
+          <Row label="Mover P1 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p1X, 3) : ''}</Row>
+          <Row label="Mover P1 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p1Y, 3) : ''}</Row>
+          <Row label="P1 corregido: X (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.x, 3) : ''}</Row>
+          <Row label="P1 corregido: Y (redondeado a 0,001)" color={C.calc} unit="mm" bold>{q ? fmt(q.y, 3) : ''}</Row>
+          <Row label="Desviación lateral residual con P1 corregido" color={C.mid} unit="mm">{res ? fmt(res.lateral, 4) : ''}</Row>
+          <Row label="Inclinación resultante P1 corregido–P2" color={C.mid} unit="°">{res ? fmt(res.inclinacion, 4) : ''}</Row>
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>B) Mover P2 (X, Y), dejando P1 fijo</td></tr>
-          <Row label="Mover P2 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p2X) : ''}</Row>
-          <Row label="Mover P2 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p2Y) : ''}</Row>
+          <Row label="Mover P2 en X" color={C.calc} unit="mm" bold>{c ? fmt(c.p2X, 3) : ''}</Row>
+          <Row label="Mover P2 en Y" color={C.calc} unit="mm" bold>{c ? fmt(c.p2Y, 3) : ''}</Row>
           <tr style={{ background: '#fff' }}><td colSpan={3} style={{ ...cell, fontWeight: 700 }}>C) Sin mover X, Y: cambiar la cota</td></tr>
           <Row label="ΔZ necesario = avance · tan α" color={C.calc} unit="mm" bold>{c ? fmt(c.dZnecesario) : ''}</Row>
           <Row label="Cambio de cota de P2 (+ sube / − baja)" color={C.calc} unit="mm" bold>{c ? fmt(c.ajusteZ) : ''}</Row>
-          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12, fontWeight: 700, color: ok ? '#116611' : '#b00020' }}>{ok ? `En planta P2 queda sobre la recta (desviación ${fmt(Math.abs(r.lateral))} mm ≤ ${fmt(tl)} mm).` : `En planta NO coinciden: mover P1 los valores indicados.`}{okInc ? ` La inclinación es de ${fmt(al, 0)}°.` : ` La inclinación actual (${fmt(r.inclinacion)}°) no es la del codo (${fmt(al, 0)}°): usar A, B o C.`}</td></tr>}
+          {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 12, fontWeight: 700, color: ok ? '#116611' : '#b00020' }}>{ok ? `En planta P2 queda sobre la recta (desviación ${fmt(Math.abs(r.lateral), 3)} mm ≤ ${fmt(tl, 3)} mm).` : `En planta NO coinciden: mover P1 los valores indicados.`}{okInc ? ` La inclinación es de ${fmt(al, 0)}°.` : ` La inclinación actual (${fmt(r.inclinacion)}°) no es la del codo (${fmt(al, 0)}°): usar A, B o C.`}</td></tr>}
         </tbody>
       </table>
     </Card>
