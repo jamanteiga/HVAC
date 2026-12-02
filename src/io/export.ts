@@ -57,7 +57,7 @@ export async function exportWord(p: Project) {
 export async function exportDuctosExcel(p: Project) {
   const niv = nivelesDuctos(p.ducts); const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC';
   const ws = wb.addWorksheet('Conductos');
-  const head = ['ID', 'Bloque', 'Nivel', 'Ref.', 'Nº línea', 'Sistema', 'Tipo conducto', 'ØDh diagrama (mm)', 'V teórica diagrama (m/s)', 'Q diagrama (m³/h)', 'Alto conducto (mm)', 'Ancho conducto (mm)', 'Diámetro conducto (mm)', 'V en ducto (m/s)', 'ØDh (mm)'];
+  const head = ['ID', 'Bloque', 'Nivel', 'Ref.', 'Nº línea', 'Sistema', 'Tipo conducto', 'ØDh diagrama (mm)', 'V teórica diagrama (m/s)', 'Q diagrama (m³/h)', 'Alto conducto (mm)', 'Ancho conducto (mm)', 'Diámetro conducto (mm)', 'V en ducto (m/s)', 'ØDh calculado (mm)'];
   const h = ws.addRow(head); h.font = { bold: true }; h.alignment = { wrapText: true, vertical: 'middle' };
   h.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E5E5' } }; });
   const r2 = (v: number | null | undefined, d: number) => (v == null || !isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);

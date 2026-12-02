@@ -38,7 +38,7 @@ function Ducts() {
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
-    calcCol('ØDh (mm)', x => x._c.dEq, { d: 1, width: 125, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
+    calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
