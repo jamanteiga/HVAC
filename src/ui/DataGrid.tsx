@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { AllCommunityModule, ModuleRegistry, ColDef } from 'ag-grid-community';
 import { gridThemeFor, useUi } from '../theme';
@@ -43,6 +43,8 @@ export function DataGrid(p: Props) {
   const [busy, setBusy] = useState(false);
   const defaultColDef = useMemo<ColDef>(() => ({ resizable: true, sortable: false, minWidth: 60, wrapHeaderText: true, autoHeaderHeight: true }), []);
   const [cm, setCm] = useState<{ x: number; y: number; id: string } | null>(null);
+  const api = useRef<any>(null);
+  useEffect(() => { api.current?.refreshCells({ force: true }); }, [p.rows]); // recalcula valores y colores de toda la fila
   const sel = p.selectedId; const theme = useUi(s => s.theme);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
@@ -59,6 +61,7 @@ export function DataGrid(p: Props) {
       </Toolbar>
       <div className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
+          onGridReady={e => { api.current = e.api; }}
           theme={gridThemeFor(theme)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
