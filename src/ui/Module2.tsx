@@ -73,7 +73,9 @@ function Ducts() {
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
             style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 16, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
-            <span style={{ minWidth: 34 }}>{n > 1 ? '└ ' : ''}{r.linea || `(${r.id})`}</span>-
+            {n > 1 && <span>└</span>}
+            <input placeholder="Nº línea" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
+              style={{ width: 130, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
               style={{ width: 70, fontSize: 12, padding: '1px 3px' }} />
