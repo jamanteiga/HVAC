@@ -26,17 +26,17 @@ function Ducts() {
   const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
-    { field: 'bloque', headerName: 'Bloque', width: 72, minWidth: 50, editable: true },
+    { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
     { headerName: 'Nivel', width: 58, minWidth: 45, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
     { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
-    { field: 'linea', headerName: 'Nº línea', width: 115, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
+    { field: 'linea', headerName: 'Nº línea', width: 110, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
     numCol('sistema', 'Sistema', { d: 0, width: 78, minWidth: 60 }),
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110 }),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
-    numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120, editable: (x: any) => !esCirc(x.data) }),
-    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 120, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
+    numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
+    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh (mm)', x => x._c.dEq, { d: 1, width: 125, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
