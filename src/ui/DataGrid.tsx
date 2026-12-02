@@ -31,7 +31,7 @@ interface Props {
   rows: any[]; columns: ColDef[]; selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChange: (id: string, field: string, value: any) => void;
-  onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
+  sinBotonesFila?: boolean; onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
   onReady?: (api: any) => void; fit?: boolean; zebra?: boolean;
   menu?: { label: string; onClick: (id: string) => void }[];
@@ -49,11 +49,11 @@ export function DataGrid(p: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
       <Toolbar size="small" style={{ background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', flexWrap: 'wrap' }}>
-        {p.onAdd && <Tooltip content="Añadir línea al final" relationship="label"><ToolbarButton icon={<Add24Regular />} onClick={p.onAdd}>Añadir</ToolbarButton></Tooltip>}
-        {p.onInsert && <ToolbarButton icon={<ArrowUp24Regular />} disabled={!sel} onClick={() => sel && p.onInsert!(sel, 'above')}>Insertar encima</ToolbarButton>}
-        {p.onInsert && <ToolbarButton icon={<ArrowDown24Regular />} disabled={!sel} onClick={() => sel && p.onInsert!(sel, 'below')}>Insertar debajo</ToolbarButton>}
-        {p.onRemove && <ToolbarButton icon={<Delete24Regular />} disabled={!sel} onClick={() => sel && p.onRemove!(sel)}>Eliminar</ToolbarButton>}
-        {p.onImport && <><ToolbarDivider />
+        {!p.sinBotonesFila && p.onAdd && <Tooltip content="Añadir línea al final" relationship="label"><ToolbarButton icon={<Add24Regular />} onClick={p.onAdd}>Añadir</ToolbarButton></Tooltip>}
+        {!p.sinBotonesFila && p.onInsert && <ToolbarButton icon={<ArrowUp24Regular />} disabled={!sel} onClick={() => sel && p.onInsert!(sel, 'above')}>Insertar encima</ToolbarButton>}
+        {!p.sinBotonesFila && p.onInsert && <ToolbarButton icon={<ArrowDown24Regular />} disabled={!sel} onClick={() => sel && p.onInsert!(sel, 'below')}>Insertar debajo</ToolbarButton>}
+        {!p.sinBotonesFila && p.onRemove && <ToolbarButton icon={<Delete24Regular />} disabled={!sel} onClick={() => sel && p.onRemove!(sel)}>Eliminar</ToolbarButton>}
+        {p.onImport && <>{!p.sinBotonesFila && <ToolbarDivider />}
           <ToolbarButton icon={<ArrowUpload24Regular />} disabled={busy} onClick={() => file.current?.click()}>Importar Excel…</ToolbarButton>
           <input ref={file} type="file" accept=".xlsx,.xlsm" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); try { await p.onImport!(f); } finally { setBusy(false); } }} /></>}
         {p.extra}
