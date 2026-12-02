@@ -43,7 +43,8 @@ export interface DuctRow {
   equipo: string; bloque: string;
   funcional: boolean; detalle: boolean; soportado: boolean;
   forma?: 'Circular' | 'Circular-espiro' | 'Rectangular' | 'Oval';  // tipo de conducto final
-  linea?: string;               // Nº de línea según diagrama (1, 2A, 2B, 3A…)
+  linea?: string;               // Nº de línea (denotación según diagrama, p. ej. 400ACON5564)
+  codigo?: string;              // posición automática en el árbol: 1, 2A, 2B, 3A… (no editable)
   padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
   velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)
 }

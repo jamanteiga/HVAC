@@ -452,7 +452,7 @@ import { nuevaLinea } from '../engine/ducts';
 describe('Nº de línea', () => {
   it('1, 2A, 2B…; el nivel sale del número', () => {
     expect(nuevaLinea([], 1)).toBe('1');
-    expect(nuevaLinea([{ linea: '1' }, { linea: '2A' }] as any, 2)).toBe('2B');
+    expect(nuevaLinea([{ codigo: '1' }, { codigo: '2A' }] as any, 2)).toBe('2B');
     const n = nivelesDuctos([{ uid: 'a', linea: '400ACON5564', padre: null }, { uid: 'b', linea: '2A', padre: 'a' }] as any); expect([n.get('a'), n.get('b')]).toEqual([1, 2]);
   });
 });
