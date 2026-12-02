@@ -36,8 +36,9 @@ function Ducts() {
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 120, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
+    numCol('dhDiagrama', 'Ø hidráulico diagrama (mm)', { d: 1, width: 120 }),
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
-    calcCol('Ø circular calculado (mm)', x => x._c.dEq, { d: 1, width: 125 }),
+    calcCol('Ø hidráulico calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
@@ -134,6 +135,7 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
           ? fila('Diámetro conducto (mm)', <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
           : <>{fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
             {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
+        {fila('Ø hidráulico diagrama (mm)', <input style={inp} type="number" step="any" value={v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} />)}
         {fila('Longitud (mm)', <input style={inp} type="number" value={v.longitud ?? ''} onChange={num('longitud')} />)}</>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
         <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={() => onSave(v)}>Aceptar</Button></div>

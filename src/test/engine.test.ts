@@ -444,7 +444,7 @@ describe('Árbol de conductos', () => {
 describe('Conductos: velocidad en ducto y Ø calculado', () => {
   it('foto: 990 m³/h en 110×300 → 8,33 m/s; Ø equiv. Huebscher 192,7', () => {
     const row: any = { uid: 'u', tipo: 3, velTeorica: 10.16, fAlto: 110, fAncho: 300, eCaudal: 990 };
-    const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(Math.sqrt(4 * (990 / 3600) / (Math.PI * 10.16)) * 1000, 6); expect(c.state).toBe('low');
+    const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(192.67, 1); expect(c.state).toBe('low');
   });
 });
 
@@ -473,5 +473,13 @@ describe('Conducto circular: velocidad con diámetro', () => {
   it('120 m³/h en Ø100 → 4,24 m/s; ignora alto/ancho', () => {
     const c = calcDuct({ uid: 'u', tipo: 3, forma: 'Circular', fDiam: 100, fAlto: 500, fAncho: 500, eCaudal: 120 } as any, defaultDesign());
     expect(c.velForan).toBeCloseTo(120 / 3600 / (Math.PI * 0.05 ** 2), 6);
+  });
+});
+
+describe('Ø hidráulico calculado vs diagrama', () => {
+  it('110×300 → 192,67; verde si ≥ diagrama; circular = su Ø', () => {
+    const d = defaultDesign(); const base: any = { uid: 'u', tipo: 3, forma: 'Rectangular', fAlto: 110, fAncho: 300 };
+    expect(calcDuct({ ...base, dhDiagrama: 190 }, d).dhOk).toBe(true); expect(calcDuct({ ...base, dhDiagrama: 200 }, d).dhOk).toBe(false);
+    expect(calcDuct({ uid: 'c', tipo: 3, forma: 'Circular', fDiam: 150 } as any, d).dEq).toBeCloseTo(150, 9);
   });
 });

@@ -45,6 +45,7 @@ export interface DuctRow {
   forma?: 'Circular' | 'Circular-espiro' | 'Rectangular' | 'Oval';  // tipo de conducto final
   linea?: string;               // Nº de línea (denotación según diagrama, p. ej. 400ACON5564)
   codigo?: string;              // posición automática en el árbol: 1, 2A, 2B, 3A… (no editable)
+  dhDiagrama?: number | null;   // Ø hidráulico según diagrama (mm), a mano
   continuaDe?: string | null;   // uid del tramo del que es continuación (mismo nivel, otra velocidad/zona)
   padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
   velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)

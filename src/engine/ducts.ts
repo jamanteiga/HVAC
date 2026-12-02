@@ -1,5 +1,5 @@
 import { DesignData, DuctRow } from './types';
-import { area } from './geometry';
+import { area, equivalentDiameter } from './geometry';
 import { pos } from './units';
 
 export type VelState = 'low' | 'equal' | 'high' | 'none';
@@ -9,7 +9,8 @@ export interface DuctCalc {
   velEsq: number | null;         // m/s (col. L)
   velForan: number | null;       // m/s (col. P)
   qForan: number | null;         // m³/h (col. Q)
-  dEq: number | null;            // Ø circular (mm) que da el caudal a la velocidad teórica: √(4Q/(π·v))
+  dEq: number | null;            // Ø hidráulico calculado (mm): 1,3·(A·B)^0,625/(A+B)^0,25; circular = su diámetro
+  dhOk: boolean | null;          // Ø calculado ≥ Ø hidráulico del diagrama
   state: VelState;
 }
 
@@ -41,8 +42,9 @@ export function calcDuct(r: DuctRow, d: DesignData): DuctCalc {
     if (Math.abs(velForan - velTeor) <= tol * velTeor) state = 'equal';
     else state = velForan < velTeor ? 'low' : 'high';
   }
-  const q = r.eCaudal && r.eCaudal > 0 ? r.eCaudal : 0; const dEq = q > 0 && velTeor > 0 ? Math.sqrt((4 * q / 3600) / (Math.PI * velTeor)) * 1000 : null;
-  return { velTeor, qTeor, velEsq, velForan, qForan, dEq, state };
+  const eq = gf ? equivalentDiameter(gf) : null; const dEq = eq != null ? eq * 1000 : null;
+  const dhOk = dEq != null && pos(r.dhDiagrama) ? dEq >= r.dhDiagrama - 1e-9 : null;
+  return { velTeor, qTeor, velEsq, velForan, qForan, dEq, dhOk, state };
 }
 
 /** Renumera la columna A (ID) tras insertar/eliminar. */
