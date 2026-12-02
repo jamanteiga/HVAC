@@ -3,14 +3,13 @@ import { Button, Subtitle2, Text } from '@fluentui/react-components';
 import { DuctRow } from '../engine/types';
 import { DuctCalc } from '../engine/ducts';
 
-type Estado = 'ok' | 'mal' | 'sin';
-const COLOR: Record<Estado, string> = { ok: '#16a34a', mal: '#dc2626', sin: '#9ca3af' };
+type Estado = 'ok' | 'mal';
+const COLOR: Record<Estado, string> = { ok: '#16a34a', mal: '#dc2626' };
 
-/** Cumple si la velocidad no supera la teórica y el ØDh calculado ≥ el del diagrama; rojo si falla alguna de las dos. */
+/** Verde si cumple (velocidad ≤ teórica y ØDh calculado ≥ diagrama); rojo si falla alguna comprobación o falta algún dato para verificarla. */
 export function estadoDuct(c: DuctCalc): Estado {
   if (c.state === 'high' || c.dhOk === false) return 'mal';
-  if (c.state === 'low' || c.state === 'equal' || c.dhOk === true) return 'ok';
-  return 'sin';
+  return (c.state === 'low' || c.state === 'equal' || c.dhOk === true) ? 'ok' : 'mal';
 }
 
 interface Nodo { r: DuctRow; x0: number; x1: number; row: number; est: Estado; texto: string; ref: string; padre?: Nodo; cont: boolean }
@@ -36,6 +35,12 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
     return { nodos: out, W: Math.max(400, ...out.map(n => n.x1)) + 60, H: Math.max(1, fila + 1) * 56 + 20 };
   }, [ducts, calc]);
   const y = (row: number) => 46 + row * 56;
+  // Conectores verticales: cada tramo nuevo parte de la fila del hermano anterior (o del padre) y toma el color del tramo al que llega.
+  const conectores = useMemo(() => {
+    const out: { k: string; x: number; y0: number; y1: number; est: Estado }[] = []; const ult = new Map<string, number>();
+    nodos.filter(d => d.padre && !d.cont).forEach(d => { const k = d.padre!.r.uid; const y0 = ult.get(k) ?? d.padre!.row; ult.set(k, d.row); out.push({ k: d.r.uid, x: d.x0, y0, y1: d.row, est: d.est }); });
+    return out;
+  }, [nodos]);
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
@@ -44,7 +49,6 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
           <Subtitle2>Vista árbol</Subtitle2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.ok, display: 'inline-block' }} /><Text size={200}>Cumple ({n('ok')})</Text></span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.mal, display: 'inline-block' }} /><Text size={200}>No cumple ({n('mal')})</Text></span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.sin, display: 'inline-block' }} /><Text size={200}>Sin datos ({n('sin')})</Text></span>
           <span style={{ flex: 1 }} />
           <Button size="small" onClick={() => setZoom(z => Math.max(0.4, z - 0.15))}>−</Button><Text size={200}>{Math.round(zoom * 100)} %</Text>
           <Button size="small" onClick={() => setZoom(z => Math.min(2.5, z + 0.15))}>+</Button><Button size="small" onClick={() => setZoom(1)}>100 %</Button>
@@ -53,7 +57,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
         <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
           {!nodos.length ? <Text>No hay conductos que dibujar. Crea la línea principal en el árbol.</Text> :
             <svg width={W * zoom} height={H * zoom} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
-              {nodos.map(d => d.padre && !d.cont && <polyline key={'c' + d.r.uid} fill="none" stroke="rgba(128,128,128,.7)" strokeWidth={2} points={`${d.x0},${y(d.padre.row)} ${d.x0},${y(d.row)}`} />)}
+              {conectores.map(c => <line key={'c' + c.k} x1={c.x} y1={y(c.y0)} x2={c.x} y2={y(c.y1)} stroke={COLOR[c.est]} strokeWidth={3} />)}
               {nodos.map(d => <g key={d.r.uid}>
                 <line x1={d.x0} y1={y(d.row)} x2={d.x1} y2={y(d.row)} stroke={COLOR[d.est]} strokeWidth={6} strokeLinecap="round" />
                 <text x={d.x0 + 4} y={y(d.row) - 12} fontSize={13} fill="currentColor"><tspan fontWeight={700}>{d.ref}</tspan><tspan dx={6}>{d.texto}</tspan></text>
