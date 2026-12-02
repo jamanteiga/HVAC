@@ -64,10 +64,11 @@ function Ducts() {
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const orden = ordenArbol(p.ducts);
+  const anchoArbol = 376 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ display: 'flex', gap: 8, height: '100%' }}>
-      <Card style={{ width: 360, flex: '0 0 360px', overflow: 'auto', padding: 8 }}>
+      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'hidden', overflowY: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
@@ -81,10 +82,10 @@ function Ducts() {
             {n > 1 && <span>└</span>}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
-              style={{ width: 104, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
+              style={{ width: 98, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
-              style={{ width: 58, fontSize: 12, padding: '1px 3px' }} />
+              style={{ width: 54, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
             <Button size="small" appearance="subtle" title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
             <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
