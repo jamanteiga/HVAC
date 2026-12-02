@@ -6,7 +6,7 @@ import { ArrowDownload24Regular } from '@fluentui/react-icons';
 import { exportDuctosExcel } from '../io/export';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea } from '../engine/ducts';
+import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
@@ -49,6 +49,8 @@ function Ducts() {
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
   const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(p.ducts, nv), eCaudal: q, ...heredar(base) }); };
+  const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: '', codigo: codigoContinuacion(p.ducts, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredar(base) }); };
+  const [mn, setMn] = useState<{ r: DuctRow; x: number; y: number } | null>(null);
   const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
   const quitar = (id: string) => {
     const r = p.ducts.find(x => x.uid === id); if (!r) return; const ds = descendientes(p.ducts, id);
@@ -68,20 +70,21 @@ function Ducts() {
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
           <Button size="small" disabled={!sel} onClick={() => ramal()}>+ Ramal al seleccionado</Button>
+          <Button size="small" disabled={!sel} onClick={() => continuacion()}>+ Continuación</Button>
         </div>
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
-            style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 16, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
+            style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
-              style={{ width: 130, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
+              style={{ width: 118, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
               style={{ width: 70, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
-            <Button size="small" appearance="subtle" title="Añadir ramal que sale de esta línea" onClick={e => { e.stopPropagation(); ramal(r); }}>+</Button>
+            <Button size="small" appearance="subtle" title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
             <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
@@ -93,6 +96,12 @@ function Ducts() {
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
+      {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+        <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
+          {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)]].map(([t, f]: any) =>
+            <div key={t} onClick={() => { setMn(null); f(); }} style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 4 }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>)}
+        </div>
+      </div>}
       {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
         onSave={patch => { if ((patch.padre ?? null) !== (r.padre ?? null)) { const pp = p.ducts.find(x => x.uid === patch.padre); patch = { ...patch, codigo: nuevaLinea(p.ducts, pp ? (niveles.get(pp.uid) ?? 1) + 1 : 1) }; } update('ducts', r.uid, patch); setDlg(null); }} />; })()}
     </div>

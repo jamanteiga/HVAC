@@ -456,3 +456,15 @@ describe('Nº de línea', () => {
     const n = nivelesDuctos([{ uid: 'a', linea: '400ACON5564', padre: null }, { uid: 'b', linea: '2A', padre: 'a' }] as any); expect([n.get('a'), n.get('b')]).toEqual([1, 2]);
   });
 });
+
+import { codigoContinuacion } from '../engine/ducts';
+describe('Continuación de ramal', () => {
+  it('4A → 4AB → 4ABC; nivel igual y cuelga junto al base', () => {
+    expect(codigoContinuacion([{ codigo: '4A' }] as any, '4A')).toBe('4AB');
+    expect(codigoContinuacion([{ codigo: '4A' }, { codigo: '4AB' }] as any, '4AB')).toBe('4ABC');
+    const rows: any[] = [{ uid: 'p', padre: null }, { uid: 'a', padre: 'p' }, { uid: 'ab', padre: 'p', continuaDe: 'a' }, { uid: 'x', padre: 'ab' }];
+    const n = nivelesDuctos(rows); expect([n.get('a'), n.get('ab'), n.get('x')]).toEqual([2, 2, 3]);
+    expect(descendientes(rows, 'a').sort()).toEqual(['ab', 'x']);
+    expect(ordenArbol(rows).map(r => r.uid)).toEqual(['p', 'a', 'ab', 'x']);
+  });
+});

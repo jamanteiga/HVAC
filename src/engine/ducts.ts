@@ -64,16 +64,24 @@ export function nuevaLinea(rows: DuctRow[], nivel: number): string {
   for (let i = 0; i < 26; i++) { const c = `${nivel}${String.fromCharCode(65 + i)}`; if (!usadas.has(c)) return c; }
   return String(nivel);
 }
+/** Código de una continuación: 4A → 4AB, 4AB → 4ABC (siguiente letra libre). */
+export function codigoContinuacion(rows: DuctRow[], base: string): string {
+  const usadas = new Set(rows.map(r => (r.codigo ?? '').trim().toUpperCase()));
+  const ult = base.trim().toUpperCase().slice(-1); let i = /[A-Z]/.test(ult) ? ult.charCodeAt(0) - 64 : 0;
+  for (; i < 26; i++) { const c = `${base.trim()}${String.fromCharCode(65 + i)}`; if (!usadas.has(c.toUpperCase())) return c; }
+  return `${base.trim()}2`;
+}
+const enlace = (r: DuctRow) => r.continuaDe || r.padre || null;
 /** Uids de todos los descendientes de un tramo. */
 export function descendientes(rows: DuctRow[], uid: string): string[] {
   const out: string[] = []; const pend = [uid];
-  while (pend.length) { const u = pend.pop()!; for (const r of rows) if (r.padre === u && !out.includes(r.uid) && r.uid !== uid) { out.push(r.uid); pend.push(r.uid); } }
+  while (pend.length) { const u = pend.pop()!; for (const r of rows) if (enlace(r) === u && !out.includes(r.uid) && r.uid !== uid) { out.push(r.uid); pend.push(r.uid); } }
   return out;
 }
 /** Orden de presentación del árbol: cada padre seguido de sus hijos (en el orden de la tabla). */
 export function ordenArbol(rows: DuctRow[]): DuctRow[] {
   const ids = new Set(rows.map(r => r.uid)); const out: DuctRow[] = []; const visto = new Set<string>();
-  const visita = (r: DuctRow) => { if (visto.has(r.uid)) return; visto.add(r.uid); out.push(r); rows.filter(h => h.padre === r.uid).forEach(visita); };
-  rows.filter(r => !r.padre || !ids.has(r.padre)).forEach(visita); rows.forEach(visita);
+  const visita = (r: DuctRow) => { if (visto.has(r.uid)) return; visto.add(r.uid); out.push(r); rows.filter(h => enlace(h) === r.uid).forEach(visita); };
+  rows.filter(r => { const e = enlace(r); return !e || !ids.has(e); }).forEach(visita); rows.forEach(visita);
   return out;
 }
