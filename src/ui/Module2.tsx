@@ -42,7 +42,7 @@ function Ducts() {
     const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
-  const ramal = () => { if (!sel) return; const nv = (niveles.get(sel.uid) ?? 1) + 1; const ds = descendientes(p.ducts, sel.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : sel; crear({ uid: ult.uid, where: 'below' }, { padre: sel.uid, linea: nuevaLinea(p.ducts, nv), ...heredar(sel) }); };
+  const ramal = (base: DuctRow | undefined = sel) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nuevaLinea(p.ducts, nv), ...heredar(base) }); };
   const principal = () => crear(null, { padre: null, linea: nuevaLinea(p.ducts, 1), ...heredar(p.ducts[p.ducts.length - 1]) });
   const quitar = (id: string) => { const r = p.ducts.find(x => x.uid === id); if (!r) return; p.ducts.filter(h => h.padre === id).forEach(h => update('ducts', h.uid, { padre: r.padre ?? null })); remove('ducts', id); };
   const cambiar = (id: string, f: string, v: any) => {
@@ -52,17 +52,23 @@ function Ducts() {
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ display: 'flex', gap: 8, height: '100%' }}>
-      <Card style={{ width: 250, flex: '0 0 250px', overflow: 'auto', padding: 8 }}>
+      <Card style={{ width: 400, flex: '0 0 400px', overflow: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
           <Button size="small" onClick={principal}>+ Principal</Button>
-          <Button size="small" disabled={!sel} onClick={ramal}>+ Ramal</Button>
+          <Button size="small" disabled={!sel} onClick={() => ramal()}>+ Ramal al seleccionado</Button>
         </div>
         {!orden.length && <Text size={200}>Añade el conducto principal y cuelga de él los ramales y subramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
-            style={{ ...flecha, paddingLeft: 6 + (n - 1) * 14, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
-            {n > 1 ? '└ ' : ''}{r.linea || `(${r.id})`}-{r.eCaudal ? Math.round(r.eCaudal) : '—'}
+            style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 16, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
+            <span style={{ minWidth: 34 }}>{n > 1 ? '└ ' : ''}{r.linea || `(${r.id})`}</span>-
+            <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
+              onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
+              style={{ width: 70, fontSize: 12, padding: '1px 3px' }} />
+            <span style={{ flex: 1 }} />
+            <Button size="small" appearance="subtle" title="Añadir ramal que sale de esta línea" onClick={e => { e.stopPropagation(); ramal(r); }}>+</Button>
+            <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
       <div style={{ flex: 1, minWidth: 0 }}>
