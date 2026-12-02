@@ -35,9 +35,6 @@ function Ducts() {
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('Ø circular calculado (mm)', x => x._c.dEq, { d: 1, width: 125 }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
-    selCol('elemento', 'Elemento', [...ELEMENT_TYPES]),
-    { field: 'equipo', headerName: 'Equipo principal', width: 150, editable: true },
-    boolCol('funcional', '¿Modelo funcional?'), boolCol('detalle', '¿Modelado detalle?'), boolCol('soportado', '¿Soportado?'),
   ], []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
