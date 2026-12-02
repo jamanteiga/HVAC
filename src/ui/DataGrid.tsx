@@ -33,6 +33,7 @@ interface Props {
   onChange: (id: string, field: string, value: any) => void;
   onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
+  menu?: { label: string; onClick: (id: string) => void }[];
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
 
@@ -40,6 +41,7 @@ export function DataGrid(p: Props) {
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const defaultColDef = useMemo<ColDef>(() => ({ resizable: true, sortable: false, minWidth: 60, wrapHeaderText: true, autoHeaderHeight: true }), []);
+  const [cm, setCm] = useState<{ x: number; y: number; id: string } | null>(null);
   const sel = p.selectedId; const theme = useUi(s => s.theme);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
@@ -61,10 +63,17 @@ export function DataGrid(p: Props) {
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVertically enterNavigatesVerticallyAfterEdit
+          preventDefaultOnContextMenu onCellContextMenu={p.menu ? (e => { const ev = e.event as MouseEvent; e.node.setSelected(true); setCm({ x: ev.clientX, y: ev.clientY, id: e.data.uid }); }) : undefined}
           getRowStyle={p.rowStyle ? (x => p.rowStyle!(x.data)) : undefined}
           localeText={{ noRowsToShow: 'Sin datos. Añade líneas o importa desde Excel.' }}
         />
       </div>
+      {cm && p.menu && <div onClick={() => setCm(null)} onContextMenu={e => { e.preventDefault(); setCm(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+        <div style={{ position: 'fixed', left: cm.x, top: cm.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', minWidth: 140, padding: 4 }}>
+          {p.menu.map(m => <div key={m.label} onClick={() => { const id = cm.id; setCm(null); m.onClick(id); }}
+            style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 4, fontSize: 13 }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{m.label}</div>)}
+        </div>
+      </div>}
     </div>
   );
 }

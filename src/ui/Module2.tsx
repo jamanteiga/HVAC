@@ -44,7 +44,12 @@ function Ducts() {
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
   const ramal = (base: DuctRow | undefined = sel) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nuevaLinea(p.ducts, nv), ...heredar(base) }); };
   const principal = () => crear(null, { padre: null, linea: nuevaLinea(p.ducts, 1), ...heredar(p.ducts[p.ducts.length - 1]) });
-  const quitar = (id: string) => { const r = p.ducts.find(x => x.uid === id); if (!r) return; p.ducts.filter(h => h.padre === id).forEach(h => update('ducts', h.uid, { padre: r.padre ?? null })); remove('ducts', id); };
+  const quitar = (id: string) => {
+    const r = p.ducts.find(x => x.uid === id); if (!r) return; const ds = descendientes(p.ducts, id);
+    if (ds.length && !confirm(`Se eliminará la línea ${r.linea || r.id} y sus ${ds.length} ramales dependientes. ¿Continuar?`)) return;
+    [...ds, id].forEach(u => remove('ducts', u)); setSelected('ducts', null);
+  };
+  const [dlg, setDlg] = useState<{ uid: string; modo: 'editar' | 'modificar' } | null>(null);
   const cambiar = (id: string, f: string, v: any) => {
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
@@ -74,12 +79,43 @@ function Ducts() {
       <div style={{ flex: 1, minWidth: 0 }}>
         <DataGrid rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
-          onAdd={principal} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, linea: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar}
+          onAdd={principal} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, linea: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar} menu={[{ label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
+      {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
+        onSave={patch => { update('ducts', r.uid, patch); setDlg(null); }} />; })()}
     </div>
   );
+}
+
+function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void }) {
+  const [v, setV] = useState<Partial<DuctRow>>({ ...r });
+  const set = (k: keyof DuctRow, x: any) => setV(o => ({ ...o, [k]: x }));
+  const num = (k: keyof DuctRow) => (e: any) => set(k, e.target.value === '' ? null : Number(String(e.target.value).replace(',', '.')));
+  const prohibidos = new Set([r.uid, ...descendientes(todos, r.uid)]);
+  const fila = (t: string, c: React.ReactNode) => <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}><span style={{ width: 170, fontSize: 13 }}>{t}</span>{c}</label>;
+  const inp: React.CSSProperties = { flex: 1, padding: '3px 6px', fontSize: 13 };
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
+    <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 440, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <Subtitle2>{modo === 'editar' ? 'Editar' : 'Modificar'} línea {r.linea || r.id}</Subtitle2>
+      {fila('Nº línea', <input style={inp} value={v.linea ?? ''} onChange={e => set('linea', e.target.value)} />)}
+      {modo === 'modificar' && fila('Sale de', <select style={inp} value={v.padre ?? ''} onChange={e => set('padre', e.target.value || null)}>
+        <option value="">— principal —</option>
+        {todos.filter(x => !prohibidos.has(x.uid)).map(x => <option key={x.uid} value={x.uid}>{x.linea || x.id}</option>)}</select>)}
+      {modo === 'editar' && <>
+        {fila('Bloque', <input style={inp} value={v.bloque ?? ''} onChange={e => set('bloque', e.target.value)} />)}
+        {fila('Sistema', <input style={inp} type="number" value={v.sistema ?? ''} onChange={num('sistema')} />)}
+        {fila('Tipo conducto', <select style={inp} value={v.forma ?? 'Circular'} onChange={e => set('forma', e.target.value)}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(t => <option key={t}>{t}</option>)}</select>)}
+        {fila('V teórica (m/s)', <input style={inp} type="number" step="any" value={v.velTeorica ?? ''} onChange={num('velTeorica')} />)}
+        {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} />)}
+        {fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
+        {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}
+        {fila('Longitud (mm)', <input style={inp} type="number" value={v.longitud ?? ''} onChange={num('longitud')} />)}</>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+        <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={() => onSave(v)}>Aceptar</Button></div>
+    </div>
+  </div>;
 }
 
 const fmtN = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
