@@ -24,13 +24,13 @@ function Ducts() {
   const d = p.design; const [msg, setMsg] = useState('');
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
   const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
-  const cols: ColDef[] = useMemo(() => [
-    { field: 'id', headerName: 'ID', width: 70, pinned: 'left', editable: false },
-    { field: 'bloque', headerName: 'Bloque', width: 100, editable: true },
-    { headerName: 'Nivel', width: 75, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
-    { field: 'codigo', headerName: 'Ref.', width: 65, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
-    { field: 'linea', headerName: 'Nº línea', width: 150, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
-    numCol('sistema', 'Sistema', { d: 0, width: 85 }),
+  const cols: ColDef[] = useMemo(() => ([
+    { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
+    { field: 'bloque', headerName: 'Bloque', width: 72, minWidth: 50, editable: true },
+    { headerName: 'Nivel', width: 58, minWidth: 45, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
+    { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
+    { field: 'linea', headerName: 'Nº línea', width: 115, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
+    numCol('sistema', 'Sistema', { d: 0, width: 78, minWidth: 60 }),
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
@@ -38,7 +38,7 @@ function Ducts() {
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('Ø circular calculado (mm)', x => x._c.dEq, { d: 1, width: 125 }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
-  ], []);
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center' }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
@@ -173,7 +173,7 @@ function Losses() {
     calcCol('K', x => x._c.k, { width: 70, cellStyle: p => (p.data._c.k == null ? paint(COLORS.warn, false) : undefined) }),
     numCol('caudal', 'Q (m³/h)', { d: 1 }), calcCol('V (m/s)', x => x._c.v),
     numCol('alto', 'Alto rect. (mm)', { d: 0, width: 110 }), numCol('ancho', 'Ancho rect. (mm)', { d: 0, width: 115 }),
-    numCol('ovAlto', 'Alto oval (mm)', { d: 0, width: 110 }), numCol('ovAncho', 'Ancho oval (mm)', { d: 0, width: 115 }), numCol('diam', 'Ø (mm)', { d: 0, width: 85 }),
+    numCol('ovAlto', 'Alto oval (mm)', { d: 0, width: 110 }), numCol('ovAncho', 'Ancho oval (mm)', { d: 0, width: 115 }), numCol('diam', 'Ø (mm)', { d: 0, width: 78, minWidth: 60 }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
     calcCol('Área (m²)', x => x._c.area, { d: 4 }), calcCol('Dh (m)', x => x._c.dh, { d: 4 }), calcCol('De (m)', x => x._c.de, { d: 4 }),
     { field: 'material', headerName: 'Material', width: 170, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: p.materials.map(m => m.name) } },
