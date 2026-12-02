@@ -19,7 +19,7 @@ const boolCol = (field: string, h: string): ColDef => ({ field, headerName: h, w
 const selCol = (field: string, h: string, values: any[], width = 120): ColDef => ({ field, headerName: h, width, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values } });
 
 /** Anchos de columna (px) de la tabla de Conductos. */
-const ANCHOS: Record<string, number> = { id: 36, bloque: 54, sistema: 54, Nivel: 51, codigo: 38, linea: 96, forma: 103, dhDiagrama: 105, velTeorica: 104, eCaudal: 102, fAlto: 68, fAncho: 68, fDiam: 80, 'V calculada en ducto (m/s)': 100, 'ØDh calculado (mm)': 114 };
+const ANCHOS: Record<string, number> = { id: 36, bloque: 64, sistema: 64, Nivel: 51, codigo: 46, linea: 96, forma: 103, dhDiagrama: 105, velTeorica: 104, eCaudal: 102, fAlto: 78, fAncho: 78, fDiam: 80, 'V calculada en ducto (m/s)': 100, 'ØDh calculado (mm)': 114 };
 
 /* ---------------- Conductos ---------------- */
 function Ducts() {
