@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Subtitle2, Text, MessageBar, MessageBarBody, Divider } from '@fluentui/react-components';
 import { ColDef } from 'ag-grid-community';
 import { ToolbarButton } from '@fluentui/react-components';
-import { ArrowDownload24Regular } from '@fluentui/react-icons';
+import { ArrowDownload24Regular, Save24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
 import { exportDuctosExcel } from '../io/export';
+import { saveToFile, openFromFile } from '../io/file';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
@@ -23,7 +24,7 @@ const ANCHOS: Record<string, number> = { id: 36, bloque: 64, sistema: 64, Nivel:
 
 /* ---------------- Conductos ---------------- */
 function Ducts() {
-  const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore();
+  const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject } = useStore();
   const d = p.design; const [msg, setMsg] = useState('');
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
   const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
@@ -108,7 +109,8 @@ function Ducts() {
         <DataGrid fit zebra rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           onAdd={() => principal()} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar} menu={[{ label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
-          extra={<ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton>}
+          extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
