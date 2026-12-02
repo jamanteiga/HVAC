@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Subtitle2, Text, MessageBar, MessageBarBody, Divider } from '@fluentui/react-components';
 import { ColDef } from 'ag-grid-community';
 import { ToolbarButton } from '@fluentui/react-components';
-import { ArrowSync24Regular, ArrowDownload24Regular, Save24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
+import { Flowchart24Regular, ArrowSync24Regular, ArrowDownload24Regular, Save24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
 import { exportDuctosExcel } from '../io/export';
+import { EsquemaConductos } from './EsquemaConductos';
 import { saveToFile, openFromFile } from '../io/file';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
@@ -34,7 +35,7 @@ const ANCHOS: Record<string, number> = { id: 36, bloque: 64, sistema: 64, Nivel:
 /* ---------------- Conductos ---------------- */
 function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject } = useStore();
-  const d = p.design; const [msg, setMsg] = useState(''); const gridApi = useRef<any>(null);
+  const d = p.design; const [msg, setMsg] = useState(''); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
   const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
   const cols: ColDef[] = useMemo(() => ([
@@ -119,10 +120,11 @@ function Ducts() {
           onChange={cambiar}
           onAdd={() => principal()} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar} menu={[{ label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
-            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Esquema</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
+      {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
           {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)]].map(([t, f]: any) =>
