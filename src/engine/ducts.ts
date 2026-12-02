@@ -18,7 +18,9 @@ function eDims(r: DuctRow) {
   if (pos(r.eDiam)) return { shape: 'Circular' as const, d: r.eDiam };
   return null;
 }
+const esCirc = (r: DuctRow) => r.forma === 'Circular' || r.forma === 'Circular-espiro';
 function fDims(r: DuctRow) {
+  if (r.forma) return esCirc(r) ? (pos(r.fDiam) ? { shape: 'Circular' as const, d: r.fDiam } : null) : (pos(r.fAlto) && pos(r.fAncho) ? { shape: 'Rectangular' as const, a: r.fAlto, b: r.fAncho } : null);
   if (pos(r.fDiam)) return { shape: 'Circular' as const, d: r.fDiam };
   if (pos(r.fAlto) && pos(r.fAncho)) return { shape: 'Rectangular' as const, a: r.fAlto, b: r.fAncho };
   return null;
@@ -85,3 +87,5 @@ export function ordenArbol(rows: DuctRow[]): DuctRow[] {
   rows.filter(r => { const e = enlace(r); return !e || !ids.has(e); }).forEach(visita); rows.forEach(visita);
   return out;
 }
+
+export { esCirc };

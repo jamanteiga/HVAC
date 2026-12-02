@@ -6,7 +6,7 @@ import { ArrowDownload24Regular } from '@fluentui/react-icons';
 import { exportDuctosExcel } from '../io/export';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion } from '../engine/ducts';
+import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
@@ -34,11 +34,12 @@ function Ducts() {
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
-    numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115 }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120 }),
+    numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120, editable: (x: any) => !esCirc(x.data) }),
+    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 120, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
     calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('Ø circular calculado (mm)', x => x._c.dEq, { d: 1, width: 125 }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
-  ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center' }) } as ColDef)), []);
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
@@ -59,6 +60,7 @@ function Ducts() {
   };
   const [dlg, setDlg] = useState<{ uid: string; modo: 'editar' | 'modificar' } | null>(null);
   const cambiar = (id: string, f: string, v: any) => {
+    if (f === 'forma') { update('ducts', id, v === 'Circular' || v === 'Circular-espiro' ? { forma: v, fAlto: null, fAncho: null } : { forma: v, fDiam: null }); return; }
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const orden = ordenArbol(p.ducts);
@@ -125,11 +127,13 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
       {modo === 'editar' && <>
         {fila('Bloque', <input style={inp} value={v.bloque ?? ''} onChange={e => set('bloque', e.target.value)} />)}
         {fila('Sistema', <input style={inp} type="number" value={v.sistema ?? ''} onChange={num('sistema')} />)}
-        {fila('Tipo conducto', <select style={inp} value={v.forma ?? 'Circular'} onChange={e => set('forma', e.target.value)}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(t => <option key={t}>{t}</option>)}</select>)}
+        {fila('Tipo conducto', <select style={inp} value={v.forma ?? 'Circular'} onChange={e => setV(o => ({ ...o, forma: e.target.value as any, ...(e.target.value.startsWith('Circular') ? { fAlto: null, fAncho: null } : { fDiam: null }) }))}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(t => <option key={t}>{t}</option>)}</select>)}
         {fila('V teórica (m/s)', <input style={inp} type="number" step="any" value={v.velTeorica ?? ''} onChange={num('velTeorica')} />)}
         {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} />)}
-        {fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
-        {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}
+        {esCirc(v as DuctRow)
+          ? fila('Diámetro conducto (mm)', <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
+          : <>{fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
+            {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
         {fila('Longitud (mm)', <input style={inp} type="number" value={v.longitud ?? ''} onChange={num('longitud')} />)}</>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
         <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={() => onSave(v)}>Aceptar</Button></div>

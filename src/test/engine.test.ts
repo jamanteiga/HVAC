@@ -468,3 +468,10 @@ describe('Continuación de ramal', () => {
     expect(ordenArbol(rows).map(r => r.uid)).toEqual(['p', 'a', 'ab', 'x']);
   });
 });
+
+describe('Conducto circular: velocidad con diámetro', () => {
+  it('120 m³/h en Ø100 → 4,24 m/s; ignora alto/ancho', () => {
+    const c = calcDuct({ uid: 'u', tipo: 3, forma: 'Circular', fDiam: 100, fAlto: 500, fAncho: 500, eCaudal: 120 } as any, defaultDesign());
+    expect(c.velForan).toBeCloseTo(120 / 3600 / (Math.PI * 0.05 ** 2), 6);
+  });
+});
