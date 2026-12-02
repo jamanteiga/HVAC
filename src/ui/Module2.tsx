@@ -11,7 +11,7 @@ import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
 import { DUCT_TYPE_TABLE, defaultLocales } from '../engine/defaults';
-import { importDucts, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
+import { importDucts, importDuctosExportados, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
 import { sizeDuct, Method } from '../engine/sizing';
 
 const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
@@ -105,12 +105,12 @@ function Ducts() {
       <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
         style={{ flex: '0 0 10px', cursor: 'col-resize', display: 'flex', justifyContent: 'center' }}><div style={{ width: 3, height: '100%', borderRadius: 2, background: 'rgba(128,128,128,.35)' }} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <DataGrid fit rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid fit zebra rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           onAdd={() => principal()} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar} menu={[{ label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton>}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
-          onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
+          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>

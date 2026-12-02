@@ -483,3 +483,21 @@ describe('Ø hidráulico calculado vs diagrama', () => {
     expect(calcDuct({ uid: 'c', tipo: 3, forma: 'Circular', fDiam: 150 } as any, d).dEq).toBeCloseTo(150, 9);
   });
 });
+
+import ExcelJS from 'exceljs';
+import { importDuctosExportados } from '../io/importExcel';
+describe('Importar tabla de Conductos exportada', () => {
+  it('reconstruye niveles, ramales y continuaciones', async () => {
+    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Conductos');
+    ws.addRow(['ID', 'Bloque', 'Sistema', 'Nivel', 'Ref.', 'Nº línea', 'Tipo conducto', 'ØDh diagrama (mm)', 'V teórica diagrama (m/s)', 'Q diagrama (m³/h)', 'Alto conducto (mm)', 'Ancho conducto (mm)', 'Diámetro conducto (mm)', 'V calculada en ducto (m/s)', 'ØDh calculado (mm)']);
+    ws.addRow([1, 'B927', 5141, 1, '1', '400ACON5564', 'Rectangular', 400, 7, 4260, 250, 500, null, 9.47, 380.8]);
+    ws.addRow([2, 'B927', 5141, 2, '2A', '300ACON5579', 'Rectangular', 300, 7, 1030, 130, 320, null, 6.88, 217.6]);
+    ws.addRow([3, 'B927', 5141, 3, '3A', '224ACON5578', 'Rectangular', 224, 7, 990, 150, 290, null, 6.3, 225]);
+    ws.addRow([4, 'B927', 5141, 3, '3AB', '224ACON5577', 'Circular-espiro', 100, 7, 120, null, null, 100, 4.2, 100]);
+    ws.addRow([5, 'B927', 5141, 2, '2B', '350ACON5585', 'Rectangular', 350, 7, 3260, 250, 500, null, 7.2, 380.8]);
+    const r = importDuctosExportados(wb)!; const x = r.rows;
+    expect(x.length).toBe(5); expect(x[0].linea).toBe('400ACON5564'); expect(x[0].eCaudal).toBe(4260); expect(x[3].forma).toBe('Circular-espiro'); expect(x[3].fDiam).toBe(100);
+    const n = nivelesDuctos(x); expect([...x].map(a => n.get(a.uid))).toEqual([1, 2, 3, 3, 2]);
+    expect(x[1].padre).toBe(x[0].uid); expect(x[2].padre).toBe(x[1].uid); expect(x[3].continuaDe).toBe(x[2].uid); expect(x[4].padre).toBe(x[0].uid);
+  });
+});

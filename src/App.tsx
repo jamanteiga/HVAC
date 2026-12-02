@@ -18,11 +18,18 @@ const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVerti
 export default function App() {
   const [m, setM] = useState('1'); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi();
+  const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
+  const arrastrarNav = (e: React.MouseEvent) => {
+    e.preventDefault(); const x0 = e.clientX, w0 = navW; let w = w0;
+    const mv = (ev: MouseEvent) => { w = Math.max(120, Math.min(420, w0 + ev.clientX - x0)); setNavW(w); };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('hvac.navW', String(Math.round(w))); } catch { /* */ } };
+    document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  };
   useEffect(() => applyPalette(theme), [theme]);
   return (
     <FluentProvider theme={fluentTheme(theme)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', height: '100%' }}>
-        <nav style={{ width: 232, padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
+        <nav style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación naval</Text></div>
           <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (open6) setOpen6(false); else { setOpen6(true); if (!m.startsWith('6')) setM('6.1'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
@@ -45,6 +52,7 @@ export default function App() {
             </Dropdown>
           </div>
         </nav>
+        <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />
         <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>

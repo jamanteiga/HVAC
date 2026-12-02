@@ -80,3 +80,37 @@ export function importLosses(wb: ExcelJS.Workbook): ImportResult<LossRow> {
   }
   return { rows, sheet: ws.name };
 }
+
+/** Importa el .xlsx generado por «Exportar a Excel» de Conductos (mismo formato). Reconstruye el árbol por Nivel y Ref. */
+export function importDuctosExportados(wb: ExcelJS.Workbook): ImportResult<DuctRow> | null {
+  const norm = (s: unknown) => txt(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  for (const ws of wb.worksheets) {
+    const cab = new Map<string, number>(); let hr = 0;
+    for (let r = 1; r <= Math.min(ws.rowCount, 10) && !hr; r++) {
+      const m = new Map<string, number>(); ws.getRow(r).eachCell((c, i) => m.set(norm(val(c)), i));
+      if (m.has('ref.') && m.has('nº linea'.normalize('NFD').replace(/[̀-ͯ]/g, '')) ) { hr = r; m.forEach((v, k) => cab.set(k, v)); }
+    }
+    if (!hr) continue;
+    const col = (...names: string[]) => { for (const [k, v] of cab) if (names.some(n => k.startsWith(n))) return v; return 0; };
+    const c = { bloque: col('bloque'), sis: col('sistema'), niv: col('nivel'), ref: col('ref'), lin: col('nº'), forma: col('tipo'), dhd: col('odh diagrama', 'øDh diagrama'.toLowerCase()), vt: col('v teorica'), q: col('q diagrama'), alto: col('alto'), ancho: col('ancho'), diam: col('diametro') };
+    const rows: DuctRow[] = []; const niveles: number[] = [];
+    for (let r = hr + 1; r <= ws.rowCount; r++) {
+      const row = ws.getRow(r); const g = (i: number) => (i ? val(row.getCell(i)) : null);
+      const ref = txt(g(c.ref)); const nivel = num(g(c.niv));
+      if (nivel == null && !ref && !txt(g(c.lin))) continue;
+      const f = txt(g(c.forma)); const forma = (['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].find(x => x.toLowerCase() === f.toLowerCase()) ?? 'Rectangular') as DuctRow['forma'];
+      rows.push({ ...newDuct(), uid: uid(), id: rows.length + 1, bloque: txt(g(c.bloque)), sistema: num(g(c.sis)) ?? 5141, forma, linea: txt(g(c.lin)), codigo: ref,
+        dhDiagrama: num(g(c.dhd)), velTeorica: num(g(c.vt)), eCaudal: num(g(c.q)), fAlto: num(g(c.alto)), fAncho: num(g(c.ancho)), fDiam: num(g(c.diam)), padre: null, continuaDe: null });
+      niveles.push(nivel ?? 1);
+    }
+    // Árbol: continuación = Ref. cuyo prefijo es la Ref. de otra línea (4A → 4AB); ramal = última línea previa de nivel n−1
+    const porRef = new Map(rows.map(rw => [(rw.codigo ?? '').toUpperCase(), rw]));
+    rows.forEach((rw, i) => {
+      const ref = (rw.codigo ?? '').toUpperCase(); const base = ref.length > 1 && /[A-Z]{2}$/.test(ref) ? porRef.get(ref.slice(0, -1)) : undefined;
+      if (base && niveles[rows.indexOf(base)] === niveles[i]) { rw.continuaDe = base.uid; rw.padre = base.padre ?? null; return; }
+      if (niveles[i] > 1) for (let j = i - 1; j >= 0; j--) if (niveles[j] === niveles[i] - 1) { rw.padre = rows[j].uid; break; }
+    });
+    return { rows, sheet: ws.name };
+  }
+  return null;
+}
