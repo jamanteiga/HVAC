@@ -64,8 +64,7 @@ export function DataGrid(p: Props) {
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVertically enterNavigatesVerticallyAfterEdit
-          onGridSizeChanged={p.fit ? (e => e.api.sizeColumnsToFit()) : undefined}
-          autoSizeStrategy={p.fit ? { type: 'fitGridWidth' } : undefined}
+          onGridSizeChanged={p.fit ? (e => { const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0); if (e.clientWidth < tot) e.api.sizeColumnsToFit(); }) : undefined}
           preventDefaultOnContextMenu onCellContextMenu={p.menu ? (e => { const ev = e.event as MouseEvent; e.node.setSelected(true); setCm({ x: ev.clientX, y: ev.clientY, id: e.data.uid }); }) : undefined}
           getRowStyle={p.rowStyle ? (x => p.rowStyle!(x.data)) : undefined}
           localeText={{ noRowsToShow: 'Sin datos. Añade líneas o importa desde Excel.' }}

@@ -18,6 +18,9 @@ const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' 
 const boolCol = (field: string, h: string): ColDef => ({ field, headerName: h, width: 95, editable: true, cellDataType: 'boolean' });
 const selCol = (field: string, h: string, values: any[], width = 120): ColDef => ({ field, headerName: h, width, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values } });
 
+/** Anchos de columna (px) de la tabla de Conductos. */
+const ANCHOS: Record<string, number> = { id: 36, bloque: 54, sistema: 54, Nivel: 51, codigo: 38, linea: 96, forma: 103, dhDiagrama: 105, velTeorica: 104, eCaudal: 102, fAlto: 68, fAncho: 68, fDiam: 80, 'V calculada en ducto (m/s)': 100, 'ØDh calculado (mm)': 114 };
+
 /* ---------------- Conductos ---------------- */
 function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore();
@@ -37,9 +40,9 @@ function Ducts() {
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
-    calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
+    calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
-  ] as ColDef[]).map((c: ColDef) => ({ ...c, type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string], minWidth: 36 } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
