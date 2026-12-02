@@ -63,7 +63,7 @@ export function DataGrid(p: Props) {
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
-          stopEditingWhenCellsLoseFocus enterNavigatesVertically enterNavigatesVerticallyAfterEdit
+          stopEditingWhenCellsLoseFocus enterNavigatesVerticallyAfterEdit
           onGridSizeChanged={p.fit ? (e => { const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0); if (e.clientWidth < tot) e.api.sizeColumnsToFit(); }) : undefined}
           onCellKeyDown={(e: any) => {
             const ev = e.event as KeyboardEvent | null; if (!ev || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
