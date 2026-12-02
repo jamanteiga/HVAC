@@ -501,3 +501,17 @@ describe('Importar tabla de Conductos exportada', () => {
     expect(x[1].padre).toBe(x[0].uid); expect(x[2].padre).toBe(x[1].uid); expect(x[3].continuaDe).toBe(x[2].uid); expect(x[4].padre).toBe(x[0].uid);
   });
 });
+
+describe('Importar tabla exportada con Sale de / Continuación de', () => {
+  it('usa las referencias explícitas del árbol', () => {
+    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Conductos');
+    ws.addRow(['ID', 'Bloque', 'Sistema', 'Nivel', 'Ref.', 'Sale de (Ref.)', 'Continuación de (Ref.)', 'Nº línea', 'Tipo conducto', 'ØDh diagrama (mm)', 'V teórica diagrama (m/s)', 'Q diagrama (m³/h)', 'Alto conducto (mm)', 'Ancho conducto (mm)', 'Diámetro conducto (mm)']);
+    ws.addRow([1, 'B1', 5141, 1, '1', null, null, 'L1', 'Rectangular', 400, 7, 4260, 250, 500, null]);
+    ws.addRow([2, 'B1', 5141, 2, '2A', '1', null, 'L2', 'Rectangular', 300, 7, 1030, 130, 320, null]);
+    ws.addRow([3, 'B1', 5141, 2, '2AB', '1', '2A', 'L3', 'Rectangular', 300, 5, 1030, 130, 320, null]);
+    ws.addRow([4, 'B1', 5141, 3, '3A', '2AB', null, 'L4', 'Circular', 100, 7, 120, null, null, 100]);
+    const x = importDuctosExportados(wb)!.rows;
+    expect(x[1].padre).toBe(x[0].uid); expect(x[2].continuaDe).toBe(x[1].uid); expect(x[2].padre).toBe(x[0].uid); expect(x[3].padre).toBe(x[2].uid);
+    const n = nivelesDuctos(x); expect(x.map(a => n.get(a.uid))).toEqual([1, 2, 2, 3]);
+  });
+});
