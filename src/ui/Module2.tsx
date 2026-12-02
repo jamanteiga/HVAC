@@ -27,7 +27,7 @@ function Ducts() {
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
-    { headerName: 'Nivel', width: 58, minWidth: 45, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
+    { headerName: 'Nivel', width: 58, minWidth: 50, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
     { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
     { field: 'linea', headerName: 'Nº línea', width: 110, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
     numCol('sistema', 'Sistema', { d: 0, width: 78, minWidth: 60 }),
@@ -67,12 +67,12 @@ function Ducts() {
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ display: 'flex', gap: 8, height: '100%' }}>
-      <Card style={{ width: 440, flex: '0 0 440px', overflow: 'auto', padding: 8 }}>
+      <Card style={{ width: 360, flex: '0 0 360px', overflow: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
-          <Button size="small" disabled={!sel} onClick={() => ramal()}>+ Ramal al seleccionado</Button>
-          <Button size="small" disabled={!sel} onClick={() => continuacion()}>+ Continuación</Button>
+          <Button size="small" disabled={!sel} onClick={() => ramal()} title="Ramal de la línea seleccionada">+ Ramal</Button>
+          <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
         </div>
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
@@ -81,17 +81,17 @@ function Ducts() {
             {n > 1 && <span>└</span>}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
-              style={{ width: 118, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
+              style={{ width: 104, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
-              style={{ width: 70, fontSize: 12, padding: '1px 3px' }} />
+              style={{ width: 58, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
             <Button size="small" appearance="subtle" title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
             <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <DataGrid rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid fit rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           onAdd={() => principal()} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar} menu={[{ label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton>}

@@ -33,6 +33,7 @@ interface Props {
   onChange: (id: string, field: string, value: any) => void;
   onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
+  fit?: boolean;
   menu?: { label: string; onClick: (id: string) => void }[];
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
@@ -63,6 +64,7 @@ export function DataGrid(p: Props) {
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVertically enterNavigatesVerticallyAfterEdit
+          autoSizeStrategy={p.fit ? { type: 'fitGridWidth' } : undefined}
           preventDefaultOnContextMenu onCellContextMenu={p.menu ? (e => { const ev = e.event as MouseEvent; e.node.setSelected(true); setCm({ x: ev.clientX, y: ev.clientY, id: e.data.uid }); }) : undefined}
           getRowStyle={p.rowStyle ? (x => p.rowStyle!(x.data)) : undefined}
           localeText={{ noRowsToShow: 'Sin datos. Añade líneas o importa desde Excel.' }}
