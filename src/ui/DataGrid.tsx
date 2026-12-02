@@ -65,6 +65,14 @@ export function DataGrid(p: Props) {
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVertically enterNavigatesVerticallyAfterEdit
           onGridSizeChanged={p.fit ? (e => { const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0); if (e.clientWidth < tot) e.api.sizeColumnsToFit(); }) : undefined}
+          onCellKeyDown={(e: any) => {
+            const ev = e.event as KeyboardEvent | null; if (!ev || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+            const inp = ev.target as HTMLInputElement; if (!e.api.getEditingCells().length || inp?.tagName !== 'INPUT') return;
+            const alFinal = ev.key === 'ArrowRight' ? inp.selectionStart === inp.value.length && inp.selectionEnd === inp.value.length : inp.selectionStart === 0 && inp.selectionEnd === 0;
+            if (!alFinal) return; // en medio del texto, la flecha mueve el cursor
+            ev.preventDefault(); const cols = e.api.getAllDisplayedColumns(); const i = cols.findIndex((c: any) => c.getColId() === e.column.getColId()); const sig = cols[i + (ev.key === 'ArrowRight' ? 1 : -1)];
+            e.api.stopEditing(); if (sig && e.rowIndex != null) e.api.setFocusedCell(e.rowIndex, sig);
+          }}
           preventDefaultOnContextMenu onCellContextMenu={p.menu ? (e => { const ev = e.event as MouseEvent; e.node.setSelected(true); setCm({ x: ev.clientX, y: ev.clientY, id: e.data.uid }); }) : undefined}
           getRowStyle={p.rowStyle ? (x => p.rowStyle!(x.data)) : undefined}
           localeText={{ noRowsToShow: 'Sin datos. Añade líneas o importa desde Excel.' }}
