@@ -27,10 +27,10 @@ function Ducts() {
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
+    numCol('sistema', 'Sistema', { d: 0, width: 78, minWidth: 60 }),
     { headerName: 'Nivel', width: 58, minWidth: 50, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (según el árbol)' },
     { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
     { field: 'linea', headerName: 'Nº línea', width: 110, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
-    numCol('sistema', 'Sistema', { d: 0, width: 78, minWidth: 60 }),
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110 }),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
