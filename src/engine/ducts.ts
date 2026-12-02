@@ -53,7 +53,7 @@ export function nivelesDuctos(rows: DuctRow[]): Map<string, number> {
   for (const r of rows) {
     let n = 1, cur = r; const vistos = new Set([r.uid]);
     while (cur.padre && por.has(cur.padre) && !vistos.has(cur.padre)) { cur = por.get(cur.padre)!; vistos.add(cur.uid); n++; }
-    const m = /^\s*(\d+)/.exec(r.linea ?? ''); out.set(r.uid, m ? parseInt(m[1], 10) : n);
+    out.set(r.uid, n);
   }
   return out;
 }
