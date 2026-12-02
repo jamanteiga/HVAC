@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Subtitle2, Text, MessageBar, MessageBarBody, Divider } from '@fluentui/react-components';
 import { ColDef } from 'ag-grid-community';
 import { ToolbarButton } from '@fluentui/react-components';
@@ -40,15 +40,15 @@ function Ducts() {
   ], []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
+  const [foco, setFoco] = useState<string | null>(null);
+  useEffect(() => { if (foco) { const el = document.getElementById('ln-' + foco) as HTMLInputElement | null; if (el) { el.focus(); el.select(); setFoco(null); } } }, [foco, p.ducts]);
   const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
     const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); add('ducts', at);
-    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); }
+    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); setFoco(nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
   const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre || nuevaLinea(p.ducts, nv), eCaudal: q, ...heredar(base) }); };
   const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre || nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
-  const [alta, setAlta] = useState<{ base: DuctRow | null } | null>(null);
-  const crearLinea = (nom: string, q: number | null) => { nom = nom.trim(); if (nom && p.ducts.some(r => (r.linea ?? '').trim().toLowerCase() === nom.toLowerCase())) return `Ya existe la línea ${nom}`; if (alta?.base) ramal(alta.base, nom, q); else principal(nom, q); setAlta(null); return ''; };
   const quitar = (id: string) => {
     const r = p.ducts.find(x => x.uid === id); if (!r) return; const ds = descendientes(p.ducts, id);
     if (ds.length && !confirm(`Se eliminará la línea ${r.linea || r.id} y sus ${ds.length} ramales dependientes. ¿Continuar?`)) return;
@@ -65,21 +65,21 @@ function Ducts() {
       <Card style={{ width: 400, flex: '0 0 400px', overflow: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
-          <Button size="small" appearance="primary" onClick={() => setAlta({ base: null })}>+ Principal</Button>
-          <Button size="small" disabled={!sel} onClick={() => setAlta({ base: sel! })}>+ Ramal al seleccionado</Button>
+          <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
+          <Button size="small" disabled={!sel} onClick={() => ramal()}>+ Ramal al seleccionado</Button>
         </div>
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
             style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 16, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
-            <input placeholder="Nº línea" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
+            <input id={'ln-' + r.uid} placeholder="Nº línea" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
               style={{ width: 130, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
               style={{ width: 70, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
-            <Button size="small" appearance="subtle" title="Añadir ramal que sale de esta línea" onClick={e => { e.stopPropagation(); setAlta({ base: r }); }}>+</Button>
+            <Button size="small" appearance="subtle" title="Añadir ramal que sale de esta línea" onClick={e => { e.stopPropagation(); ramal(r); }}>+</Button>
             <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
@@ -91,30 +91,10 @@ function Ducts() {
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>
-      {alta && <AltaDialog base={alta.base} onOk={crearLinea} onClose={() => setAlta(null)} />}
       {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
         onSave={patch => { update('ducts', r.uid, patch); setDlg(null); }} />; })()}
     </div>
   );
-}
-
-function AltaDialog({ base, onOk, onClose }: { base: DuctRow | null; onOk: (nombre: string, q: number | null) => string; onClose: () => void }) {
-  const [nom, setNom] = useState(''); const [q, setQ] = useState(''); const [err, setErr] = useState('');
-  const ok = () => setErr(onOk(nom, q.trim() === '' ? null : Number(q.replace(',', '.'))));
-  const inp: React.CSSProperties = { flex: 1, padding: '4px 6px', fontSize: 14 };
-  const tecla = (e: React.KeyboardEvent) => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') onClose(); };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
-    <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 400, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>{base ? `Nuevo ramal de ${base.linea || base.id}` : 'Nueva línea principal'}</Subtitle2>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0' }}><span style={{ width: 110, fontSize: 13 }}>Nº línea</span>
-        <input autoFocus style={inp} value={nom} placeholder="p. ej. 400ACON5564" onChange={e => setNom(e.target.value)} onKeyDown={tecla} /></label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0' }}><span style={{ width: 110, fontSize: 13 }}>Caudal (m³/h)</span>
-        <input style={inp} type="number" step="any" value={q} onChange={e => setQ(e.target.value)} onKeyDown={tecla} /></label>
-      {err && <div style={{ color: '#c50f1f', fontSize: 12 }}>{err}</div>}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-        <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={ok}>Aceptar</Button></div>
-    </div>
-  </div>;
 }
 
 function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void }) {
