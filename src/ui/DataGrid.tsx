@@ -33,7 +33,7 @@ interface Props {
   onChange: (id: string, field: string, value: any) => void;
   onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
-  fit?: boolean; zebra?: boolean;
+  onReady?: (api: any) => void; fit?: boolean; zebra?: boolean;
   menu?: { label: string; onClick: (id: string) => void }[];
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
@@ -61,7 +61,7 @@ export function DataGrid(p: Props) {
       </Toolbar>
       <div className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
-          onGridReady={e => { api.current = e.api; }}
+          onGridReady={e => { api.current = e.api; p.onReady?.(e.api); }}
           theme={gridThemeFor(theme)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
