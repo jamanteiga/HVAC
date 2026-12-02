@@ -42,6 +42,9 @@ export interface DuctRow {
   elemento: string;
   equipo: string; bloque: string;
   funcional: boolean; detalle: boolean; soportado: boolean;
+  forma?: 'Circular' | 'Espirotubo' | 'Oval';  // tipo de conducto final
+  padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
+  velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)
 }
 
 export interface GrilleRow {

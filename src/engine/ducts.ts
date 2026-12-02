@@ -1,5 +1,5 @@
 import { DesignData, DuctRow } from './types';
-import { area } from './geometry';
+import { area, equivalentDiameter } from './geometry';
 import { pos } from './units';
 
 export type VelState = 'low' | 'equal' | 'high' | 'none';
@@ -9,6 +9,7 @@ export interface DuctCalc {
   velEsq: number | null;         // m/s (col. L)
   velForan: number | null;       // m/s (col. P)
   qForan: number | null;         // m³/h (col. Q)
+  dEq: number | null;            // Ø circular equivalente (mm) del alto × ancho
   state: VelState;
 }
 
@@ -24,7 +25,7 @@ function fDims(r: DuctRow) {
 }
 
 export function calcDuct(r: DuctRow, d: DesignData): DuctCalc {
-  const velTeor = d.velTipos[r.tipo];
+  const velTeor = pos(r.velTeorica) ? r.velTeorica : d.velTipos[r.tipo];
   const ge = eDims(r); const Ae = ge ? area(ge) : null;
   const qTeor = Ae ? Ae * velTeor * 3600 : null;
   let velEsq: number | null = null;
@@ -38,8 +39,34 @@ export function calcDuct(r: DuctRow, d: DesignData): DuctCalc {
     if (Math.abs(velForan - velTeor) <= tol * velTeor) state = 'equal';
     else state = velForan < velTeor ? 'low' : 'high';
   }
-  return { velTeor, qTeor, velEsq, velForan, qForan, state };
+  const eq = gf ? equivalentDiameter(gf) : null; const dEq = eq != null ? eq * 1000 : null;
+  return { velTeor, qTeor, velEsq, velForan, qForan, dEq, state };
 }
 
 /** Renumera la columna A (ID) tras insertar/eliminar. */
 export const renumber = (rows: DuctRow[]): DuctRow[] => rows.map((r, i) => ({ ...r, id: i + 1 }));
+
+/* ---------- Árbol de conductos (principal → ramales → subramales) ---------- */
+/** Nivel de cada tramo: 1 = principal (sin padre o padre inexistente), 2 = sale del 1, 3 = sale del 2… Protegido contra ciclos. */
+export function nivelesDuctos(rows: DuctRow[]): Map<string, number> {
+  const por = new Map(rows.map(r => [r.uid, r])); const out = new Map<string, number>();
+  for (const r of rows) {
+    let n = 1, cur = r; const vistos = new Set([r.uid]);
+    while (cur.padre && por.has(cur.padre) && !vistos.has(cur.padre)) { cur = por.get(cur.padre)!; vistos.add(cur.uid); n++; }
+    out.set(r.uid, n);
+  }
+  return out;
+}
+/** Uids de todos los descendientes de un tramo. */
+export function descendientes(rows: DuctRow[], uid: string): string[] {
+  const out: string[] = []; const pend = [uid];
+  while (pend.length) { const u = pend.pop()!; for (const r of rows) if (r.padre === u && !out.includes(r.uid) && r.uid !== uid) { out.push(r.uid); pend.push(r.uid); } }
+  return out;
+}
+/** Orden de presentación del árbol: cada padre seguido de sus hijos (en el orden de la tabla). */
+export function ordenArbol(rows: DuctRow[]): DuctRow[] {
+  const ids = new Set(rows.map(r => r.uid)); const out: DuctRow[] = []; const visto = new Set<string>();
+  const visita = (r: DuctRow) => { if (visto.has(r.uid)) return; visto.add(r.uid); out.push(r); rows.filter(h => h.padre === r.uid).forEach(visita); };
+  rows.filter(r => !r.padre || !ids.has(r.padre)).forEach(visita); rows.forEach(visita);
+  return out;
+}

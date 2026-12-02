@@ -427,3 +427,23 @@ describe('Qué codo cumple', () => {
   });
   it('el caso del eje X (293,22 / ΔZ 67,30): 15° cumple', () => { expect(evaluarCodos(285.39, 67.3).minimoQueCumple).toBe(15); });
 });
+
+import { nivelesDuctos, descendientes, ordenArbol } from '../engine/ducts';
+describe('Árbol de conductos', () => {
+  const r = (uid: string, padre: string | null) => ({ uid, padre } as any);
+  const rows = [r('a', null), r('b', 'a'), r('c', 'b'), r('d', 'a'), r('e', null)];
+  it('niveles: principal 1, ramal 2, subramal 3', () => {
+    const n = nivelesDuctos(rows); expect([...'abcde'].map(k => n.get(k))).toEqual([1, 2, 3, 2, 1]);
+  });
+  it('descendientes y orden del árbol', () => {
+    expect(descendientes(rows, 'a').sort()).toEqual(['b', 'c', 'd']);
+    expect(ordenArbol([r('a', null), r('e', null), r('b', 'a'), r('c', 'b')]).map(x => x.uid)).toEqual(['a', 'b', 'c', 'e']);
+  });
+  it('un ciclo no cuelga el cálculo', () => { const n = nivelesDuctos([r('x', 'y'), r('y', 'x')]); expect(n.get('x')).toBeGreaterThan(0); });
+});
+describe('Conductos: velocidad en ducto y Ø calculado', () => {
+  it('foto: 990 m³/h en 110×300 → 8,33 m/s; Ø equiv. Huebscher 192,7', () => {
+    const row: any = { uid: 'u', tipo: 3, velTeorica: 10.16, fAlto: 110, fAncho: 300, eCaudal: 990 };
+    const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(192.7, 1); expect(c.state).toBe('low');
+  });
+});

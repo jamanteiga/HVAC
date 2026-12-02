@@ -3,15 +3,15 @@ import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Sub
 import { ColDef } from 'ag-grid-community';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { calcDuct, VelState } from '../engine/ducts';
+import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
-import { ELEMENT_TYPES, Shape } from '../engine/types';
+import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
 import { DUCT_TYPE_TABLE, defaultLocales } from '../engine/defaults';
 import { importDucts, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
 import { sizeDuct, Method } from '../engine/sizing';
 
-const stateColor = (s: VelState) => (s === 'low' ? COLORS.blue : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
+const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
 const boolCol = (field: string, h: string): ColDef => ({ field, headerName: h, width: 95, editable: true, cellDataType: 'boolean' });
 const selCol = (field: string, h: string, values: any[], width = 120): ColDef => ({ field, headerName: h, width, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values } });
 
@@ -19,31 +19,74 @@ const selCol = (field: string, h: string, values: any[], width = 120): ColDef =>
 function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore();
   const d = p.design; const [msg, setMsg] = useState('');
-  const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d) })), [p.ducts, d]);
+  const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
+  const idDe = useMemo(() => new Map(p.ducts.map(r => [r.uid, r.id])), [p.ducts]);
+  const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _padreId: r.padre ? idDe.get(r.padre) ?? '' : '' })), [p.ducts, d, niveles, idDe]);
   const cols: ColDef[] = useMemo(() => [
     { field: 'id', headerName: 'ID', width: 70, pinned: 'left', editable: false },
+    { field: 'bloque', headerName: 'Bloque', width: 100, editable: true },
+    { headerName: 'Nivel', width: 75, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (sale del árbol)' },
+    { field: '_padreId', headerName: 'Sale de (ID)', width: 95, editable: true, type: 'numericColumn', valueParser: x => (String(x.newValue).trim() === '' ? '' : parseInt(String(x.newValue), 10)), headerTooltip: 'ID del tramo del que sale (vacío = principal)' },
     numCol('sistema', 'Sistema', { d: 0, width: 85 }),
-    { field: 'tipo', headerName: 'Tipo conducto', width: 110, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: [1, 2, 3, 4] }, valueParser: x => parseInt(x.newValue, 10), tooltipValueGetter: x => DUCT_TYPE_TABLE.find(t => t.id === x.value)?.label },
-    calcCol('V teórica (m/s)', x => x._c.velTeor),
-    boolCol('plenum', 'Plenum'),
-    numCol('eAlto', 'Alto esq. (mm)', { d: 1 }), numCol('eAncho', 'Ancho esq. (mm)', { d: 1 }), numCol('eDiam', 'Ø esq. (mm)', { d: 1 }),
-    calcCol('Q teórico esq. (m³/h)', x => x._c.qTeor, { d: 0, width: 130 }),
-    numCol('eCaudal', 'Q real esq. (m³/h)', { d: 1, width: 130 }),
-    calcCol('V real esq. (m/s)', x => x._c.velEsq),
-    numCol('fAlto', 'Alto Foran (mm)', { d: 0, width: 110 }), numCol('fAncho', 'Ancho Foran (mm)', { d: 0, width: 115 }), numCol('fDiam', 'Ø Foran (mm)', { d: 0, width: 105 }),
-    calcCol('V Foran (m/s)', x => x._c.velForan, { width: 110, cellStyle: p => paint(stateColor(p.data._c.state)) }),
-    calcCol('Q Foran (m³/h)', x => x._c.qForan, { d: 1, width: 115 }),
+    selCol('forma', 'Tipo conducto', ['Circular', 'Espirotubo', 'Oval'], 120),
+    { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
+    numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
+    numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115 }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120 }),
+    calcCol('V en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
+    calcCol('Ø circular calculado (mm)', x => x._c.dEq, { d: 1, width: 125 }),
     numCol('longitud', 'Longitud (mm)', { d: 0, width: 110 }),
     selCol('elemento', 'Elemento', [...ELEMENT_TYPES]),
-    { field: 'equipo', headerName: 'Equipo principal', width: 150, editable: true }, { field: 'bloque', headerName: 'Bloque', width: 100, editable: true },
+    { field: 'equipo', headerName: 'Equipo principal', width: 150, editable: true },
     boolCol('funcional', '¿Modelo funcional?'), boolCol('detalle', '¿Modelado detalle?'), boolCol('soportado', '¿Soportado?'),
   ], []);
-  return <DataGrid rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
-    onChange={(id, f, v) => update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v })}
-    onAdd={() => add('ducts')} onInsert={(id, w) => add('ducts', { uid: id, where: w })} onRemove={id => remove('ducts', id)}
-    message={msg || `${rows.length} filas · ID renumerado automáticamente`}
-    onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />;
+  const sel = p.ducts.find(r => r.uid === selected.ducts);
+  /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
+  const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
+    const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); add('ducts', at);
+    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); }
+  };
+  const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
+  const ramal = () => { if (!sel) return; const ds = descendientes(p.ducts, sel.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : sel; crear({ uid: ult.uid, where: 'below' }, { padre: sel.uid, ...heredar(sel) }); };
+  const principal = () => crear(null, { padre: null, ...heredar(p.ducts[p.ducts.length - 1]) });
+  const quitar = (id: string) => { const r = p.ducts.find(x => x.uid === id); if (!r) return; p.ducts.filter(h => h.padre === id).forEach(h => update('ducts', h.uid, { padre: r.padre ?? null })); remove('ducts', id); };
+  const cambiar = (id: string, f: string, v: any) => {
+    if (f === '_padreId') {
+      const padre = v === '' || v == null || Number.isNaN(v) ? null : p.ducts.find(r => r.id === v);
+      if (padre && (padre.uid === id || descendientes(p.ducts, id).includes(padre.uid))) { setMsg('Un tramo no puede salir de sí mismo ni de uno de sus ramales'); return; }
+      if (v !== '' && v != null && !Number.isNaN(v) && !padre) { setMsg(`No existe el ID ${v}`); return; }
+      update('ducts', id, { padre: padre ? padre.uid : null }); setMsg(''); return;
+    }
+    update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
+  };
+  const orden = ordenArbol(p.ducts);
+  const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  return (
+    <div style={{ display: 'flex', gap: 8, height: '100%' }}>
+      <Card style={{ width: 250, flex: '0 0 250px', overflow: 'auto', padding: 8 }}>
+        <Subtitle2>Árbol de conductos</Subtitle2>
+        <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
+          <Button size="small" onClick={principal}>+ Principal</Button>
+          <Button size="small" disabled={!sel} onClick={ramal}>+ Ramal</Button>
+        </div>
+        {!orden.length && <Text size={200}>Añade el conducto principal y cuelga de él los ramales y subramales.</Text>}
+        {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
+          <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
+            style={{ ...flecha, paddingLeft: 6 + (n - 1) * 14, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
+            {n > 1 ? '└ ' : ''}{r.id} · {r.bloque || '—'} · N{n}{r.eCaudal ? ` · ${fmtN(r.eCaudal)} m³/h` : ''}
+          </div>); })}
+      </Card>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <DataGrid rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+          onChange={cambiar}
+          onAdd={principal} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, ...heredar(b) }); }} onRemove={quitar}
+          message={msg || `${rows.length} filas · ID renumerado automáticamente`}
+          onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
+      </div>
+    </div>
+  );
 }
+
+const fmtN = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
 /* ---------------- Rejillas ---------------- */
 function Grilles() {

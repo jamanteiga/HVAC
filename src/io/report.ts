@@ -1,5 +1,5 @@
 import { Project } from '../engine/types';
-import { calcDuct } from '../engine/ducts';
+import { calcDuct, nivelesDuctos } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES } from '../engine/types';
@@ -33,8 +33,9 @@ export function buildReport(p: Project): { title: string; meta: [string, string]
   const bloques = [...new Set(p.ducts.map(r => r.bloque || '(sin bloque)'))].sort();
   const porBloque: Section = { title: 'Conductos por bloque', head: ['Bloque', 'Elementos', 'Modelo funcional', 'Detalle', 'Soportado'],
     body: bloques.map(b => { const rs = p.ducts.filter(r => (r.bloque || '(sin bloque)') === b); return [b, String(rs.length), String(rs.filter(r => r.funcional).length), String(rs.filter(r => r.detalle).length), String(rs.filter(r => r.soportado).length)]; }) };
-  const conductos: Section = { title: 'Listado de conductos', head: ['ID', 'Sist.', 'Tipo', 'Elemento', 'Q esq. (m³/h)', 'V esq. (m/s)', 'V teór. (m/s)', 'Alto F (mm)', 'Ancho F (mm)', 'Ø F (mm)', 'V Foran (m/s)', 'L (mm)', 'Equipo', 'Bloque', 'Func.', 'Det.', 'Sop.'],
-    body: p.ducts.map((r, i) => [String(r.id), f(r.sistema, 0), String(r.tipo), r.elemento, f(r.eCaudal, 1), f(dc[i].velEsq), f(dc[i].velTeor), f(r.fAlto, 0), f(r.fAncho, 0), f(r.fDiam, 0), f(dc[i].velForan), f(r.longitud, 0), r.equipo, r.bloque, yn(r.funcional), yn(r.detalle), yn(r.soportado)]) };
+  const niv = nivelesDuctos(p.ducts);
+  const conductos: Section = { title: 'Listado de conductos', head: ['ID', 'Bloque', 'Nivel', 'Sale de', 'Sist.', 'Tipo', 'Elemento', 'Q diagrama (m³/h)', 'V teór. (m/s)', 'Alto (mm)', 'Ancho (mm)', 'V en ducto (m/s)', 'Ø circ. calc. (mm)', 'L (mm)', 'Equipo', 'Func.', 'Det.', 'Sop.'],
+    body: p.ducts.map((r, i) => [String(r.id), r.bloque, String(niv.get(r.uid) ?? 1), r.padre ? String(p.ducts.find(x => x.uid === r.padre)?.id ?? '') : '', f(r.sistema, 0), r.forma ?? '', r.elemento, f(r.eCaudal, 1), f(dc[i].velTeor), f(r.fAlto, 0), f(r.fAncho, 0), f(dc[i].velForan), f(dc[i].dEq, 1), f(r.longitud, 0), r.equipo, yn(r.funcional), yn(r.detalle), yn(r.soportado)]) };
   const rejillas: Section = { title: 'Rejillas exteriores', head: ['NR', 'SWS', 'ID', 'Descripción', 'Q (m³/h)', 'MFR', 'V calc. (m/s)', 'Alto (mm)', 'Ancho (mm)', 'V real (m/s)', 'Tag Foran'],
     body: p.grilles.map((r, i) => [String(r.nr), String(r.sws), r.idRejilla, r.descripcion, f(r.caudal, 1), r.mfr, f(gc[i].velCalc), f(r.alto, 0), f(r.ancho, 0), f(gc[i].velReal), gc[i].tag]) };
   const perdidas: Section = { title: 'Pérdidas de carga', head: ['Tramo', 'Padre', 'Accesorio', 'K', 'Q (m³/h)', 'V (m/s)', 'Dh (m)', 'f', 'ΔP (Pa)', 'ΔP total (Pa)', 'Ruido (dB)'],
