@@ -64,11 +64,19 @@ function Ducts() {
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const orden = ordenArbol(p.ducts);
-  const anchoArbol = 394 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
+  const anchoMin = 394 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
+  const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
+  const anchoArbol = anchoUsr ?? anchoMin;
+  const arrastrar = (e: React.MouseEvent) => {
+    e.preventDefault(); const x0 = e.clientX, w0 = anchoArbol; let w = w0;
+    const mv = (ev: MouseEvent) => { w = Math.max(180, Math.min(900, w0 + ev.clientX - x0)); setAnchoUsr(w); };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('hvac.arbolW', String(Math.round(w))); } catch { /* */ } };
+    document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  };
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
-    <div style={{ display: 'flex', gap: 8, height: '100%' }}>
-      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'hidden', overflowY: 'auto', padding: 8 }}>
+    <div style={{ display: 'flex', gap: 0, height: '100%' }}>
+      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
@@ -91,6 +99,8 @@ function Ducts() {
             <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
+      <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
+        style={{ flex: '0 0 10px', cursor: 'col-resize', display: 'flex', justifyContent: 'center' }}><div style={{ width: 3, height: '100%', borderRadius: 2, background: 'rgba(128,128,128,.35)' }} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <DataGrid fit rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
