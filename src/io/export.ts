@@ -5,6 +5,7 @@ import autoTable from 'jspdf-autotable';
 import { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, HeadingLevel, WidthType, PageOrientation } from 'docx';
 import { Project } from '../engine/types';
 import { buildReport } from './report';
+import { calcDuct, nivelesDuctos } from '../engine/ducts';
 
 const fname = (p: Project, ext: string) => `HVAC_${(p.design.codigo || p.design.nombre || 'proyecto').replace(/[^\w-]+/g, '_')}.${ext}`;
 
@@ -50,4 +51,20 @@ export async function exportWord(p: Project) {
   });
   const doc = new Document({ sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } }, children: kids }] });
   saveAs(await Packer.toBlob(doc), fname(p, 'docx'));
+}
+
+/** Exporta la tabla de Conductos (con valores numéricos) a un .xlsx. */
+export async function exportDuctosExcel(p: Project) {
+  const niv = nivelesDuctos(p.ducts); const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC';
+  const ws = wb.addWorksheet('Conductos');
+  const head = ['ID', 'Bloque', 'Nivel', 'Nº línea', 'Sistema', 'Tipo conducto', 'V teórica diagrama (m/s)', 'Q diagrama (m³/h)', 'Alto conducto (mm)', 'Ancho conducto (mm)', 'V en ducto (m/s)', 'Ø circular calculado (mm)', 'Longitud (mm)'];
+  const h = ws.addRow(head); h.font = { bold: true }; h.alignment = { wrapText: true, vertical: 'middle' };
+  h.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E5E5' } }; });
+  const r2 = (v: number | null | undefined, d: number) => (v == null || !isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
+  p.ducts.forEach(r => { const c = calcDuct(r, p.design);
+    const row = ws.addRow([r.id, r.bloque || null, niv.get(r.uid) ?? 1, r.linea || null, r.sistema, r.forma ?? null, r2(c.velTeor, 2), r.eCaudal ?? null, r.fAlto ?? null, r.fAncho ?? null, r2(c.velForan, 2), r2(c.dEq, 1), r.longitud ?? null]);
+    const vc = row.getCell(11); if (c.state === 'low' || c.state === 'equal') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6EFCE' } }; else if (c.state === 'high') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC7CE' } };
+  });
+  ws.columns.forEach((c, i) => { c.width = i === 3 ? 18 : 14; }); ws.views = [{ state: 'frozen', ySplit: 1 }];
+  saveAs(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname(p, 'xlsx').replace('HVAC_', 'Conductos_'));
 }
