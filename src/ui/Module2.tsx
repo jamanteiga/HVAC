@@ -64,7 +64,7 @@ function Ducts() {
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const orden = ordenArbol(p.ducts);
-  const anchoArbol = 376 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
+  const anchoArbol = 394 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ display: 'flex', gap: 8, height: '100%' }}>
