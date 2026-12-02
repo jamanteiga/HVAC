@@ -1,5 +1,5 @@
 import { DesignData, DuctRow } from './types';
-import { area, equivalentDiameter } from './geometry';
+import { area } from './geometry';
 import { pos } from './units';
 
 export type VelState = 'low' | 'equal' | 'high' | 'none';
@@ -9,7 +9,7 @@ export interface DuctCalc {
   velEsq: number | null;         // m/s (col. L)
   velForan: number | null;       // m/s (col. P)
   qForan: number | null;         // m³/h (col. Q)
-  dEq: number | null;            // Ø circular equivalente (mm) del alto × ancho
+  dEq: number | null;            // Ø circular (mm) que da el caudal a la velocidad teórica: √(4Q/(π·v))
   state: VelState;
 }
 
@@ -39,7 +39,7 @@ export function calcDuct(r: DuctRow, d: DesignData): DuctCalc {
     if (Math.abs(velForan - velTeor) <= tol * velTeor) state = 'equal';
     else state = velForan < velTeor ? 'low' : 'high';
   }
-  const eq = gf ? equivalentDiameter(gf) : null; const dEq = eq != null ? eq * 1000 : null;
+  const q = r.eCaudal && r.eCaudal > 0 ? r.eCaudal : 0; const dEq = q > 0 && velTeor > 0 ? Math.sqrt((4 * q / 3600) / (Math.PI * velTeor)) * 1000 : null;
   return { velTeor, qTeor, velEsq, velForan, qForan, dEq, state };
 }
 

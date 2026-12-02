@@ -444,6 +444,6 @@ describe('Árbol de conductos', () => {
 describe('Conductos: velocidad en ducto y Ø calculado', () => {
   it('foto: 990 m³/h en 110×300 → 8,33 m/s; Ø equiv. Huebscher 192,7', () => {
     const row: any = { uid: 'u', tipo: 3, velTeorica: 10.16, fAlto: 110, fAncho: 300, eCaudal: 990 };
-    const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(192.7, 1); expect(c.state).toBe('low');
+    const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(Math.sqrt(4 * (990 / 3600) / (Math.PI * 10.16)) * 1000, 6); expect(c.state).toBe('low');
   });
 });

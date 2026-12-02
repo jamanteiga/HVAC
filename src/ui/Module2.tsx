@@ -28,7 +28,7 @@ function Ducts() {
     { headerName: 'Nivel', width: 75, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (sale del árbol)' },
     { field: '_padreId', headerName: 'Sale de (ID)', width: 95, editable: true, type: 'numericColumn', valueParser: x => (String(x.newValue).trim() === '' ? '' : parseInt(String(x.newValue), 10)), headerTooltip: 'ID del tramo del que sale (vacío = principal)' },
     numCol('sistema', 'Sistema', { d: 0, width: 85 }),
-    selCol('forma', 'Tipo conducto', ['Circular', 'Espirotubo', 'Oval'], 120),
+    selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 115 }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 120 }),
