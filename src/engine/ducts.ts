@@ -53,9 +53,16 @@ export function nivelesDuctos(rows: DuctRow[]): Map<string, number> {
   for (const r of rows) {
     let n = 1, cur = r; const vistos = new Set([r.uid]);
     while (cur.padre && por.has(cur.padre) && !vistos.has(cur.padre)) { cur = por.get(cur.padre)!; vistos.add(cur.uid); n++; }
-    out.set(r.uid, n);
+    const m = /^\s*(\d+)/.exec(r.linea ?? ''); out.set(r.uid, m ? parseInt(m[1], 10) : n);
   }
   return out;
+}
+/** Siguiente Nº de línea libre para un nivel: 1, 1B… / 2A, 2B… */
+export function nuevaLinea(rows: DuctRow[], nivel: number): string {
+  const usadas = new Set(rows.map(r => (r.linea ?? '').trim().toUpperCase()));
+  if (nivel === 1 && !usadas.has('1')) return '1';
+  for (let i = 0; i < 26; i++) { const c = `${nivel}${String.fromCharCode(65 + i)}`; if (!usadas.has(c)) return c; }
+  return String(nivel);
 }
 /** Uids de todos los descendientes de un tramo. */
 export function descendientes(rows: DuctRow[], uid: string): string[] {

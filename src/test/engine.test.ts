@@ -447,3 +447,12 @@ describe('Conductos: velocidad en ducto y Ø calculado', () => {
     const c = calcDuct(row, defaultDesign()); expect(c.velTeor).toBe(10.16); expect(c.velForan).toBeCloseTo(8.33, 2); expect(c.dEq).toBeCloseTo(Math.sqrt(4 * (990 / 3600) / (Math.PI * 10.16)) * 1000, 6); expect(c.state).toBe('low');
   });
 });
+
+import { nuevaLinea } from '../engine/ducts';
+describe('Nº de línea', () => {
+  it('1, 2A, 2B…; el nivel sale del número', () => {
+    expect(nuevaLinea([], 1)).toBe('1');
+    expect(nuevaLinea([{ linea: '1' }, { linea: '2A' }] as any, 2)).toBe('2B');
+    const n = nivelesDuctos([{ uid: 'a', linea: '3B', padre: null }] as any); expect(n.get('a')).toBe(3);
+  });
+});

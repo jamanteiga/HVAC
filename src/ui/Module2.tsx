@@ -3,7 +3,7 @@ import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Sub
 import { ColDef } from 'ag-grid-community';
 import { useStore } from '../store';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol } from '../engine/ducts';
+import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
@@ -20,13 +20,12 @@ function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore();
   const d = p.design; const [msg, setMsg] = useState('');
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
-  const idDe = useMemo(() => new Map(p.ducts.map(r => [r.uid, r.id])), [p.ducts]);
-  const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _padreId: r.padre ? idDe.get(r.padre) ?? '' : '' })), [p.ducts, d, niveles, idDe]);
+  const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
   const cols: ColDef[] = useMemo(() => [
     { field: 'id', headerName: 'ID', width: 70, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 100, editable: true },
-    { headerName: 'Nivel', width: 75, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: '1 = principal; 2 = sale del 1; 3 = sale del 2… (sale del árbol)' },
-    { field: '_padreId', headerName: 'Sale de (ID)', width: 95, editable: true, type: 'numericColumn', valueParser: x => (String(x.newValue).trim() === '' ? '' : parseInt(String(x.newValue), 10)), headerTooltip: 'ID del tramo del que sale (vacío = principal)' },
+    { headerName: 'Nivel', width: 75, editable: false, type: 'numericColumn', valueGetter: x => x.data?._n, headerClass: 'calc-header', headerTooltip: 'Se toma del Nº de línea (2A → 2); si está vacío, del árbol' },
+    { field: 'linea', headerName: 'Nº línea', width: 95, editable: true, headerTooltip: 'Nomenclatura de la línea según diagrama: 1, 2A, 2B, 3A…' },
     numCol('sistema', 'Sistema', { d: 0, width: 85 }),
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
@@ -43,16 +42,10 @@ function Ducts() {
     const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma } : {});
-  const ramal = () => { if (!sel) return; const ds = descendientes(p.ducts, sel.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : sel; crear({ uid: ult.uid, where: 'below' }, { padre: sel.uid, ...heredar(sel) }); };
-  const principal = () => crear(null, { padre: null, ...heredar(p.ducts[p.ducts.length - 1]) });
+  const ramal = () => { if (!sel) return; const nv = (niveles.get(sel.uid) ?? 1) + 1; const ds = descendientes(p.ducts, sel.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : sel; crear({ uid: ult.uid, where: 'below' }, { padre: sel.uid, linea: nuevaLinea(p.ducts, nv), ...heredar(sel) }); };
+  const principal = () => crear(null, { padre: null, linea: nuevaLinea(p.ducts, 1), ...heredar(p.ducts[p.ducts.length - 1]) });
   const quitar = (id: string) => { const r = p.ducts.find(x => x.uid === id); if (!r) return; p.ducts.filter(h => h.padre === id).forEach(h => update('ducts', h.uid, { padre: r.padre ?? null })); remove('ducts', id); };
   const cambiar = (id: string, f: string, v: any) => {
-    if (f === '_padreId') {
-      const padre = v === '' || v == null || Number.isNaN(v) ? null : p.ducts.find(r => r.id === v);
-      if (padre && (padre.uid === id || descendientes(p.ducts, id).includes(padre.uid))) { setMsg('Un tramo no puede salir de sí mismo ni de uno de sus ramales'); return; }
-      if (v !== '' && v != null && !Number.isNaN(v) && !padre) { setMsg(`No existe el ID ${v}`); return; }
-      update('ducts', id, { padre: padre ? padre.uid : null }); setMsg(''); return;
-    }
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const orden = ordenArbol(p.ducts);
@@ -69,13 +62,13 @@ function Ducts() {
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
             style={{ ...flecha, paddingLeft: 6 + (n - 1) * 14, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
-            {n > 1 ? '└ ' : ''}{r.id} · {r.bloque || '—'} · N{n}{r.eCaudal ? ` · ${fmtN(r.eCaudal)} m³/h` : ''}
+            {n > 1 ? '└ ' : ''}{r.linea || `(${r.id})`}-{r.eCaudal ? Math.round(r.eCaudal) : '—'}
           </div>); })}
       </Card>
       <div style={{ flex: 1, minWidth: 0 }}>
         <DataGrid rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
-          onAdd={principal} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, ...heredar(b) }); }} onRemove={quitar}
+          onAdd={principal} onInsert={(id, w) => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, linea: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); }} onRemove={quitar}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const r = importDucts(await readWorkbook(f)); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
       </div>

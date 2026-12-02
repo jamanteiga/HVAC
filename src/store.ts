@@ -4,7 +4,7 @@ import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, uid } from './en
 import { renumber } from './engine/ducts';
 import { renumberG } from './engine/grilles';
 
-export const newDuct = (): DuctRow => ({ uid: uid(), id: 0, sistema: 5141, tipo: 3, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: 1000, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, forma: 'Circular', padre: null, velTeorica: null });
+export const newDuct = (): DuctRow => ({ uid: uid(), id: 0, sistema: 5141, tipo: 3, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: 1000, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, forma: 'Circular', linea: '', padre: null, velTeorica: null });
 export const newGrille = (): GrilleRow => ({ uid: uid(), nr: 0, sws: 510, idRejilla: '', descripcion: '', caudal: null, mfr: 'Munters', partNo: '', area: null, velReq: null, alto: null, ancho: null });
 export const newLoss = (): LossRow => ({ uid: uid(), n1: 1, n2: null, n3: null, sistema: '', nLinea: '', tipo: 'Circular', accesorio: 'Conducto', caudal: null, alto: null, ancho: null, ovAlto: null, ovAncho: null, diam: null, longitud: null, material: 'Acero galvanizado' });
 
