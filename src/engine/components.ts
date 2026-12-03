@@ -149,3 +149,35 @@ export const JUNTA_DN = Object.keys(JUNTA_ESPIRO).map(Number);
 export function juntaCircular(dn: number) { return { De: dn - 2, Di: dn + 2 }; }
 /** Junta rectangular: E = A+2, F = B+2, G = A, H = B, J = G+2, K = J+2. */
 export function juntaRectangular(alto: number, ancho: number) { const G = alto, H = ancho, J = G + 2; return { E: alto + 2, F: ancho + 2, G, H, J, K: J + 2 }; }
+
+// ---- 6.4 Penetraciones tipo 2 ----
+export const PEN_THK = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5];
+export const PEN_E1 = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
+export const PEN_L_MIN = 150;
+/** R (radio de corte) según D exterior: 25 (D ≤ 200), 50 (200 < D ≤ 400), D/8 (D > 400); siempre múltiplo de 5 (se redondea hacia arriba). */
+export function radioPenetracion(dExt: number): number {
+  const r = dExt <= 200 ? 25 : dExt <= 400 ? 50 : dExt / 8;
+  return Math.ceil(r / 5 - 1e-9) * 5;
+}
+export type PenTipo = 'rectangular' | 'oval' | 'circular';
+/**
+ * Penetración tipo 2. C y D son medidas interiores del conducto: exterior = C + 2·Thk, D + 2·Thk.
+ * E = Cext + 5, F = Dext + 5 (rect./oval); R1 = R + e + 2,5 (rect.); ØD2 = Cext, ØD3 = ØD2 + 5 (circular).
+ * e = máx(e1, e introducido); L = máx(150, L introducido). Rect./oval exigen C ≥ D.
+ */
+export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo; c: number; d?: number | null; thk: number; e1?: number | null; e?: number | null; l?: number | null }) {
+  const circ = tipo === 'circular';
+  const cExt = c + 2 * thk;
+  const dExt = circ ? cExt : d != null ? d + 2 * thk : null;
+  const cMenorD = !circ && d != null && c < d;
+  const eAp = e1 != null ? Math.max(e1, e ?? 0) : null;
+  const R = !circ && dExt != null ? radioPenetracion(dExt) : null;
+  return {
+    cExt, dExt, cMenorD,
+    E: circ ? null : cExt + 5, F: circ || dExt == null ? null : dExt + 5,
+    R, e: eAp, eCorregido: e1 != null && e != null && e < e1,
+    R1: tipo === 'rectangular' && R != null && eAp != null ? R + eAp + 2.5 : null,
+    D2: circ ? cExt : null, D3: circ ? cExt + 5 : null,
+    L: Math.max(PEN_L_MIN, l ?? 0), lCorregido: l != null && l < PEN_L_MIN,
+  };
+}

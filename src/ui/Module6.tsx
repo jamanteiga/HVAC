@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
-import { bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
+import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -235,6 +235,62 @@ function BridaCircularTipo2() {
 }
 
 
+function PenetracionTipo2() {
+  const g = useContext(Grande);
+  const [tipo, setTipo] = useState<PenTipo>('rectangular'), [c, setC] = useState(''), [d, setD] = useState(''), [thk, setThk] = useState(''), [e1, setE1] = useState(''), [ee, setEe] = useState(''), [l, setL] = useState('');
+  const circ = tipo === 'circular';
+  const cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
+  const r = cc != null && cc > 0 && tt != null && (circ || (dd != null && dd > 0)) ? penetracionTipo2({ tipo, c: cc, d: circ ? null : dd, thk: tt, e1: e1v, e: eev, l: lv }) : null;
+  const cd = !circ && cc != null && dd != null && cc < dd; // aviso inmediato, aunque aún falte Thk
+  const inp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;
+  const sel = (v: string, set: (s: string) => void, vals: number[], vacio = '—') => <select value={v} onChange={x => set(x.target.value)} style={field}><option value="" style={{ color: '#111' }}>{vacio}</option>{vals.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, Number.isInteger(n) ? 0 : 1)}</option>)}</select>;
+  const rojo = (x?: boolean) => ({ color: x ? '#b00020' : undefined });
+  const na = <span style={{ opacity: 0.5 }}>—</span>;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 2</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', justifyContent: 'center' }}><img src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ maxWidth: g ? '100%' : '100%', height: 'auto' }} /></div></td></tr>
+          {cd && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Valores incorrectos en rojo: corrige C y D.</td></tr>}
+          <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option><option value="oval" style={{ color: '#111' }}>Oval</option><option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
+          <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{inp(c, setC, cd)}</Row>
+          <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? inp('', () => {}, false, true) : inp(d, setD, cd)}</Row>
+          <Row label="Espesor de material Thk" color={C.in} unit="mm">{sel(thk, setThk, PEN_THK)}</Row>
+          <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{sel(e1, setE1, PEN_E1)}</Row>
+          <Row label="e · espesor de la compensación (opcional, mínimo e1)" color={C.in} unit="mm">{inp(ee, setEe)}</Row>
+          <Row label={`L · longitud de penetración (opcional, mínimo ${PEN_L_MIN})`} color={C.in} unit="mm">{inp(l, setL)}</Row>
+          <Row label="C exterior = C + 2·Thk" color={C.mid} unit="mm"><span style={rojo(cd)}>{r ? fmt(r.cExt, 1) : ''}</span></Row>
+          <Row label={circ ? 'D exterior = C exterior (circular)' : 'D exterior = D + 2·Thk'} color={C.mid} unit="mm"><span style={rojo(cd)}>{r && r.dExt != null ? fmt(r.dExt, 1) : ''}</span></Row>
+          <Row label="E = C exterior + 5" color={C.mid} unit="mm">{circ ? na : r && r.E != null ? fmt(r.E, 1) : ''}</Row>
+          <Row label="F = D exterior + 5" color={C.mid} unit="mm">{circ ? na : r && r.F != null ? fmt(r.F, 1) : ''}</Row>
+          <Row label="R · radio de corte (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r && r.R != null ? fmt(r.R, 0) : ''}</Row>
+          <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={rojo(r?.eCorregido)}>{r && r.e != null ? fmt(r.e, 1) : ''}</span></Row>
+          <Row label="R1 = R + e + 2,5 · radio de corte" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r && r.R1 != null ? fmt(r.R1, 1) : ''}</Row>
+          <Row label="ØD2 = dimensión exterior del conducto (incl. espesor)" color={C.mid} unit="mm">{!circ ? na : r && r.D2 != null ? fmt(r.D2, 1) : ''}</Row>
+          <Row label="ØD3 = ØD2 + 5" color={C.mid} unit="mm">{!circ ? na : r && r.D3 != null ? fmt(r.D3, 1) : ''}</Row>
+          <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r?.lCorregido)}>{r ? fmt(r.L, 0) : fmt(PEN_L_MIN, 0)}</span></Row>
+          <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r && r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
+          <Row label="ID 2 · bridas: ver hojas 6A y 7A" color={C.mid} unit="">{null}</Row>
+          <Row label="COPIC · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
+          {r?.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
+          {r?.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>
+            <b>Notas del plano</b><br />
+            (4) Salvo indicación en el Penetration Control Plan, R será múltiplo de 5.<br />
+            (3) Si el spool atraviesa un componente estructural fuerte, el valor lo fija el plano «Penetration Control Plan» (E, F, ØD3, R).<br />
+            (1) El espesor de compensación «e» y el de la estructura serán, como mínimo, iguales; en anillos de refuerzo que atraviesan un componente fuerte, espesor y calidad según el Penetration Control Plan.<br />
+            (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
+            (2) Para bridas ver hojas 6A y 7A.
+          </td></tr>
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function JuntaPasamuros() {
   const [tipo, setTipo] = useState<'circular' | 'rectangular' | 'espirotubo'>('circular');
   const esp = tipo === 'espirotubo';
@@ -282,14 +338,15 @@ function JuntaPasamuros() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'juntas' | 'pasamuros' }) {
+export function Module6({ sub }: { sub: 'bridas' | 'juntas' | 'pasamuros' | 'penetraciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : '6.3 · Juntas pasamuros'}</Title3>
-        {sub === 'bridas' && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
-        {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: medidas finales. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : sub === 'pasamuros' ? '6.3 · Juntas pasamuros' : '6.4 · Penetraciones'}</Title3>
+        {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
+        {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
+      {sub === 'penetraciones' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
       {sub === 'bridas' && (
         <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
           <BridaCircularNoEstanca />
