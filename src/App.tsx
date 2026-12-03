@@ -60,7 +60,6 @@ export default function App() {
         <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
-            <Text style={{ color: 'var(--subtle)' }}>{[d.codigo, d.buque, d.tipoBuque].filter(Boolean).join(' · ')}</Text>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : '#c50f1f' }}>{bmsg.t}</Text>}
               <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, `Backup guardado: ${n}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
