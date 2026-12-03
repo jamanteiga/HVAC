@@ -72,7 +72,7 @@ export function Module1() {
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><span style={{ color: 'var(--subtle)' }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>))}
         {normDatosImportantes(d.datosImportantes).filter(x => x.concepto).length > 0 && <><Divider />
         {normDatosImportantes(d.datosImportantes).filter(x => x.concepto).map((x, i) => (
-          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><span style={{ color: 'var(--subtle)' }}>{x.concepto}</span><b style={{ textAlign: 'right' }}>{x.valor}</b></div>))}</>}
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><span style={{ whiteSpace: 'pre-wrap' }}>{x.concepto}</span></div>))}</>}
         <Divider />
         {([['Elementos de conducto', sum.duc], ['  V Foran > teórica', sum.high], ['  V Foran < teórica', sum.low], ['Rejillas exteriores', sum.rej], ['  V real > calculada', sum.rejHigh], ['Tramos de pérdidas', sum.tr], ['ΔP máxima (Pa)', sum.max.toFixed(1)], ['Elementos ≥ 50 dB', sum.noise]] as [string, any][]).map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ color: 'var(--subtle)', whiteSpace: 'pre' }}>{k}</span><b>{v}</b></div>))}

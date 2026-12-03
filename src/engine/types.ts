@@ -4,9 +4,9 @@ export type Mfr = 'Munters' | 'Fabricated';
 
 export const SHIP_TYPES = ['Fragata', 'Corbeta', 'BAC', 'BAM', 'BAM-IS', 'BAM-AGI', 'Patrullera', 'Submarino', 'Portaaeronaves', 'Buque de intervención', 'FSS', 'LPD', 'BHC', 'LHD', 'LCM-1', 'LCM-1E', 'LASV75', 'USV', 'UUV/AUV', 'TCG', 'ALFA 4000'] as const;
 
-export const CATEGORIAS_DATO = ['Estructura', 'Ventilación', 'Normativa', 'Cliente', 'Otros'] as const;
+export const CATEGORIAS_DATO = ['Cliente', 'Electricidad', 'Equipos', 'Estructura', 'Habilitación', 'HVAC', 'Polines', 'Tubería'] as const; // orden alfabético
 export const ESTADOS_DATO = ['Confirmado', 'Pendiente'] as const;
-export interface DatoImportante { concepto: string; valor: string; categoria?: string; fuente?: string; estado?: string; obs: string; unidad?: string /* heredado: se fusiona en valor */ }
+export interface DatoImportante { concepto: string; valor?: string /* heredado: se fusiona en la descripción */; categoria?: string; fuente?: string; estado?: string; obs: string; unidad?: string /* heredado: se fusiona en valor */ }
 export interface Local { name: string; vTarget: number; vMin: number; vMax: number; nbq: boolean; overP: number } // m/s, m/s, m/s, sobrepresión Pa
 export interface WeightRow { uid: string; descripcion: string; shape: 'Rectangular' | 'Circular' | 'Oval'; dims: string; longitud: number; espesor: number; peso: number; extra: number; total: number }
 export const ELEMENT_TYPES = ['Codo', 'Conducto', 'Difusor', 'Plenum', 'Reducción', 'Te', 'Terminal'] as const;
