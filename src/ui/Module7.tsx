@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { usePS } from '../calcState';
 import { Button, Card, Field, Input, Text, Title3 } from '@fluentui/react-components';
 import { weight, perimeter, espesorTabla, spiroAislado, pesoSpiroAislado, WShape } from '../engine/weights';
 import { parseNum } from './DataGrid';
@@ -20,7 +21,7 @@ const FIELDS: Record<WShape, { k: K; label: string; unit: string }[]> = {
 const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 120 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 70 }}>{unit}</td></tr>);
 
 function Calc({ shape, rho, lmax, pmax, spiro }: { shape: WShape; rho: string; lmax: number; pmax: number; spiro?: boolean }) {
-  const [v, setV] = useState<Record<string, string>>(spiro ? { diam: '200', extra: '0' } : { espesor: '3', extra: '0' });
+  const [v, setV] = usePS<Record<string, string>>(`w.${shape}${spiro?'s':''}.` + 'v', spiro ? { diam: '200', extra: '0' } : { espesor: '3', extra: '0' });
   const [info, setInfo] = useState(''); const [ais, setAis] = useState(false); const est = false; const [man, setMan] = useState<string | null>(null); // espesor: tabla por defecto, editable a mano
   const auto = !spiro && shape !== 'Oval'; // circular y rectangular: espesor por defecto de tabla
   const n = (k: K) => k === 'espesor' && auto && man !== null ? (parseNum(man) ?? 0) : k === 'espesor' && auto ? (espesorTabla(shape === 'Circular' ? (parseNum(v.diam) ?? 0) : Math.max(parseNum(v.alto) ?? 0, parseNum(v.ancho) ?? 0), est) ?? 0) : k === 'espesor' && spiro ? (spiroThickness(parseNum(v.diam) ?? null) ?? 0) : parseNum(v[k]) ?? 0;
@@ -68,7 +69,7 @@ function Calc({ shape, rho, lmax, pmax, spiro }: { shape: WShape; rho: string; l
 }
 
 export function Module7() {
-  const [rho, setRho] = useState('7850'); const [lmaxS, setLmaxS] = useState('1500'); const [pmaxS, setPmaxS] = useState('80');
+  const [rho, setRho] = usePS('w.' + 'rho', '7850'); const [lmaxS, setLmaxS] = usePS('w.' + 'lmaxS', '1500'); const [pmaxS, setPmaxS] = usePS('w.' + 'pmaxS', '80');
   const lmax = parseNum(lmaxS) ?? 1500, pmax = parseNum(pmaxS) ?? 80;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>

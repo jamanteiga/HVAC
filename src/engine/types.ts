@@ -94,5 +94,6 @@ export interface Project {
   ovalSizes?: { minor: number; major: number }[]; // undefined = tabla provisional
   circSizes?: number[];
   weights?: WeightRow[];
+  calc?: Record<string, unknown>; // datos de entrada de los módulos 6–8 (calculadoras)
   updatedAt: number;
 }

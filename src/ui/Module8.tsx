@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { usePS } from '../calcState';
 import { Card, Text, Title3 } from '@fluentui/react-components';
 import { CODOS_ESPECIALES, deltaX, trianguloB, alineacionP1P2, codoP1P2, codoEjeX, evaluarCodos, type EstadoCodo } from '../engine/special';
 import { parseNum } from './DataGrid';
@@ -30,7 +31,7 @@ function FilasCodos({ e, alfa, extra }: { e: { codos: EstadoCodo[]; minimoQueCum
 }
 
 function AlineacionP1P2() {
-  const [p, setP] = useState<Record<string, string>>({}); const [ang, setAng] = useState('-45'), [tol, setTol] = useState('0,001'), [alfa, setAlfa] = useState('15');
+  const [p, setP] = usePS<Record<string, string>>('m8a.' + 'p', {}); const [ang, setAng] = usePS('m8a.' + 'ang', '-45'), [tol, setTol] = usePS('m8a.' + 'tol', '0,001'), [alfa, setAlfa] = usePS('m8a.' + 'alfa', '15');
   const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
   const leer = async (f: File) => {
     setVista(URL.createObjectURL(f));
@@ -106,7 +107,7 @@ function AlineacionP1P2() {
 }
 
 function CodoEjeX() {
-  const [p, setP] = useState<Record<string, string>>({}); const [alfa, setAlfa] = useState('15');
+  const [p, setP] = usePS<Record<string, string>>('m8c.' + 'p', {}); const [alfa, setAlfa] = usePS('m8c.' + 'alfa', '15');
   const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null); const [ocr, setOcr] = useState<string[]>([]);
   const leer = async (f: File) => {
     setVista(URL.createObjectURL(f));
@@ -152,9 +153,9 @@ function CodoEjeX() {
 }
 
 export function Module8() {
-  const [dz, setDz] = useState(''); const [codo, setCodo] = useState('');
+  const [dz, setDz] = usePS('m8d.' + 'dz', ''); const [codo, setCodo] = usePS('m8d.' + 'codo', '');
   const dx = codo ? deltaX(parseNum(dz) ?? NaN, +codo) : null;
-  const [p, setP] = useState<Record<string, string>>({});
+  const [p, setP] = usePS<Record<string, string>>('m8d.' + 'p', {});
   const set = (k: string) => (e: any) => { setOcrKeys(o => o.filter(x => x !== k)); setP(o => ({ ...o, [k]: e.target.value })); };
   const [ocrKeys, setOcrKeys] = useState<string[]>([]); const [estado, setEstado] = useState(''); const [vista, setVista] = useState<string | null>(null);
   const leer = async (f: File) => {
@@ -172,7 +173,7 @@ export function Module8() {
   const ok = vals.every(v => v != null);
   const ejemplo = { x1: 57498.01, y1: 3852.99, z1: 30505, x2: 58198.39, y2: 3382.51, z2: 30605 };
   const [v3d, setV3d] = useState(false);
-  const [a1, setA1] = useState('45'), [a2, setA2] = useState('45');
+  const [a1, setA1] = usePS('m8d.' + 'a1', '45'), [a2, setA2] = usePS('m8d.' + 'a2', '45');
   const r = ok ? trianguloB({ x: vals[0]!, y: vals[1]!, z: vals[2]! }, { x: vals[3]!, y: vals[4]!, z: vals[5]! }, +a1) : null;
   const sel = (v: string, f: (x: string) => void) => <select value={v} onChange={e => f(e.target.value)} style={field}>{CODOS_ESPECIALES.map(a => <option key={a} value={a} style={{ color: '#111' }}>{a}</option>)}</select>;
   return (

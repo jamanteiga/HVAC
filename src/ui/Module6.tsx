@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { usePS } from '../calcState';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
 import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
@@ -53,7 +54,7 @@ function Ampliable({ children }: { children: React.ReactNode }) {
 
 function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
   const g = useContext(Grande);
-  const [d, setD] = useState(''), [tipo, setTipo] = useState<'circular' | 'espiro'>('circular'), [f, setF] = useState('35');
+  const [d, setD] = usePS(`bcne${t4?4:1}.` + 'd', ''), [tipo, setTipo] = usePS<'circular' | 'espiro'>(`bcne${t4?4:1}.` + 'tipo', 'circular'), [f, setF] = usePS(`bcne${t4?4:1}.` + 'f', '35');
   const dd = parseNum(d), ff = parseNum(f);
   const esp = tipo === 'espiro';
   const r = dd != null && dd > 0 && ff != null ? (t4 ? bridaCircularTipo4 : bridaCircularNoEstanca)({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
@@ -94,7 +95,7 @@ function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
 
 function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
   const g = useContext(Grande);
-  const [a, setA] = useState(''), [w, setW] = useState(''), [f1, setF1] = useState('35'), [f2, setF2] = useState('35'), [rx, setRx] = useState('');
+  const [a, setA] = usePS(`br${tipo}.` + 'a', ''), [w, setW] = usePS(`br${tipo}.` + 'w', ''), [f1, setF1] = usePS(`br${tipo}.` + 'f1', '35'), [f2, setF2] = usePS(`br${tipo}.` + 'f2', '35'), [rx, setRx] = usePS(`br${tipo}.` + 'rx', '');
   const rr = parseNum(rx);
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
   const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null && (tipo !== 3 || (rr != null && rr >= 0) ) ? (tipo === 1 ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : tipo === 2 ? bridaRectangularTipo2({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : bridaRectangularRadio({ alto: aa, ancho: ww, f1: p1, f2: p2, rExt: rr! })) : null;
@@ -154,7 +155,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
 
 function BridaRectangularMallas({ t6 = false }: { t6?: boolean }) {
   const g = useContext(Grande);
-  const [a, setA] = useState(''), [w, setW] = useState(''), [e, setE] = useState(''), [rx, setRx] = useState('');
+  const [a, setA] = usePS(`brm${t6?6:4}.` + 'a', ''), [w, setW] = usePS(`brm${t6?6:4}.` + 'w', ''), [e, setE] = usePS(`brm${t6?6:4}.` + 'e', ''), [rx, setRx] = usePS(`brm${t6?6:4}.` + 'rx', '');
   const aa = parseNum(a), ww = parseNum(w), rr = parseNum(rx), ee = t6 ? 4 : parseNum(e);
   const r = aa != null && aa > 0 && ww != null && ww > 0 && (!t6 || (rr != null && rr >= 0)) ? (t6 ? bridaRectangularTipo6({ alto: aa, ancho: ww, rExt: rr! }) : bridaRectangularTipo4({ alto: aa, ancho: ww })) : null;
   const R = t6 && rr != null ? rr + 1 : null;
@@ -207,7 +208,7 @@ function BridaRectangularMallas({ t6 = false }: { t6?: boolean }) {
 
 function BridaCircularTipo2() {
   const g = useContext(Grande);
-  const [d, setD] = useState(''), [f, setF] = useState('35');
+  const [d, setD] = usePS('bc2.' + 'd', ''), [f, setF] = usePS('bc2.' + 'f', '35');
   const dd = parseNum(d), ff = parseNum(f);
   const r = dd != null && dd > 0 && ff != null ? bridaCircularTipo2({ dDucto: dd, f: ff }) : null;
   return (
@@ -259,7 +260,7 @@ function FotoPen({ tipo, v, mal }: { tipo: PenTipo; v: Record<string, string | n
 
 function PenetracionTipo2() {
   const g = useContext(Grande);
-  const [tipo, setTipo] = useState<PenTipo>('rectangular'), [c, setC] = useState(''), [d, setD] = useState(''), [thk, setThk] = useState(''), [e1, setE1] = useState(''), [ee, setEe] = useState(''), [l, setL] = useState('');
+  const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = usePS('pen2.' + 'c', ''), [d, setD] = usePS('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
   const circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, thk: tt, e1: e1v, e: eev, l: lv });
@@ -316,10 +317,10 @@ function PenetracionTipo2() {
 }
 
 function JuntaPasamuros() {
-  const [tipo, setTipo] = useState<'circular' | 'rectangular' | 'espirotubo'>('circular');
+  const [tipo, setTipo] = usePS<'circular' | 'rectangular' | 'espirotubo'>('jpm.' + 'tipo', 'circular');
   const esp = tipo === 'espirotubo';
-  const [dn, setDn] = useState(''), [dnEsp, setDnEsp] = useState(String(JUNTA_DN[0]));
-  const [a, setA] = useState(''), [b, setB] = useState('');
+  const [dn, setDn] = usePS('jpm.' + 'dn', ''), [dnEsp, setDnEsp] = usePS('jpm.' + 'dnEsp', String(JUNTA_DN[0]));
+  const [a, setA] = usePS('jpm.' + 'a', ''), [b, setB] = usePS('jpm.' + 'b', '');
   const dnv = esp ? Number(dnEsp) : parseNum(dn);
   const rc = tipo !== 'rectangular' && dnv != null && dnv > 0 ? juntaCircular(dnv) : null;
   const av = parseNum(a), bv = parseNum(b);
