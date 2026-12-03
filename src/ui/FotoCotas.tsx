@@ -37,6 +37,7 @@ export const COTAS: Record<string, CotasCfg> = {
   'brida-radio': { src: './img/brida-radio.png', w: 786, h: 540, fs: 3.5, etq: [...rectBase({ D: [410, 8], M: [410, 43], B: [410, 80], E: [20, 288], N: [53, 288], C: [87, 288], n: [235, 521], txt: 'HOLES Ø12' }), { k: 'R', x: 250, y: 226 }, { k: 'F2', l: 'F', x: 676, y: 317 }, { k: 'F1', l: 'F', x: 484, y: 427, rot: true }] },
   'brida-rect4': { src: './img/brida-rect4.png', w: 734, h: 534, fs: 3.0, etq: rectBase({ D: [358, 20], M: [358, 47], B: [358, 76], E: [23, 268], N: [52, 268], C: [82, 268], n: [100, 492], txt: 'HOLES Ø7' }) },
   'brida-rect6': { src: './img/brida-rect6.png', w: 793, h: 607, fs: 3.4, etq: [...rectBase({ D: [412, 20], M: [412, 53], B: [412, 88], E: [25, 305], N: [57, 305], C: [88, 305], n: [245, 543], txt: 'HOLES Ø7' }), { k: 'R', x: 250, y: 247 }] },
+  'brida-rect-detalle': { src: './img/brida-rect-detalle.png', w: 610, h: 595, fs: 4.4, etq: [{ k: 'esp', x: 457, y: 508, t: val => `Espesor = ${val ?? ''} mm` }] },
   'junta1': { src: './img/junta-pasamuros1.png', w: 810, h: 457, fs: 3.1, etq: [{ k: 'AxB', x: 200, y: 262, rot: true, t: val => val ?? 'A × B' }, { k: 'AxB', x: 668, y: 262, rot: true, t: val => val ?? 'A × B' }] },
   'junta2': { src: './img/junta-pasamuros2.png', w: 568, h: 452, fs: 3.6, etq: [{ k: 'GxH', x: 483, y: 262, rot: true, t: val => val ?? 'G × H' }, { k: 'JxK', x: 536, y: 262, rot: true, t: val => val ?? 'J × K' }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
