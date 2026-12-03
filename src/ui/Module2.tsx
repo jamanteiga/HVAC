@@ -6,7 +6,8 @@ import { Flowchart24Regular, ArrowSync24Regular, ArrowDownload24Regular, Save24R
 import { exportDuctosExcel } from '../io/export';
 import { EsquemaConductos } from './EsquemaConductos';
 import { saveToFile, openFromFile } from '../io/file';
-import { useStore } from '../store';
+import { useStore, useSave } from '../store';
+import { useNav } from '../nav';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
@@ -130,7 +131,7 @@ function Ducts() {
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
-            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama${avisosAspecto.length ? ` · ${avisosAspecto.length} con relación de aspecto > 3,5:1` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama${avisosAspecto.length ? ` · ${avisosAspecto.length} con relación de aspecto > 3,5:1` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
           onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
@@ -315,7 +316,7 @@ function Tables() {
 }
 
 export function Module2() {
-  const [tab, setTab] = useState('ducts');
+  const tab = useNav(x => x.tab2), setTab = useNav(x => x.setTab2);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
       <TabList selectedValue={tab} onTabSelect={(_, d) => setTab(d.value as string)}>

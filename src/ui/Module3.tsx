@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Title3, Subtitle2, Spinner } from '@fluentui/react-components';
+import { Button, Card, Checkbox, Title3, Subtitle2, Spinner } from '@fluentui/react-components';
 import { ArrowDownload24Regular, DocumentPdf24Regular, DocumentText24Regular, Table24Regular } from '@fluentui/react-icons';
 import { useStore } from '../store';
-import { buildReport } from '../io/report';
+import { buildReport, SECCIONES, SeccionId } from '../io/report';
 import { exportExcel, exportPdf, exportWord } from '../io/export';
 
 export function Module3() {
-  const p = useStore(s => s.project); const rep = useMemo(() => buildReport(p), [p]);
+  const p = useStore(s => s.project);
+  const [sel, setSel] = useState<SeccionId[]>(() => { try { const v = JSON.parse(localStorage.getItem('hvac.informeSecc') ?? 'null'); if (Array.isArray(v)) return v.filter((x: any) => SECCIONES.some(s => s.id === x)); } catch { /* */ } return SECCIONES.map(s => s.id); });
+  const cambiar = (id: SeccionId, on: boolean) => setSel(a => { const n = on ? [...new Set([...a, id])] : a.filter(x => x !== id); try { localStorage.setItem('hvac.informeSecc', JSON.stringify(n)); } catch { /* */ } return n; });
+  const rep = useMemo(() => buildReport(p), [p]);
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => unknown) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
   return (
@@ -14,12 +17,15 @@ export function Module3() {
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Title3 style={{ marginRight: 'auto' }}>Reportes</Title3>
         {busy && <Spinner size="tiny" />}
-        <Button icon={<DocumentPdf24Regular />} onClick={() => run(() => exportPdf(p))}>Exportar PDF</Button>
-        <Button icon={<Table24Regular />} onClick={() => run(() => exportExcel(p))}>Exportar Excel</Button>
-        <Button icon={<DocumentText24Regular />} onClick={() => run(() => exportWord(p))}>Exportar Word</Button>
+        <Button icon={<DocumentPdf24Regular />} onClick={() => run(() => exportPdf(p, sel))}>Exportar PDF</Button>
+        <Button icon={<Table24Regular />} onClick={() => run(() => exportExcel(p, sel))}>Exportar Excel</Button>
+        <Button icon={<DocumentText24Regular />} onClick={() => run(() => exportWord(p, sel))}>Exportar Word</Button>
         <ArrowDownload24Regular />
       </Card>
-      {rep.sections.slice(0, 3).map(s => (
+      <Card><Subtitle2>Secciones que se incluyen al exportar (PDF, Word y Excel)</Subtitle2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 16 }}>{SECCIONES.map(s => <Checkbox key={s.id} checked={sel.includes(s.id)} onChange={(_, d) => cambiar(s.id, !!d.checked)} label={s.label} />)}</div>
+        <div style={{ fontSize: 12, color: 'var(--subtle)' }}>El PDF y el Word llevan la cabecera del proyecto (nombre, código, cliente, buque…), fecha y numeración de páginas.</div></Card>
+      {rep.sections.filter(s => ['datos', 'resumen', 'incumpl', 'bloques'].includes(s.id)).map(s => (
         <Card key={s.title}><Subtitle2>{s.title}</Subtitle2>
           <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
             <thead><tr>{s.head.map(h => <th key={h} style={{ textAlign: 'left', padding: '4px 12px', background: 'var(--hdr)', borderBottom: '1px solid var(--border)' }}>{h}</th>)}</tr></thead>

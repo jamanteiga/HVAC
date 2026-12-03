@@ -46,6 +46,9 @@ export function DataGrid(p: Props) {
   const api = useRef<any>(null);
   useEffect(() => { api.current?.refreshCells({ force: true }); }, [p.rows]); // recalcula valores y colores de toda la fila
   const sel = p.selectedId; const theme = useUi(s => s.theme);
+  // Selecciona y muestra en pantalla la fila indicada desde fuera (por ejemplo, al saltar desde el informe de incumplimientos).
+  const mostrar = () => { const a = api.current; if (!a || !sel) return; const n = a.getRowNode(sel); if (n) { if (!n.isSelected()) n.setSelected(true); a.ensureNodeVisible(n, 'middle'); } };
+  useEffect(() => { mostrar(); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
       <Toolbar size="small" style={{ background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', flexWrap: 'wrap' }}>
@@ -61,7 +64,7 @@ export function DataGrid(p: Props) {
       </Toolbar>
       <div className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
-          onGridReady={e => { api.current = e.api; p.onReady?.(e.api); }}
+          onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
           theme={gridThemeFor(theme)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}

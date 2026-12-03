@@ -1,5 +1,5 @@
 import { Button, MessageBar, MessageBarBody, Card, Dropdown, Field, Input, Option, Textarea, Title3, Subtitle2, Text, Divider } from '@fluentui/react-components';
-import { useStore } from '../store';
+import { useStore, useSave } from '../store';
 import { SHIP_TYPES, DesignData } from '../engine/types';
 import { calcLosses } from '../engine/losses';
 import { calcDuct } from '../engine/ducts';
@@ -38,7 +38,7 @@ export function Module1() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button appearance="primary" onClick={() => run(async () => { const n = await saveToFile(p); return n ? `Guardado en «${n}»` : null; })}>Guardar proyecto (.json)</Button>
             {hasFileSystem() && <Button onClick={() => run(async () => { const n = await saveToFile(p, true); return n ? `Guardado en «${n}»` : null; })}>Guardar como…</Button>}
-            <Button onClick={() => run(async () => { const r = await openFromFile(); if (!r) return null; setProject(r.project); return `Abierto «${r.name}»`; })}>Abrir proyecto (.json)</Button>
+            <Button onClick={() => run(async () => { const r = await openFromFile(); if (!r) return null; setProject(r.project); useSave.getState().markFile(r.project); return `Abierto «${r.name}»`; })}>Abrir proyecto (.json)</Button>
             {currentFileName() && <Text size={200} style={{ color: 'var(--subtle)' }}>Fichero actual: {currentFileName()}</Text>}
           </div>
           <Text size={200} style={{ color: 'var(--subtle)' }}>{hasFileSystem() ? '«Guardar» sobrescribe el fichero abierto (la primera vez pregunta dónde). ' : 'Guardar descarga el .json a la carpeta de descargas; guárdalo donde quieras. '}Además, los cambios se guardan solos en este navegador.</Text>

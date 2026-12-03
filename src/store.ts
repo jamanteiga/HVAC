@@ -61,5 +61,18 @@ export const useStore = create<S>((set) => ({
   setTables: p => set(s => ({ project: { ...s.project, ...p, updatedAt: Date.now() } })),
 }));
 
+/** Estado de guardado: autoguardado en el navegador (localStorage) y última copia en archivo (.json). */
+export const useSave = create<{ autoAt: number | null; fileAt: number | null; fileRef: Project | null; markFile: (p: Project) => void }>(set => ({
+  autoAt: null, fileAt: null, fileRef: null,
+  markFile: p => set({ fileAt: Date.now(), fileRef: p }),
+}));
+/** ¿Hay cambios que no están en ningún archivo? (proyecto distinto al de la última copia y con contenido) */
+export const hayCambiosSinArchivo = (): boolean => {
+  const p = useStore.getState().project, f = useSave.getState().fileRef;
+  if (p === f) return false;
+  if (!f) return p.ducts.length > 0 || p.grilles.length > 0 || p.losses.length > 0 || !!p.design.nombre || (p.design.datosImportantes?.length ?? 0) > 1;
+  return true;
+};
+
 let t: any;
-useStore.subscribe(s => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); } catch { /* */ } }, 400); });
+useStore.subscribe(s => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });

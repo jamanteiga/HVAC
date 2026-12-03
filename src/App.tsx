@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button } from '@fluentui/react-components';
 import { Home24Regular, Home24Filled, DataBarVertical24Regular, DataBarVertical24Filled, Document24Regular, Document24Filled, Database24Regular, Database24Filled, Flash24Filled, Flash24Regular, Scales24Filled, Scales24Regular, bundleIcon } from '@fluentui/react-icons';
 import { backupToFile, restoreFromFile } from './io/file';
+import './history';
+import { BarraSuperior } from './ui/BarraSuperior';
+import { undo, redo } from './history';
+import { useNav } from './nav';
 import { Module0 } from './ui/Module0';
 import { Module1 } from './ui/Module1';
 import { Module2 } from './ui/Module2';
@@ -12,13 +16,13 @@ import { Module6 } from './ui/Module6';
 import { Module7 } from './ui/Module7';
 import { Module8 } from './ui/Module8';
 import { Module9 } from './ui/Module9';
-import { useStore } from './store';
+import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const [m, setM] = useState('1'); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
@@ -29,6 +33,18 @@ export default function App() {
     document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   };
   useEffect(() => applyPalette(theme), [theme]);
+  // Deshacer/rehacer global (no interfiere con el deshacer propio de los campos de texto) y aviso al cerrar con cambios sin copia en archivo.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    };
+    const bye = (e: BeforeUnloadEvent) => { if (hayCambiosSinArchivo()) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('keydown', key); window.addEventListener('beforeunload', bye);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('beforeunload', bye); };
+  }, []);
   return (
     <FluentProvider theme={fluentTheme(theme)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', height: '100%' }}>
@@ -62,9 +78,10 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+              <BarraSuperior />
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : '#c50f1f' }}>{bmsg.t}</Text>}
               <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, `Backup guardado: ${n}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
-              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
+              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'juntas' : m === '6.3' ? 'pasamuros' : m === '6.4' ? 'penetraciones' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>

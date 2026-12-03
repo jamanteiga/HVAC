@@ -2,15 +2,15 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, HeadingLevel, WidthType, PageOrientation } from 'docx';
+import { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, HeadingLevel, WidthType, PageOrientation, Header, Footer, PageNumber, AlignmentType, ShadingType } from 'docx';
 import { Project } from '../engine/types';
-import { buildReport } from './report';
+import { buildReport, SeccionId } from './report';
 import { calcDuct, nivelesDuctos, ordenArbol } from '../engine/ducts';
 
 const fname = (p: Project, ext: string) => `HVAC_${(p.design.codigo || p.design.nombre || 'proyecto').replace(/[^\w-]+/g, '_')}.${ext}`;
 
-export async function exportExcel(p: Project) {
-  const rep = buildReport(p); const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC';
+export async function exportExcel(p: Project, incluir?: SeccionId[]) {
+  const rep = buildReport(p, incluir); const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC';
   rep.sections.forEach((s, i) => {
     const ws = wb.addWorksheet(s.title.slice(0, 31));
     ws.addRow(i === 0 ? [rep.title] : [s.title]).font = { bold: true, size: 13 };
@@ -24,32 +24,54 @@ export async function exportExcel(p: Project) {
   saveAs(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname(p, 'xlsx'));
 }
 
-export function exportPdf(p: Project) {
-  const rep = buildReport(p); const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  doc.setFontSize(15); doc.text(rep.title, 14, 15);
-  doc.setFontSize(9); doc.text(rep.meta.map(([k, v]) => `${k}: ${v || '—'}`).join('   |   '), 14, 21);
-  let y = 26;
-  rep.sections.forEach((s, i) => {
-    doc.setFontSize(11); if (i > 0 && y > 170) { doc.addPage(); y = 15; }
-    doc.text(s.title, 14, y);
-    autoTable(doc, { startY: y + 2, head: [s.head], body: s.body, styles: { fontSize: 7, cellPadding: 1.2 }, headStyles: { fillColor: [0, 103, 192] }, theme: 'grid', margin: { left: 14, right: 14 } });
-    y = ((doc as any).lastAutoTable?.finalY ?? y) + 9;
+const hoy = () => new Date().toLocaleDateString('es-ES');
+const cab = (p: Project) => [p.design.nombre || 'Proyecto sin nombre', p.design.codigo].filter(Boolean).join(' · ');
+
+/** PDF: bloque de datos del proyecto en la primera página, cabecera en todas las páginas y pie con fecha y nº de página. */
+export function exportPdf(p: Project, incluir?: SeccionId[]) {
+  const rep = buildReport(p, incluir); const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.text(rep.title, 14, 18);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
+  doc.text(`Informe generado el ${hoy()}`, 14, 24); doc.setTextColor(0);
+  autoTable(doc, { startY: 28, body: rep.meta.reduce<string[][]>((a, [k, v], i) => { if (i % 3 === 0) a.push([]); a[a.length - 1].push(k, v || '—'); return a; }, []),
+    theme: 'plain', styles: { fontSize: 9, cellPadding: 1.4 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 24 }, 2: { fontStyle: 'bold', cellWidth: 28 }, 4: { fontStyle: 'bold', cellWidth: 28 } }, margin: { left: 14, right: 14 },
+    tableLineColor: [0, 103, 192], tableLineWidth: 0 });
+  let y = ((doc as any).lastAutoTable?.finalY ?? 40) + 8;
+  doc.setDrawColor(0, 103, 192); doc.setLineWidth(0.5); doc.line(14, y - 4, W - 14, y - 4);
+  rep.sections.forEach(s => {
+    if (y > H - 40) { doc.addPage(); y = 22; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(0, 80, 160); doc.text(s.title, 14, y); doc.setTextColor(0);
+    autoTable(doc, { startY: y + 2, head: [s.head], body: s.body, styles: { fontSize: 7, cellPadding: 1.2 }, headStyles: { fillColor: [0, 103, 192] }, theme: 'grid', margin: { left: 14, right: 14, top: 16, bottom: 14 },
+      didParseCell: d => { if (s.id === 'incumpl' && d.section === 'body' && d.column.index === 0) { const t = String(d.cell.raw); if (t === 'Incumple') d.cell.styles.textColor = [197, 15, 31]; else if (t === 'Aviso') d.cell.styles.textColor = [179, 107, 0]; d.cell.styles.fontStyle = 'bold'; } } });
+    y = ((doc as any).lastAutoTable?.finalY ?? y) + 10;
   });
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7); doc.text(`HVAC · ${i}/${n}`, 283, 203, { align: 'right' }); }
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
+    if (i > 1) { doc.text(cab(p), 14, 9); doc.text('HVAC · Ventilación naval', W - 14, 9, { align: 'right' }); doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(14, 11, W - 14, 11); }
+    doc.line(14, H - 10, W - 14, H - 10); doc.text(`${cab(p)} · ${hoy()}`, 14, H - 6); doc.text(`Página ${i} de ${n}`, W - 14, H - 6, { align: 'right' }); doc.setTextColor(0);
+  }
   doc.save(fname(p, 'pdf'));
 }
 
-export async function exportWord(p: Project) {
-  const rep = buildReport(p);
-  const cell = (t: string, bold = false) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: t, bold, size: 14 })] })] });
+/** Word: título y tabla de datos del proyecto, cabecera y pie (con nº de página) en todas las hojas. */
+export async function exportWord(p: Project, incluir?: SeccionId[]) {
+  const rep = buildReport(p, incluir);
+  const cell = (t: string, o: { bold?: boolean; fill?: string; color?: string } = {}) => new TableCell({ shading: o.fill ? { type: ShadingType.CLEAR, fill: o.fill, color: 'auto' } : undefined, children: [new Paragraph({ children: [new TextRun({ text: t, bold: o.bold, size: 14, color: o.color })] })] });
+  const metaRows: TableRow[] = []; for (let i = 0; i < rep.meta.length; i += 3) metaRows.push(new TableRow({ children: rep.meta.slice(i, i + 3).flatMap(([k, v]) => [cell(k, { bold: true, fill: 'EEF3FA' }), cell(v || '—')]) }));
   const kids: (Paragraph | Table)[] = [new Paragraph({ text: rep.title, heading: HeadingLevel.TITLE }),
-    new Paragraph(rep.meta.map(([k, v]) => `${k}: ${v || '—'}`).join('  ·  '))];
+    new Paragraph({ children: [new TextRun({ text: `Informe generado el ${hoy()}`, color: '666666', size: 18 })] }), new Paragraph(''),
+    new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: metaRows }), new Paragraph('')];
   rep.sections.forEach(s => {
-    kids.push(new Paragraph({ text: s.title, heading: HeadingLevel.HEADING_2 }));
-    kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ tableHeader: true, children: s.head.map(h => cell(h, true)) }), ...s.body.map(r => new TableRow({ children: r.map(c => cell(c)) }))] }));
+    kids.push(new Paragraph({ text: s.title, heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 } }));
+    kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ tableHeader: true, children: s.head.map(h => cell(h, { bold: true, fill: 'D9E6F5' })) }),
+      ...s.body.map(r => new TableRow({ children: r.map((c, j) => s.id === 'incumpl' && j === 0 ? cell(c, { bold: true, color: c === 'Incumple' ? 'C50F1F' : c === 'Aviso' ? 'B36B00' : undefined }) : cell(c)) }))] }));
   });
-  const doc = new Document({ sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } }, children: kids }] });
+  const doc = new Document({ sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${cab(p)}  ·  HVAC Ventilación naval`, size: 16, color: '666666' })] })] }) },
+    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${hoy()}  ·  Página `, size: 16, color: '666666' }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '666666' }), new TextRun({ text: ' de ', size: 16, color: '666666' }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '666666' })] })] }) },
+    children: kids }] });
   saveAs(await Packer.toBlob(doc), fname(p, 'docx'));
 }
 

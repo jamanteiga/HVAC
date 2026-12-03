@@ -1,5 +1,6 @@
 import { saveAs } from 'file-saver';
 import { Project } from '../engine/types';
+import { useStore, useSave } from '../store';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, uid } from '../engine/defaults';
 
 const w: any = typeof window !== 'undefined' ? window : {};
@@ -8,6 +9,8 @@ export const hasFileSystem = () => typeof w.showSaveFilePicker === 'function';
 export const currentFileName = () => (handle ? handle.name : '');
 export const forgetFile = () => { handle = null; };
 
+/** Marca que el proyecto actual ya tiene copia en archivo (si p es el que hay en pantalla). */
+const marcar = (p: Project) => { if (useStore.getState().project === p) useSave.getState().markFile(p); };
 const slug = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
 const suggested = (p: Project) => `HVAC_${slug(p.design.codigo || p.design.nombre || 'proyecto')}.json`;
 const FILETYPES = [{ description: 'Proyecto HVAC (.json)', accept: { 'application/json': ['.json'] } }];
@@ -27,11 +30,11 @@ export async function saveToFile(p: Project, saveAsNew = false): Promise<string>
     try {
       if (!handle || saveAsNew) handle = await w.showSaveFilePicker({ suggestedName: suggested(p), types: FILETYPES });
       const ws = await handle.createWritable(); await ws.write(text); await ws.close();
-      return handle.name;
+      marcar(p); return handle.name;
     } catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
   }
   saveAs(new Blob([text], { type: 'application/json' }), suggested(p));
-  return suggested(p);
+  marcar(p); return suggested(p);
 }
 
 /** Abre un .json. Devuelve null si se cancela. */
@@ -56,11 +59,11 @@ export async function backupToFile(p: Project): Promise<string> {
   const name = `HVAC_BACKUP_${slug(p.design.codigo || p.design.nombre || 'proyecto')}_${stamp}.json`;
   const text = JSON.stringify({ app: 'HVAC', version: 1, tipo: 'backup', savedAt: dt.toISOString(), project: p }, null, 2);
   if (hasFileSystem()) {
-    try { const h = await w.showSaveFilePicker({ suggestedName: name, types: FILETYPES }); const ws = await h.createWritable(); await ws.write(text); await ws.close(); return h.name; }
+    try { const h = await w.showSaveFilePicker({ suggestedName: name, types: FILETYPES }); const ws = await h.createWritable(); await ws.write(text); await ws.close(); marcar(p); return h.name; }
     catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
   }
   saveAs(new Blob([text], { type: 'application/json' }), name);
-  return name;
+  marcar(p); return name;
 }
 
 /** Selecciona un .json de backup/proyecto sin tocar el fichero abierto. */
