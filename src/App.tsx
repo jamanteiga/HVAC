@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { FluentProvider, Tab, TabList, Text, Dropdown, Option } from '@fluentui/react-components';
+import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button } from '@fluentui/react-components';
 import { Home24Regular, Home24Filled, DataBarVertical24Regular, DataBarVertical24Filled, Document24Regular, Document24Filled, Database24Regular, Database24Filled, Flash24Filled, Flash24Regular, Scales24Filled, Scales24Regular, bundleIcon } from '@fluentui/react-icons';
+import { backupToFile, restoreFromFile } from './io/file';
 import { Module0 } from './ui/Module0';
 import { Module1 } from './ui/Module1';
 import { Module2 } from './ui/Module2';
@@ -18,7 +19,8 @@ const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVerti
 
 export default function App() {
   const [m, setM] = useState('1'); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
-  const { theme, setTheme } = useUi();
+  const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
   const arrastrarNav = (e: React.MouseEvent) => {
     e.preventDefault(); const x0 = e.clientX, w0 = navW; let w = w0;
@@ -59,6 +61,11 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <Text style={{ color: 'var(--subtle)' }}>{[d.codigo, d.buque, d.tipoBuque].filter(Boolean).join(' · ')}</Text>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+              {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : '#c50f1f' }}>{bmsg.t}</Text>}
+              <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, `Backup guardado: ${n}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
+              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
+            </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'juntas' : m === '6.3' ? 'pasamuros' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
         </main>

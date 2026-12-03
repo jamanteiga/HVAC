@@ -48,3 +48,26 @@ export async function openFromFile(): Promise<{ project: Project; name: string }
     i.click();
   });
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Backup general (módulos 0–8: datos, ductos, rejillas, pérdidas, tablas…). Siempre descarga/pregunta; no cambia el fichero abierto. */
+export async function backupToFile(p: Project): Promise<string> {
+  const dt = new Date(); const stamp = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}_${pad(dt.getHours())}${pad(dt.getMinutes())}`;
+  const name = `HVAC_BACKUP_${slug(p.design.codigo || p.design.nombre || 'proyecto')}_${stamp}.json`;
+  const text = JSON.stringify({ app: 'HVAC', version: 1, tipo: 'backup', savedAt: dt.toISOString(), project: p }, null, 2);
+  if (hasFileSystem()) {
+    try { const h = await w.showSaveFilePicker({ suggestedName: name, types: FILETYPES }); const ws = await h.createWritable(); await ws.write(text); await ws.close(); return h.name; }
+    catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
+  }
+  saveAs(new Blob([text], { type: 'application/json' }), name);
+  return name;
+}
+
+/** Selecciona un .json de backup/proyecto sin tocar el fichero abierto. */
+export async function restoreFromFile(): Promise<{ project: Project; name: string } | null> {
+  return new Promise((resolve, reject) => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = async () => { const f = i.files?.[0]; if (!f) return resolve(null); try { resolve({ project: parseProject(await f.text()), name: f.name }); } catch (e) { reject(e); } };
+    i.click();
+  });
+}
