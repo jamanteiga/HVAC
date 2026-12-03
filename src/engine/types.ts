@@ -4,6 +4,7 @@ export type Mfr = 'Munters' | 'Fabricated';
 
 export const SHIP_TYPES = ['Fragata', 'Corbeta', 'BAC', 'BAM', 'BAM-IS', 'BAM-AGI', 'Patrullera', 'Submarino', 'Portaaeronaves', 'Buque de intervención', 'FSS', 'LPD', 'BHC', 'LHD', 'LCM-1', 'LCM-1E', 'LASV75', 'USV', 'UUV/AUV', 'TCG', 'ALFA 4000'] as const;
 
+export interface DatoImportante { concepto: string; valor: string; unidad: string; obs: string }
 export interface Local { name: string; vTarget: number; vMin: number; vMax: number; nbq: boolean; overP: number } // m/s, m/s, m/s, sobrepresión Pa
 export interface WeightRow { uid: string; descripcion: string; shape: 'Rectangular' | 'Circular' | 'Oval'; dims: string; longitud: number; espesor: number; peso: number; extra: number; total: number }
 export const ELEMENT_TYPES = ['Codo', 'Conducto', 'Difusor', 'Plenum', 'Reducción', 'Te', 'Terminal'] as const;
@@ -27,6 +28,7 @@ export interface DesignData {
   tolVel: number;             // % tolerancia "igual"
   velTipos: Record<DuctTypeId, number>; // m/s
   locales?: Local[];          // undefined = locales por defecto
+  datosImportantes?: DatoImportante[]; // undefined = fila de ejemplo (primera vez)
 }
 
 export interface DuctRow {

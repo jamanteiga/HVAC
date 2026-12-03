@@ -8,7 +8,7 @@ import { airProps } from '../engine/air';
 import { useMemo, useState } from 'react';
 import { ColDef } from 'ag-grid-community';
 import { DataGrid, numCol } from './DataGrid';
-import { defaultLocales } from '../engine/defaults';
+import { defaultLocales, defaultDatosImportantes } from '../engine/defaults';
 import { saveToFile, openFromFile, hasFileSystem, currentFileName } from '../io/file';
 
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 };
@@ -70,6 +70,9 @@ export function Module1() {
           ['T int/ext verano', `${d.tIntVerano} / ${d.tExtVerano} °C`], ['T int/ext invierno', `${d.tIntInvierno} / ${d.tExtInvierno} °C`],
           ['Buque de partida', d.buquePartida || '—'], ['Buque similar', d.buqueSimilar || '—']] as [string, string][]).map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><span style={{ color: 'var(--subtle)' }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>))}
+        {(d.datosImportantes ?? defaultDatosImportantes()).filter(x => x.concepto).length > 0 && <><Divider />
+        {(d.datosImportantes ?? defaultDatosImportantes()).filter(x => x.concepto).map((x, i) => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><span style={{ color: 'var(--subtle)' }}>{x.concepto}</span><b style={{ textAlign: 'right' }}>{[x.valor, x.unidad].filter(Boolean).join(' ')}</b></div>))}</>}
         <Divider />
         {([['Elementos de conducto', sum.duc], ['  V Foran > teórica', sum.high], ['  V Foran < teórica', sum.low], ['Rejillas exteriores', sum.rej], ['  V real > calculada', sum.rejHigh], ['Tramos de pérdidas', sum.tr], ['ΔP máxima (Pa)', sum.max.toFixed(1)], ['Elementos ≥ 50 dB', sum.noise]] as [string, any][]).map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ color: 'var(--subtle)', whiteSpace: 'pre' }}>{k}</span><b>{v}</b></div>))}

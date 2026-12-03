@@ -1,4 +1,4 @@
-import { DesignData, DuctTypeId, Local } from './types';
+import { DatoImportante, DesignData, DuctTypeId, Local } from './types';
 import { FPM_TO_MS } from './units';
 export * from './defaultsData';
 
@@ -29,3 +29,6 @@ export const defaultLocales = (): Local[] => [
   { name: 'Sala de máquinas', vTarget: 10, vMin: 9, vMax: 10, nbq: false, overP: 0 },
   { name: 'Ciudadela NBQ', vTarget: 7, vMin: 7, vMax: 8, nbq: true, overP: 50 },
 ];
+
+/** Fila de ejemplo que se precarga la primera vez (editable / borrable). */
+export const defaultDatosImportantes = (): DatoImportante[] => [{ concepto: 'Distancia de choque', valor: '50', unidad: 'mm', obs: '' }];
