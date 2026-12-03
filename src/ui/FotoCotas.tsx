@@ -1,0 +1,44 @@
+import type { CSSProperties } from 'react';
+
+/** Etiqueta superpuesta: (x, y) = centro sobre la imagen original (px nativos). t = texto personalizado. */
+export interface Cota { k: string; l?: string; x: number; y: number; rot?: boolean; t?: (val: string | null) => string }
+export interface CotasCfg { src: string; w: number; h: number; fs: number; etq: Cota[] }
+
+/** Imagen con los valores calculados escritos encima de las letras de cota (E = valor, C = valor…). */
+export function FotoCotas({ cfg, v, mal = [], alt, style, maxWidth }: { cfg: CotasCfg; v: Record<string, string | null | undefined>; mal?: string[]; alt: string; style?: CSSProperties; maxWidth?: number }) {
+  return (
+    <div style={{ position: 'relative', width: '100%', maxWidth, containerType: 'inline-size', minWidth: 0, ...style }}>
+      <img src={cfg.src} alt={alt} style={{ width: '100%', height: 'auto', display: 'block' }} />
+      {cfg.etq.map((e, i) => {
+        const val = v[e.k] ?? null; const rojo = mal.includes(e.k);
+        return (
+          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'nowrap', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
+            {e.t ? e.t(val) : `${e.l ?? e.k}${val ? ` = ${val}` : ''}`}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const nT = (txt: string) => (val: string | null) => `n${val ? ` = ${val}` : ''} ${txt}`;
+const rectBase = (o: { D: [number, number]; M: [number, number]; B: [number, number]; E: [number, number]; N: [number, number]; C: [number, number]; n: [number, number]; txt: string }): Cota[] => [
+  { k: 'D', x: o.D[0], y: o.D[1] }, { k: 'M', x: o.M[0], y: o.M[1] }, { k: 'B', x: o.B[0], y: o.B[1] },
+  { k: 'E', x: o.E[0], y: o.E[1], rot: true }, { k: 'N', x: o.N[0], y: o.N[1], rot: true }, { k: 'C', x: o.C[0], y: o.C[1], rot: true },
+  { k: 'n', x: o.n[0], y: o.n[1], t: nT(o.txt) },
+];
+
+export const COTAS: Record<string, CotasCfg> = {
+  'brida-circular': { src: './img/brida-circular.png', w: 800, h: 645, fs: 3.8, etq: [{ k: 'Di', x: 665, y: 290, rot: true }, { k: 'Db', x: 708, y: 290, rot: true }, { k: 'De', x: 757, y: 290, rot: true }, { k: 'n', x: 185, y: 570, t: nT('HOLES Ø12') }] },
+  brida4: { src: './img/brida4.png', w: 686, h: 492, fs: 3.8, etq: [{ k: 'Di', l: 'ØD1', x: 585, y: 240, rot: true }, { k: 'Db', l: 'ØDb', x: 620, y: 240, rot: true }, { k: 'De', l: 'ØDe', x: 655, y: 240, rot: true }, { k: 'n', x: 110, y: 472, t: nT('HOLES Ø7') }] },
+  brida2: { src: './img/brida2.png', w: 894, h: 604, fs: 3.3, etq: [{ k: 'D1', l: 'ØD1', x: 783, y: 300, rot: true }, { k: 'Db', l: 'ØDb', x: 818, y: 300, rot: true }, { k: 'De', l: 'ØDe', x: 862, y: 300, rot: true }, { k: 'n', x: 125, y: 550, t: nT('HOLES Ø12') }] },
+  'brida-rect': { src: './img/brida-rect.png', w: 910, h: 653, fs: 3.4, etq: [...rectBase({ D: [462, 10], M: [462, 48], B: [462, 87], E: [55, 330], N: [92, 330], C: [127, 330], n: [150, 605], txt: 'HOLES Ø12' }), { k: 'F2', x: 750, y: 372 }, { k: 'F1', x: 603, y: 437, rot: true }] },
+  'brida-rect2': { src: './img/brida-rect2.png', w: 809, h: 574, fs: 3.4, etq: [...rectBase({ D: [408, 8], M: [408, 41], B: [408, 80], E: [31, 300], N: [65, 300], C: [98, 300], n: [125, 551], txt: 'HOLES Ø12' }), { k: 'F2', x: 655, y: 339 }, { k: 'F1', x: 533, y: 397, rot: true }] },
+  'brida-radio': { src: './img/brida-radio.png', w: 786, h: 540, fs: 3.5, etq: [...rectBase({ D: [410, 8], M: [410, 43], B: [410, 80], E: [20, 288], N: [53, 288], C: [87, 288], n: [235, 521], txt: 'HOLES Ø12' }), { k: 'R', x: 250, y: 226 }, { k: 'F2', l: 'F', x: 676, y: 317 }, { k: 'F1', l: 'F', x: 484, y: 427, rot: true }] },
+  'brida-rect4': { src: './img/brida-rect4.png', w: 734, h: 534, fs: 3.0, etq: rectBase({ D: [358, 20], M: [358, 47], B: [358, 76], E: [23, 268], N: [52, 268], C: [82, 268], n: [100, 492], txt: 'HOLES Ø7' }) },
+  'brida-rect6': { src: './img/brida-rect6.png', w: 793, h: 607, fs: 3.4, etq: [...rectBase({ D: [412, 20], M: [412, 53], B: [412, 88], E: [25, 305], N: [57, 305], C: [88, 305], n: [245, 543], txt: 'HOLES Ø7' }), { k: 'R', x: 250, y: 247 }] },
+  'junta1': { src: './img/junta-pasamuros1.png', w: 810, h: 457, fs: 3.1, etq: [{ k: 'AxB', x: 200, y: 262, rot: true, t: val => val ?? 'A × B' }, { k: 'AxB', x: 668, y: 262, rot: true, t: val => val ?? 'A × B' }] },
+  'junta2': { src: './img/junta-pasamuros2.png', w: 568, h: 452, fs: 3.6, etq: [{ k: 'GxH', x: 483, y: 262, rot: true, t: val => val ?? 'G × H' }, { k: 'JxK', x: 536, y: 262, rot: true, t: val => val ?? 'J × K' }] },
+  'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
+};
+export const cotaNum = (x: number | null | undefined) => (x == null ? null : x.toLocaleString('es-ES', { maximumFractionDigits: 2 }));
