@@ -538,3 +538,14 @@ describe('Penetraciones tipo 2', () => {
     expect(r.D2).toBe(256); expect(r.D3).toBe(261); expect(r.E).toBeNull(); expect(r.R1).toBeNull();
   });
 });
+
+describe('Penetraciones: cálculo parcial', () => {
+  it('E sale con solo C y Thk; R solo en rectangular', () => {
+    expect(penetracionTipo2({ tipo: 'rectangular', c: 400, thk: 2 }).E).toBe(409);
+    expect(penetracionTipo2({ tipo: 'rectangular', c: 400, thk: 2 }).F).toBeNull();
+    expect(penetracionTipo2({ tipo: 'oval', c: 400, d: 200, thk: 2, e1: 5 }).R).toBeNull();
+    expect(penetracionTipo2({ tipo: 'oval', c: 400, d: 200, thk: 2, e1: 5 }).R1).toBeNull();
+    expect(penetracionTipo2({ tipo: 'rectangular', d: 200, thk: 2 }).R).toBe(50);
+  });
+  it('e por defecto = e1', () => { expect(penetracionTipo2({ tipo: 'rectangular', c: 300, d: 200, thk: 1, e1: 6 }).e).toBe(6); });
+});

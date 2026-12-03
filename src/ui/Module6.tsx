@@ -235,13 +235,33 @@ function BridaCircularTipo2() {
 }
 
 
+// Foto del conducto elegido con los valores calculados superpuestos (posiciones en px sobre la imagen original).
+const FOTOS: Record<PenTipo, { src: string; w: number; h: number; fs: number; etq: { k: string; x: number; y: number; rot?: boolean }[] }> = {
+  rectangular: { src: './img/penetracion-rect.png', w: 465, h: 459, fs: 4.6, etq: [{ k: 'E', x: 246, y: 12 }, { k: 'C', x: 246, y: 47 }, { k: 'D', x: 205, y: 255, rot: true }, { k: 'F', x: 256, y: 255, rot: true }, { k: 'R', x: 335, y: 283 }, { k: 'R1', x: 30, y: 428 }] },
+  oval: { src: './img/penetracion-oval.png', w: 506, h: 412, fs: 4.3, etq: [{ k: 'E', x: 232, y: 15 }, { k: 'C', x: 232, y: 75 }, { k: 'D', x: 218, y: 238, rot: true }, { k: 'F', x: 470, y: 255, rot: true }] },
+  circular: { src: './img/penetracion-circ.png', w: 345, h: 473, fs: 7, etq: [{ k: 'ØD3', x: 180, y: 12 }, { k: 'ØD2', x: 180, y: 55 }] },
+};
+function FotoPen({ tipo, v, mal }: { tipo: PenTipo; v: Record<string, string | null>; mal: boolean }) {
+  const f = FOTOS[tipo];
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', width: '100%', maxWidth: tipo === 'circular' ? 300 : 460, containerType: 'inline-size' }}>
+        <img src={f.src} alt={`Penetración ${tipo}`} style={{ width: '100%', height: 'auto', display: 'block' }} />
+        {f.etq.map(e => { const val = v[e.k]; return (
+          <span key={e.k} style={{ position: 'absolute', left: `${(e.x / f.w) * 100}%`, top: `${(e.y / f.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : ''}`, background: '#fff', padding: '0 1.2cqw 1.4cqw', fontSize: `${f.fs}cqw`, lineHeight: 1.15, fontWeight: 700, whiteSpace: 'nowrap', color: val ? ((mal && (e.k === 'C' || e.k === 'D' || e.k === 'E' || e.k === 'F')) ? '#b00020' : '#0b3d91') : '#111' }}>{e.k}{val ? ` = ${val}` : ''}</span>); })}
+      </div>
+    </div>
+  );
+}
+
 function PenetracionTipo2() {
   const g = useContext(Grande);
   const [tipo, setTipo] = useState<PenTipo>('rectangular'), [c, setC] = useState(''), [d, setD] = useState(''), [thk, setThk] = useState(''), [e1, setE1] = useState(''), [ee, setEe] = useState(''), [l, setL] = useState('');
   const circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
-  const r = cc != null && cc > 0 && tt != null && (circ || (dd != null && dd > 0)) ? penetracionTipo2({ tipo, c: cc, d: circ ? null : dd, thk: tt, e1: e1v, e: eev, l: lv }) : null;
-  const cd = !circ && cc != null && dd != null && cc < dd; // aviso inmediato, aunque aún falte Thk
+  const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, thk: tt, e1: e1v, e: eev, l: lv });
+  const cd = r.cMenorD;
+  const v = (x: number | null) => (x == null ? null : fmt(x, Number.isInteger(x) ? 0 : 1));
   const inp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;
   const sel = (v: string, set: (s: string) => void, vals: number[], vacio = '—') => <select value={v} onChange={x => set(x.target.value)} style={field}><option value="" style={{ color: '#111' }}>{vacio}</option>{vals.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, Number.isInteger(n) ? 0 : 1)}</option>)}</select>;
   const rojo = (x?: boolean) => ({ color: x ? '#b00020' : undefined });
@@ -253,29 +273,30 @@ function PenetracionTipo2() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 2</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', justifyContent: 'center' }}><img src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ maxWidth: g ? '100%' : '100%', height: 'auto' }} /></div></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: '0 8px 8px' }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} /></td></tr>
           {cd && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Valores incorrectos en rojo: corrige C y D.</td></tr>}
           <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option><option value="oval" style={{ color: '#111' }}>Oval</option><option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
           <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{inp(c, setC, cd)}</Row>
           <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? inp('', () => {}, false, true) : inp(d, setD, cd)}</Row>
           <Row label="Espesor de material Thk" color={C.in} unit="mm">{sel(thk, setThk, PEN_THK)}</Row>
-          <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{sel(e1, setE1, PEN_E1)}</Row>
-          <Row label="e · espesor de la compensación (opcional, mínimo e1)" color={C.in} unit="mm">{inp(ee, setEe)}</Row>
+          <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{sel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
+          <Row label="e · espesor de la compensación (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{sel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
           <Row label={`L · longitud de penetración (opcional, mínimo ${PEN_L_MIN})`} color={C.in} unit="mm">{inp(l, setL)}</Row>
-          <Row label="C exterior = C + 2·Thk" color={C.mid} unit="mm"><span style={rojo(cd)}>{r ? fmt(r.cExt, 1) : ''}</span></Row>
-          <Row label={circ ? 'D exterior = C exterior (circular)' : 'D exterior = D + 2·Thk'} color={C.mid} unit="mm"><span style={rojo(cd)}>{r && r.dExt != null ? fmt(r.dExt, 1) : ''}</span></Row>
-          <Row label="E = C exterior + 5" color={C.mid} unit="mm">{circ ? na : r && r.E != null ? fmt(r.E, 1) : ''}</Row>
-          <Row label="F = D exterior + 5" color={C.mid} unit="mm">{circ ? na : r && r.F != null ? fmt(r.F, 1) : ''}</Row>
-          <Row label="R · radio de corte (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r && r.R != null ? fmt(r.R, 0) : ''}</Row>
-          <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={rojo(r?.eCorregido)}>{r && r.e != null ? fmt(r.e, 1) : ''}</span></Row>
-          <Row label="R1 = R + e + 2,5 · radio de corte" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r && r.R1 != null ? fmt(r.R1, 1) : ''}</Row>
-          <Row label="ØD2 = dimensión exterior del conducto (incl. espesor)" color={C.mid} unit="mm">{!circ ? na : r && r.D2 != null ? fmt(r.D2, 1) : ''}</Row>
-          <Row label="ØD3 = ØD2 + 5" color={C.mid} unit="mm">{!circ ? na : r && r.D3 != null ? fmt(r.D3, 1) : ''}</Row>
-          <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r?.lCorregido)}>{r ? fmt(r.L, 0) : fmt(PEN_L_MIN, 0)}</span></Row>
-          <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r && r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
+          <Row label="C exterior = C + 2·Thk" color={C.mid} unit="mm"><span style={rojo(cd)}>{r.cExt != null ? fmt(r.cExt, 1) : ''}</span></Row>
+          <Row label={circ ? 'D exterior = C exterior (circular)' : 'D exterior = D + 2·Thk'} color={C.mid} unit="mm"><span style={rojo(cd)}>{r.dExt != null ? fmt(r.dExt, 1) : ''}</span></Row>
+          <Row label="E = C exterior + 5" color={C.mid} unit="mm">{circ ? na : r.E != null ? fmt(r.E, 1) : ''}</Row>
+          <Row label="F = D exterior + 5" color={C.mid} unit="mm">{circ ? na : r.F != null ? fmt(r.F, 1) : ''}</Row>
+          <Row label="R · radio interior, solo rectangular (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r.R != null ? fmt(r.R, 0) : ''}</Row>
+          <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={rojo(r.eCorregido)}>{r.e != null ? fmt(r.e, 1) : ''}</span></Row>
+          <Row label="R1 = R + e + 2,5 · radio de corte, solo rectangular" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r.R1 != null ? fmt(r.R1, 1) : ''}</Row>
+          <Row label="ØD2 = ØD nominal + 2·Thk · diámetro exterior del ducto, solo circular" color={C.mid} unit="mm">{!circ ? na : r.D2 != null ? fmt(r.D2, 1) : ''}</Row>
+          <Row label="ØD3 = ØD2 + 5" color={C.mid} unit="mm">{!circ ? na : r.D3 != null ? fmt(r.D3, 1) : ''}</Row>
+          <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r.lCorregido)}>{fmt(r.L, 0)}</span></Row>
+          <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
           <Row label="ID 2 · bridas: ver hojas 6A y 7A" color={C.mid} unit="">{null}</Row>
           <Row label="COPIC · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
-          {r?.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
-          {r?.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
+          {r.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
+          {r.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
           <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>
             <b>Notas del plano</b><br />
             (4) Salvo indicación en el Penetration Control Plan, R será múltiplo de 5.<br />

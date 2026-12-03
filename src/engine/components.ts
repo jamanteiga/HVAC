@@ -165,19 +165,19 @@ export type PenTipo = 'rectangular' | 'oval' | 'circular';
  * E = Cext + 5, F = Dext + 5 (rect./oval); R1 = R + e + 2,5 (rect.); ØD2 = Cext, ØD3 = ØD2 + 5 (circular).
  * e = máx(e1, e introducido); L = máx(150, L introducido). Rect./oval exigen C ≥ D.
  */
-export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo; c: number; d?: number | null; thk: number; e1?: number | null; e?: number | null; l?: number | null }) {
+export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null; e1?: number | null; e?: number | null; l?: number | null }) {
   const circ = tipo === 'circular';
-  const cExt = c + 2 * thk;
-  const dExt = circ ? cExt : d != null ? d + 2 * thk : null;
-  const cMenorD = !circ && d != null && c < d;
-  const eAp = e1 != null ? Math.max(e1, e ?? 0) : null;
-  const R = !circ && dExt != null ? radioPenetracion(dExt) : null;
+  const cExt = c != null && thk != null ? c + 2 * thk : null;
+  const dExt = circ ? cExt : d != null && thk != null ? d + 2 * thk : null;
+  const cMenorD = !circ && c != null && d != null && c < d;
+  const eAp = e1 != null ? Math.max(e1, e ?? 0) : null; // por defecto e = e1
+  const R = tipo === 'rectangular' && dExt != null ? radioPenetracion(dExt) : null; // radio interior: solo rectangular
   return {
     cExt, dExt, cMenorD,
-    E: circ ? null : cExt + 5, F: circ || dExt == null ? null : dExt + 5,
+    E: circ || cExt == null ? null : cExt + 5, F: circ || dExt == null ? null : dExt + 5,
     R, e: eAp, eCorregido: e1 != null && e != null && e < e1,
-    R1: tipo === 'rectangular' && R != null && eAp != null ? R + eAp + 2.5 : null,
-    D2: circ ? cExt : null, D3: circ ? cExt + 5 : null,
+    R1: R != null && eAp != null ? R + eAp + 2.5 : null,
+    D2: circ ? cExt : null, D3: circ && cExt != null ? cExt + 5 : null,
     L: Math.max(PEN_L_MIN, l ?? 0), lCorregido: l != null && l < PEN_L_MIN,
   };
 }
