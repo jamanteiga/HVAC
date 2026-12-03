@@ -31,7 +31,7 @@ export const defaultLocales = (): Local[] => [
 ];
 
 /** Fila de ejemplo que se precarga la primera vez (editable / borrable). */
-export const defaultDatosImportantes = (): DatoImportante[] => [{ concepto: 'Distancia de choque', valor: '50 mm', obs: '' }];
+export const defaultDatosImportantes = (): DatoImportante[] => [{ concepto: 'Distancia de choque', valor: '50 mm', categoria: 'Estructura', fuente: '', estado: 'Confirmado', obs: '' }];
 
 /** Normaliza filas antiguas: la unidad (si la había) pasa a formar parte del valor. */
-export const normDatosImportantes = (l?: DatoImportante[]): DatoImportante[] => (l ?? defaultDatosImportantes()).map(r => ({ concepto: r.concepto ?? '', valor: [r.valor, r.unidad].filter(Boolean).join(' '), obs: r.obs ?? '' }));
+export const normDatosImportantes = (l?: DatoImportante[]): DatoImportante[] => (l ?? defaultDatosImportantes()).map(r => ({ concepto: r.concepto ?? '', valor: [r.valor, r.unidad].filter(Boolean).join(' '), categoria: r.categoria ?? '', fuente: r.fuente ?? '', estado: r.estado ?? '', obs: r.obs ?? '' }));

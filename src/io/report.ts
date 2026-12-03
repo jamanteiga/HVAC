@@ -42,8 +42,8 @@ export function buildReport(p: Project): { title: string; meta: [string, string]
   const perdidas: Section = { title: 'Pérdidas de carga', head: ['Tramo', 'Padre', 'Accesorio', 'K', 'Q (m³/h)', 'V (m/s)', 'Dh (m)', 'f', 'ΔP (Pa)', 'ΔP total (Pa)', 'Ruido (dB)'],
     body: p.losses.map((r, i) => { const c = ls.rows[i]; return [c.idTramo, c.idPadre, r.accesorio, f(c.k, 2), f(r.caudal, 1), f(c.v), f(c.dh, 3), f(c.f, 4), f(c.dp, 1), f(c.dpTotal, 1), f(c.noise, 1)]; }) };
 
-  const datosImp: Section = { title: 'Datos importantes', head: ['Concepto', 'Valor', 'Observaciones / origen'],
-    body: normDatosImportantes(d.datosImportantes).map(r => [r.concepto, r.valor, r.obs]) };
+  const datosImp: Section = { title: 'Datos importantes', head: ['Concepto', 'Valor', 'Categoría', 'Fuente', 'Estado', 'Observaciones'],
+    body: normDatosImportantes(d.datosImportantes).map(r => [r.concepto, r.valor, r.categoria ?? '', r.fuente ?? '', r.estado ?? '', r.obs]) };
 
   return {
     title: `HVAC — ${d.nombre || 'Proyecto sin nombre'}`,
