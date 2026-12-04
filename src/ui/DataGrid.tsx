@@ -41,10 +41,39 @@ interface Props {
 export function DataGrid(p: Props) {
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const defaultColDef = useMemo<ColDef>(() => ({ resizable: true, sortable: false, minWidth: 60, wrapHeaderText: true, autoHeaderHeight: true }), []);
+  // Tab / Mayús+Tab: pasan a la siguiente/anterior celda editable (saltando a la fila siguiente/anterior al final) y nunca sacan el foco de la tabla.
+  // Se gestiona aquí porque el Tab nativo del grid se escapaba al navegador (Fluent/tabster) al editar la última fila.
+  const caja = useRef<HTMLDivElement>(null);
+  const tabular = (ev: KeyboardEvent) => {
+    const a = api.current; if (!a || ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const cur = a.getEditingCells()[0] ?? a.getFocusedCell(); if (!cur) return;
+        const x = { event: ev, api: a, node: { rowIndex: cur.rowIndex }, column: cur.column };
+    const cols = a.getAllDisplayedColumns(); const back = ev.shiftKey; const n = a.getDisplayedRowCount();
+    const ok = (c: any, row: number) => { const node = a.getDisplayedRowAtIndex(row); const e = c.getColDef().editable; return !!node && (typeof e === 'function' ? !!e({ node, data: node.data, column: c, colDef: c.getColDef(), api: a, context: undefined }) : !!e); };
+    let r = x.node.rowIndex as number, i = cols.findIndex((c: any) => c.getColId() === x.column.getColId());
+    for (let k = 0; k < cols.length * n + 1; k++) {
+      i += back ? -1 : 1; if (i >= cols.length) { i = 0; r++; } else if (i < 0) { i = cols.length - 1; r--; }
+      if (r < 0 || r >= n) { // fin de la tabla: se queda en la misma celda (confirmando el valor)
+        ev.preventDefault(); ev.stopImmediatePropagation(); const r0 = cur.rowIndex, c0 = cur.column; a.stopEditing();
+        requestAnimationFrame(() => { a.setFocusedCell(r0, c0); a.startEditingCell({ rowIndex: r0, colKey: c0 }); }); return;
+      }
+      if (ok(cols[i], r)) { ev.preventDefault(); ev.stopPropagation(); a.stopEditing(); a.ensureIndexVisible(r); a.ensureColumnVisible(cols[i]); // si la columna estaba fuera de pantalla, el grid necesita pintarla antes de poder editarla
+        const ir = () => { a.setFocusedCell(r, cols[i]); a.startEditingCell({ rowIndex: r, colKey: cols[i] }); };
+        requestAnimationFrame(() => { ir(); requestAnimationFrame(() => { if (!a.getEditingCells().length) ir(); }); }); return; }
+    }
+  };
+  useEffect(() => { const el = caja.current; if (!el) return; el.addEventListener('keydown', tabular, true); return () => el.removeEventListener('keydown', tabular, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultColDef = useMemo<ColDef>(() => ({ resizable: true, sortable: false, minWidth: 60, wrapHeaderText: true, autoHeaderHeight: true }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [cm, setCm] = useState<{ x: number; y: number; id: string } | null>(null);
   const api = useRef<any>(null);
-  useEffect(() => { api.current?.refreshCells({ force: true }); }, [p.rows]); // recalcula valores y colores de toda la fila
+  // Recalcula valores y colores de toda la fila, pero sin tocar la celda que se está editando: si no, al pulsar Tab el refresco destruye el editor de la celda siguiente y se pierde el foco.
+  useEffect(() => {
+    const a = api.current; if (!a) return; const ed = a.getEditingCells?.() ?? [];
+    if (!ed.length) { a.refreshCells({ force: true }); return; }
+    const skip = new Set(ed.map((c: any) => `${c.rowIndex}|${c.column.getColId()}`)); const nodes: any[] = [];
+    a.forEachNode((n: any) => nodes.push(n));
+    for (const n of nodes) { const cols = a.getAllDisplayedColumns().filter((c: any) => !skip.has(`${n.rowIndex}|${c.getColId()}`)); a.refreshCells({ force: true, rowNodes: [n], columns: cols }); }
+  }, [p.rows]);
   // Búsqueda: recorre todas las celdas visibles (por filas) y lleva a la siguiente coincidencia.
   const [q, setQ] = useState(''); const [hit, setHit] = useState<{ n: number; de: number } | null>(null); const last = useRef<{ q: string; i: number }>({ q: '', i: -1 });
   const norm = (v: any) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -82,7 +111,7 @@ export function DataGrid(p: Props) {
         {hit && <span style={{ fontSize: 12, color: hit.n ? 'var(--subtle)' : '#c50f1f' }}>{hit.n ? `${hit.n}/${hit.de}` : 'Sin resultados'}</span>}
         <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--subtle)', paddingRight: 8 }}>{p.message ?? `${p.rows.length} filas`}</span>
       </Toolbar>
-      <div className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
+      <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
           onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
           theme={gridThemeFor(theme)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
