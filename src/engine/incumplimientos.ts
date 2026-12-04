@@ -10,7 +10,7 @@ export interface Incumplimiento {
   ref: string;       // Ref. del árbol (1, 2A…) o NR de la rejilla
   linea: string;     // Nº línea / denotación
   gravedad: Gravedad;
-  tipo: string;      // velocidad · dh · aspecto · datos · rejilla
+  tipo: string;      // velocidad · dh · aspecto · datos · caudal · rejilla
   mensaje: string;
 }
 const n1 = (v: number, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
@@ -32,6 +32,12 @@ export function incumplimientos(p: Project): Incumplimiento[] {
     if (!r.eCaudal) faltan.push('caudal');
     if (c.dEq == null) faltan.push(r.forma === 'Circular' || r.forma === 'Circular-espiro' ? 'diámetro' : 'alto/ancho');
     if (faltan.length && (r.linea || r.eCaudal || r.fAlto || r.fAncho || r.fDiam)) out.push({ ...base, gravedad: 'aviso', tipo: 'datos', mensaje: `No se puede comprobar completamente: falta ${faltan.join(', ')}` });
+  });
+  // Bifurcaciones: el caudal de los ramales que cuelgan de un tramo de bifurcación debe sumar el caudal del tramo (tolerancia 1 %).
+  p.ducts.filter(r => r.bifurca && r.eCaudal).forEach(r => {
+    const hijos = p.ducts.filter(h => h.padre === r.uid && !h.continuaDe); const suma = hijos.reduce((a, h) => a + (h.eCaudal ?? 0), 0);
+    if (Math.abs(suma - r.eCaudal!) > Math.max(0.5, 0.01 * r.eCaudal!))
+      out.push({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'error', tipo: 'caudal', mensaje: `Bifurcación: los ramales suman ${n1(suma, 0)} m³/h y el tramo lleva ${n1(r.eCaudal!, 0)} m³/h (${hijos.map(h => h.codigo || h.id).join(' + ') || 'sin ramales'})` });
   });
   p.grilles.forEach(r => {
     const c = calcGrille(r);

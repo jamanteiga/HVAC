@@ -72,6 +72,26 @@ function Ducts() {
   const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(p.ducts, nv), eCaudal: q, ...heredar(base) }); };
   // La continuación (2B → 2BC) se coloca justo debajo de su tramo, no al final de la tabla ni tras sus ramales.
   const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(p.ducts, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) }); };
+  /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
+  const bifurcar = (base: DuctRow | undefined = sel) => {
+    if (!base) return; const q = base.eCaudal ?? null; const antes = new Set(useStore.getState().project.ducts.map(r => r.uid));
+    continuacion(base);
+    const cont = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (!cont) return;
+    update('ducts', cont.uid, { bifurca: true });
+    for (let k = 0; k < 2; k++) {
+      const P = useStore.getState().project.ducts; const nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1; const ds = descendientes(P, cont.uid);
+      const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
+      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
+    }
+  };
+  /** Cambia el caudal de una línea; en una bifurcación de dos ramales, el otro ramal toma el resto y, si cambia el tramo, se reparten en proporción. */
+  const setCaudal = (id: string, v: number | null) => {
+    update('ducts', id, { eCaudal: v }); if (v == null) return;
+    const P = () => useStore.getState().project.ducts; const r = P().find(x => x.uid === id); if (!r) return; const red = (x: number) => Math.round(x * 100) / 100;
+    const pa = r.padre ? P().find(x => x.uid === r.padre) : undefined;
+    if (pa?.bifurca && pa.eCaudal != null && !r.continuaDe) { const hs = P().filter(x => x.padre === pa.uid && !x.continuaDe); if (hs.length === 2) { const o = hs.find(x => x.uid !== id)!; update('ducts', o.uid, { eCaudal: Math.max(0, red(pa.eCaudal - v)) }); } }
+    if (r.bifurca) { const hs = P().filter(x => x.padre === r.uid && !x.continuaDe); if (hs.length === 2) { const s = hs.reduce((a, h) => a + (h.eCaudal ?? 0), 0); hs.forEach(h => update('ducts', h.uid, { eCaudal: red(s > 0 ? v * (h.eCaudal ?? 0) / s : v / 2) })); } }
+  };
   const insertar = (id: string, w: 'above' | 'below') => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); };
   const [mn, setMn] = useState<{ r: DuctRow; x: number; y: number } | null>(null);
   const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
@@ -83,6 +103,7 @@ function Ducts() {
   const [dlg, setDlg] = useState<{ uid: string; modo: 'editar' | 'modificar' } | null>(null);
   const cambiar = (id: string, f: string, v: any) => {
     if (f === 'forma') { update('ducts', id, v === 'Circular' || v === 'Circular-espiro' ? { forma: v, fAlto: null, fAncho: null } : { forma: v, fDiam: null }); return; }
+    if (f === 'eCaudal') { setCaudal(id, v === '' || v == null ? null : Number(v)); return; }
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
@@ -105,17 +126,18 @@ function Ducts() {
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
           <Button size="small" disabled={!sel} onClick={() => ramal()} title="Ramal de la línea seleccionada">+ Ramal</Button>
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
+          <Button size="small" disabled={!sel} onClick={() => bifurcar()} title="Bifurca la línea seleccionada: crea su continuación (3B → 3BC) y dos ramales que se reparten su caudal">+ Bifurcar</Button>
         </div>
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
             style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
-            <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>
+            <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
               style={{ width: 98, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
-              onChange={e => update('ducts', r.uid, { eCaudal: e.target.value === '' ? null : Number(e.target.value) })}
+              onChange={e => setCaudal(r.uid, e.target.value === '' ? null : Number(e.target.value))}
               style={{ width: 54, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
             <Button size="small" appearance="subtle" title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
@@ -142,7 +164,7 @@ function Ducts() {
       {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
-          {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)]].map(([t, f]: any) =>
+          {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)], ['Bifurcar (continuación + 2 ramales)', () => bifurcar(mn.r)]].map(([t, f]: any) =>
             <div key={t} onClick={() => { setMn(null); f(); }} style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 4 }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>)}
         </div>
       </div>}
