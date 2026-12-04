@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /** Etiqueta superpuesta: (x, y) = centro sobre la imagen original (px nativos). t = texto personalizado. */
-export interface Cota { k: string; l?: string; x: number; y: number; rot?: boolean; t?: (val: string | null) => string }
+export interface Cota { k: string; l?: string; x: number; y: number; rot?: boolean; ang?: number /* giro en grados */; t?: (val: string | null) => string }
 export interface CotasCfg { src: string; w: number; h: number; fs: number; etq: Cota[]; pad?: number /* px nativos de espacio extra bajo la imagen */ }
 
 /** Imagen con los valores calculados escritos encima de las letras de cota (E = valor, C = valor…). */
@@ -13,7 +13,7 @@ export function FotoCotas({ cfg, v, mal = [], alt, style, maxWidth }: { cfg: Cot
       {cfg.etq.map((e, i) => {
         const val = v[e.k] ?? null; const rojo = mal.includes(e.k);
         return (
-          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'nowrap', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
+          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : e.ang ? ` rotate(${e.ang}deg)` : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'nowrap', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
             {e.t ? e.t(val) : `${e.l ?? e.k}${val ? ` = ${val}` : ''}`}
           </span>
         );

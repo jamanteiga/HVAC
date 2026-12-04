@@ -1,0 +1,26 @@
+import { describe, it, expect } from 'vitest';
+
+import { codoRectangular, codoGajos } from './components';
+describe('codos', () => {
+  it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
+    const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
+    expect(c.R).toBe(400); expect(c.RB).toBe(1); expect(c.RW).toBe(1); expect(c.errores).toEqual([]);
+    expect(c.requiere).toBe(true); expect(c.fila?.cod).toBe('02'); expect(c.N).toBe(1);
+    expect(c.radios[0]).toBeCloseTo(Math.sqrt(200 * 600), 6); // media geométrica entre Ri=200 y Ro=600
+    expect(c.sep.length).toBe(2); expect(c.cordon).toBe(4.5); expect(c.paso).toBe(37.5);
+  });
+  it('rectangular: avisos de B<A, B/A≥3,5, X fuera de rango y R/W<0,5', () => {
+    expect(codoRectangular({ A: 400, B: 300, X: 90, R: null, plano: 'B', thk: null, nAlabes: null }).errores.length).toBeGreaterThan(0);
+    expect(codoRectangular({ A: 100, B: 400, X: 90, R: null, plano: 'B', thk: null, nAlabes: null }).errores.join()).toContain('B/A');
+    expect(codoRectangular({ A: 300, B: 400, X: 120, R: null, plano: 'B', thk: null, nAlabes: null }).errores.join()).toContain('0°');
+    expect(codoRectangular({ A: 300, B: 400, X: 90, R: 150, plano: 'B', thk: null, nAlabes: null }).errores.join()).toContain('R/W');
+  });
+  it('rectangular: sin deflectores a 44° o menos', () => { expect(codoRectangular({ A: 300, B: 400, X: 44, R: null, plano: 'B', thk: null, nAlabes: null }).requiere).toBe(false); });
+  it('gajos: 30° → 3 piezas a/2–a–a/2 y longitudes', () => {
+    const g = codoGajos({ D: 400, Z: 30, R: null, n: null }); expect(g.n).toBe(3); expect(g.a).toBe(15);
+    expect(g.piezas.map(p => p.ang)).toEqual([7.5, 15, 7.5]);
+    expect(g.piezas[1].Lc).toBeCloseTo(2 * 400 * Math.tan(7.5 * Math.PI / 180), 6);
+    expect(g.piezas[0].Lc * 2).toBeCloseTo(g.piezas[1].Lc, 6);
+  });
+  it('gajos: 90° → 5 piezas', () => { const g = codoGajos({ D: 400, Z: 90, R: 600, n: null }); expect(g.n).toBe(5); expect(g.a).toBe(22.5); });
+});

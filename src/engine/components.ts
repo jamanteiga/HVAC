@@ -181,3 +181,63 @@ export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo;
     L: Math.max(PEN_L_MIN, l ?? 0), lCorregido: l != null && l < PEN_L_MIN,
   };
 }
+
+// ───────────────────────── 6.2 · Codos ─────────────────────────
+export const CODO_MAX_ASPECTO = 3.5;     // B/A máximo
+export const CODO_RW_MIN = 0.5, CODO_RW_MAX = 1; // rango admitido de R/W cuando R ≠ W
+export const CODO_X_DEFLECTORES = 44;    // por encima de este ángulo (°) y con R/A o R/B < 1,5 → deflectores
+/** Tabla 1E-1 (splitters): código, rango de R/W y nº de álabes admitidos. */
+export const TABLA_1E1 = [
+  { cod: '01', min: 1, max: 1.5, txt: 'R/W de 1 a 1,5', alabes: [1] },
+  { cod: '02', min: 0.8, max: 1, txt: 'R/W de 0,8 a 1', alabes: [1, 2, 3] },
+  { cod: '03', min: 0.6, max: 0.8, txt: 'R/W de 0,6 a 0,8', alabes: [2, 3] },
+  { cod: '04', min: 0.5, max: 0.6, txt: 'R/W de 0,5 a 0,6', alabes: [3] },
+];
+const rd = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
+const rad = (g: number) => g * Math.PI / 180;
+
+export interface CodoRectIn { A: number | null; B: number | null; X: number | null; R: number | null; plano: 'A' | 'B'; thk: number | null; nAlabes: number | null }
+/** Codo rectangular (fotos 2 y 3) con deflectores (splitters, fotos 4–7) cuando corresponde. W = dimensión en el plano de curvatura. */
+export function codoRectangular(i: CodoRectIn) {
+  const { A, B, X } = i; const avisos: string[] = []; const errores: string[] = [];
+  const ok = A != null && B != null && A > 0 && B > 0;
+  const W = ok ? (i.plano === 'A' ? A! : B!) : null;
+  const R = i.R != null && i.R > 0 ? i.R : W;                 // por defecto R = dimensión en el plano de curvatura
+  const RB = R != null && B ? R / B! : null, RA = R != null && A ? R / A! : null, RW = R != null && W ? R / W : null;
+  const aspecto = ok ? B! / A! : null;
+  if (ok && B! < A!) errores.push('B debe ser mayor o igual que A (B ≥ A).');
+  if (aspecto != null && aspecto >= CODO_MAX_ASPECTO) errores.push(`La relación B/A = ${rd(aspecto)} debe ser inferior a ${CODO_MAX_ASPECTO}/1.`);
+  if (X != null && (X <= 0 || X > 90)) errores.push('El ángulo X debe cumplir 0° < X ≤ 90°.');
+  if (RW != null && Math.abs(RW - 1) > 1e-9) { if (RW < CODO_RW_MIN) errores.push(`R/W = ${rd(RW)} es inferior a ${CODO_RW_MIN}.`); else if (RW > CODO_RW_MAX) avisos.push(`R/W = ${rd(RW)} queda fuera del intervalo ${CODO_RW_MIN}–${CODO_RW_MAX} indicado cuando R ≠ W.`); }
+  const Ri = R != null && W != null ? R - W / 2 : null, Ro = R != null && W != null ? R + W / 2 : null;
+  if (Ri != null && Ri <= 0) errores.push('El radio interior R − W/2 debe ser positivo: aumenta R.');
+  const requiere = X != null && X > CODO_X_DEFLECTORES && X <= 90 && ((RA != null && RA < 1.5) || (RB != null && RB < 1.5));
+  const fila = RW == null ? undefined : RW > 1 ? TABLA_1E1[0] : RW > 0.8 ? TABLA_1E1[1] : RW > 0.6 ? TABLA_1E1[2] : RW >= 0.5 ? TABLA_1E1[3] : undefined;
+  if (requiere && !fila && RW != null && RW >= 0.5) avisos.push('R/W ≥ 1,5 en el plano de curvatura: la tabla 1E-1 no da nº de álabes; revisa los deflectores.');
+  const opciones = fila?.alabes ?? [];
+  const N = opciones.length ? (i.nAlabes != null && opciones.includes(i.nAlabes) ? i.nAlabes : opciones[0]) : null;
+  // Radios de los álabes: reparto geométrico entre el radio interior y el exterior (nomograma 1E-2): r_k = Ri·(Ro/Ri)^(k/(N+1)).
+  const radios = requiere && N != null && Ri != null && Ro != null && Ri > 0 ? Array.from({ length: N }, (_, k) => Ri * Math.pow(Ro / Ri, (k + 1) / (N + 1))) : [];
+  const sep = radios.length && Ri != null && Ro != null ? [...radios, Ro].map((r, k) => r - (k === 0 ? Ri : radios[k - 1])) : [];
+  const e = i.thk;
+  return { W, R, RB, RA, RW, aspecto, Ri, Ro, requiere, fila, opciones, N, radios, sep,
+    cordon: e ? Math.min(3 * e, 10) : null, paso: e ? 25 * e : null, avisos, errores };
+}
+
+export interface CodoGajosIn { D: number | null; Z: number | null; R: number | null; n: number | null }
+/** Codo circular por segmentos (foto 1): extremos a/2 – intermedios a – extremos a/2, con a = Z/(n−1). Hasta 30° → 3 piezas (a/2 – a – a/2). */
+export function codoGajos(i: CodoGajosIn) {
+  const { D, Z } = i; const errores: string[] = [];
+  const nDef = Z == null ? 3 : Z <= 30 ? 3 : Z <= 60 ? 4 : 5;
+  const n = Math.max(3, Math.min(9, Math.round(i.n ?? nDef)));
+  const R = i.R != null && i.R > 0 ? i.R : D;
+  if (Z != null && (Z <= 0 || Z > 90)) errores.push('El ángulo Z debe cumplir 0° < Z ≤ 90°.');
+  if (D != null && R != null && R <= D / 2) errores.push('El radio R debe ser mayor que D/2.');
+  const ok = D != null && D > 0 && Z != null && Z > 0 && Z <= 90 && R != null && R > D / 2;
+  const a = Z != null ? Z / (n - 1) : null;
+  const piezas = ok && a != null ? Array.from({ length: n }, (_, k) => {
+    const extremo = k === 0 || k === n - 1; const Lc = (extremo ? 1 : 2) * R! * Math.tan(rad(a / 2));
+    return { n: k + 1, tipo: extremo ? 'Extremo' : 'Intermedia', ang: extremo ? a / 2 : a, Lc, Lext: Lc * (1 + D! / (2 * R!)), Lint: Lc * (1 - D! / (2 * R!)) };
+  }) : [];
+  return { n, nDef, R, a, RD: R != null && D ? R / D : null, piezas, errores };
+}

@@ -4,6 +4,8 @@ import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogS
 import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
+import type { CotasCfg } from './FotoCotas';
+import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
 const C = { in: '#b9e6a5', mid: '#d9c4f0', out: '#fff3a6', head: '#00b0f0' };
@@ -363,13 +365,120 @@ function JuntaPasamuros() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'juntas' | 'pasamuros' | 'penetraciones' }) {
+
+// ───────────────────────── 6.2 · Codos ─────────────────────────
+const T = (def: string) => (val: string | null) => val ?? def;
+const COTAS_CODO: Record<string, CotasCfg> = {
+  gajos: { src: './img/codo-gajos.png', w: 603, h: 476, fs: 3.3, etq: [{ k: 'D', x: 418, y: 72, t: T('D') }, { k: 'Z', x: 58, y: 157, rot: true, t: T('Z°') }, { k: 'a', x: 113, y: 184, rot: true, t: T('a') }, { k: 'a2', x: 134, y: 384, ang: 70, t: T('a/2') }] },
+  a: { src: './img/codo-rect-a.png', w: 547, h: 489, fs: 3.3, etq: [{ k: 'X', x: 42, y: 214, rot: true, t: T('X°') }, { k: 'AB', x: 393, y: 118, ang: 50, t: T('A×B') }, { k: 'R', x: 515, y: 378, t: T('R') }] },
+  b: { src: './img/codo-rect-b.png', w: 546, h: 453, fs: 3.3, etq: [{ k: 'X', x: 43, y: 177, rot: true, t: T('X°') }, { k: 'AB', x: 373, y: 82, ang: 50, t: T('B×A') }, { k: 'R', x: 508, y: 330, t: T('R') }] },
+  det: { src: './img/codo-splitter-detalle.png', w: 980, h: 607, fs: 2.6, etq: [{ k: 'W', x: 95, y: 165, rot: true, t: T('W') }, { k: 'R1', x: 222, y: 382, t: T('R1') }, { k: 'R', x: 428, y: 348, t: T('R') }, { k: 'R2', x: 415, y: 458, t: T('R2') }, { k: 'R3', x: 520, y: 458, t: T('R3') }] },
+};
+
+function CodosRectangulares() {
+  const g = useContext(Grande);
+  const [a, setA] = usePS('cod.a', ''), [b, setB] = usePS('cod.b', ''), [x, setX] = usePS('cod.x', '90'), [rr, setRr] = usePS('cod.r', ''), [thk, setThk] = usePS('cod.thk', ''), [nal, setNal] = usePS('cod.nal', '');
+  const [plano, setPlano] = usePS<'A' | 'B'>('cod.plano', 'B');
+  const av = parseNum(a), bv = parseNum(b), xv = parseNum(x), rv = parseNum(rr);
+  const r = codoRectangular({ A: av != null && av > 0 ? av : null, B: bv != null && bv > 0 ? bv : null, X: xv, R: rv, plano, thk: thk ? Number(thk) : null, nAlabes: nal ? Number(nal) : null });
+  const f1 = (n: number | null, d = 1) => (n == null ? '' : fmt(n, Number.isInteger(n) ? 0 : d));
+  const ratio = (n: number | null) => (n == null ? '' : fmt(n, 2));
+  const mal = r.errores.length > 0; const malBA = (bv != null && av != null && (bv < av || bv / av >= CODO_MAX_ASPECTO));
+  const inp = (v: string, set: (s: string) => void, rojo = false, ph = '') => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: rojo ? '#b00020' : '#111', fontWeight: rojo ? 700 : 400, borderBottom: rojo ? '2px solid #b00020' : field.borderBottom }} />;
+  const na = <span style={{ opacity: 0.5 }}>—</span>;
+  const vals = { A: f1(av), B: f1(bv) };
+  const foto = plano === 'A' ? COTAS_CODO.a : COTAS_CODO.b;
+  const vFoto = { X: xv != null ? `X=${f1(xv)}°` : null, AB: av && bv ? (plano === 'A' ? `${vals.A}×${vals.B}` : `${vals.B}×${vals.A}`) : null, R: r.R != null ? `R=${f1(r.R)}` : null };
+  const vDet = { W: r.W != null ? `W=${f1(r.W)}` : null, R1: r.Ri != null ? `R1=${f1(r.Ri)}` : null, R: r.radios[0] != null ? `R=${f1(r.radios[0])}` : null, R2: r.sep[0] != null ? `R2=${f1(r.sep[0])}` : null, R3: r.sep[1] != null ? `R3=${f1(r.sep[1])}` : null };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODOS RECTANGULARES</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={foto} v={vFoto} alt={`Codo rectangular, curvatura sobre el lado ${plano}`} maxWidth={g ? 520 : 470} style={{ margin: '0 auto' }} /></td></tr>
+          {r.errores.map((m, i) => <tr key={i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
+          {r.avisos.map((m, i) => <tr key={'a' + i}><td colSpan={3} style={{ background: '#ffe8b3', color: '#7a4b00', fontWeight: 600, padding: '6px 8px' }}>⚠ {m}</td></tr>)}
+          <Row label="Plano de curvatura: lado W del conducto contenido en el plano del codo" color={C.in} unit=""><select value={plano} onChange={e => setPlano(e.target.value as 'A' | 'B')} style={field}><option value="B" style={{ color: '#111' }}>Lado B (foto 3 · B×A)</option><option value="A" style={{ color: '#111' }}>Lado A (foto 2 · A×B)</option></select></Row>
+          <Row label="A · alto nominal del conducto (sin material)" color={C.in} unit="mm">{inp(a, setA, malBA)}</Row>
+          <Row label={`B · ancho nominal del conducto (sin material), B ≥ A y B/A < ${CODO_MAX_ASPECTO}`} color={C.in} unit="mm">{inp(b, setB, malBA)}</Row>
+          <Row label="X° · ángulo del codo (0° < X ≤ 90°)" color={C.in} unit="°">{inp(x, setX, xv != null && (xv <= 0 || xv > 90))}</Row>
+          <Row label="R · radio del codo, a eje (por defecto R = W)" color={C.in} unit="mm">{inp(rr, setRr, false, r.R != null ? f1(r.R) : '')}</Row>
+          <Row label="Thk · espesor de chapa e (para la soldadura de los deflectores)" color={C.in} unit="mm"><select value={thk} onChange={e => setThk(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{[0.5, 0.8, 1, 1.5, 2, 3, 4, 5].map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, n % 1 ? 1 : 0)}</option>)}</select></Row>
+          <Row label="B/A · relación de aspecto" color={C.mid} unit=""><span style={{ color: malBA ? '#b00020' : undefined }}>{ratio(r.aspecto)}</span></Row>
+          <Row label="W · dimensión en el plano de curvatura" color={C.mid} unit="mm">{f1(r.W)}</Row>
+          <Row label="R/B" color={C.mid} unit="">{ratio(r.RB)}</Row>
+          <Row label="R/A" color={C.mid} unit="">{ratio(r.RA)}</Row>
+          <Row label={`R/W (por defecto 1; si ≠ 1, entre 0,5 y 1)`} color={C.mid} unit=""><span style={{ color: r.RW != null && Math.abs(r.RW - 1) > 1e-9 && (r.RW < 0.5 || r.RW > 1) ? '#b00020' : undefined }}>{ratio(r.RW)}</span></Row>
+          <Row label="R interior = R − W/2 (R1 en el detalle)" color={C.mid} unit="mm">{f1(r.Ri)}</Row>
+          <Row label="R exterior = R + W/2" color={C.mid} unit="mm">{f1(r.Ro)}</Row>
+          <Row label={`Deflectores (splitters): X > ${CODO_X_DEFLECTORES}° y R/A o R/B < 1,5`} color={C.out} bold unit="">{xv == null || av == null || bv == null ? '' : r.requiere ? 'SÍ' : 'No'}</Row>
+          {!mal && r.requiere && (<>
+            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><img src="./img/codo-splitters-nota.png" alt="Nota: codos rectangulares con splitters si R/A o R/B < 1,5 y X > 44°, ver hoja 1E" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '0 auto' }} /></td></tr>
+            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_CODO.det} v={vDet} alt="Detalle 1E: W, R1, R, R2, R3" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+            <Row label={`Tabla 1E-1 · código (${r.fila?.txt ?? 'sin fila'})`} color={C.mid} unit="">{r.fila?.cod ?? ''}</Row>
+            <Row label="Nº de álabes (según tabla 1E-1)" color={C.in} unit=""><select value={String(r.N ?? '')} onChange={e => setNal(e.target.value)} style={field}>{r.opciones.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{n}</option>)}</select></Row>
+            {r.radios.map((q, k) => <Row key={k} label={`Radio del álabe ${k + 1} (a eje del conducto; nomograma 1E-2: reparto geométrico entre R interior y R exterior)`} color={C.out} unit="mm">{f1(q, 1)}</Row>)}
+            {r.sep.map((q, k) => <Row key={'s' + k} label={k === 0 ? 'R2 · separación pared interior – álabe 1' : k === r.sep.length - 1 ? `R${k + 2} · separación álabe ${k} – pared exterior` : `R${k + 2} · separación álabe ${k} – álabe ${k + 1}`} color={C.mid} unit="mm">{f1(q, 1)}</Row>)}
+            <Row label="Soldadura de los álabes: 3e (máx. 10 mm) – 25e · longitud de cordón / paso" color={C.out} unit="mm">{r.cordon != null ? `${f1(r.cordon)} / ${f1(r.paso)}` : na}</Row>
+            <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Para R/W ≤ 1 y A &gt; 300 ver tabla 1E-1. Los radios se leen en el nomograma 1E-2 uniendo el radio interior (izquierda) con el exterior (derecha) y cortando en la columna de cada álabe (1º de 3, 1º de 2, 2º de 3…); aquí se calcula en escala logarítmica.</td></tr>
+            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <img src="./img/codo-splitter-tabla.png" alt="Tabla 1E-1 splitters" style={{ flex: '1 1 220px', maxWidth: 360, height: 'auto' }} />
+              <img src="./img/codo-splitter-grafico.png" alt="Tabla 1E-2 nomograma de radios" style={{ flex: '1 1 220px', maxWidth: 380, height: 'auto' }} />
+            </div></td></tr>
+          </>)}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function CodoGajos() {
+  const g = useContext(Grande);
+  const [d, setD] = usePS('cog.d', ''), [z, setZ] = usePS('cog.z', '30'), [rr, setRr] = usePS('cog.r', ''), [nn, setNn] = usePS('cog.n', '');
+  const dv = parseNum(d), zv = parseNum(z), rv = parseNum(rr);
+  const r = codoGajos({ D: dv != null && dv > 0 ? dv : null, Z: zv, R: rv, n: nn ? Number(nn) : null });
+  const f1 = (n: number | null, d = 1) => (n == null ? '' : fmt(n, Number.isInteger(n) ? 0 : d));
+  const inp = (v: string, set: (s: string) => void, rojo = false, ph = '') => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: rojo ? '#b00020' : '#111', fontWeight: rojo ? 700 : 400, borderBottom: rojo ? '2px solid #b00020' : field.borderBottom }} />;
+  const vFoto = { D: dv ? `D=${f1(dv)}` : null, Z: zv ? `Z=${f1(zv)}°` : null, a: r.a != null && zv ? `a=${f1(r.a, 2)}°` : null, a2: r.a != null && zv ? `a/2=${f1(r.a / 2, 2)}°` : null };
+  const th: React.CSSProperties = { ...cell, background: '#e6e6e6', fontWeight: 700, textAlign: 'right' };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODO CIRCULAR POR SEGMENTOS (GAJOS)</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_CODO.gajos} v={vFoto} alt="Codo circular por segmentos: D, Z°, a, a/2" maxWidth={g ? 560 : 500} style={{ margin: '0 auto' }} /></td></tr>
+          {r.errores.map((m, i) => <tr key={i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
+          <Row label="D · diámetro nominal del conducto (sin material)" color={C.in} unit="mm">{inp(d, setD)}</Row>
+          <Row label="Z° · ángulo total del codo (0° < Z ≤ 90°)" color={C.in} unit="°">{inp(z, setZ, zv != null && (zv <= 0 || zv > 90))}</Row>
+          <Row label="R · radio del codo, a eje (por defecto R = D)" color={C.in} unit="mm">{inp(rr, setRr, false, r.R != null ? f1(r.R) : '')}</Row>
+          <Row label={`Nº de piezas (por defecto ${r.nDef}: hasta 30° → 3 = a/2 – a – a/2 · hasta 60° → 4 · hasta 90° → 5)`} color={C.in} unit=""><select value={String(r.n)} onChange={e => setNn(e.target.value)} style={field}>{[3, 4, 5, 6, 7, 8, 9].map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{n}</option>)}</select></Row>
+          <Row label="a = Z / (nº de piezas − 1) · ángulo de cada unión" color={C.mid} unit="°">{f1(r.a, 2)}</Row>
+          <Row label="a/2 · ángulo de las piezas de los extremos" color={C.mid} unit="°">{r.a != null ? f1(r.a / 2, 2) : ''}</Row>
+          <Row label="R/D" color={C.mid} unit="">{r.RD != null ? fmt(r.RD, 2) : ''}</Row>
+          {r.piezas.length > 0 && <tr><td colSpan={3} style={{ padding: 0 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', background: C.out, fontSize: 15 }}>
+              <thead><tr><th style={{ ...th, textAlign: 'left' }}>Pieza</th><th style={th}>Ángulo (°)</th><th style={th}>Long. a eje (mm)</th><th style={th}>Exterior (mm)</th><th style={th}>Interior (mm)</th></tr></thead>
+              <tbody>{r.piezas.map(p => <tr key={p.n}><td style={cell}>{p.n} · {p.tipo}</td><td style={{ ...cell, textAlign: 'right' }}>{f1(p.ang, 2)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lc, 1)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lext, 1)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lint, 1)}</td></tr>)}</tbody>
+            </table></td></tr>}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Longitud a eje de una pieza intermedia = 2·R·tan(a/2); las de los extremos, la mitad. Exterior = a eje·(1 + D/2R); interior = a eje·(1 − D/2R). Longitudes de cálculo, sin tomar sobrelongitudes de unión.</td></tr>
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'juntas' ? '6.2 · Juntas' : sub === 'pasamuros' ? '6.3 · Juntas pasamuros' : '6.4 · Penetraciones'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'juntas' ? '6.3 · Juntas' : sub === 'pasamuros' ? '6.4 · Juntas pasamuros' : '6.5 · Penetraciones'}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
+      {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'penetraciones' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
       {sub === 'bridas' && (
