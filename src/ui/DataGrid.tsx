@@ -50,8 +50,10 @@ export function DataGrid(p: Props) {
   const norm = (v: any) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const buscar = (atras = false) => {
     const a = api.current; const t = norm(q.trim()); if (!a || !t) { setHit(null); return; }
+    // * = cualquier texto, ? = un carácter; el resto, literal.
+    const re = new RegExp(t.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.'));
     const cols = a.getAllDisplayedColumns(); const found: { r: number; c: any }[] = [];
-    a.forEachNode((n: any) => { if (n.rowIndex == null) return; for (const c of cols) { let v: any; try { v = a.getCellValue({ rowNode: n, colKey: c, useFormatter: true }); } catch { v = n.data?.[c.getColDef().field]; } if (v != null && norm(v).includes(t)) found.push({ r: n.rowIndex, c }); } });
+    a.forEachNode((n: any) => { if (n.rowIndex == null) return; for (const c of cols) { let v: any; try { v = a.getCellValue({ rowNode: n, colKey: c, useFormatter: true }); } catch { v = n.data?.[c.getColDef().field]; } if (v != null && re.test(norm(v))) found.push({ r: n.rowIndex, c }); } });
     found.sort((x, y) => x.r - y.r || cols.indexOf(x.c) - cols.indexOf(y.c));
     if (!found.length) { setHit({ n: 0, de: 0 }); return; }
     let i = last.current.q === t ? last.current.i + (atras ? -1 : 1) : 0; i = (i + found.length) % found.length; last.current = { q: t, i };
@@ -74,7 +76,7 @@ export function DataGrid(p: Props) {
           <input ref={file} type="file" accept=".xlsx,.xlsm" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); try { await p.onImport!(f); } finally { setBusy(false); } }} /></>}
         {p.extra}
         <ToolbarDivider />
-        <input value={q} onChange={e => { setQ(e.target.value); setHit(null); last.current = { q: '', i: -1 }; }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); buscar(e.shiftKey); } }} placeholder="Buscar en la tabla…" title="Enter: siguiente coincidencia · Mayús+Enter: anterior"
+        <input value={q} onChange={e => { setQ(e.target.value); setHit(null); last.current = { q: '', i: -1 }; }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); buscar(e.shiftKey); } }} placeholder="Buscar en la tabla…" title="Enter: siguiente coincidencia · Mayús+Enter: anterior · * = cualquier texto · ? = un carácter"
           style={{ width: 150, height: 26, padding: '0 6px', border: '1px solid var(--border, #bbb)', borderRadius: 4, background: 'var(--surface, #fff)', color: 'inherit', fontSize: 13 }} />
         <ToolbarButton onClick={() => buscar()} disabled={!q.trim()}>Buscar</ToolbarButton>
         {hit && <span style={{ fontSize: 12, color: hit.n ? 'var(--subtle)' : '#c50f1f' }}>{hit.n ? `${hit.n}/${hit.de}` : 'Sin resultados'}</span>}
