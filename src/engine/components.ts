@@ -196,7 +196,7 @@ export const TABLA_1E1 = [
 const rd = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 const rad = (g: number) => g * Math.PI / 180;
 
-export interface CodoRectIn { A: number | null; B: number | null; X: number | null; R: number | null; plano: 'A' | 'B'; thk: number | null; nAlabes: number | null }
+export interface CodoRectIn { A: number | null; B: number | null; X: number | null; R: number | null; plano: 'A' | 'B'; thk: number | null; nAlabes: number | null; acero?: boolean }
 /** Codo rectangular (fotos 2 y 3) con deflectores (splitters, fotos 4–7) cuando corresponde. W = dimensión en el plano de curvatura. */
 export function codoRectangular(i: CodoRectIn) {
   const { A, B, X } = i; const avisos: string[] = []; const errores: string[] = [];
@@ -219,9 +219,11 @@ export function codoRectangular(i: CodoRectIn) {
   // Radios de los álabes: reparto geométrico entre el radio interior y el exterior (nomograma 1E-2): r_k = Ri·(Ro/Ri)^(k/(N+1)).
   const radios = requiere && N != null && Ri != null && Ro != null && Ri > 0 ? Array.from({ length: N }, (_, k) => Ri * Math.pow(Ro / Ri, (k + 1) / (N + 1))) : [];
   const sep = radios.length && Ri != null && Ro != null ? [...radios, Ro].map((r, k) => r - (k === 0 ? Ri : radios[k - 1])) : [];
-  const e = i.thk;
+  // Los álabes: mismo material y espesor que el codo, salvo codos de acero > 3 mm, donde se usa chapa de acero galvanizado de 3 mm.
+  const aceroGrueso = !!i.acero && i.thk != null && i.thk > 3;
+  const e = i.thk == null ? null : aceroGrueso ? 3 : i.thk;
   return { W, R, RB, RA, RW, aspecto, Ri, Ro, requiere, fila, opciones, N, radios, sep,
-    cordon: e ? Math.min(3 * e, 10) : null, paso: e ? 25 * e : null, avisos, errores };
+    eAlabe: e, aceroGrueso, cordon: e ? Math.min(3 * e, 10) : null, paso: e ? 25 * e : null, avisos, errores };
 }
 
 export interface CodoGajosIn { D: number | null; Z: number | null; R: number | null; n: number | null }

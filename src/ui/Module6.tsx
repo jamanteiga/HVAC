@@ -378,9 +378,9 @@ const COTAS_CODO: Record<string, CotasCfg> = {
 function CodosRectangulares() {
   const g = useContext(Grande);
   const [a, setA] = usePS('cod.a', ''), [b, setB] = usePS('cod.b', ''), [x, setX] = usePS('cod.x', '90'), [rr, setRr] = usePS('cod.r', ''), [thk, setThk] = usePS('cod.thk', ''), [nal, setNal] = usePS('cod.nal', '');
-  const [plano, setPlano] = usePS<'A' | 'B'>('cod.plano', 'B');
+  const [plano, setPlano] = usePS<'A' | 'B'>('cod.plano', 'B'); const [mat, setMat] = usePS<'acero' | 'otro'>('cod.mat', 'acero');
   const av = parseNum(a), bv = parseNum(b), xv = parseNum(x), rv = parseNum(rr);
-  const r = codoRectangular({ A: av != null && av > 0 ? av : null, B: bv != null && bv > 0 ? bv : null, X: xv, R: rv, plano, thk: thk ? Number(thk) : null, nAlabes: nal ? Number(nal) : null });
+  const r = codoRectangular({ A: av != null && av > 0 ? av : null, B: bv != null && bv > 0 ? bv : null, X: xv, R: rv, plano, thk: thk ? Number(thk) : null, nAlabes: nal ? Number(nal) : null, acero: mat === 'acero' });
   const f1 = (n: number | null, d = 1) => (n == null ? '' : fmt(n, Number.isInteger(n) ? 0 : d));
   const ratio = (n: number | null) => (n == null ? '' : fmt(n, 2));
   const mal = r.errores.length > 0; const malBA = (bv != null && av != null && (bv < av || bv / av >= CODO_MAX_ASPECTO));
@@ -404,7 +404,8 @@ function CodosRectangulares() {
           <Row label={`B · ancho nominal del conducto (sin material), B ≥ A y B/A < ${CODO_MAX_ASPECTO}`} color={C.in} unit="mm">{inp(b, setB, malBA)}</Row>
           <Row label="X° · ángulo del codo (0° < X ≤ 90°)" color={C.in} unit="°">{inp(x, setX, xv != null && (xv <= 0 || xv > 90))}</Row>
           <Row label="R · radio del codo, a eje (por defecto R = W)" color={C.in} unit="mm">{inp(rr, setRr, false, r.R != null ? f1(r.R) : '')}</Row>
-          <Row label="Thk · espesor de chapa e (para la soldadura de los deflectores)" color={C.in} unit="mm"><select value={thk} onChange={e => setThk(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{[0.5, 0.8, 1, 1.5, 2, 3, 4, 5].map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, n % 1 ? 1 : 0)}</option>)}</select></Row>
+          <Row label="Material del codo" color={C.in} unit=""><select value={mat} onChange={e => setMat(e.target.value as 'acero' | 'otro')} style={field}><option value="acero" style={{ color: '#111' }}>Acero</option><option value="otro" style={{ color: '#111' }}>Otro (galvanizado, inox, aluminio…)</option></select></Row>
+          <Row label="Thk · espesor de chapa del codo" color={C.in} unit="mm"><select value={thk} onChange={e => setThk(e.target.value)} style={field}><option value="" style={{ color: '#111' }}>—</option>{[0.5, 0.8, 1, 1.5, 2, 3, 4, 5].map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, n % 1 ? 1 : 0)}</option>)}</select></Row>
           <Row label="B/A · relación de aspecto" color={C.mid} unit=""><span style={{ color: malBA ? '#b00020' : undefined }}>{ratio(r.aspecto)}</span></Row>
           <Row label="W · dimensión en el plano de curvatura" color={C.mid} unit="mm">{f1(r.W)}</Row>
           <Row label="R/B" color={C.mid} unit="">{ratio(r.RB)}</Row>
@@ -414,12 +415,13 @@ function CodosRectangulares() {
           <Row label="R exterior = R + W/2" color={C.mid} unit="mm">{f1(r.Ro)}</Row>
           <Row label={`Deflectores (splitters): X > ${CODO_X_DEFLECTORES}° y R/A o R/B < 1,5`} color={C.out} bold unit="">{xv == null || av == null || bv == null ? '' : r.requiere ? 'SÍ' : 'No'}</Row>
           {!mal && r.requiere && (<>
-            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><img src="./img/codo-splitters-nota.png" alt="Nota: codos rectangulares con splitters si R/A o R/B < 1,5 y X > 44°, ver hoja 1E" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '0 auto' }} /></td></tr>
+            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><img src="./img/codo-splitters-nota.png" alt="Nota: codos rectangulares con splitters si R/A o R/B < 1,5 y X > 44°, ver hoja 1E" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '0 auto' }} /><img src="./img/codo-splitters-notas2.png" alt="Notas: splitters en curvas de más de 44°, mismo material y espesor que el codo (acero > 3 mm: chapa galvanizada de 3 mm), necesidad según tabla 1E-1" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '8px auto 0' }} /></td></tr>
             <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_CODO.det} v={vDet} alt="Detalle 1E: W, R1, R, R2, R3" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
             <Row label={`Tabla 1E-1 · código (${r.fila?.txt ?? 'sin fila'})`} color={C.mid} unit="">{r.fila?.cod ?? ''}</Row>
             <Row label="Nº de álabes (según tabla 1E-1)" color={C.in} unit=""><select value={String(r.N ?? '')} onChange={e => setNal(e.target.value)} style={field}>{r.opciones.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{n}</option>)}</select></Row>
             {r.radios.map((q, k) => <Row key={k} label={`Radio del álabe ${k + 1} (a eje del conducto; nomograma 1E-2: reparto geométrico entre R interior y R exterior)`} color={C.out} unit="mm">{f1(q, 1)}</Row>)}
             {r.sep.map((q, k) => <Row key={'s' + k} label={k === 0 ? 'R2 · separación pared interior – álabe 1' : k === r.sep.length - 1 ? `R${k + 2} · separación álabe ${k} – pared exterior` : `R${k + 2} · separación álabe ${k} – álabe ${k + 1}`} color={C.mid} unit="mm">{f1(q, 1)}</Row>)}
+            <Row label="Material y espesor de los álabes (mismo que el codo; acero > 3 mm → chapa galvanizada de 3 mm)" color={C.out} unit="mm">{r.eAlabe == null ? na : `${r.aceroGrueso ? 'Galv. ' : mat === 'acero' ? 'Acero ' : 'Igual '}${f1(r.eAlabe)}`}</Row>
             <Row label="Soldadura de los álabes: 3e (máx. 10 mm) – 25e · longitud de cordón / paso" color={C.out} unit="mm">{r.cordon != null ? `${f1(r.cordon)} / ${f1(r.paso)}` : na}</Row>
             <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Para R/W ≤ 1 y A &gt; 300 ver tabla 1E-1. Los radios se leen en el nomograma 1E-2 uniendo el radio interior (izquierda) con el exterior (derecha) y cortando en la columna de cada álabe (1º de 3, 1º de 2, 2º de 3…); aquí se calcula en escala logarítmica.</td></tr>
             <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>

@@ -15,6 +15,11 @@ describe('codos', () => {
     expect(codoRectangular({ A: 300, B: 400, X: 120, R: null, plano: 'B', thk: null, nAlabes: null }).errores.join()).toContain('0°');
     expect(codoRectangular({ A: 300, B: 400, X: 90, R: 150, plano: 'B', thk: null, nAlabes: null }).errores.join()).toContain('R/W');
   });
+  it('álabes: mismo espesor que el codo, salvo acero > 3 mm → galvanizado de 3 mm', () => {
+    expect(codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 5, nAlabes: null, acero: true }).eAlabe).toBe(3);
+    expect(codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 5, nAlabes: null, acero: false }).eAlabe).toBe(5);
+    expect(codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 3, nAlabes: null, acero: true }).eAlabe).toBe(3);
+  });
   it('rectangular: sin deflectores a 44° o menos', () => { expect(codoRectangular({ A: 300, B: 400, X: 44, R: null, plano: 'B', thk: null, nAlabes: null }).requiere).toBe(false); });
   it('gajos: 30° → 3 piezas a/2–a–a/2 y longitudes', () => {
     const g = codoGajos({ D: 400, Z: 30, R: null, n: null }); expect(g.n).toBe(3); expect(g.a).toBe(15);
