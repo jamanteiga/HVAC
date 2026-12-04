@@ -72,8 +72,16 @@ export function DataGrid(p: Props) {
           stopEditingWhenCellsLoseFocus enterNavigatesVerticallyAfterEdit
           onGridSizeChanged={p.fit ? (e => { const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0); if (e.clientWidth < tot) e.api.sizeColumnsToFit(); }) : undefined}
           onCellKeyDown={(e: any) => {
-            const ev = e.event as KeyboardEvent | null; if (!ev || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
-            const inp = ev.target as HTMLInputElement; if (!e.api.getEditingCells().length || inp?.tagName !== 'INPUT') return;
+            const ev = e.event as KeyboardEvent | null; if (!ev) return;
+            const inp = ev.target as HTMLInputElement;
+            // Flecha arriba/abajo con la celda en edición: confirma el valor y pasa a la misma columna de la fila anterior/siguiente.
+            if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.altKey && e.api.getEditingCells().length && inp?.tagName === 'INPUT' && e.rowIndex != null) {
+              const r = e.rowIndex + (ev.key === 'ArrowDown' ? 1 : -1); ev.preventDefault(); e.api.stopEditing();
+              if (r >= 0 && r < e.api.getDisplayedRowCount()) e.api.setFocusedCell(r, e.column);
+              return;
+            }
+            if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+            if (!e.api.getEditingCells().length || inp?.tagName !== 'INPUT') return;
             const alFinal = ev.key === 'ArrowRight' ? inp.selectionStart === inp.value.length && inp.selectionEnd === inp.value.length : inp.selectionStart === 0 && inp.selectionEnd === 0;
             if (!alFinal) return; // en medio del texto, la flecha mueve el cursor
             ev.preventDefault(); const cols = e.api.getAllDisplayedColumns(); const i = cols.findIndex((c: any) => c.getColId() === e.column.getColId()); const sig = cols[i + (ev.key === 'ArrowRight' ? 1 : -1)];
