@@ -370,8 +370,8 @@ function JuntaPasamuros() {
 const T = (def: string) => (val: string | null) => val ?? def;
 const COTAS_CODO: Record<string, CotasCfg> = {
   gajos: { src: './img/codo-gajos.png', w: 603, h: 476, fs: 3.3, etq: [{ k: 'D', x: 418, y: 72, t: T('D') }, { k: 'Z', x: 58, y: 157, rot: true, t: T('Z°') }, { k: 'a', x: 113, y: 184, rot: true, t: T('a') }, { k: 'a2', x: 134, y: 384, ang: 70, t: T('a/2') }] },
-  a: { src: './img/codo-rect-a.png', w: 547, h: 489, fs: 3.3, etq: [{ k: 'X', x: 42, y: 214, rot: true, t: T('X°') }, { k: 'AB', x: 393, y: 118, ang: 50, t: T('A×B') }, { k: 'R', x: 515, y: 378, t: T('R') }] },
-  b: { src: './img/codo-rect-b.png', w: 546, h: 453, fs: 3.3, etq: [{ k: 'X', x: 43, y: 177, rot: true, t: T('X°') }, { k: 'AB', x: 373, y: 82, ang: 50, t: T('B×A') }, { k: 'R', x: 508, y: 330, t: T('R') }] },
+  a: { src: './img/codo-rect-a.png', w: 547, h: 489, fs: 3.3, etq: [{ k: 'X', x: 42, y: 214, rot: true, t: T('X°') }, { k: 'AB', x: 393, y: 118, ang: 50, t: T('A×B') }, { k: 'R', x: 515, y: 378, t: T('R') }, { k: 'W', x: 440, y: 442, t: T('W') }] },
+  b: { src: './img/codo-rect-b.png', w: 546, h: 453, fs: 3.3, etq: [{ k: 'X', x: 43, y: 177, rot: true, t: T('X°') }, { k: 'AB', x: 373, y: 82, ang: 50, t: T('B×A') }, { k: 'R', x: 508, y: 330, t: T('R') }, { k: 'W', x: 440, y: 402, t: T('W') }] },
   det: { src: './img/codo-splitter-detalle.png', w: 980, h: 607, fs: 2.6, etq: [{ k: 'W', x: 95, y: 165, rot: true, t: T('W') }, { k: 'R1', x: 222, y: 382, t: T('R1') }, { k: 'R', x: 428, y: 348, t: T('R') }, { k: 'R2', x: 415, y: 458, t: T('R2') }, { k: 'R3', x: 520, y: 458, t: T('R3') }] },
 };
 
@@ -388,7 +388,7 @@ function CodosRectangulares() {
   const na = <span style={{ opacity: 0.5 }}>—</span>;
   const vals = { A: f1(av), B: f1(bv) };
   const foto = plano === 'A' ? COTAS_CODO.a : COTAS_CODO.b;
-  const vFoto = { X: xv != null ? `X=${f1(xv)}°` : null, AB: av && bv ? (plano === 'A' ? `${vals.A}×${vals.B}` : `${vals.B}×${vals.A}`) : null, R: r.R != null ? `R=${f1(r.R)}` : null };
+  const vFoto = { X: xv != null ? `X=${f1(xv)}°` : null, AB: av && bv ? (plano === 'A' ? `A=${vals.A}\nB=${vals.B}` : `B=${vals.B}\nA=${vals.A}`) : null, R: r.R != null ? `R=${f1(r.R)}` : null, W: r.W != null ? `W=${plano === 'A' ? 'A' : 'B'}=${f1(r.W)}` : null };
   const vDet = { W: r.W != null ? `W=${f1(r.W)}` : null, R1: r.Ri != null ? `R1=${f1(r.Ri)}` : null, R: r.radios[0] != null ? `R=${f1(r.radios[0])}` : null, R2: r.sep[0] != null ? `R2=${f1(r.sep[0])}` : null, R3: r.sep[1] != null ? `R3=${f1(r.sep[1])}` : null };
   return (
     <Ampliable>

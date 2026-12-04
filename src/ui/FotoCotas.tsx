@@ -13,7 +13,7 @@ export function FotoCotas({ cfg, v, mal = [], alt, style, maxWidth }: { cfg: Cot
       {cfg.etq.map((e, i) => {
         const val = v[e.k] ?? null; const rojo = mal.includes(e.k);
         return (
-          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : e.ang ? ` rotate(${e.ang}deg)` : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'nowrap', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
+          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : e.ang ? ` rotate(${e.ang}deg)` : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'pre', textAlign: 'center', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
             {e.t ? e.t(val) : `${e.l ?? e.k}${val ? ` = ${val}` : ''}`}
           </span>
         );
