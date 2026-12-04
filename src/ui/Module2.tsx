@@ -92,6 +92,23 @@ function Ducts() {
     if (pa?.bifurca && pa.eCaudal != null && !r.continuaDe) { const hs = P().filter(x => x.padre === pa.uid && !x.continuaDe); if (hs.length === 2) { const o = hs.find(x => x.uid !== id)!; update('ducts', o.uid, { eCaudal: Math.max(0, red(pa.eCaudal - v)) }); } }
     if (r.bifurca) { const hs = P().filter(x => x.padre === r.uid && !x.continuaDe); if (hs.length === 2) { const s = hs.reduce((a, h) => a + (h.eCaudal ?? 0), 0); hs.forEach(h => update('ducts', h.uid, { eCaudal: red(s > 0 ? v * (h.eCaudal ?? 0) / s : v / 2) })); } }
   };
+  /** Arrastrar y soltar en el árbol: mueve un tramo con todo lo que cuelga de él y recodifica los Nº de posición según el nuevo nivel. */
+  const [arr, setArr] = useState<string | null>(null); const [dz, setDz] = useState<{ uid: string; zona: 'antes' | 'dentro' | 'despues' } | null>(null);
+  const mover = (id: string, destino: string, zona: 'antes' | 'dentro' | 'despues') => {
+    const P = useStore.getState().project.ducts; const raiz = P.find(r => r.uid === id), dest = P.find(r => r.uid === destino); if (!raiz || !dest) return;
+    const bloque = new Set([id, ...descendientes(P, id)]); if (bloque.has(destino)) return;
+    const mov = P.filter(r => bloque.has(r.uid)).map(r => r.uid === id ? { ...r, padre: zona === 'dentro' ? dest.uid : (dest.padre ?? null), continuaDe: undefined } : { ...r, codigo: r.codigo });
+    const resto = P.filter(r => !bloque.has(r.uid)); const ix = (u: string) => resto.findIndex(r => r.uid === u);
+    const fin = Math.max(ix(destino), ...descendientes(resto, destino).map(ix));
+    const pos = zona === 'antes' ? ix(destino) : fin + 1;
+    const nuevo = [...resto.slice(0, pos), ...mov.map(r => ({ ...r, codigo: '' })), ...resto.slice(pos)];
+    // recodificar el bloque (padres siempre antes que hijos en la tabla)
+    for (const r of nuevo.filter(x => bloque.has(x.uid))) {
+      const niv = nivelesDuctos(nuevo).get(r.uid) ?? 1; const base = r.continuaDe ? nuevo.find(x => x.uid === r.continuaDe)?.codigo : undefined;
+      r.codigo = r.continuaDe ? codigoContinuacion(nuevo, base || String(niv)) : nuevaLinea(nuevo, niv);
+    }
+    useStore.getState().replaceRows('ducts', nuevo); setSelected('ducts', id);
+  };
   const insertar = (id: string, w: 'above' | 'below') => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); };
   const [mn, setMn] = useState<{ r: DuctRow; x: number; y: number } | null>(null);
   const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
@@ -130,8 +147,11 @@ function Ducts() {
         </div>
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
-          <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n}`}
-            style={{ ...flecha, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
+          <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a otra rama`}
+            draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.uid); setArr(r.uid); }} onDragEnd={() => { setArr(null); setDz(null); }}
+            onDragOver={e => { if (!arr || arr === r.uid || descendientes(p.ducts, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
+            onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona); setArr(null); setDz(null); }}
+            style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
