@@ -512,7 +512,7 @@ function CodoGajos() {
   );
 }
 
-// ───────────────────────── 6.6 · Derivaciones ─────────────────────────
+// ───────────────────────── 6.3 · Derivaciones ─────────────────────────
 const COTAS_DERIV: Record<TipoDeriv, CotasCfg> = {
   rr: { src: './img/deriv-rr.png', w: 484, h: 377, fs: 3.3, etq: [{ k: 'A1B1', x: 385, y: 100, ang: 35, t: T('A1×B1') }, { k: 'AB', x: 27, y: 215, rot: true, t: T('A×B') }, { k: 'X', x: 211, y: 178, t: T('X°') }] },
   rc: { src: './img/deriv-rc.png', w: 453, h: 337, fs: 3.3, etq: [{ k: 'D', x: 322, y: 62, t: T('D') }, { k: 'X', x: 170, y: 172, t: T('X°') }] },
@@ -580,7 +580,7 @@ function Derivaciones() {
 export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'juntas' ? '6.3 · Juntas' : sub === 'pasamuros' ? '6.4 · Juntas pasamuros' : sub === 'derivaciones' ? '6.6 · Derivaciones' : '6.5 · Penetraciones'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'derivaciones' ? '6.3 · Derivaciones' : sub === 'juntas' ? '6.4 · Juntas' : sub === 'pasamuros' ? '6.5 · Juntas pasamuros' : '6.6 · Penetraciones'}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
