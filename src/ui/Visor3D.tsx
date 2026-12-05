@@ -132,8 +132,12 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
   return g;
 }
 
+const VISTAS: { n: string; d: [number, number, number] }[] = [
+  { n: 'Isométrica', d: [1, 0.7, 1.2] }, { n: 'Cara de acoplamiento', d: [0.25, 0.2, -1] }, { n: 'Lateral', d: [1, 0, 0] }, { n: 'Planta', d: [0, 1, 0.001] }, { n: 'Alzado', d: [0, 0, 1] },
+];
 export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const vista = useRef<((d: [number, number, number]) => void) | null>(null);
   useEffect(() => {
     const el = ref.current!; const W = () => el.clientWidth || 600;
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -145,8 +149,9 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); scene.add(grupo);
     const box = new THREE.Box3().setFromObject(grupo), c = box.getCenter(new THREE.Vector3()), tam = box.getSize(new THREE.Vector3()).length() || 500;
     const cam = new THREE.PerspectiveCamera(35, W() / alto, tam / 100, tam * 20);
-    cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1.3, 0.8, 0.9) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
+    cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1, 0.7, 1.2) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
     const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.update();
+    vista.current = d => { cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
     return () => {
@@ -156,6 +161,9 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     };
   }, [escena, alto]);
   return <div>
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 6 }}>
+      {VISTAS.map(v => <button key={v.n} type="button" onClick={() => vista.current?.(v.d)} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>{v.n}</button>)}
+    </div>
     <div ref={ref} data-testid="visor3d" style={{ width: '100%', height: alto, borderRadius: 4, overflow: 'hidden', cursor: 'grab' }} />
     <div style={{ fontSize: 12, opacity: 0.7, padding: '4px 2px' }}>Arrastrar: girar · rueda: zoom · botón derecho: desplazar. Modelo esquemático generado con los datos del formulario.{escena.nota ? ' ' + escena.nota : ''}</div>
   </div>;
