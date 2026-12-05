@@ -44,6 +44,14 @@ export const COTAS: Record<string, CotasCfg> = {
   'brida-rect4-detalle': { src: './img/brida-rect4-detalle.png', w: 493, h: 368, fs: 4.8, pad: 45, etq: [{ k: 'esp', x: 380, y: 395, t: val => `Espesor = ${val ?? ''} mm` }] },
   'junta1': { src: './img/junta-pasamuros1.png', w: 810, h: 457, fs: 3.1, etq: [{ k: 'AxB', x: 200, y: 262, rot: true, t: val => val ?? 'A × B' }, { k: 'AxB', x: 668, y: 262, rot: true, t: val => val ?? 'A × B' }] },
   'junta2': { src: './img/junta-pasamuros2.png', w: 568, h: 452, fs: 3.6, etq: [{ k: 'GxH', x: 483, y: 262, rot: true, t: val => val ?? 'G × H' }, { k: 'JxK', x: 536, y: 262, rot: true, t: val => val ?? 'J × K' }] },
+  'jn-flex': { src: './img/jn-flex.png', w: 745, h: 327, fs: 3.4, etq: [{ k: 'DN', l: 'ØDN', x: 222, y: 233, rot: true }] },
+  'jn-male': { src: './img/jn-male.png', w: 408, h: 430, fs: 4.2, etq: [{ k: 'DN', l: 'ØDN', x: 20, y: 190, rot: true }, { k: 'De', l: 'ØDe', x: 118, y: 215, rot: true }] },
+  'jn-female': { src: './img/jn-female.png', w: 487, h: 450, fs: 4, etq: [{ k: 'DN', l: 'ØDN', x: 62, y: 410 }, { k: 'Di', l: 'ØDi', x: 385, y: 190, rot: true }] },
+  'jn-brida': { src: './img/jn-brida.png', w: 832, h: 482, fs: 3, etq: [{ k: 'AxB', x: 213, y: 262, rot: true, t: val => val ?? 'A × B' }, { k: 'AxB', x: 683, y: 262, rot: true, t: val => val ?? 'A × B' }] },
+  'jn-acopl': { src: './img/jn-acopl.png', w: 589, h: 541, fs: 3.6, etq: [{ k: 'GxH', x: 508, y: 250, rot: true, t: val => val ?? 'G × H' }, { k: 'JxK', x: 541, y: 250, rot: true, t: val => val ?? 'J × K' }] },
+  'jn-sold': { src: './img/jn-sold.png', w: 567, h: 251, fs: 4, etq: [{ k: 'AxB', x: 497, y: 165, rot: true, t: val => val ?? 'A × B' }] },
+  'jn-bushed': { src: './img/jn-bushed.png', w: 834, h: 584, fs: 2.8, etq: [{ k: 'dim', x: 745, y: 250, rot: true, t: val => val ?? 'DN / A × B' }] },
+  'jn-metu': { src: './img/jn-metu.png', w: 734, h: 393, fs: 3.4, etq: [{ k: 'AxB', x: 370, y: 197, rot: true, t: val => val ?? 'A × B' }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };
 export const cotaNum = (x: number | null | undefined) => (x == null ? null : x.toLocaleString('es-ES', { maximumFractionDigits: 2 }));

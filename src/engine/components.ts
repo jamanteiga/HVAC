@@ -370,3 +370,44 @@ export function codo2Radios(i: { A?: number | null; B?: number | null; A1?: numb
   const R2 = A && R1 ? A + R1 : null;
   return { ok: errores.length === 0 && A != null && B != null && A1 != null && R1 != null, R1, R2, xc2: A && A1 ? A1 - A : null, altoTotal: R2, anchoTotal: A1 && R1 ? A1 + R1 : null, areaIni: A && B ? A * B : null, areaFin: A1 && B ? A1 * B : null, avisos, errores };
 }
+
+// ---- 6.4 Juntas (conductos no estancos, no acústicas): tablas 2D-1…2D-5, 2E-1, 2G-1 y 2G-1a ----
+export const JUNTA_COPIC = { chapa: '11614801', chapaAluminio: '14613326', sellador: '18452205', cinta: '18173132' } as const;
+export type MatRemache = 'al-al' | 'ac-ac' | 'ac-al';
+export const REMACHES: { mat: MatRemache; min: number; max: number; copic: string }[] = [
+  { mat: 'al-al', min: 1.6, max: 3.2, copic: '21154207' }, { mat: 'al-al', min: 3.2, max: 6.4, copic: '21154204' },
+  { mat: 'ac-ac', min: 0, max: 3.2, copic: '21151301' }, { mat: 'ac-al', min: 3.2, max: 6.4, copic: '21151302' },
+];
+export const REMACHE_SEP_MAX = 40; // mm entre centros
+/** COPIC del remache pop cerrado Ø4,8 (tabla 2D-2) según materiales a unir y espesor de la unión; null si queda fuera de tabla. */
+export function remache(mat: MatRemache, espesor: number | null): string | null {
+  if (espesor == null || !(espesor > 0)) return null;
+  return REMACHES.find(r => r.mat === mat && espesor >= r.min && espesor <= r.max)?.copic ?? null;
+}
+/** Junta circular no acústica: ØDe = ØDN − 2, ØDi = ØDN + 2; abrazadera y espirotubo flexible según ØDN (tablas 2D-3 y 2D-5). */
+export function juntaCircularNoAcustica(dn: number) {
+  return { De: dn - 2, Di: dn + 2, flexible: JUNTA_ESPIRO[dn] ?? null, abrazadera: ABRAZADERA[dn] ?? null };
+}
+/** Perímetro y nº mínimo de remaches por fila (separación ≤ 40 mm entre centros). */
+export const remachesPorFila = (perimetro: number) => Math.ceil(perimetro / REMACHE_SEP_MAX - 1e-9);
+/** Junta rectangular no acústica / junta con manguito: A×B nominal; E×F = (A+2)×(B+2); G×H = A×B exterior; J×K = (G+2)×(H+2). */
+export function juntaRectNoAcustica(a: number, b: number) { const G = a, H = b; return { E: a + 2, F: b + 2, G, H, J: G + 2, K: H + 2, perim: 2 * (a + b) }; }
+export const MANGUITO = { ancho: 60, minimoBorde: 40 }; // bushed joint, det. 2E-2
+export const ACOPLAMIENTO = { ancho: 100, solape: 100 }; // coupling joint (hasta ND 250 equiv.), det. 2F-2
+export const BRIDADA = { minBrida: 10, minManguito: 35 }; // flanged joint, det. 2F-1
+// Unión METU M2/M3 (tabla 2G-1a): perfil según la dimensión del lado del conducto (desde X mm); presión de trabajo hasta 1000 Pa; separación máx. entre juntas intermedias 330 mm.
+export type SerieMetu = 'M2' | 'M3';
+export const METU_ESCALONES: Record<SerieMetu, { desde: number; perfiles: string[] }[]> = {
+  M2: [{ desde: 1000, perfiles: ['M2-0,6'] }, { desde: 1200, perfiles: ['M2-0,7', 'M2-0,9'] }],
+  M3: [{ desde: 1200, perfiles: ['M3-0,7'] }, { desde: 1300, perfiles: ['M3-0,8'] }, { desde: 1500, perfiles: ['M3-0,9', 'M3-1,2'] }],
+};
+export const METU_ALTURA: Record<SerieMetu, number> = { M2: 20, M3: 30 };
+export const METU_COPIC: Record<SerieMetu, string> = { M2: '22759F11', M3: '22759D74' };
+export const METU_SEP_MAX = 330, METU_PRESION = 1000;
+/** Perfil METU recomendado para la mayor dimensión del conducto; null si queda por debajo del primer escalón de la tabla. */
+export function perfilMetu(serie: SerieMetu, lado: number | null): string[] | null {
+  if (lado == null) return null;
+  const e = METU_ESCALONES[serie].filter(x => lado >= x.desde); return e.length ? e[e.length - 1].perfiles : null;
+}
+/** Juntas intermedias necesarias en un lado de longitud L (separación ≤ 330) y separación resultante. */
+export function metuIntermedias(L: number) { const n = Math.max(0, Math.ceil(L / METU_SEP_MAX - 1e-9) - 1); return { n, paso: L / (n + 1) }; }

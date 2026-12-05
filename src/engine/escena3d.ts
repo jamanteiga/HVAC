@@ -123,3 +123,37 @@ export function escenaTransicion(p: { s1: SecT; s2: SecT; L: number }): Escena {
 export function escenaCodo2R(p: { A: number; B: number; A1: number; R1: number }): Escena {
   return { piezas: [{ k: 'codo2r', nombre: 'Codo de dos radios', ...p, color: PIEZA }], nota: 'Entrada horizontal A×B, salida vertical A1×B, con tramos rectos a ambos lados.' };
 }
+
+const FLEX = '#a9c5a0', SELLO = '#c9a26b';
+/** Junta circular no acústica. tipo 'flex': espirotubo DN + abrazadera sobre el extremo macho De del conducto (det. 2A-2);
+ *  'macho': conducto comercial DN con el extremo macho De del conducto fabricado insertado 50 mm (2A-1);
+ *  'hembra': accesorio comercial DN insertado 50 mm en el manguito hembra Di del conducto fabricado (2A-3). */
+export function escenaJuntaCircNoAc(p: { dn: number; tipo: 'flex' | 'macho' | 'hembra' }): Escena {
+  const { dn } = p, De = dn - 2, ins = 50;
+  if (p.tipo === 'hembra') return { piezas: [
+    { k: 'tubo', nombre: 'Accesorio comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: PIEZA },
+    { k: 'tubo', nombre: 'Conducto fabricado (manguito hembra ØDi)', forma: { t: 'circ', d: dn + 4 }, pared: 1, largo: 300, z: 100, color: DUCTO },
+  ], nota: 'Esquema: el accesorio comercial ØDN entra 50 mm en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.' };
+  const exterior = p.tipo === 'flex';
+  return { piezas: [
+    { k: 'tubo', nombre: exterior ? 'Espirotubo flexible (ØDN)' : 'Conducto comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: exterior ? FLEX : PIEZA },
+    { k: 'tubo', nombre: 'Conducto fabricado (extremo macho ØDe)', forma: { t: 'circ', d: De }, pared: 1, largo: 300, z: 100, color: DUCTO },
+    ...(exterior ? [{ k: 'tubo', nombre: 'Abrazadera', forma: { t: 'circ', d: dn + 10 }, pared: 5, largo: 12, z: -25, color: JUNTA } as Pieza] : []),
+  ], nota: exterior ? 'Esquema: espirotubo ØDN sobre el extremo macho ØDe = ØDN − 2 (50 mm de solape) y abrazadera.' : 'Esquema: el extremo macho ØDe = ØDN − 2 entra 50 mm en el conducto comercial ØDN.' };
+}
+/** Juntas rectangulares no acústicas: bridada (2F-1), acoplamiento (2F-2, hasta ND 250 equiv.), soldada (2F-3), manguito/bushed (2E-2, también circular) y METU (2F-4). */
+export function escenaJuntaRectNoAc(p: { tipo: 'bridada' | 'acoplamiento' | 'soldada' | 'manguito' | 'metu'; A: number; B: number; circ?: boolean; dn?: number; h?: number }): Escena {
+  const { A, B } = p, L = 250;
+  const duct = (z: number, largo: number, color = DUCTO, nombre = 'Conducto'): Pieza => ({ k: 'tubo', nombre, forma: p.circ && p.dn ? { t: 'circ', d: p.dn } : { t: 'rect', w: B, h: A }, pared: 1, largo, z, color });
+  if (p.tipo === 'acoplamiento') return escenaJuntaRect(A, B, A + 2, B + 2); // J×K = (G+2)×(H+2)
+  if (p.tipo === 'soldada') return { piezas: [duct(0, 2 * L), { k: 'tubo', nombre: 'Cordón de soldadura', forma: { t: 'rect', w: B + 4, h: A + 4 }, pared: 2, largo: 6, z: 0, color: JUNTA }], nota: 'Esquema: unión soldada a tope de dos conductos fabricados A×B.' };
+  if (p.tipo === 'manguito') {
+    const forma: Forma = p.circ && p.dn ? { t: 'circ', d: p.dn + 2 + 2 } : { t: 'rect', w: B + 2 + 2, h: A + 2 + 2 };
+    return { piezas: [duct(0, 2 * L), { k: 'tubo', nombre: 'Manguito (bushed joint)', forma, pared: 1, largo: MANGUITO_ANCHO, z: 0, color: JUNTA }], nota: 'Esquema: manguito de 60 mm centrado en la unión; Di = DN + 2 (E×F = (A+2)×(B+2)). Espesor del manguito 1 mm solo a efectos de dibujo.' };
+  }
+  const f = p.tipo === 'metu' ? (p.h ?? 20) : 30, t = p.tipo === 'metu' ? 6 : 4;
+  const marco = (z: number): Pieza => ({ k: 'placa', nombre: p.tipo === 'metu' ? 'Perfil METU' : 'Brida', forma: { t: 'rect', w: B + 2 * f, h: A + 2 * f }, hueco: { t: 'rect', w: B, h: A }, t, z, color: ACERO });
+  if (p.tipo === 'metu') return { piezas: [duct(-L / 2 - t, L), duct(L / 2 + t, L), marco(-t / 2 - 0.5), marco(t / 2 + 0.5)], nota: `Esquema: unión de dos conductos con perfil METU de ${f} mm de altura (dibujo simplificado).` };
+  return { piezas: [duct(-L / 2, L, PIEZA, 'Conducto / equipo'), marco(t / 2), duct(L / 2 + t, L, DUCTO, 'Conducto fabricado')], nota: 'Esquema: brida entre conducto/equipo y conducto fabricado (mín. 10 mm y 35 mm a cada lado según el detalle; dibujo simplificado).' };
+}
+const MANGUITO_ANCHO = 60;
