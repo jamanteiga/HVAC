@@ -316,3 +316,57 @@ export function derivacion(i: DerivIn): DerivOut {
     areaDeriv: aD, areaPrinc: aP, relArea: aD != null && aP ? aD / aP : null, Dm: i.tipo === 'ccr' ? altoPr : null, alfa, Lmin, avisos, errores,
   };
 }
+
+// ───────────────────────── 6.7 · Transiciones fabricadas y codo de dos radios ─────────────────────────
+export const TRANS_L_STD = 150;
+/** Pendiente máxima orientativa (°) de una generatriz de transición; aviso, no bloquea. */
+export const TRANS_PEND_AVISO = 15;
+const pn = (v?: number | null) => (v != null && v > 0 ? v : null);
+const gradosDe = (dy: number, L: number) => Math.atan(Math.abs(dy) / L) * 180 / Math.PI;
+
+export interface TransOut {
+  ok: boolean; L: number; lGenMax: number | null; pendMax: number | null; relArea: number | null; areaIni: number | null; areaFin: number | null;
+  gen: { nombre: string; largo: number; pend: number }[]; avisos: string[]; errores: string[]; extra: Record<string, number | null>;
+}
+function transBase(L0: number | null | undefined, gen: { nombre: string; dy: number }[], areaIni: number | null, areaFin: number | null, errores: string[], extra: Record<string, number | null>): TransOut {
+  const avisos: string[] = [];
+  const L = pn(L0) ?? TRANS_L_STD;
+  if (L0 != null && L0 > 0 && L0 < TRANS_L_STD) avisos.push(`L < ${TRANS_L_STD} mm: donde sea posible L ≥ ${TRANS_L_STD} mm (valor estándar); el diseñador puede reducirla por razones de diseño.`);
+  const g = gen.map(x => ({ nombre: x.nombre, largo: Math.hypot(L, x.dy), pend: gradosDe(x.dy, L) }));
+  const pendMax = g.length ? Math.max(...g.map(x => x.pend)) : null;
+  if (pendMax != null && pendMax > TRANS_PEND_AVISO) avisos.push(`Pendiente máxima de generatriz ${pendMax.toFixed(1)}° > ${TRANS_PEND_AVISO}° (orientativo): transición brusca; valorar aumentar L.`);
+  return { ok: errores.length === 0 && g.length > 0, L, lGenMax: g.length ? Math.max(...g.map(x => x.largo)) : null, pendMax, relArea: areaIni && areaFin ? areaFin / areaIni : null, areaIni, areaFin, gen: g, avisos, errores, extra };
+}
+/** Ilustración 1: transición circular D1 → D2, longitud L y excentricidad X entre ejes (X = 0 → concéntrica). */
+export function transicionCircular(i: { D1?: number | null; D2?: number | null; L?: number | null; X?: number | null }): TransOut {
+  const D1 = pn(i.D1), D2 = pn(i.D2), X = i.X ?? 0, errores: string[] = [];
+  if (i.X != null && i.X < 0) errores.push('X (desplazamiento entre ejes) no puede ser negativo.');
+  const gen = D1 && D2 ? [{ nombre: 'Generatriz superior', dy: (X + D2 / 2) - D1 / 2 }, { nombre: 'Generatriz inferior', dy: (X - D2 / 2) + D1 / 2 }] : [];
+  return transBase(i.L, gen, D1 ? Math.PI * D1 * D1 / 4 : null, D2 ? Math.PI * D2 * D2 / 4 : null, errores, { X });
+}
+/** Ilustración 2: transición rectangular A1×B1 → A2×B2; X = desplazamiento del lado inferior de A2 respecto al de A1. */
+export function transicionRectangular(i: { A1?: number | null; B1?: number | null; A2?: number | null; B2?: number | null; L?: number | null; X?: number | null }): TransOut {
+  const A1 = pn(i.A1), B1 = pn(i.B1), A2 = pn(i.A2), B2 = pn(i.B2), X = i.X ?? 0, errores: string[] = [];
+  if (i.X != null && i.X < 0) errores.push('X (desplazamiento) no puede ser negativo.');
+  const gen = A1 && A2 && B1 && B2 ? [{ nombre: 'Lado inferior', dy: X }, { nombre: 'Lado superior', dy: (X + A2) - A1 }, { nombre: 'Caras laterales (B)', dy: (B2 - B1) / 2 }] : [];
+  return transBase(i.L, gen, A1 && B1 ? A1 * B1 : null, A2 && B2 ? A2 * B2 : null, errores, { X });
+}
+/** Ilustración 3: transición de circular D1 a rectangular A1×B1; X = distancia del eje del círculo al lado superior del rectángulo. */
+export function transicionCircRect(i: { D1?: number | null; A1?: number | null; B1?: number | null; L?: number | null; X?: number | null }): TransOut {
+  const D1 = pn(i.D1), A1 = pn(i.A1), B1 = pn(i.B1), errores: string[] = [];
+  const X = i.X != null ? i.X : A1 ? A1 / 2 : null;   // por defecto, rectángulo centrado sobre el eje
+  if (X != null && A1 && (X < 0 || X > A1)) errores.push('X debe estar entre 0 y A1 (el eje del círculo debe quedar dentro del rectángulo).');
+  const gen = D1 && A1 && B1 && X != null ? [{ nombre: 'Lado superior (A1)', dy: X - D1 / 2 }, { nombre: 'Lado inferior (A1)', dy: (X - A1) + D1 / 2 }, { nombre: 'Caras laterales (B1)', dy: (B1 - D1) / 2 }] : [];
+  const r = transBase(i.L, gen, D1 ? Math.PI * D1 * D1 / 4 : null, A1 && B1 ? A1 * B1 : null, errores, { X, Deq: A1 && B1 ? Math.sqrt(4 * A1 * B1 / Math.PI) : null, yc: X != null && A1 ? X - A1 / 2 : null });
+  return r;
+}
+export interface Codo2RadiosOut { ok: boolean; R1: number | null; R2: number | null; xc2: number | null; altoTotal: number | null; anchoTotal: number | null; areaIni: number | null; areaFin: number | null; avisos: string[]; errores: string[] }
+/** Ilustración 4: codo de 90° de dos radios. Entrada A×B (horizontal), salida A1×B (vertical). Radio interior R1; radio exterior R2 = A + R1 (centro desplazado A1 − A). */
+export function codo2Radios(i: { A?: number | null; B?: number | null; A1?: number | null; R1?: number | null }): Codo2RadiosOut {
+  const A = pn(i.A), B = pn(i.B), A1 = pn(i.A1), errores: string[] = [], avisos: string[] = [];
+  const R1 = i.R1 != null ? (i.R1 > 0 ? i.R1 : null) : A ? A / 2 : null;
+  if (i.R1 != null && !(i.R1 > 0)) errores.push('R1 debe ser mayor que 0.');
+  if (A && A1 && A1 < A) avisos.push('A1 < A: el centro del radio exterior R2 queda a la izquierda del centro de R1.');
+  const R2 = A && R1 ? A + R1 : null;
+  return { ok: errores.length === 0 && A != null && B != null && A1 != null && R1 != null, R1, R2, xc2: A && A1 ? A1 - A : null, altoTotal: R2, anchoTotal: A1 && R1 ? A1 + R1 : null, areaIni: A && B ? A * B : null, areaFin: A1 && B ? A1 * B : null, avisos, errores };
+}

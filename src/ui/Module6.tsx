@@ -9,6 +9,8 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
+import { transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, TRANS_L_STD } from '../engine/components';
+import { escenaTransicion, escenaCodo2R } from '../engine/escena3d';
 import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/components';
 import { escenaDerivacion } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
@@ -577,15 +579,169 @@ function Derivaciones() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' }) {
+// ───────────────────────── 6.7 · Transiciones fabricadas · codo de dos radios ─────────────────────────
+const COTAS_TR: Record<string, CotasCfg> = {
+  circ: { src: './img/trans-circ.png', w: 691, h: 318, fs: 3.2, etq: [{ k: 'D1', x: 40, y: 162, rot: true, t: T('D1') }, { k: 'D2', x: 605, y: 148, rot: true, t: T('D2') }, { k: 'X', x: 512, y: 150, rot: true, t: T('X') }, { k: 'L', x: 298, y: 248, t: T('L') }] },
+  rect: { src: './img/trans-rect.png', w: 486, h: 316, fs: 3.0, etq: [{ k: 'A1B1', x: 42, y: 132, rot: true, t: T('A1×B1') }, { k: 'A2B2', x: 434, y: 118, rot: true, t: T('A2×B2') }, { k: 'X', x: 435, y: 195, rot: true, t: T('X') }, { k: 'L', x: 272, y: 257, t: T('L') }] },
+  cr: { src: './img/trans-circrect.png', w: 593, h: 275, fs: 3.0, etq: [{ k: 'D1', x: 44, y: 140, rot: true, t: T('D1') }, { k: 'X', x: 452, y: 92, rot: true, t: T('X') }, { k: 'A1B1', x: 530, y: 112, rot: true, t: T('A1×B1') }, { k: 'L', x: 268, y: 231, t: T('L') }] },
+  c2r: { src: './img/codo-2r.png', w: 662, h: 424, fs: 3.0, etq: [{ k: 'R2h', x: 27, y: 185, rot: true, t: T('A+R1') }, { k: 'AB', x: 78, y: 115, rot: true, t: T('A×B') }, { k: 'R1', x: 234, y: 277, ang: -28, t: T('R1') }, { k: 'R2', x: 458, y: 237, ang: -22, t: T('R2') }, { k: 'R2b', x: 495, y: 325, t: T('A+R1') }, { k: 'A1B', x: 455, y: 368, t: T('A1×B') }] },
+};
+function useFormTr() {
+  const g = useContext(Grande);
+  const f1 = (n: number | null | undefined, d = 1) => (n == null ? '' : fmt(n, Number.isInteger(n) ? 0 : d));
+  const inp = (v: string, set: (s: string) => void, rojo = false, ph = '') => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: rojo ? '#b00020' : '#111', fontWeight: rojo ? 700 : 400, borderBottom: rojo ? '2px solid #b00020' : field.borderBottom }} />;
+  const pos = (s: string) => { const v = parseNum(s); return v != null && v > 0 ? v : null; };
+  const avisos = (errores: string[], av: string[]) => <>
+    {errores.map((m, i) => <tr key={'e' + i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
+    {av.map((m, i) => <tr key={'a' + i}><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>ⓘ {m}</td></tr>)}
+  </>;
+  const resTrans = (r: ReturnType<typeof transicionCircular>) => <>
+    {r.gen.map(x => <Row key={x.nombre} label={`${x.nombre} · longitud (pendiente ${fmt(x.pend, 1)}°)`} color={C.mid} unit="mm">{fmt(x.largo, 1)}</Row>)}
+    <Row label="Sección inicial" color={C.mid} unit="mm²">{r.areaIni != null ? fmt(r.areaIni, 0) : ''}</Row>
+    <Row label="Sección final" color={C.mid} unit="mm²">{r.areaFin != null ? fmt(r.areaFin, 0) : ''}</Row>
+    <Row label="Relación de secciones final / inicial" color={C.mid} unit="">{r.relArea != null ? fmt(r.relArea, 2) : ''}</Row>
+    <Row label="L aplicada (por defecto 150 mm)" color={C.out} bold unit="mm">{f1(r.L)}</Row>
+    <Row label="Longitud de la generatriz más larga" color={C.out} bold unit="mm">{f1(r.lGenMax)}</Row>
+  </>;
+  return { g, f1, inp, pos, avisos, resTrans };
+}
+const NOTA_TRANS = 'Donde sea posible, L ≥ 150 mm (valor estándar); el diseñador puede reducir esa distancia por razones de diseño.';
+
+function TransicionCircular() {
+  const { g, f1, inp, pos, avisos, resTrans } = useFormTr();
+  const [d1, setD1] = usePS('tr1.d1', ''), [d2, setD2] = usePS('tr1.d2', ''), [l, setL] = usePS('tr1.l', ''), [x, setX] = usePS('tr1.x', '');
+  const r = transicionCircular({ D1: pos(d1), D2: pos(d2), L: pos(l), X: x === '' ? null : parseNum(x) });
+  const v: Record<string, string | null> = { D1: pos(d1) ? `D1=${f1(pos(d1))}` : null, D2: pos(d2) ? `D2=${f1(pos(d2))}` : null, X: x !== '' ? `X=${f1(parseNum(x))}` : null, L: pos(d1) && pos(d2) ? `L=${f1(r.L)}` : null };
+  const cy = parseNum(x) ?? 0;
+  const escena = r.ok ? escenaTransicion({ s1: { t: 'circ', d: pos(d1)!, cy: 0 }, s2: { t: 'circ', d: pos(d2)!, cy }, L: r.L }) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TRANSICIÓN CIRCULAR</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_TR.circ} v={v} alt="Transición circular: D1, D2, L, X" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+          {avisos(r.errores, r.avisos)}
+          <Row label="D1 · diámetro nominal de entrada (sin material)" color={C.in} unit="mm">{inp(d1, setD1)}</Row>
+          <Row label="D2 · diámetro nominal de salida (sin material)" color={C.in} unit="mm">{inp(d2, setD2)}</Row>
+          <Row label="L · longitud de la transición (por defecto 150 mm)" color={C.in} unit="mm">{inp(l, setL, false, String(TRANS_L_STD))}</Row>
+          <Row label="X · desplazamiento entre ejes (0 = concéntrica; D2 por encima de D1)" color={C.in} unit="mm">{inp(x, setX, false, '0')}</Row>
+          {resTrans(r)}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>{NOTA_TRANS} La pendiente máxima de generatriz superior a 15° solo avisa (valor orientativo).</td></tr>
+          <Fila3D id="tr1" escena={escena} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TransicionRectangular() {
+  const { g, f1, inp, pos, avisos, resTrans } = useFormTr();
+  const [a1, setA1] = usePS('tr2.a1', ''), [b1, setB1] = usePS('tr2.b1', ''), [a2, setA2] = usePS('tr2.a2', ''), [b2, setB2] = usePS('tr2.b2', ''), [l, setL] = usePS('tr2.l', ''), [x, setX] = usePS('tr2.x', '');
+  const r = transicionRectangular({ A1: pos(a1), B1: pos(b1), A2: pos(a2), B2: pos(b2), L: pos(l), X: x === '' ? null : parseNum(x) });
+  const v: Record<string, string | null> = { A1B1: pos(a1) && pos(b1) ? `A1=${f1(pos(a1))}\nB1=${f1(pos(b1))}` : null, A2B2: pos(a2) && pos(b2) ? `A2=${f1(pos(a2))}\nB2=${f1(pos(b2))}` : null, X: x !== '' ? `X=${f1(parseNum(x))}` : null, L: pos(a1) && pos(a2) ? `L=${f1(r.L)}` : null };
+  const X = parseNum(x) ?? 0;
+  const escena = r.ok ? escenaTransicion({ s1: { t: 'rect', h: pos(a1)!, w: pos(b1)!, cy: pos(a1)! / 2 }, s2: { t: 'rect', h: pos(a2)!, w: pos(b2)!, cy: X + pos(a2)! / 2 }, L: r.L }) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TRANSICIÓN RECTANGULAR</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_TR.rect} v={v} alt="Transición rectangular: A1×B1, A2×B2, L, X" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+          {avisos(r.errores, r.avisos)}
+          <Row label="A1 · alto nominal de entrada (en el plano del dibujo)" color={C.in} unit="mm">{inp(a1, setA1)}</Row>
+          <Row label="B1 · ancho nominal de entrada" color={C.in} unit="mm">{inp(b1, setB1)}</Row>
+          <Row label="A2 · alto nominal de salida" color={C.in} unit="mm">{inp(a2, setA2)}</Row>
+          <Row label="B2 · ancho nominal de salida" color={C.in} unit="mm">{inp(b2, setB2)}</Row>
+          <Row label="L · longitud de la transición (por defecto 150 mm)" color={C.in} unit="mm">{inp(l, setL, false, String(TRANS_L_STD))}</Row>
+          <Row label="X · desplazamiento del lado inferior de A2 respecto al de A1 (0 = enrasados)" color={C.in} unit="mm">{inp(x, setX, false, '0')}</Row>
+          {resTrans(r)}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>{NOTA_TRANS} La pendiente máxima de generatriz superior a 15° solo avisa (valor orientativo).</td></tr>
+          <Fila3D id="tr2" escena={escena} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TransicionCircRect() {
+  const { g, f1, inp, pos, avisos, resTrans } = useFormTr();
+  const [d1, setD1] = usePS('tr3.d1', ''), [a1, setA1] = usePS('tr3.a1', ''), [b1, setB1] = usePS('tr3.b1', ''), [l, setL] = usePS('tr3.l', ''), [x, setX] = usePS('tr3.x', '');
+  const r = transicionCircRect({ D1: pos(d1), A1: pos(a1), B1: pos(b1), L: pos(l), X: x === '' ? null : parseNum(x) });
+  const Xv = r.extra.X;
+  const v: Record<string, string | null> = { D1: pos(d1) ? `D1=${f1(pos(d1))}` : null, A1B1: pos(a1) && pos(b1) ? `A1=${f1(pos(a1))}\nB1=${f1(pos(b1))}` : null, X: Xv != null ? `X=${f1(Xv)}` : null, L: pos(d1) && pos(a1) ? `L=${f1(r.L)}` : null };
+  const escena = r.ok ? escenaTransicion({ s1: { t: 'circ', d: pos(d1)!, cy: 0 }, s2: { t: 'rect', h: pos(a1)!, w: pos(b1)!, cy: r.extra.yc ?? 0 }, L: r.L }) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TRANSICIÓN CIRCULAR A RECTANGULAR</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_TR.cr} v={v} alt="Transición circular a rectangular: D1, A1×B1, L, X" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+          {avisos(r.errores, r.avisos)}
+          <Row label="D1 · diámetro nominal del conducto circular (sin material)" color={C.in} unit="mm">{inp(d1, setD1)}</Row>
+          <Row label="A1 · alto nominal del conducto rectangular (en el plano del dibujo)" color={C.in} unit="mm">{inp(a1, setA1)}</Row>
+          <Row label="B1 · ancho nominal del conducto rectangular" color={C.in} unit="mm">{inp(b1, setB1)}</Row>
+          <Row label="L · longitud de la transición (por defecto 150 mm)" color={C.in} unit="mm">{inp(l, setL, false, String(TRANS_L_STD))}</Row>
+          <Row label="X · distancia del eje del círculo al lado superior del rectángulo (por defecto A1/2 = centrado)" color={C.in} unit="mm">{inp(x, setX, false, pos(a1) ? f1(pos(a1)! / 2) : '')}</Row>
+          <Row label="Diámetro de igual sección que el rectángulo" color={C.mid} unit="mm">{f1(r.extra.Deq)}</Row>
+          <Row label="Excentricidad del centro del rectángulo respecto al eje del círculo" color={C.mid} unit="mm">{f1(r.extra.yc)}</Row>
+          {resTrans(r)}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>{NOTA_TRANS} La pendiente máxima de generatriz superior a 15° solo avisa (valor orientativo).</td></tr>
+          <Fila3D id="tr3" escena={escena} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function CodoDosRadios() {
+  const { g, f1, inp, pos, avisos } = useFormTr();
+  const [a, setA] = usePS('c2r.a', ''), [b, setB] = usePS('c2r.b', ''), [a1, setA1] = usePS('c2r.a1', ''), [r1, setR1] = usePS('c2r.r1', '');
+  const r = codo2Radios({ A: pos(a), B: pos(b), A1: pos(a1), R1: r1 === '' ? null : parseNum(r1) });
+  const v: Record<string, string | null> = { R2h: r.R2 != null ? `A+R1=${f1(r.R2)}` : null, R2b: r.R2 != null ? `A+R1=${f1(r.R2)}` : null, AB: pos(a) && pos(b) ? `A=${f1(pos(a))}\nB=${f1(pos(b))}` : null, R1: r.R1 != null ? `R1=${f1(r.R1)}` : null, R2: r.R2 != null ? `R2=${f1(r.R2)}` : null, A1B: pos(a1) && pos(b) ? `A1=${f1(pos(a1))}  B=${f1(pos(b))}` : null };
+  const escena = r.ok ? escenaCodo2R({ A: pos(a)!, B: pos(b)!, A1: pos(a1)!, R1: r.R1! }) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODO REDUCCIÓN DE DOS RADIOS (DOBLE RADIO)</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_TR.c2r} v={v} alt="Codo de dos radios: A×B, A1×B, R1, R2" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+          {avisos(r.errores, r.avisos)}
+          <Row label="A · alto nominal de entrada, en el plano del codo (sin material)" color={C.in} unit="mm">{inp(a, setA)}</Row>
+          <Row label="B · ancho nominal (constante, perpendicular al plano)" color={C.in} unit="mm">{inp(b, setB)}</Row>
+          <Row label="A1 · alto nominal de salida" color={C.in} unit="mm">{inp(a1, setA1)}</Row>
+          <Row label="R1 · radio interior (por defecto A/2)" color={C.in} unit="mm">{inp(r1, setR1, false, r.R1 != null ? f1(r.R1) : '')}</Row>
+          <Row label="R2 = A + R1 · radio exterior" color={C.mid} unit="mm">{f1(r.R2)}</Row>
+          <Row label="Desplazamiento del centro de R2 respecto al de R1 (A1 − A)" color={C.mid} unit="mm">{f1(r.xc2)}</Row>
+          <Row label="Sección de entrada A × B" color={C.mid} unit="mm²">{r.areaIni != null ? fmt(r.areaIni, 0) : ''}</Row>
+          <Row label="Sección de salida A1 × B" color={C.mid} unit="mm²">{r.areaFin != null ? fmt(r.areaFin, 0) : ''}</Row>
+          <Row label="Dimensión total vertical = A + R1" color={C.out} bold unit="mm">{f1(r.altoTotal)}</Row>
+          <Row label="Dimensión total horizontal = A1 + R1" color={C.out} bold unit="mm">{f1(r.anchoTotal)}</Row>
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Codo de 90°: radio interior R1 y radio exterior R2 = A + R1, con centros distintos cuando A1 ≠ A. Medidas nominales, sin material.</td></tr>
+          <Fila3D id="c2r" escena={escena} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' | 'transiciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'derivaciones' ? '6.3 · Derivaciones' : sub === 'juntas' ? '6.4 · Juntas' : sub === 'pasamuros' ? '6.5 · Juntas pasamuros' : '6.6 · Penetraciones'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'derivaciones' ? '6.3 · Derivaciones' : sub === 'juntas' ? '6.4 · Juntas' : sub === 'pasamuros' ? '6.5 · Juntas pasamuros' : sub === 'transiciones' ? '6.7 · Transiciones fabricadas' : '6.6 · Penetraciones'}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
-      {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /></div>}
+      {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /><CodoDosRadios /></div>}
       {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
+      {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'penetraciones' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
       {sub === 'bridas' && (

@@ -65,7 +65,52 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     return gajos(p);
   } else if (p.k === 'deriv') {
     return derivacion3d(p);
+  } else if (p.k === 'loft') {
+    return loft3d(p);
+  } else if (p.k === 'codo2r') {
+    return codo2r3d(p);
   }
+  return g;
+}
+
+/** Anillo de 4·k puntos (z, y) de una sección, empezando en la esquina superior derecha y en sentido antihorario. */
+function anilloSec(sc: Extract<Pieza, { k: 'loft' }>['s1'], k = 16): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < 4 * k; i++) {
+    const u = i / k, lado = Math.floor(u), f = u - lado;
+    if (sc.t === 'circ') { const th = Math.PI / 4 + Math.PI / 2 * u; out.push([sc.d / 2 * Math.cos(th), sc.cy + sc.d / 2 * Math.sin(th)]); }
+    else {
+      const w = sc.w / 2, h = sc.h / 2, c: [number, number][] = [[w, h], [-w, h], [-w, -h], [w, -h]], a = c[lado % 4], b = c[(lado + 1) % 4];
+      out.push([a[0] + (b[0] - a[0]) * f, sc.cy + a[1] + (b[1] - a[1]) * f]);
+    }
+  }
+  return out;
+}
+/** Transición (loft) entre dos secciones a lo largo del eje X, con tramos rectos en ambos extremos. */
+function loft3d(p: Extract<Pieza, { k: 'loft' }>): THREE.Object3D {
+  const g = new THREE.Group(), r1 = anilloSec(p.s1), r2 = anilloSec(p.s2), m = r1.length;
+  const sec: { x: number; r: [number, number][] }[] = [{ x: -p.stub, r: r1 }, { x: 0, r: r1 }, { x: p.L, r: r2 }, { x: p.L + p.stub, r: r2 }];
+  const pos: number[] = [], idx: number[] = [];
+  sec.forEach(q => q.r.forEach(([z, y]) => pos.push(q.x, y, z)));
+  for (let s = 0; s < sec.length - 1; s++) for (let j = 0; j < m; j++) { const a = s * m + j, b = s * m + (j + 1) % m, c = (s + 1) * m + j, d = (s + 1) * m + (j + 1) % m; idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
+  const eje = (cy0: number, cy1: number) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-p.stub, cy0, 0), new THREE.Vector3(p.L + p.stub, cy1, 0)]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 10, gapSize: 7 })); l.computeLineDistances(); return l; };
+  g.add(eje(p.s1.cy, p.s2.cy));
+  return g;
+}
+/** Codo de 90° de dos radios (en el plano XY, ancho B en Z): entrada horizontal A, salida vertical A1. */
+function codo2r3d(p: Extract<Pieza, { k: 'codo2r' }>): THREE.Object3D {
+  const g = new THREE.Group(), { A, B, A1, R1 } = p, R2 = A + R1, xc2 = A1 - A, st = Math.max(A, A1) * 0.8, n = 40;
+  // coordenadas de dibujo: y hacia abajo → se invierte al crear los puntos
+  const arco = (cx: number, cy: number, R: number, a0: number, a1: number) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return new THREE.Vector2(cx + R * Math.cos(a), -(cy + R * Math.sin(a))); });
+  const ext = [new THREE.Vector2(-st, 0), ...arco(xc2, A + R1, R2, -Math.PI / 2, 0), new THREE.Vector2(xc2 + R2, -(A + R1 + st))];
+  const int = [new THREE.Vector2(-st, -A), ...arco(0, A + R1, R1, -Math.PI / 2, 0), new THREE.Vector2(R1, -(A + R1 + st))];
+  const mp = mat(p.color, true);
+  const placa = (z: number) => { const sh = new THREE.Shape([...ext, ...int.slice().reverse()]); const geo = new THREE.ShapeGeometry(sh); geo.translate(0, 0, z); g.add(new THREE.Mesh(geo, mp)); };
+  placa(-B / 2); placa(B / 2);
+  [ext, int].forEach(pl => { const pos: number[] = [], idx: number[] = []; pl.forEach(v => pos.push(v.x, v.y, -B / 2, v.x, v.y, B / 2)); for (let i = 0; i < pl.length - 1; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, mp), borde(geo)); });
   return g;
 }
 

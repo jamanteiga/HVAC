@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoRectangular, codoGajos, derivacion } from './components';
+import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -46,5 +46,26 @@ describe('derivacion', () => {
     const r = derivacion({ tipo: 'ccr', X: 45, D1: 400, D2: 300, D3: 200, L: 700 });
     expect(r.Dm).toBe(350); expect(r.alfa).toBeCloseTo(Math.atan(100 / 2 / 700) * 180 / Math.PI, 6);
     expect(r.errores.length).toBe(0); expect(derivacion({ tipo: 'ccr', X: 45, D1: 400, D2: 300, D3: 200, L: 100 }).errores.length).toBe(1);
+  });
+});
+
+describe('transiciones y codo de dos radios', () => {
+  it('circular excéntrica: generatrices y avisos', () => {
+    const r = transicionCircular({ D1: 400, D2: 300, L: 300, X: 50 });
+    expect(r.gen[0].pend).toBeCloseTo(Math.atan(0 / 300) * 180 / Math.PI + 0, 6); // dy = 50+150-200 = 0
+    expect(r.gen[1].pend).toBeCloseTo(Math.atan(100 / 300) * 180 / Math.PI, 6);
+    expect(r.relArea).toBeCloseTo(0.5625, 6); expect(transicionCircular({ D1: 400, D2: 300, L: 100 }).avisos.length).toBeGreaterThan(0);
+  });
+  it('L por defecto 150 y aviso de L<150', () => {
+    expect(transicionRectangular({ A1: 300, B1: 400, A2: 200, B2: 300 }).L).toBe(150);
+    expect(transicionRectangular({ A1: 300, B1: 400, A2: 200, B2: 300, L: 120 }).avisos[0]).toContain('150');
+  });
+  it('circular a rectangular: X por defecto centrado y error si X fuera', () => {
+    const r = transicionCircRect({ D1: 300, A1: 200, B1: 400, L: 300 }); expect(r.extra.X).toBe(100); expect(r.extra.yc).toBe(0);
+    expect(transicionCircRect({ D1: 300, A1: 200, B1: 400, X: 250 }).errores.length).toBe(1);
+  });
+  it('codo de dos radios: R2 = A + R1', () => {
+    const r = codo2Radios({ A: 185, B: 300, A1: 305, R1: 87 }); expect(r.R2).toBe(272); expect(r.xc2).toBe(120); expect(r.anchoTotal).toBe(392);
+    expect(codo2Radios({ A: 200, B: 300, A1: 300 }).R1).toBe(100);
   });
 });

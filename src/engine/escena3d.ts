@@ -2,6 +2,8 @@
 import { posicionesLado, posicionesLado4, espesorEspiro } from './components';
 
 export type Forma = { t: 'rect'; w: number; h: number; r?: number } | { t: 'circ'; d: number } | { t: 'oval'; w: number; h: number };
+/** Sección de una transición: círculo (d) o rectángulo (h = vertical, w = horizontal), con el centro desplazado cy en vertical. */
+export type SecT = { t: 'circ'; d: number; cy: number } | { t: 'rect'; h: number; w: number; cy: number };
 export interface Agujero { x: number; y: number; d: number }
 export type Pieza =
   | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string }
@@ -9,6 +11,8 @@ export type Pieza =
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
   | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; color2: string }
+  | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; color: string }
+  | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
@@ -106,4 +110,13 @@ export function escenaDerivacion(p: { tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: numbe
   const n = (v?: number | null) => v ?? 0;
   return { piezas: [{ k: 'deriv', nombre: 'Derivación', tipo: p.tipo, X: p.X, A: n(p.A), B: n(p.B), D1: n(p.D1), D2: n(p.D2), L: n(p.L), A1: n(p.A1), B1: n(p.B1), D3: n(p.D3), color: DUCTO, color2: PIEZA }],
     nota: 'Conducto principal en azul y derivación en gris; los ejes se cruzan en el origen.' };
+}
+
+const TRANS = '#8fb4d9';
+export function escenaTransicion(p: { s1: SecT; s2: SecT; L: number }): Escena {
+  const mx = (s: SecT) => (s.t === 'circ' ? s.d : Math.max(s.h, s.w));
+  return { piezas: [{ k: 'loft', nombre: 'Transición', s1: p.s1, s2: p.s2, L: p.L, stub: Math.max(mx(p.s1), mx(p.s2)) * 0.6, color: TRANS }], nota: 'Se añaden tramos rectos a ambos lados para ver el encaje.' };
+}
+export function escenaCodo2R(p: { A: number; B: number; A1: number; R1: number }): Escena {
+  return { piezas: [{ k: 'codo2r', nombre: 'Codo de dos radios', ...p, color: PIEZA }], nota: 'Entrada horizontal A×B, salida vertical A1×B, con tramos rectos a ambos lados.' };
 }
