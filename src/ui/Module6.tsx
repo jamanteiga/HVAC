@@ -5,6 +5,10 @@ import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, bridaCircularNoE
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import type { CotasCfg } from './FotoCotas';
+import { lazyRetry } from './lazyRetry';
+import { Suspense, useMemo } from 'react';
+import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
+import type { Escena } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -21,6 +25,24 @@ const ZOOM = 1.3, BASE_W = 880; // ancho base (px) de la tabla ampliada antes de
 const imgBasis = (g: boolean) => (g ? 'calc(48% - 4px)' : 'calc(31.25% - 4px)');
 const imgBasis2 = (g: boolean) => (g ? 'calc(58% - 4px)' : 'calc(52% - 4px)'); // imagen principal (con cotas) algo mayor
 const imgBasis3 = (g: boolean) => (g ? 'calc(38% - 4px)' : 'calc(44% - 4px)');
+const Visor3D = lazyRetry(() => import('./Visor3D').then(m => ({ default: m.Visor3D })));
+/** Fila con checkbox «Ver 3D» al final de cada tabla; el visor three.js se carga solo al activarlo. */
+function Fila3D({ escena, id }: { escena: Escena | null; id: string }) {
+  const [on, setOn] = usePS('v3d.' + id, '0');
+  const clave = escena ? JSON.stringify(escena) : '';
+  const esc = useMemo(() => (escena ? (JSON.parse(clave) as Escena) : null), [clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <tr><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+        <input type="checkbox" checked={on === '1'} onChange={e => setOn(e.target.checked ? '1' : '0')} /> Ver 3D
+      </label>
+      {on === '1' && (esc
+        ? <Suspense fallback={<div style={{ padding: 12 }}>Cargando vista 3D…</div>}><Visor3D escena={esc} /></Suspense>
+        : <div style={{ padding: 8, opacity: 0.7 }}>Introduce los datos del componente para ver el modelo 3D.</div>)}
+    </td></tr>
+  );
+}
+
 function Ampliable({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const surf = useRef<HTMLDivElement | null>(null), inner = useRef<HTMLDivElement | null>(null);
@@ -88,6 +110,7 @@ function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
           <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.Di, r.n, esp ? espesorEspiro(dd!) : 3, t4 ? 7 : 12), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
+          <Fila3D id={`bcne${t4?4:1}`} escena={r && dd ? escenaBridaCircular({ De: r.De, Di: r.Di, Db: r.Db, n: r.n, t: esp ? espesorEspiro(dd) : 3, dTal: t4 ? 7 : 12, dDucto: dd, paredDucto: esp ? espesorEspiro(dd) : 1 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -140,6 +163,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
           {rMal && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>El radio R es demasiado grande para el hueco interior (2·R &gt; menor lado interior).</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
+          <Fila3D id={`br${tipo}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: aa, ancho: ww, R: tipo === 3 ? R : null }) : null} />
         </tbody>
       </table>
     </Card>
@@ -193,6 +217,7 @@ function BridaRectangularMallas({ t6 = false }: { t6?: boolean }) {
           <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r && ee != null && ee > 0 ? fmt(t6 ? pesoBridaRectangularRadio(r.D, r.E, r.B, r.C, R!, r.n, ee, 7) : pesoBridaRectangular(r.D, r.E, r.B, r.C, r.n, ee, 7), 3) : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas). {t6 ? 'Brida para montaje en mallas y penetraciones.' : 'Brida para montaje de mallas según hoja 8C.'}</td></tr>}
           {rMal && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>El radio R es demasiado grande para el hueco interior (2·R &gt; menor lado interior).</td></tr>}
+          <Fila3D id={`brm${t6?6:4}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: t6 ? 4 : 4, dTal: 7, alto: aa, ancho: ww, R: t6 ? R : null, malla: true }) : null} />
         </tbody>
       </table>
     </Card>
@@ -233,6 +258,7 @@ function BridaCircularTipo2() {
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
           <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.D1, r.n, 6), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
+          <Fila3D id="bc2" escena={r && dd ? escenaBridaCircular({ De: r.De, Di: r.D1, Db: r.Db, n: r.n, t: 6, dTal: 12, dDucto: dd }) : null} />
         </tbody>
       </table>
     </Card>
@@ -311,6 +337,7 @@ function PenetracionTipo2() {
             (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
+          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && tt != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tt, E: r.E, F: r.F, R1: r.R1, D3: r.D3, e: r.e, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
@@ -358,6 +385,7 @@ function JuntaPasamuros() {
             <Row label="J = G + 2" color={C.out} unit="mm" bold>{rr ? fmt(rr.J, 0) : ''}</Row>
             <Row label="K = J + 2" color={C.out} unit="mm" bold>{rr ? fmt(rr.K, 0) : ''}</Row>
           </>}
+          <Fila3D id="jpm" escena={rc && dnv ? escenaJuntaCirc(dnv) : rr ? escenaJuntaRect(rr.G, rr.H, rr.J, rr.K) : null} />
         </tbody>
       </table>
     </Card>
@@ -429,6 +457,7 @@ function CodosRectangulares() {
               <img src="./img/codo-splitter-grafico.png" alt="Tabla 1E-2 nomograma de radios" style={{ flex: '1 1 220px', maxWidth: 380, height: 'auto' }} />
             </div></td></tr>
           </>)}
+          <Fila3D id="cod" escena={r.W != null && r.R != null && xv != null && !mal && av && bv ? escenaCodoRect({ W: r.W, H: plano === 'A' ? bv : av, R: r.R, X: xv, radios: r.radios, e: thk ? Number(thk) : 1 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -466,6 +495,7 @@ function CodoGajos() {
               <tbody>{r.piezas.map(p => <tr key={p.n}><td style={cell}>{p.n} · {p.tipo}</td><td style={{ ...cell, textAlign: 'right' }}>{f1(p.ang, 2)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lc, 1)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lext, 1)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(p.Lint, 1)}</td></tr>)}</tbody>
             </table></td></tr>}
           <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Longitud a eje de una pieza intermedia = 2·R·tan(a/2); las de los extremos, la mitad. Exterior = a eje·(1 + D/2R); interior = a eje·(1 − D/2R). Longitudes de cálculo, sin tomar sobrelongitudes de unión.</td></tr>
+          <Fila3D id="cog" escena={dv && r.n != null && r.R != null && zv && r.errores.length === 0 ? escenaGajos({ D: dv, R: r.R, Z: zv, n: r.n }) : null} />
         </tbody>
       </table>
     </Card>
