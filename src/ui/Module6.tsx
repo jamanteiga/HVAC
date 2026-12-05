@@ -15,6 +15,8 @@ import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/component
 import { escenaDerivacion, escenaJuntaCircNoAc, escenaJuntaRectNoAc } from '../engine/escena3d';
 import { remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, JUNTA_COPIC, REMACHE_SEP_MAX, MANGUITO, ACOPLAMIENTO, BRIDADA, METU_ALTURA, METU_COPIC, METU_SEP_MAX, METU_PRESION } from '../engine/components';
 import type { MatRemache, SerieMetu } from '../engine/components';
+import { penetracionTipo1, penetracionTipo3, penetracionTipo45, tuboCompensacion, CODOS_ACERO, CODOS_ACERO_DN, TUBO_DN, aEmbocadura, nwtValores, HELICOIDAL, HELICOIDAL_DN, NWT_DN, reduccionNWT, acoplamientoNWT, codoNWT, derivacion45NWT, CODO_NWT_ANGULOS, PEN1_L } from '../engine/components';
+import { escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero, escenaNWT } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -337,6 +339,7 @@ function PenetracionTipo2() {
           <Row label="ØD2 = ØD nominal + 2·Thk · diámetro exterior del ducto, solo circular" color={C.mid} unit="mm">{!circ ? na : r.D2 != null ? fmt(r.D2, 1) : ''}</Row>
           <Row label="ØD3 = ØD2 + 5" color={C.mid} unit="mm">{!circ ? na : r.D3 != null ? fmt(r.D3, 1) : ''}</Row>
           <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r.lCorregido)}>{fmt(r.L, 0)}</span></Row>
+          <Row label="Reparto de L a partes iguales: (L − e1) / 2 a cada lado de la estructura" color={C.out} unit="mm" bold>{r.lado != null ? fmt(r.lado, 1) : ''}</Row>
           <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
           <Row label="ID 2 · bridas: ver hojas 6A y 7A" color={C.mid} unit="">{null}</Row>
           <Row label="COPIC · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
@@ -398,7 +401,7 @@ function JuntaCircularNoAcustica() {
           <Row label="ØDN · diámetro nominal" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{JUNTA_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="ØDe = ØDN − 2 (extremo macho)" color={C.out} unit="mm" bold>{fmt(r.De, 0)}</Row>
           <Row label="ØDi = ØDN + 2 (manguito hembra)" color={C.out} unit="mm" bold>{fmt(r.Di, 0)}</Row>
-          <Row label="Longitud de solape / inserción" color={C.mid} unit="mm">50</Row>
+          <Row label={tipo === 'hembra' ? 'a · longitud mínima de inserción (tabla 4G-2)' : 'Longitud de solape / inserción'} color={C.mid} unit="mm">{tipo === 'hembra' ? String(aEmbocadura(dnv)) : '50'}</Row>
           {tipo === 'flex'
             ? <>
               <Row label="⑥ COPIC · espirotubo flexible (tabla 2D-5)" color={C.mid} unit="">{r.flexible ?? ''}</Row>
@@ -409,8 +412,8 @@ function JuntaCircularNoAcustica() {
               {rem.filas(Math.PI * (tipo === 'macho' ? r.De : r.Di))}
               {filasMat(4, 5, ...(tipo === 'hembra' ? [3 as const] : []))}
             </>}
-          {notaJ(tipo === 'flex' ? 'Para soldaduras ver hoja 1B. Para materiales tabla 2D-1; valores tabla 2D-4.' : 'Para soldaduras ver hoja 1B. (1) Valor mínimo «a» según tabla 4G-2 (no incluida). Usar cuando no se requiere desmontaje. Medidas ØDe/ØDi según tabla 2D-4; para el female socket se toma ØD = ØDi.')}
-          <Fila3D id="jnc" escena={escenaJuntaCircNoAc({ dn: dnv, tipo })} />
+          {notaJ(tipo === 'flex' ? 'Para soldaduras ver hoja 1B. Para materiales tabla 2D-1; valores tabla 2D-4.' : 'Para soldaduras ver hoja 1B. (1) Valor mínimo «a» según tabla 4G-2 (30 mm hasta ØDN 125, 40 mm para ØDN 160 o más). Usar cuando no se requiere desmontaje. Medidas ØDe/ØDi según tabla 2D-4; para el female socket se toma ØD = ØDi.')}
+          <Fila3D id="jnc" escena={escenaJuntaCircNoAc({ dn: dnv, tipo, a: tipo === 'hembra' ? aEmbocadura(dnv) : undefined })} />
         </tbody>
       </table>
     </Card>
@@ -515,6 +518,316 @@ function UnionMetu() {
           <Row label="Presión de trabajo máxima" color={C.mid} unit="Pa">{String(METU_PRESION)}</Row>
           {notaJ('Tabla 2G-1a: el perfil se elige según la mayor dimensión del conducto («desde X mm»). Se disponen tantas juntas intermedias como sean necesarias con separación máxima de 330 mm. Detalle de montaje 2G-1a; para materiales tabla 2G-1.')}
           <Fila3D id="jnx" escena={ok ? escenaJuntaRectNoAc({ tipo: 'metu', A: av!, B: bv!, h: METU_ALTURA[serie] }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+// ---- 6.7 Penetraciones: tipos 1, 3, 4/5, tubos y codos de acero ----
+const pInp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;
+const pSel = (v: string, set: (s: string) => void, vals: number[], vacio = '—') => <select value={v} onChange={x => set(x.target.value)} style={field}><option value="" style={{ color: '#111' }}>{vacio}</option>{vals.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, Number.isInteger(n) ? 0 : 1)}</option>)}</select>;
+const nd = <span style={{ opacity: 0.5 }}>—</span>;
+const f1 = (x: number | null | undefined, d = 1) => (x == null ? '' : fmt(x, Number.isInteger(x) ? 0 : d));
+const avisoC = <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Corrige C y D.</td></tr>;
+/** Filas comunes: tipo de conducto, C y D interiores y espesor Thk. */
+function useDuctoPen(k: string, ovalOk = true) {
+  const [tipo, setTipo] = usePS<PenTipo>(k + '.tipo', 'rectangular'), [c, setC] = usePS(k + '.c', ''), [d, setD] = usePS(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
+  const circ = tipo === 'circular', cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null;
+  const cOk = cc != null && cc > 0 ? cc : null, dOk = circ || dd == null || dd <= 0 ? null : dd, mal = !circ && cOk != null && dOk != null && cOk < dOk;
+  const filas = (<>
+    <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option>{ovalOk && <option value="oval" style={{ color: '#111' }}>Oval</option>}<option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
+    <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>
+    <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>
+    <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>
+  </>);
+  return { tipo, circ, c: cOk, d: dOk, thk: tt, mal, filas };
+}
+const NOTA_PEN = (t: React.ReactNode) => <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>{t}</td></tr>;
+
+function PenetracionTipo1() {
+  const du = useDuctoPen('pen1'), [gap, setGap] = usePS('pen1.gap', ''), [e1, setE1] = usePS('pen1.e1', ''), [ee, setEe] = usePS('pen1.ee', '');
+  const gv = parseNum(gap), e1v = e1 ? Number(e1) : null, eev = parseNum(ee);
+  const r = penetracionTipo1({ tipo: du.tipo, c: du.c, d: du.d, thk: du.thk, gap: gv != null && gv >= 0 ? gv : null, e1: e1v, e: eev });
+  const rect = du.tipo === 'rectangular', circ = du.circ;
+  const v = { E: f1(r.E) || null, C: f1(r.C) || null, A: f1(r.A) || null, B: f1(r.B) || null, D: f1(r.D) || null, F: f1(r.F) || null, D1: f1(r.D1) || null, D2: f1(r.D2) || null, D3: f1(r.D3) || null };
+  const ok = r.A != null && r.B != null && gv != null && r.e != null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 1 · ARO DE REFUERZO (DET. 3B-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[circ ? 'pen1-circ' : rect ? 'pen1-rect' : 'pen1-oval']} alt="Penetración tipo 1: aro de refuerzo" style={{ flex: '0 1 100%' }} mal={du.mal ? ['C', 'D', 'A', 'B'] : []} v={v} />)}
+          {du.mal && avisoC}
+          {du.filas}
+          <Row label="GAP · holgura (según instalación)" color={C.in} unit="mm">{pInp(gap, setGap)}</Row>
+          <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{pSel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
+          <Row label="e · espesor del aro (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{pSel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
+          <Row label={circ ? 'ØD1 = diámetro exterior del conducto = C + 2·Thk' : 'A × B = dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          {!circ && <Row label="C × D = (A + GAP) × (B + GAP)" color={C.mid} unit="mm">{r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>}
+          <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={{ color: r.eCorregido ? '#b00020' : undefined }}>{f1(r.e)}</span></Row>
+          <Row label="R · radio interior, solo rectangular (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{rect ? f1(r.R, 0) : nd}</Row>
+          <Row label="E × F = (C + 2e + 5) × (D + 2e + 5) · dimensiones de corte" color={C.out} unit="mm" bold>{circ ? nd : r.E != null ? `${f1(r.E)} × ${f1(r.F)}` : ''}</Row>
+          <Row label="R1 = R + e + 2,5 · radio de corte, solo rectangular" color={C.out} unit="mm" bold>{rect ? f1(r.R1) : nd}</Row>
+          <Row label="ØD2 = ØD1 + GAP" color={C.mid} unit="mm">{circ ? f1(r.D2) : nd}</Row>
+          <Row label="ØD3 = ØD2 + 2e + 5 · diámetro de corte" color={C.out} unit="mm" bold>{circ ? f1(r.D3) : nd}</Row>
+          <Row label={`L · longitud del aro (mínimo)`} color={C.mid} unit="mm">{String(PEN1_L)}</Row>
+          <Row label="ID 1 · chapa de acero del aro, espesor e" color={C.mid} unit="">{r.e != null ? `${f1(r.e)} mm` : ''}</Row>
+          <Row label="ID 2 · chapa de acero o tubo de acero (circular: ver tubos de acero, tabla 3S-2)" color={C.mid} unit="">{null}</Row>
+          {r.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1).</td></tr>}
+          {NOTA_PEN(<><b>Notas del plano</b><br />(1) Espesor del aro «e» y de la estructura serán, como mínimo, iguales; en componentes estructurales fuertes, según el Penetration Control Plan. (2) Puede usarse tubo de acero (3S-2) si lo permite la estructura. (3) En componentes estructurales fuertes, el valor lo fija el Penetration Control Plan. (4)(5) R puede variar si lo exige la unidad de montaje; será múltiplo de 5. (6) Si hay que soldar un codo a la compensación, pueden usarse codos de acero (3U-2). (7) GAP según instalación. No se coloca brida si la instalación lo permite.</>)}
+          <Fila3D id="pen1" escena={ok ? escenaPenTipo1({ tipo: du.tipo, A: r.A!, B: r.B!, thk: du.thk!, gap: gv!, e: r.e!, e1: e1v!, R: r.R, E: r.E, F: r.F, R1: r.R1, D3: r.D3, L: PEN1_L }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function PenetracionTipo3() {
+  const du = useDuctoPen('pen3'), [ch, setCh] = usePS('pen3.ch', '1');
+  const r = penetracionTipo3({ tipo: du.tipo, c: du.c, d: du.d, thk: du.thk }), rect = du.tipo === 'rectangular', circ = du.circ;
+  const v = { C: f1(r.C) || null, D: f1(r.D) || null, E: f1(r.E) || null, F: f1(r.F) || null, D2: f1(r.C) || null, D3: f1(r.E) || null };
+  const ok = r.A != null && r.B != null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 3 · CHAPAS DE COLLARÍN (DET. 3F-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[circ ? 'pen3-circ' : rect ? 'pen3-rect' : 'pen3-oval']} alt="Penetración tipo 3: chapas de collarín" style={{ flex: '0 1 100%' }} mal={du.mal ? ['C', 'D'] : []} v={v} />)}
+          {du.mal && avisoC}
+          {du.filas}
+          <Row label="Espesor de la chapa de collarín" color={C.in} unit="mm"><select value={ch} onChange={e => setCh(e.target.value)} style={field}><option value="1" style={{ color: '#111' }}>1 mm</option><option value="3" style={{ color: '#111' }}>3 mm (retardo al fuego)</option></select></Row>
+          <Row label={circ ? 'Ø exterior del conducto = C + 2·Thk' : 'Dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.A) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          <Row label={circ ? 'ØD2 = Ø exterior + 150 · chapa de collarín' : 'C × D = exterior + 150 · chapa de collarín'} color={C.out} unit="mm" bold>{circ ? f1(r.C) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
+          <Row label={circ ? 'ØD3 = Ø exterior + 90 · corte en la estructura' : 'E × F = exterior + 90 · corte en la estructura'} color={C.out} unit="mm" bold>{circ ? f1(r.E) : r.E != null ? `${f1(r.E)} × ${f1(r.F)}` : ''}</Row>
+          <Row label="R · radio, solo rectangular (25 si F ≤ 200 · 50 si F > 200 · F/8 si F > 400; múltiplo de 5)" color={C.out} unit="mm" bold>{rect ? f1(r.R, 0) : nd}</Row>
+          <Row label="① COPIC · chapa de acero galvanizado" color={C.mid} unit="">{ch === '1' ? '11613201 (1 mm)' : '11613205 (3 mm)'}</Row>
+          <Row label="② COPIC · remache pop cerrado galvanizado Ø4,8" color={C.mid} unit="">21151302</Row>
+          <Row label="Taladros Ø5 separados ≈ 75 mm · nº aprox. por chapa (perímetro del corte / 75)" color={C.mid} unit="ud">{r.remaches != null ? String(r.remaches) : ''}</Row>
+          {NOTA_PEN(<><b>Notas del plano</b><br />(1) La chapa se ajusta al conducto sin holgura; se aplica sellante tipo fuego. (2) Se coloca en la cara del mamparo sin aislamiento o la más accesible. (3) Si no es factible cortar según el Penetration Control Plan, se usa la penetración de la hoja 3D (tipo 2). (4) La chapa de 3 mm se usa para retardo al fuego, donde se requiera. Las formas de chapa son orientativas. Aplicable a mamparos metálicos de unión.</>)}
+          <Fila3D id="pen3" escena={ok ? escenaPenTipo3({ tipo: du.tipo, A: r.A!, B: r.B!, thk: du.thk!, C: r.C!, D: r.D!, E: r.E!, F: r.F!, R: r.R, chapa: Number(ch) }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function PenetracionTipo45() {
+  const du = useDuctoPen('pen45', false), [sub, setSub] = usePS<'4' | '5'>('pen45.sub', '5'), [e1, setE1] = usePS('pen45.e1', '');
+  const r = penetracionTipo45({ tipo: du.tipo === 'circular' ? 'circular' : 'rectangular', c: du.c, d: du.d, thk: du.thk }), circ = du.circ;
+  const v = { AxB: r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : null, CxD: r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : null, D1: f1(r.D1) || null, D2: f1(r.D2) || null };
+  const ok = r.A != null && r.C != null && du.thk != null && du.c != null;
+  const eVis = e1 ? Number(e1) : 8;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 4 Y 5 · SPOOL SOLDADO / PASANTE (DET. 3Q-1, 3Q-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[circ ? 'pen45-circ' : 'pen45-rect']} alt="Penetraciones tipo 4 y 5" style={{ flex: '0 1 100%' }} mal={du.mal ? ['AxB', 'CxD'] : []} v={v} />)}
+          {du.mal && avisoC}
+          {du.filas}
+          <Row label="Tipo a visualizar en 3D" color={C.in} unit=""><select value={sub} onChange={e => setSub(e.target.value as '4' | '5')} style={field}><option value="4" style={{ color: '#111' }}>Tipo 4</option><option value="5" style={{ color: '#111' }}>Tipo 5</option></select></Row>
+          <Row label="e1 · espesor de la estructura (solo para el dibujo 3D)" color={C.in} unit="mm">{pSel(e1, setE1, PEN_E1, '8')}</Row>
+          <Row label={circ ? 'Tipo 4 · ØD1 = Ø interior − 10' : 'Tipo 4 · A × B = dimensión interior − 10'} color={C.out} unit="mm" bold>{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          <Row label={circ ? 'Tipo 5 · ØD2 = Ø exterior + 5' : 'Tipo 5 · C × D = dimensión exterior + 5'} color={C.out} unit="mm" bold>{circ ? f1(r.D2) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
+          <Row label="e · espesor del spool (mínimo)" color={C.mid} unit="mm">{String(r.e)}</Row>
+          <Row label="Reducción de sección del tipo 4 respecto al tipo 5" color={r.tipo4Valido === false ? '#f4b6b6' : C.mid} unit="%">{r.reduccion != null ? fmt(r.reduccion, 1) : ''}</Row>
+          <Row label="Tipo 4 admisible como alternativa al tipo 5 (reducción ≤ 5 %)" color={C.mid} unit="">{r.tipo4Valido == null ? '' : r.tipo4Valido ? 'Sí' : 'No: usar tipo 5'}</Row>
+          {NOTA_PEN(<><b>Notas del plano</b><br />(1) El tipo 4 puede usarse como alternativa al tipo 5; si se usa, la sección no puede reducirse más de un 5 % respecto al tipo 5. (2) El tipo 5 puede usarse en componentes estructurales fuertes donde se requiere refuerzo. (3) Para radios interiores en penetraciones rectangulares, ver la hoja 3F. (4) Si se perfora un componente estructural fuerte, la longitud del anillo de refuerzo (tipo 5) será la del Penetration Control Plan. (5) Si afecta a elementos estructurales principales, los valores serán los del Penetration Control Plan. (6) Si hay que soldar un codo a la compensación, pueden usarse codos de acero (3U-2). Materiales del spool: tabla 3T-1.</>)}
+          <Fila3D id="pen45" escena={ok ? escenaPenTipo45({ sub: Number(sub) as 4 | 5, tipo: du.tipo === 'circular' ? 'circular' : 'rectangular', cInt: du.c!, dInt: circ ? du.c! : du.d ?? du.c!, thk: du.thk!, e: r.e, e1: eVis, A: r.A!, B: r.B ?? r.A!, C: r.C!, D: r.D ?? r.C! }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TuboAceroCompensacion() {
+  const [dn, setDn] = usePS('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
+  const e1v = parseNum(e1), res = tuboCompensacion(Number(dn), e1v);
+  const t = res && res !== 'fuera' ? res.tubo : null, vacio = res && res !== 'fuera' && !res.copic;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TUBO DE ACERO PARA COMPENSACIONES (TABLAS 3S-1 Y 3T-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<><img src="./img/tubo-tabla.png" alt="Tabla 3S-1: selección de tubos" style={{ flex: '0 1 68%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img src="./img/tubo-det.png" alt="Detalle 3T-1" style={{ flex: '0 1 28%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
+          <Row label="Diámetro nominal del conducto (tubo de unión)" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{TUBO_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label="e1 · espesor de la estructura (valores intermedios: se elige el superior)" color={C.in} unit="mm">{pInp(e1, setE1)}</Row>
+          <Row label="e1 de la tabla (valor superior)" color={C.mid} unit="mm">{res && res !== 'fuera' ? f1(res.e1Tabla) : ''}</Row>
+          <Row label="COPIC del tubo" color={C.out} unit="" bold>{res === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : vacio ? 'Sin tubo en la tabla 3S-1' : res ? res.copic : ''}</Row>
+          <Row label="ØDe · diámetro exterior" color={C.out} unit="mm" bold>{t ? fmt(t.De, 2) : ''}</Row>
+          <Row label="ØDi · diámetro interior" color={C.out} unit="mm" bold>{t ? fmt(t.Di, 2) : ''}</Row>
+          <Row label="e · espesor de pared" color={C.out} unit="mm" bold>{t ? fmt(t.e, 2) : ''}</Row>
+          <Row label="Tipo · Schedule" color={C.mid} unit="">{t ? (t.tipo === 'tubo' ? `Tubo ASTM A-106 Gr.B ANSI B36.10 · Sch ${t.sch}` : 'Barra hueca ST-52 SIS 1-2-3') : ''}</Row>
+          {NOTA_PEN('Para valores intermedios de e1 se elige el valor superior. Las casillas vacías de la tabla 3S-1 no tienen tubo definido.')}
+          <Fila3D id="tub" escena={t ? escenaTuboAcero({ De: t.De, e: t.e }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function CodoAcero() {
+  const [dn, setDn] = usePS('cac.dn', '100'), [rad, setRad] = usePS<'largo' | 'corto'>('cac.rad', 'largo');
+  const d = CODOS_ACERO[Number(dn)], sel = d?.[rad];
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODOS DE ACERO PARA COMPENSACIONES · 90° (TABLA 3U-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<img src="./img/codo-acero.png" alt="Detalle 3U-1: codo de 90° para soldar a tope" style={{ flex: '0 1 55%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          <Row label="ØDN" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{CODOS_ACERO_DN.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
+          <Row label="Radio del codo (se prefiere el largo)" color={C.in} unit=""><select value={rad} onChange={e => setRad(e.target.value as any)} style={selJ}><option value="largo">Radio largo (1,5 · ØDN)</option><option value="corto">Radio corto</option></select></Row>
+          <Row label="ØDe · diámetro exterior" color={C.out} unit="mm" bold>{fmt(d.De, 1)}</Row>
+          <Row label="ØDi · diámetro interior" color={C.out} unit="mm" bold>{fmt(d.Di, 2)}</Row>
+          <Row label="e · espesor" color={C.out} unit="mm" bold>{fmt(d.e, 2)}</Row>
+          <Row label="R · radio" color={C.out} unit="mm" bold>{fmt(sel.R, 1)}</Row>
+          <Row label="COPIC del codo" color={C.out} unit="" bold>{sel.copic}</Row>
+          <Row label="COPIC alternativo (otro radio)" color={C.mid} unit="">{`${rad === 'largo' ? 'corto' : 'largo'}: ${d[rad === 'largo' ? 'corto' : 'largo'].copic} (R = ${fmt(d[rad === 'largo' ? 'corto' : 'largo'].R, 1)})`}</Row>
+          {NOTA_PEN('Codo de 90° para soldar a tope, acero serie DIN. Se usará preferentemente el de radio largo.')}
+          <Fila3D id="cac" escena={escenaCodoAcero({ De: d.De, e: d.e, R: sel.R })} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+// ---- 6.3 Conductos circulares no estancos (NWT): hojas 4A–4G ----
+const selDN = (v: string, set: (s: string) => void, vals: number[]) => <select value={v} onChange={e => set(e.target.value)} style={selJ}>{vals.map(d => <option key={d} value={d}>{d}</option>)}</select>;
+const NWT_NOTA = 'Materiales: ver hoja 4G (acero galvanizado). Diámetros y dimensiones dependen del suministrador de los conductos comerciales (ver Anexo 1-A). Valores e y a según tabla 4G-2 (ØDN 80 a 300).';
+
+function NwtHelicoidal() {
+  const [dn, setDn] = usePS('nwh.dn', '100'), d = Number(dn), h = HELICOIDAL[d];
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CONDUCTO COMERCIAL HELICOIDAL NO ESTANCO (DET. 4A-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS['nwt-helic']} alt="Conducto helicoidal (det. 4A-1)" style={{ flex: '0 1 100%' }} v={{ Di: cn(d) }} />)}
+          <Row label="ØDi · diámetro nominal (tabla 4A-2)" color={C.in} unit="mm">{selDN(dn, setDn, HELICOIDAL_DN)}</Row>
+          <Row label="e · espesor del conducto (tabla 4A-2, acero galvanizado)" color={C.out} unit="mm" bold>{fmt(h.e, 1)}</Row>
+          <Row label="① COPIC · Spyroduct helicoidal NWT galvanizado" color={C.out} unit="" bold>{h.copic}</Row>
+          <Row label="ØDe = ØDi + 2e · diámetro exterior" color={C.mid} unit="mm">{fmt(d + 2 * h.e, 1)}</Row>
+          {notaJ('Regla general del plano para el espesor: 0,5 mm hasta ØDN 200 y 0,6 mm por encima; se muestra el de la tabla 4A-2. Aplicable a tramos finales de conducto que no atraviesan cubiertas ni mamparos. ' + NWT_NOTA)}
+          <Fila3D id="nwh" escena={escenaNWT({ tipo: 'helicoidal', dn: d, e: h.e })} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function NwtReduccion() {
+  const [d1, setD1] = usePS('nwr.d1', '200'), [d2, setD2] = usePS('nwr.d2', '125'), [exc, setExc] = usePS<'conc' | 'exc'>('nwr.exc', 'conc');
+  const r = reduccionNWT(Number(d1), Number(d2));
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REDUCCIONES PARA DUCTO CIRCULAR NO ESTANCO (DET. 4B-1, 4B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS['nwt-red']} alt="Reducción concéntrica y excéntrica" style={{ flex: '0 1 62%' }} v={{ DN1: cn(Number(d1)), a: r.a1 != null ? String(r.a1) : null, a2: r.a2 != null ? String(r.a2) : null, L: r.L != null ? fmt(r.L, 0) : null }} />)}
+          <Row label="Tipo de reducción" color={C.in} unit=""><select value={exc} onChange={e => setExc(e.target.value as any)} style={selJ}><option value="conc">Concéntrica (2)</option><option value="exc">Excéntrica (3)</option></select></Row>
+          <Row label="ØDN1 · diámetro mayor" color={C.in} unit="mm">{selDN(d1, setD1, NWT_DN)}</Row>
+          <Row label="ØDN2 · diámetro menor" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>
+          {!r.ok && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ Debe cumplirse ØDN1 &gt; ØDN2.</td></tr>}
+          <Row label="L = (ØDN1 − ØDN2) · 2" color={C.out} unit="mm" bold>{r.L != null ? fmt(r.L, 0) : ''}</Row>
+          <Row label="e · espesor (tabla 4G-2, ØDN1)" color={C.out} unit="mm" bold>{r.e1 != null ? fmt(r.e1, 1) : ''}</Row>
+          <Row label="a · embocadura (tabla 4G-2): extremo ØDN1 / extremo ØDN2" color={C.out} unit="mm" bold>{r.a1 != null ? `${r.a1} / ${r.a2}` : ''}</Row>
+          <Row label="Longitud total = a + 10 + L + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
+          <Row label={exc === 'conc' ? '② COPIC · reducción de conducto de ventilación, galvanizada' : '③ COPIC · reducción excéntrica de conducto de ventilación, galvanizada'} color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ(NWT_NOTA)}
+          <Fila3D id="nwr" escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc' }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function NwtAcoplamiento() {
+  const [dn, setDn] = usePS('nwa.dn', '100'), d = Number(dn), r = acoplamientoNWT(d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO PARA DUCTO CIRCULAR (DET. 4C-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS['nwt-acopl']} alt="Acoplamiento para ducto circular" style={{ flex: '0 1 62%' }} v={{ DN1: cn(d), a: r.a != null ? String(r.a) : null }} />)}
+          <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
+          <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
+          <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
+          <Row label="Longitud total = a + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
+          <Row label="④ COPIC · acoplamiento para conducto de ventilación, galvanizado" color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ(NWT_NOTA)}
+          <Fila3D id="nwa" escena={r.a != null ? escenaNWT({ tipo: 'acoplamiento', dn: d, a: r.a }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function NwtCodos() {
+  const [dn, setDn] = usePS('nwc.dn', '100'), [ang, setAng] = usePS('nwc.ang', '90'), [lg, setLg] = usePS<'corto' | 'largo'>('nwc.lg', 'largo');
+  const a = Number(ang), d = Number(dn), r = codoNWT(d, a, lg === 'largo');
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODOS PARA DUCTO CIRCULAR NO ESTANCO (DET. 4D-1 A 4D-6)</th></tr></thead>
+        <tbody>
+          {fotoJ(<img src="./img/nwt-codos.png" alt="Codos de 15°, 30°, 45°, 60° y 90° (corto y largo)" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          <Row label="Ángulo del codo" color={C.in} unit="°"><select value={ang} onChange={e => setAng(e.target.value)} style={selJ}>{CODO_NWT_ANGULOS.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
+          {a === 90 && <Row label="Radio (90°): corto R = ØDN1 · largo R1 = 1,5 · ØDN1 (se prefiere el largo)" color={C.in} unit=""><select value={lg} onChange={e => setLg(e.target.value as any)} style={selJ}><option value="largo">Largo (10)</option><option value="corto">Corto (9)</option></select></Row>}
+          <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
+          <Row label={a === 90 && lg === 'largo' ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
+          <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
+          <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
+          <Row label={`${a === 15 ? '⑤' : a === 30 ? '⑥' : a === 45 ? '⑦' : a === 60 ? '⑧' : lg === 'largo' ? '⑩' : '⑨'} COPIC · codo de ${a}° ${a === 90 && lg === 'largo' ? 'R = 1,5 ØDN1' : 'R = ØDN1'}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ('(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' + NWT_NOTA)}
+          <Fila3D id="nwc" escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: a, R: r.R }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function NwtDerivacion() {
+  const [d1, setD1] = usePS('nwd.d1', '200'), [d3, setD3] = usePS('nwd.d3', '125'), [rec, setRec] = usePS<'recta' | 'red'>('nwd.rec', 'recta'), [d2, setD2] = usePS('nwd.d2', '160');
+  const r = derivacion45NWT(Number(d1), Number(d3)), red = rec === 'red', okRed = !red || (Number(d2) <= Number(d1) && Number(d2) >= Number(d3));
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DERIVACIONES A 45° PARA DUCTO CIRCULAR (DET. 4E-2, 4E-3)</th></tr></thead>
+        <tbody>
+          {fotoJ(<img src="./img/nwt-deriv.png" alt="Derivaciones a 45°" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          <Row label="Conducto principal" color={C.in} unit=""><select value={rec} onChange={e => setRec(e.target.value as any)} style={selJ}><option value="recta">Recto, ØDN2 = ØDN1 (11)</option><option value="red">Reducido, ØDN2 &lt; ØDN1 (13)</option></select></Row>
+          <Row label="ØDN1 · diámetro del principal (entrada)" color={C.in} unit="mm">{selDN(d1, setD1, NWT_DN)}</Row>
+          {red && <Row label="ØDN2 · diámetro del principal (salida)" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>}
+          <Row label="ØDN3 · diámetro de la derivación" color={C.in} unit="mm">{selDN(d3, setD3, NWT_DN)}</Row>
+          {(!r.ok || !okRed) && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ Debe cumplirse ØDN1 ≥ ØDN3{red ? ' y ØDN1 ≥ ØDN2 ≥ ØDN3' : ''}.</td></tr>}
+          <Row label="L3 = 0,7 · ØDN1 + 0,5 · ØDN3 + 30" color={C.out} unit="mm" bold>{r.L3 != null ? fmt(r.L3, 1) : ''}</Row>
+          <Row label="L2 = 1,4 · ØDN3 + 60" color={C.out} unit="mm" bold>{r.L2 != null ? fmt(r.L2, 1) : ''}</Row>
+          <Row label="e · espesor (tabla 4G-2, ØDN1)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
+          <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
+          <Row label={`${red ? '⑬' : '⑪'} COPIC · derivación a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de la hoja 4B, en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
+          <Fila3D id="nwd" escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !red, dn2: red ? Number(d2) : Number(d1), L2: r.L2! }) : null} />
         </tbody>
       </table>
     </Card>
@@ -898,19 +1211,20 @@ function CodoDosRadios() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' | 'transiciones' }) {
+export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'nwt' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' | 'transiciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'derivaciones' ? '6.3 · Derivaciones' : sub === 'juntas' ? '6.4 · Juntas' : sub === 'pasamuros' ? '6.5 · Juntas pasamuros' : sub === 'transiciones' ? '6.7 · Transiciones fabricadas' : '6.6 · Penetraciones'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'nwt' ? '6.3 · Conductos circulares no estancos' : sub === 'derivaciones' ? '6.4 · Derivaciones' : sub === 'juntas' ? '6.5 · Juntas' : sub === 'pasamuros' ? '6.6 · Juntas pasamuros' : sub === 'penetraciones' ? '6.7 · Penetraciones' : '6.8 · Transiciones fabricadas'}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /><CodoDosRadios /></div>}
+      {sub === 'nwt' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><NwtHelicoidal /><NwtReduccion /><NwtAcoplamiento /><NwtCodos /><NwtDerivacion /></div>}
       {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
-      {sub === 'penetraciones' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
+      {sub === 'penetraciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><PenetracionTipo1 /><PenetracionTipo2 /><PenetracionTipo3 /><PenetracionTipo45 /><TuboAceroCompensacion /><CodoAcero /></div>}
       {sub === 'bridas' && (
         <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
           <BridaCircularNoEstanca />

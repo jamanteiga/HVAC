@@ -52,6 +52,17 @@ export const COTAS: Record<string, CotasCfg> = {
   'jn-sold': { src: './img/jn-sold.png', w: 567, h: 251, fs: 4, etq: [{ k: 'AxB', x: 497, y: 165, rot: true, t: val => val ?? 'A × B' }] },
   'jn-bushed': { src: './img/jn-bushed.png', w: 834, h: 584, fs: 2.8, etq: [{ k: 'dim', x: 745, y: 250, rot: true, t: val => val ?? 'DN / A × B' }] },
   'jn-metu': { src: './img/jn-metu.png', w: 734, h: 393, fs: 3.4, etq: [{ k: 'AxB', x: 370, y: 197, rot: true, t: val => val ?? 'A × B' }] },
+  'pen1-rect': { src: './img/pen1.png', w: 1429, h: 520, fs: 2.1, etq: [{ k: 'E', x: 602, y: 41 }, { k: 'C', x: 606, y: 76 }, { k: 'A', x: 605, y: 103 }, { k: 'B', x: 543, y: 206, rot: true }, { k: 'D', x: 576, y: 206, rot: true }, { k: 'F', x: 606, y: 206, rot: true }] },
+  'pen1-oval': { src: './img/pen1.png', w: 1429, h: 520, fs: 2.1, etq: [{ k: 'E', x: 968, y: 41 }, { k: 'C', x: 967, y: 68 }, { k: 'A', x: 965, y: 93 }, { k: 'B', x: 908, y: 203, rot: true }, { k: 'D', x: 941, y: 203, rot: true }, { k: 'F', x: 981, y: 203, rot: true }] },
+  'pen1-circ': { src: './img/pen1.png', w: 1429, h: 520, fs: 2.1, etq: [{ k: 'D3', l: 'ØD3', x: 1270, y: 28 }, { k: 'D2', l: 'ØD2', x: 1268, y: 64 }, { k: 'D1', l: 'ØD1', x: 1267, y: 96 }] },
+  'pen3-rect': { src: './img/pen3.png', w: 1290, h: 520, fs: 2.2, etq: [{ k: 'C', x: 480, y: 145 }, { k: 'E', x: 480, y: 170 }, { k: 'D', x: 490, y: 317, rot: true }, { k: 'F', x: 527, y: 317, rot: true }] },
+  'pen3-oval': { src: './img/pen3.png', w: 1290, h: 520, fs: 2.2, etq: [{ k: 'C', x: 822, y: 145 }, { k: 'E', x: 822, y: 176 }, { k: 'D', x: 797, y: 310, rot: true }, { k: 'F', x: 848, y: 310, rot: true }] },
+  'pen3-circ': { src: './img/pen3.png', w: 1290, h: 520, fs: 2.2, etq: [{ k: 'D2', l: 'ØD2', x: 1155, y: 141 }, { k: 'D3', l: 'ØD3', x: 1155, y: 166 }] },
+  'pen45-rect': { src: './img/pen45.png', w: 1172, h: 570, fs: 2.4, etq: [{ k: 'AxB', x: 117, y: 255, rot: true, t: val => val ?? 'A × B' }, { k: 'CxD', x: 668, y: 255, rot: true, t: val => val ?? 'C × D' }] },
+  'pen45-circ': { src: './img/pen45.png', w: 1172, h: 570, fs: 2.4, etq: [{ k: 'D1', l: 'ØD1', x: 92, y: 255, rot: true }, { k: 'D2', l: 'ØD2', x: 628, y: 255, rot: true }] },
+  'nwt-helic': { src: './img/nwt-helic.png', w: 700, h: 360, fs: 3.2, etq: [{ k: 'Di', l: 'ØDi', x: 230, y: 177, rot: true }] },
+  'nwt-red': { src: './img/nwt-red.png', w: 520, h: 860, fs: 4, etq: [{ k: 'DN1', l: 'ØDN1', x: 125, y: 232, rot: true }, { k: 'a', x: 135, y: 313 }, { k: 'L', x: 265, y: 313 }, { k: 'a2', l: 'a', x: 390, y: 313 }, { k: 'a', x: 123, y: 777 }, { k: 'L', x: 255, y: 777 }, { k: 'a2', l: 'a', x: 380, y: 777 }] },
+  'nwt-acopl': { src: './img/nwt-acopl.png', w: 390, h: 440, fs: 5.4, etq: [{ k: 'a', x: 72, y: 380 }, { k: 'a', x: 186, y: 380 }, { k: 'DN1', l: 'ØDN1', x: 352, y: 225, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };
 export const cotaNum = (x: number | null | undefined) => (x == null ? null : x.toLocaleString('es-ES', { maximumFractionDigits: 2 }));

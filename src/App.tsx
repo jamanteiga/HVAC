@@ -60,11 +60,12 @@ export default function App() {
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && <Tab value="6.1" style={{ marginLeft: 28 }}>6.1 · Bridas para ductos</Tab>}
             {open6 && <Tab value="6.2" style={{ marginLeft: 28 }}>6.2 · Codos</Tab>}
-            {open6 && <Tab value="6.3" style={{ marginLeft: 28 }}>6.3 · Derivaciones</Tab>}
-            {open6 && <Tab value="6.4" style={{ marginLeft: 28 }}>6.4 · Juntas</Tab>}
-            {open6 && <Tab value="6.5" style={{ marginLeft: 28 }}>6.5 · Juntas pasamuros</Tab>}
-            {open6 && <Tab value="6.6" style={{ marginLeft: 28 }}>6.6 · Penetraciones</Tab>}
-            {open6 && <Tab value="6.7" style={{ marginLeft: 28 }}>6.7 · Transiciones</Tab>}
+            {open6 && <Tab value="6.3" style={{ marginLeft: 28 }}>6.3 · Conductos circulares no estancos</Tab>}
+            {open6 && <Tab value="6.4" style={{ marginLeft: 28 }}>6.4 · Derivaciones</Tab>}
+            {open6 && <Tab value="6.5" style={{ marginLeft: 28 }}>6.5 · Juntas</Tab>}
+            {open6 && <Tab value="6.6" style={{ marginLeft: 28 }}>6.6 · Juntas pasamuros</Tab>}
+            {open6 && <Tab value="6.7" style={{ marginLeft: 28 }}>6.7 · Penetraciones</Tab>}
+            {open6 && <Tab value="6.8" style={{ marginLeft: 28 }}>6.8 · Transiciones</Tab>}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
@@ -87,7 +88,7 @@ export default function App() {
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'codos' : m === '6.3' ? 'derivaciones' : m === '6.4' ? 'juntas' : m === '6.5' ? 'pasamuros' : m === '6.6' ? 'penetraciones' : m === '6.7' ? 'transiciones' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
+          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6.2' ? 'codos' : m === '6.3' ? 'nwt' : m === '6.4' ? 'derivaciones' : m === '6.5' ? 'juntas' : m === '6.6' ? 'pasamuros' : m === '6.7' ? 'penetraciones' : m === '6.8' ? 'transiciones' : 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
         </main>
       </div>
     </FluentProvider>

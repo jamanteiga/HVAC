@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias } from './components';
+import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -84,5 +84,46 @@ describe('juntas no acústicas (6.4)', () => {
     expect(perfilMetu('M2', 900)).toBeNull(); expect(perfilMetu('M2', 1000)).toEqual(['M2-0,6']); expect(perfilMetu('M2', 1250)).toEqual(['M2-0,7', 'M2-0,9']);
     expect(perfilMetu('M3', 1350)).toEqual(['M3-0,8']); expect(perfilMetu('M3', 1600)).toEqual(['M3-0,9', 'M3-1,2']);
     expect(metuIntermedias(330)).toEqual({ n: 0, paso: 330 }); expect(metuIntermedias(1000).n).toBe(3);
+  });
+});
+
+describe('penetraciones 1, 3, 4/5 y tubos de acero', () => {
+  it('tipo 2: L repartida a partes iguales a cada lado de la estructura', () => {
+    const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 250, thk: 2, e1: 10, e: 10, l: null }); expect(r.L).toBe(150); expect(r.lado).toBe(70);
+  });
+  it('tipo 1 rectangular: C×D, E×F, R y R1', () => {
+    const r = penetracionTipo1({ tipo: 'rectangular', c: 400, d: 250, thk: 2, gap: 10, e1: 8, e: 8 });
+    expect([r.A, r.B, r.C, r.D, r.E, r.F, r.R, r.R1, r.L]).toEqual([404, 254, 414, 264, 435, 285, 50, 60.5, 100]);
+  });
+  it('tipo 1 circular: ØD2 y ØD3', () => {
+    const r = penetracionTipo1({ tipo: 'circular', c: 200, thk: 2, gap: 10, e1: 8, e: 8 }); expect([r.D1, r.D2, r.D3]).toEqual([204, 214, 235]);
+  });
+  it('tipo 3: ext+150 / ext+90', () => {
+    const r = penetracionTipo3({ tipo: 'rectangular', c: 400, d: 250, thk: 2 }); expect([r.C, r.D, r.E, r.F, r.R]).toEqual([554, 404, 494, 344, 50]);
+    expect(penetracionTipo3({ tipo: 'circular', c: 200, thk: 2 }).E).toBe(294);
+  });
+  it('tipos 4/5 y reducción de sección', () => {
+    const r = penetracionTipo45({ tipo: 'rectangular', c: 400, d: 250, thk: 2 }); expect([r.A, r.B, r.C, r.D]).toEqual([390, 240, 409, 259]);
+    expect(r.reduccion).toBeCloseTo(6.4, 1); expect(r.tipo4Valido).toBe(false);
+    expect(penetracionTipo45({ tipo: 'rectangular', c: 1000, d: 800, thk: 2 }).tipo4Valido).toBe(true);
+  });
+  it('tubos de acero: selección y valor superior', () => {
+    expect(tuboCompensacion(80, 6)).toMatchObject({ copic: '11168729' });
+    expect(tuboCompensacion(100, 6.3)).toMatchObject({ copic: '11168730', e1Tabla: 6.5 });
+    expect(tuboCompensacion(100, 7)).toMatchObject({ copic: '11168731' });
+    expect(tuboCompensacion(125, 14)).toMatchObject({ copic: '' });
+    expect(tuboCompensacion(300, 13)).toMatchObject({ copic: '11168779', e1Tabla: 14 });
+    expect(tuboCompensacion(400, 14.5)).toMatchObject({ copic: '11168865' });
+    expect(tuboCompensacion(80, 20)).toBe('fuera');
+    for (const t of TUBOS_ACERO) expect(t.De).toBeGreaterThan(t.Di);
+  });
+  it('codos de acero: radio largo = 1,5 · corto', () => {
+    for (const d of Object.values(CODOS_ACERO)) expect(d.largo.R).toBeCloseTo(d.corto.R * 1.5, 1);
+  });
+  it('conductos circulares NWT', () => {
+    expect(nwtValores(125)).toEqual({ e: 0.5, a: 30 }); expect(nwtValores(160)).toEqual({ e: 0.8, a: 40 });
+    const r = reduccionNWT(200, 125); expect([r.L, r.total]).toEqual([150, 40 + 10 + 150 + 10 + 30]); expect(reduccionNWT(125, 200).ok).toBe(false);
+    expect(acoplamientoNWT(100).total).toBe(70);
+    const b = derivacion45NWT(200, 100); expect([b.L3, b.L2]).toEqual([220, 200]);
   });
 });

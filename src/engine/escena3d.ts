@@ -69,13 +69,14 @@ export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'
   const paso: Forma = circ ? { t: 'circ', d: p.D3 ?? p.cExt + 5 } : ov ? { t: 'oval', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5 } : { t: 'rect', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5, r: p.R1 ?? 0 };
   // conducto: radio interior R y exterior R + Thk (cota R del plano); el corte en la estructura lleva R1
   const ext: Forma = circ ? { t: 'circ', d: p.cExt } : ov ? { t: 'oval', w: p.cExt, h: p.dExt } : { t: 'rect', w: p.cExt, h: p.dExt, r: (p.R ?? 0) + p.thk };
-  const lado = Math.max(p.cExt, p.dExt) * 2.2 + 100;
-  // L = longitud de penetración (mín. 100 mm desde la estructura hacia el extremo libre); a la izquierda continúa el conducto
-  const der = 100, izq = Math.max(0, p.L - der) + 150, largo = der + izq, e1 = p.e1 ?? p.e;
+  const lado = Math.max(p.cExt, p.dExt) * 2.2 + 100, e1 = p.e1 ?? p.e, tr = 150;
+  // L (compensación) repartida a partes iguales a cada lado del mamparo; el conducto continúa a ambos lados
   return { piezas: [
     { k: 'placa', nombre: 'Estructura', forma: { t: 'rect', w: lado, h: lado * (circ ? 1 : Math.max(0.7, (p.dExt * 2.2 + 100) / lado)) }, hueco: paso, t: e1, z: 0, color: ESTRUCTURA },
-    { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo, z: (der - izq) / 2, color: DUCTO },
-  ], nota: 'Esquema: conducto con radio interior R y exterior R + Thk; corte de la estructura E×F con radio R1.' };
+    { k: 'tubo', nombre: 'Compensación (espesor e)', forma: ext, pared: p.e, largo: p.L, z: 0, color: ACERO },
+    { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo: tr, z: -(p.L / 2 + tr / 2), color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo: tr, z: p.L / 2 + tr / 2, color: DUCTO },
+  ], nota: 'Compensación de longitud L centrada en la estructura (mitad a cada lado); conducto con radio interior R y exterior R + Thk; corte E×F con radio R1.' };
 }
 
 /** Junta pasamuros: dos tramos de conducto unidos por un manguito/junta de 100 mm. */
@@ -128,12 +129,12 @@ const FLEX = '#a9c5a0', SELLO = '#c9a26b';
 /** Junta circular no acústica. tipo 'flex': espirotubo DN + abrazadera sobre el extremo macho De del conducto (det. 2A-2);
  *  'macho': conducto comercial DN con el extremo macho De del conducto fabricado insertado 50 mm (2A-1);
  *  'hembra': accesorio comercial DN insertado 50 mm en el manguito hembra Di del conducto fabricado (2A-3). */
-export function escenaJuntaCircNoAc(p: { dn: number; tipo: 'flex' | 'macho' | 'hembra' }): Escena {
-  const { dn } = p, De = dn - 2, ins = 50;
+export function escenaJuntaCircNoAc(p: { dn: number; tipo: 'flex' | 'macho' | 'hembra'; a?: number }): Escena {
+  const { dn } = p, De = dn - 2, ins = p.a ?? 50;
   if (p.tipo === 'hembra') return { piezas: [
     { k: 'tubo', nombre: 'Accesorio comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: PIEZA },
-    { k: 'tubo', nombre: 'Conducto fabricado (manguito hembra ØDi)', forma: { t: 'circ', d: dn + 4 }, pared: 1, largo: 300, z: 100, color: DUCTO },
-  ], nota: 'Esquema: el accesorio comercial ØDN entra 50 mm en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.' };
+    { k: 'tubo', nombre: 'Conducto fabricado (manguito hembra ØDi)', forma: { t: 'circ', d: dn + 4 }, pared: 1, largo: 300, z: 150 - ins, color: DUCTO },
+  ], nota: `Esquema: el accesorio comercial ØDN entra «a» = ${ins} mm (tabla 4G-2) en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.` };
   const exterior = p.tipo === 'flex';
   return { piezas: [
     { k: 'tubo', nombre: exterior ? 'Espirotubo flexible (ØDN)' : 'Conducto comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: exterior ? FLEX : PIEZA },
@@ -157,3 +158,62 @@ export function escenaJuntaRectNoAc(p: { tipo: 'bridada' | 'acoplamiento' | 'sol
   return { piezas: [duct(-L / 2, L, PIEZA, 'Conducto / equipo'), marco(t / 2), duct(L / 2 + t, L, DUCTO, 'Conducto fabricado')], nota: 'Esquema: brida entre conducto/equipo y conducto fabricado (mín. 10 mm y 35 mm a cada lado según el detalle; dibujo simplificado).' };
 }
 const MANGUITO_ANCHO = 60;
+
+const lado3d = (a: number, b: number) => Math.max(a, b) * 2.2 + 120;
+const placaEstr = (ancho: number, alto: number, hueco: Forma, t: number): Pieza => ({ k: 'placa', nombre: 'Estructura', forma: { t: 'rect', w: lado3d(ancho, alto), h: lado3d(ancho, alto) * (hueco.t === 'circ' ? 1 : 0.75) }, hueco, t, z: 0, color: ESTRUCTURA });
+const formaExt = (tipo: 'rectangular' | 'oval' | 'circular', w: number, h: number, r = 0): Forma => (tipo === 'circular' ? { t: 'circ', d: w } : tipo === 'oval' ? { t: 'oval', w, h } : { t: 'rect', w, h, r });
+/** Tipo 1: aro de refuerzo de espesor e y longitud L = 100 alrededor del conducto (A×B), con holgura GAP; corte E×F (R1) / ØD3 en la estructura. */
+export function escenaPenTipo1(p: { tipo: 'rectangular' | 'oval' | 'circular'; A: number; B: number; thk: number; gap: number; e: number; e1: number; R: number | null; E: number | null; F: number | null; R1: number | null; D3: number | null; L: number }): Escena {
+  const circ = p.tipo === 'circular', C = p.A + p.gap, D = p.B + p.gap, tr = 150;
+  const corte: Forma = circ ? { t: 'circ', d: p.D3 ?? C + 2 * p.e + 5 } : formaExt(p.tipo, p.E ?? C + 2 * p.e + 5, p.F ?? D + 2 * p.e + 5, p.R1 ?? 0);
+  return { piezas: [
+    placaEstr(C, D, corte, p.e1),
+    { k: 'tubo', nombre: 'Aro de refuerzo', forma: formaExt(p.tipo, C + 2 * p.e, D + 2 * p.e, (p.R ?? 0) + p.e), pared: p.e, largo: p.L, z: 0, color: ACERO },
+    { k: 'tubo', nombre: 'Conducto', forma: formaExt(p.tipo, p.A, p.B, (p.R ?? 0) + p.thk), pared: p.thk, largo: p.L + 2 * tr, z: 0, color: DUCTO },
+  ], nota: 'Esquema: aro de refuerzo centrado en la estructura; el conducto pasa por su interior con la holgura GAP.' };
+}
+/** Tipo 3: chapas de collarín (C×D) a ambos lados del mamparo, ajustadas al conducto sin holgura; corte E×F (R) en la estructura. */
+export function escenaPenTipo3(p: { tipo: 'rectangular' | 'oval' | 'circular'; A: number; B: number; thk: number; C: number; D: number; E: number; F: number; R: number | null; chapa: number; e1?: number }): Escena {
+  const e1 = p.e1 ?? 8, tr = 200, r = p.R ?? 0, paso = formaExt(p.tipo, p.E, p.F, r), duct = formaExt(p.tipo, p.A, p.B, r > 0 ? r + p.thk : 0);
+  const collar = (z: number): Pieza => ({ k: 'placa', nombre: 'Chapa de collarín', forma: formaExt(p.tipo === 'circular' ? 'circular' : 'rectangular', p.C, p.D, 15), hueco: duct, t: p.chapa, z, color: '#c9d1d9' });
+  return { piezas: [
+    placaEstr(p.C, p.D, paso, e1),
+    { k: 'tubo', nombre: 'Conducto', forma: duct, pared: p.thk, largo: 2 * tr, z: 0, color: DUCTO },
+    collar(-(e1 / 2 + p.chapa / 2)), collar(e1 / 2 + p.chapa / 2),
+  ], nota: 'Esquema: una chapa de collarín a cada lado del mamparo (espesor de chapa a escala; espesor de la estructura solo ilustrativo). Los taladros Ø5 no se dibujan.' };
+}
+/** Tipos 4 y 5: tipo 4 = conducto/spool soldado a la cara de la estructura con el paso A×B (interior − 10); tipo 5 = spool que atraviesa el paso C×D (exterior + 5). */
+export function escenaPenTipo45(p: { sub: 4 | 5; tipo: 'rectangular' | 'circular'; cInt: number; dInt: number; thk: number; e: number; e1: number; A: number; B: number; C: number; D: number }): Escena {
+  const circ = p.tipo === 'circular', L = 250, e1 = p.e1;
+  const ext = circ ? { w: p.cInt + 2 * p.thk, h: p.cInt + 2 * p.thk } : { w: p.cInt + 2 * p.thk, h: p.dInt + 2 * p.thk };
+  if (p.sub === 4) {
+    const paso = formaExt(p.tipo, p.A, p.B, 0), forma = formaExt(p.tipo, p.cInt + 2 * p.e, circ ? p.cInt + 2 * p.e : p.dInt + 2 * p.e);
+    return { piezas: [placaEstr(ext.w, ext.h, paso, e1), { k: 'tubo', nombre: 'Conducto / spool (e)', forma, pared: p.e, largo: L, z: e1 / 2 + L / 2, color: ACERO }],
+      nota: 'Tipo 4: el spool o conducto estanco se suelda a la cara de la estructura; el paso es A×B = interior − 10 mm.' };
+  }
+  return { piezas: [placaEstr(ext.w, ext.h, formaExt(p.tipo, p.C, p.D, 0), e1), { k: 'tubo', nombre: 'Spool de compensación (e)', forma: formaExt(p.tipo, ext.w, ext.h), pared: p.e, largo: L, z: L / 2 - e1 / 2 - 10, color: ACERO }],
+    nota: 'Tipo 5: el spool atraviesa el paso C×D = exterior + 5 mm y sobresale 10 mm mín. de la cara de la estructura.' };
+}
+export function escenaTuboAcero(p: { De: number; e: number }): Escena {
+  return { piezas: [{ k: 'tubo', nombre: 'Tubo de acero', forma: { t: 'circ', d: p.De }, pared: p.e, largo: Math.max(300, p.De * 1.5), z: 0, color: ACERO }], nota: 'Tubo de acero ASTM A-106 Gr. B / barra hueca ST-52 (sección en ØDe y espesor e).' };
+}
+export function escenaCodoAcero(p: { De: number; e: number; R: number }): Escena {
+  return { piezas: [{ k: 'gajos', nombre: 'Codo de acero 90°', D: p.De, R: p.R, Z: 90, n: 10, color: ACERO }], nota: 'Codo de 90° para soldar a tope (superficie exterior, sin espesor); radio R a la línea media.' };
+}
+
+const GALV = '#b8c4d0';
+/** Conductos circulares no estancos (hojas 4A–4E). */
+export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { tipo: 'reduccion'; dn1: number; dn2: number; L: number; a1: number; a2: number; excentrica: boolean }
+  | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number }): Escena {
+  if (p.tipo === 'helicoidal') return { piezas: [{ k: 'tubo', nombre: 'Conducto helicoidal', forma: { t: 'circ', d: p.dn + 2 * p.e }, pared: p.e, largo: Math.max(400, p.dn * 3), z: 0, color: GALV }], nota: 'Conducto helicoidal galvanizado de ØDi = DN (se omite el rizado helicoidal).' };
+  if (p.tipo === 'reduccion') {
+    const c = (p.dn1 - p.dn2) / 2;
+    return { piezas: [{ k: 'loft', nombre: 'Reducción', s1: { t: 'circ', d: p.dn1, cy: 0 }, s2: { t: 'circ', d: p.dn2, cy: p.excentrica ? -c : 0 }, L: p.L, stub: Math.max(p.a1, p.a2) * 2.5, color: GALV }], nota: p.excentrica ? 'Reducción excéntrica: generatriz inferior recta.' : 'Reducción concéntrica; se añaden tramos rectos para ver el encaje.' };
+  }
+  if (p.tipo === 'acoplamiento') return { piezas: [
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: 1, largo: 400, z: 0, color: GALV },
+    { k: 'tubo', nombre: 'Acoplamiento', forma: { t: 'circ', d: p.dn + 10 }, pared: 5, largo: 2 * p.a + 10, z: 0, color: JUNTA },
+  ], nota: 'Acoplamiento de longitud 2a + 10 (a a cada lado del reborde central de 10 mm).' };
+  if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: Math.max(p.L2 * 2.2, p.dn1 * 2.5), A1: 0, B1: 0, D3: p.dn3, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
+}

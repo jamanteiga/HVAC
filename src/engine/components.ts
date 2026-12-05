@@ -179,6 +179,7 @@ export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo;
     R1: R != null && eAp != null ? R + eAp + 2.5 : null,
     D2: circ ? cExt : null, D3: circ && cExt != null ? cExt + 5 : null,
     L: Math.max(PEN_L_MIN, l ?? 0), lCorregido: l != null && l < PEN_L_MIN,
+    lado: e1 != null ? (Math.max(PEN_L_MIN, l ?? 0) - e1) / 2 : null, // L repartida a partes iguales a cada lado de la estructura
   };
 }
 
@@ -411,3 +412,126 @@ export function perfilMetu(serie: SerieMetu, lado: number | null): string[] | nu
 }
 /** Juntas intermedias necesarias en un lado de longitud L (separación ≤ 330) y separación resultante. */
 export function metuIntermedias(L: number) { const n = Math.max(0, Math.ceil(L / METU_SEP_MAX - 1e-9) - 1); return { n, paso: L / (n + 1) }; }
+
+// ---- 6.7 Penetraciones: tipos 1, 3, 4 y 5, tubos (3S/3T) y codos (3U) de acero ----
+const num = (v: number | null | undefined): v is number => v != null && Number.isFinite(v) && v > 0;
+/** Dimensiones exteriores del conducto a partir de las interiores y el espesor de material. */
+function extConducto(tipo: PenTipo, c: number | null | undefined, d: number | null | undefined, thk: number | null | undefined) {
+  const circ = tipo === 'circular', ok = num(c) && thk != null && (circ || num(d));
+  const A = ok ? c! + 2 * thk! : null, B = ok ? (circ ? A : d! + 2 * thk!) : null;
+  return { A, B, cMenorD: !circ && num(c) && num(d) && c! < d! };
+}
+export const PEN1_L = 100, PEN3_D = 150, PEN3_E = 90, PEN3_PASO = 75, PEN45_E = 4;
+/** Tipo 1 (aro de refuerzo, tabla 3B-2): A×B exterior · C×D = (A+GAP)×(B+GAP) · E×F = (C+2e+5)×(D+2e+5) · R1 = R+e+2,5 · ØD2 = ØD1+GAP · ØD3 = ØD2+2e+5 · e ≥ e1 · L = 100 mín. */
+export function penetracionTipo1(i: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null; gap?: number | null; e1?: number | null; e?: number | null }) {
+  const circ = i.tipo === 'circular', { A, B, cMenorD } = extConducto(i.tipo, i.c, i.d, i.thk), gap = i.gap ?? null;
+  const e = i.e1 != null ? Math.max(i.e1, i.e ?? 0) : null;
+  const Cc = A != null && gap != null ? A + gap : null, Dd = B != null && gap != null ? B + gap : null;
+  const R = i.tipo === 'rectangular' && Dd != null ? radioPenetracion(Dd) : null;
+  return {
+    A, B, cMenorD, e, eCorregido: i.e1 != null && i.e != null && i.e < i.e1,
+    C: circ ? null : Cc, D: circ ? null : Dd, E: !circ && Cc != null && e != null ? Cc + 2 * e + 5 : null, F: !circ && Dd != null && e != null ? Dd + 2 * e + 5 : null,
+    R, R1: R != null && e != null ? R + e + 2.5 : null,
+    D1: circ ? A : null, D2: circ && A != null && gap != null ? A + gap : null, D3: circ && A != null && gap != null && e != null ? A + gap + 2 * e + 5 : null, L: PEN1_L,
+  };
+}
+/** Tipo 3 (chapas de collarín, tabla 3F-2): C×D = ext + 150 · E×F = ext + 90 · R según F · remaches Ø4,8 con taladros Ø5 cada ≈75 mm. */
+export function penetracionTipo3(i: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null }) {
+  const circ = i.tipo === 'circular', { A, B, cMenorD } = extConducto(i.tipo, i.c, i.d, i.thk);
+  const E = A != null ? A + PEN3_E : null, F = B != null ? B + PEN3_E : null;
+  const perim = E != null && F != null ? (circ ? Math.PI * E : 2 * (E + F)) : null; // línea de remaches ≈ borde del corte
+  return {
+    A, B, cMenorD, C: A != null ? A + PEN3_D : null, D: B != null ? B + PEN3_D : null, E, F,
+    R: i.tipo === 'rectangular' && F != null ? radioPenetracion(F) : null,
+    remaches: perim != null ? Math.max(4, Math.ceil(perim / PEN3_PASO - 1e-9)) : null,
+  };
+}
+/** Tipos 4 y 5 (tabla 3Q-1): A×B = interior − 10 · C×D = exterior + 5 · e ≥ 4 · tipo 4 admisible si la sección no se reduce más del 5 % respecto al tipo 5. */
+export function penetracionTipo45(i: { tipo: 'rectangular' | 'circular'; c?: number | null; d?: number | null; thk?: number | null }) {
+  const circ = i.tipo === 'circular', { A: cE, B: dE, cMenorD } = extConducto(i.tipo, i.c, i.d, i.thk);
+  const okI = num(i.c) && (circ || num(i.d));
+  const A = okI && i.c! > 10 ? i.c! - 10 : null, B = okI ? (circ ? A : num(i.d) && i.d! > 10 ? i.d! - 10 : null) : null;
+  const sec = (x: number | null, y: number | null) => (x == null || y == null ? null : circ ? Math.PI * x * x / 4 : x * y);
+  const s5 = sec(i.c ?? null, circ ? i.c ?? null : i.d ?? null), s4 = sec(A, B);
+  const reduccion = s5 != null && s4 != null ? (1 - s4 / s5) * 100 : null;
+  return { cMenorD, A, B, C: cE != null ? cE + 5 : null, D: dE != null ? dE + 5 : null, D1: circ ? A : null, D2: circ && cE != null ? cE + 5 : null, e: PEN45_E, reduccion, tipo4Valido: reduccion != null ? reduccion <= 5 + 1e-9 : null };
+}
+
+// Tubos de acero para compensaciones (tablas 3S-1 y 3T-1)
+export const TUBO_DN = [80, 100, 125, 160, 180, 200, 224, 250, 280, 300, 315, 355, 400];
+export const TUBO_E1 = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11.5, 12, 14, 14.5];
+export interface TuboAcero { copic: string; Di: number; De: number; e: number; sch?: number; tipo: 'tubo' | 'macizo' }
+const tb = (copic: string, Di: number, De: number, e: number, sch: number, tipo: 'tubo' | 'macizo' = 'tubo'): TuboAcero => ({ copic, Di, De, e, sch: tipo === 'tubo' ? sch : undefined, tipo });
+export const TUBOS_ACERO: TuboAcero[] = [
+  tb('11168729', 73.66, 88.9, 7.62, 80), tb('11168730', 102.26, 114.3, 6.02, 40), tb('11168731', 97.18, 114.3, 8.56, 80), tb('11168732', 128.2, 141.3, 6.55, 40), tb('11168733', 154.07, 168.3, 7.1, 40),
+  tb('11168735', 202.87, 219, 8.1, 40), tb('11168736', 193.6, 219, 12.7, 80), tb('11168741', 198.4, 219, 10.3, 60), tb('11168742', 247.6, 273, 12.7, 60), tb('11168743', 254.46, 273, 9.27, 40),
+  tb('11168744', 336.54, 355.6, 9.53, 30), tb('11168745', 307.1, 323.9, 8.4, 30), tb('11168750', 303.2, 323.8, 10.3, 40), tb('11168753', 381, 406.4, 12.7, 40), tb('11168754', 122.26, 141.3, 9.52, 80),
+  tb('11168757', 258.84, 273, 7.08, 30), tb('11168758', 333.4, 355.6, 11.1, 40), tb('11168759', 146.4, 168.2, 10.9, 80), tb('11168763', 330.2, 355.6, 12.7, 80), tb('11168771', 242.84, 273, 15.08, 80),
+  tb('11168775', 206.47, 219.1, 6.3, 20), tb('11168776', 260.45, 273, 6.3, 20), tb('11168777', 311.25, 323.85, 6.3, 20), tb('11168778', 339.76, 355.6, 7.92, 20), tb('11168779', 295.4, 323.8, 14.2, 60),
+  tb('11168780', 393.7, 406.4, 6.35, 10), tb('11168791', 390.56, 406.4, 7.92, 20), tb('11168793', 387.36, 406.4, 9.52, 30), tb('11168797', 92.1, 114.3, 11.1, 120), tb('11168809', 205.02, 219.1, 7.04, 30),
+  tb('11168865', 373.2, 406.4, 16.6, 60), tb('11168884', 115.9, 141.3, 12.7, 120),
+  tb('11247810', 143.3, 168.3, 12.5, 0, 'macizo'), tb('11247814', 161.7, 193.7, 16, 0, 'macizo'), tb('11247902', 80, 100, 10, 0, 'macizo'), tb('11247903', 100, 125, 12.5, 0, 'macizo'), tb('11247956', 80, 106, 13, 0, 'macizo'),
+];
+// Casillas combinadas de la tabla 3S-1: [DN desde, DN hasta, e1 desde, e1 hasta, COPIC]; las celdas sin casilla no tienen tubo en la tabla.
+const SEL: [number, number, number, number, string][] = [
+  [80, 80, 6, 7.5, '11168729'], [100, 100, 6, 6.5, '11168730'], [100, 100, 7, 9.5, '11168731'], [80, 80, 8, 9.5, '11168731'], [80, 80, 10, 11.5, '11247902'], [80, 80, 12, 14, '11247956'],
+  [100, 100, 10, 12, '11168797'], [100, 100, 14, 14, '11247903'],
+  [125, 125, 6, 7.5, '11168732'], [125, 125, 8, 10.5, '11168754'], [125, 125, 11.5, 12, '11168884'],
+  [160, 160, 6, 8, '11168733'], [160, 160, 8.5, 10.5, '11168759'], [160, 160, 11.5, 12, '11247810'], [160, 160, 14, 14, '11247814'],
+  [180, 200, 6, 6, '11168775'], [180, 200, 6.5, 7.5, '11168809'], [180, 200, 8, 8.5, '11168735'], [180, 200, 9, 10.5, '11168741'], [180, 200, 11.5, 12, '11168736'],
+  [224, 250, 6, 6.5, '11168776'], [224, 250, 7, 8.5, '11168757'], [224, 250, 9, 10, '11168743'], [224, 250, 10.5, 12, '11168742'], [224, 250, 14, 14.5, '11168771'],
+  [280, 315, 6, 6.5, '11168777'], [280, 315, 7, 8.5, '11168745'], [280, 315, 9, 10.5, '11168750'], [280, 315, 11.5, 14.5, '11168779'],
+  [355, 355, 6, 8, '11168778'], [355, 355, 8.5, 10, '11168744'], [355, 355, 10.5, 11.5, '11168758'], [355, 355, 12, 12, '11168763'],
+  [400, 400, 6, 6.5, '11168780'], [400, 400, 7, 8, '11168791'], [400, 400, 8.5, 10, '11168793'], [400, 400, 10.5, 12, '11168753'], [400, 400, 14, 14.5, '11168865'],
+];
+/** Tubo de acero para compensación: «para valores intermedios de e1 se elige el valor superior». null si no hay tubo en la tabla. */
+export function tuboCompensacion(dn: number, e1: number | null): { copic: string; tubo: TuboAcero | null; e1Tabla: number } | 'fuera' | null {
+  if (e1 == null || !(e1 > 0)) return null;
+  const fila = TUBO_E1.find(v => v >= e1 - 1e-9); if (fila == null) return 'fuera';
+  const col = SEL.find(q => dn >= q[0] && dn <= q[1] && fila >= q[2] && fila <= q[3]);
+  return col ? { copic: col[4], tubo: TUBOS_ACERO.find(t => t.copic === col[4]) ?? null, e1Tabla: fila } : { copic: '', tubo: null, e1Tabla: fila };
+}
+// Codos de acero a 90° para soldar a tope (tabla 3U-2)
+export const CODOS_ACERO_DN = [80, 100, 125, 150, 200, 250, 300, 355, 400];
+export const CODOS_ACERO: Record<number, { De: number; Di: number; e: number; corto: { R: number; copic: string }; largo: { R: number; copic: string } }> = {
+  80: { De: 88.9, Di: 77.92, e: 5.49, corto: { R: 76.2, copic: '24221132' }, largo: { R: 114.3, copic: '24221571' } },
+  100: { De: 114.3, Di: 102.26, e: 6.02, corto: { R: 101.6, copic: '24221133' }, largo: { R: 152.4, copic: '24221566' } },
+  125: { De: 141.3, Di: 128.2, e: 6.55, corto: { R: 127, copic: '24221180' }, largo: { R: 190.5, copic: '24221177' } },
+  150: { De: 168.3, Di: 154.08, e: 7.11, corto: { R: 152.4, copic: '24221179' }, largo: { R: 228.6, copic: '24221570' } },
+  200: { De: 219.1, Di: 202.74, e: 8.18, corto: { R: 203.2, copic: '24221552' }, largo: { R: 304.8, copic: '24221147' } },
+  250: { De: 273, Di: 254.46, e: 9.27, corto: { R: 254, copic: '24221148' }, largo: { R: 381, copic: '24221569' } },
+  300: { De: 323.8, Di: 304.74, e: 9.53, corto: { R: 304.8, copic: '24221198' }, largo: { R: 457.2, copic: '24221178' } },
+  355: { De: 355.6, Di: 336.54, e: 9.53, corto: { R: 355.6, copic: '24221553' }, largo: { R: 533.4, copic: '24221189' } },
+  400: { De: 406.4, Di: 387.34, e: 9.53, corto: { R: 406.4, copic: '24221134' }, largo: { R: 609.6, copic: '24221167' } },
+};
+
+// ---- 6.3 Conductos circulares no estancos (NWT): hojas 4A–4G ----
+export const NWT_DN = [80, 100, 125, 160, 180, 200, 224, 250, 280, 300];          // tabla 4G-2
+export const HELICOIDAL: Record<number, { e: number; copic: string }> = {         // tabla 4A-2 (acero galvanizado)
+  80: { e: 0.5, copic: '11281113' }, 100: { e: 0.5, copic: '11281116' }, 125: { e: 0.5, copic: '11281111' }, 160: { e: 0.5, copic: '11281130' }, 180: { e: 0.5, copic: '11281104' }, 200: { e: 0.5, copic: '11281118' },
+  224: { e: 0.8, copic: '11281117' }, 250: { e: 0.8, copic: '11281108' }, 280: { e: 0.8, copic: '11281134' }, 300: { e: 0.8, copic: '11281114' }, 315: { e: 0.8, copic: '11281133' },
+};
+export const HELICOIDAL_DN = Object.keys(HELICOIDAL).map(Number);
+/** Tabla 4G-2: espesor e y longitud de embocadura a de los accesorios (acero galvanizado). */
+export const nwtValores = (dn: number) => (NWT_DN.includes(dn) ? { e: dn <= 125 ? 0.5 : 0.8, a: dn <= 125 ? 30 : 40 } : null);
+/** Longitud mínima de inserción «a» (tabla 4G-2) también aplicable a manguitos de 6.5 para DN ≤ 300. */
+export const aEmbocadura = (dn: number) => (dn <= 125 ? 30 : 40);
+/** Reducción concéntrica / excéntrica (hoja 4B): ØDN1 > ØDN2, L = (ØDN1 − ØDN2)·2, longitud total = a + 10 + L + 10 + a. */
+export function reduccionNWT(dn1: number, dn2: number) {
+  const v1 = nwtValores(dn1), v2 = nwtValores(dn2), ok = dn1 > dn2 && v1 != null && v2 != null;
+  const L = ok ? (dn1 - dn2) * 2 : null;
+  return { ok, L, e1: v1?.e ?? null, a1: v1?.a ?? null, e2: v2?.e ?? null, a2: v2?.a ?? null, total: ok ? v1!.a + 10 + L! + 10 + v2!.a : null };
+}
+/** Acoplamiento (hoja 4C): longitud total 2a + 10. */
+export const acoplamientoNWT = (dn: number) => { const v = nwtValores(dn); return { e: v?.e ?? null, a: v?.a ?? null, total: v ? 2 * v.a + 10 : null }; };
+export const CODO_NWT_ANGULOS = [15, 30, 45, 60, 90] as const;
+/** Codos (hoja 4D): R = ØDN1 (corto), R1 = 1,5·ØDN1 (90° largo). */
+export function codoNWT(dn: number, ang: number, largo: boolean) {
+  const v = nwtValores(dn); const R = largo && ang === 90 ? 1.5 * dn : dn;
+  return { e: v?.e ?? null, a: v?.a ?? null, R: v ? R : null };
+}
+/** Derivación a 45° (hoja 4E): L3 = 0,7·DN1 + 0,5·DN3 + 30 · L2 = 1,4·DN3 + 60 · ØDN1 ≥ ØDN3. */
+export function derivacion45NWT(dn1: number, dn3: number) {
+  const v1 = nwtValores(dn1), v3 = nwtValores(dn3), ok = dn1 >= dn3 && v1 != null && v3 != null;
+  return { ok, L3: ok ? 0.7 * dn1 + 0.5 * dn3 + 30 : null, L2: ok ? 1.4 * dn3 + 60 : null, e: v1?.e ?? null, a: v1?.a ?? null };
+}
