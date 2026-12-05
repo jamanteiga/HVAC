@@ -8,6 +8,7 @@ export type Pieza =
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
+  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; color2: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
@@ -16,7 +17,8 @@ const rd = (x: number) => Math.round(x * 1000) / 1000;
 
 /** Agujeros sobre la circunferencia de diámetro Db. */
 export const agujerosCirculo = (Db: number, n: number, d: number): Agujero[] =>
-  Array.from({ length: Math.max(0, n) }, (_, i) => { const a = (2 * Math.PI * i) / n; return { x: rd(Db / 2 * Math.cos(a)), y: rd(Db / 2 * Math.sin(a)), d }; });
+  Array.from({ length: Math.max(0, n) }, (_, i) => { const a = (2 * Math.PI * (i + 0.5)) / n; // a caballo de los ejes: ningún taladro sobre ellos
+    return { x: rd(Db / 2 * Math.cos(a)), y: rd(Db / 2 * Math.sin(a)), d }; });
 
 /** Agujeros sobre el rectángulo M×N (esquinas incluidas). `pos` da las posiciones de cada lado, medidas desde un extremo. */
 export function agujerosRect(M: number, N: number, d: number, pos: (L: number) => number[]): Agujero[] {
@@ -98,3 +100,10 @@ export function escenaGajos(p: { D: number; R: number; Z: number; n: number }): 
 }
 
 export { espesorEspiro };
+
+/** Derivación: conducto principal (eje X) con la derivación inclinada X° respecto a su eje, cruzándose los ejes en el origen. */
+export function escenaDerivacion(p: { tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A?: number | null; B?: number | null; D1?: number | null; D2?: number | null; L?: number | null; A1?: number | null; B1?: number | null; D3?: number | null }): Escena {
+  const n = (v?: number | null) => v ?? 0;
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación', tipo: p.tipo, X: p.X, A: n(p.A), B: n(p.B), D1: n(p.D1), D2: n(p.D2), L: n(p.L), A1: n(p.A1), B1: n(p.B1), D3: n(p.D3), color: DUCTO, color2: PIEZA }],
+    nota: 'Conducto principal en azul y derivación en gris; los ejes se cruzan en el origen.' };
+}

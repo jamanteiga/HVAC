@@ -9,6 +9,8 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
+import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/components';
+import { escenaDerivacion } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -510,14 +512,80 @@ function CodoGajos() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' }) {
+// ───────────────────────── 6.6 · Derivaciones ─────────────────────────
+const COTAS_DERIV: Record<TipoDeriv, CotasCfg> = {
+  rr: { src: './img/deriv-rr.png', w: 484, h: 377, fs: 3.3, etq: [{ k: 'A1B1', x: 385, y: 100, ang: 35, t: T('A1×B1') }, { k: 'AB', x: 27, y: 215, rot: true, t: T('A×B') }, { k: 'X', x: 211, y: 178, t: T('X°') }] },
+  rc: { src: './img/deriv-rc.png', w: 453, h: 337, fs: 3.3, etq: [{ k: 'D', x: 322, y: 62, t: T('D') }, { k: 'X', x: 170, y: 172, t: T('X°') }] },
+  cc: { src: './img/deriv-cc.png', w: 528, h: 317, fs: 3.3, etq: [{ k: 'D1', x: 35, y: 215, rot: true, t: T('D1') }, { k: 'D3', x: 405, y: 68, ang: 90, t: T('D3') }, { k: 'X', x: 322, y: 145, t: T('X°') }] },
+  ccr: { src: './img/deriv-ccr.png', w: 599, h: 435, fs: 3.0, etq: [{ k: 'D1', x: 28, y: 262, rot: true, t: T('D1') }, { k: 'D2', x: 453, y: 265, rot: true, t: T('D2') }, { k: 'D3', x: 378, y: 63, ang: 35, t: T('D3') }, { k: 'X', x: 318, y: 160, t: T('X°') }, { k: 'L2', x: 200, y: 357, t: T('L/2') }, { k: 'L2', x: 308, y: 357, t: T('L/2') }, { k: 'L', x: 255, y: 412, t: T('L') }] },
+};
+const NOMBRE_DERIV: Record<TipoDeriv, string> = { rr: 'Conducto rectangular con derivación rectangular (DET. 1F-1)', rc: 'Conducto rectangular con derivación circular', cc: 'Conducto circular con derivación circular', ccr: 'Conducto circular con reducción y derivación circular' };
+
+function Derivaciones() {
+  const g = useContext(Grande);
+  const [tipo, setTipo] = usePS<TipoDeriv>('der.tipo', 'rr');
+  const [x, setX] = usePS('der.x', String(DERIV_X_DEFECTO)), [a, setA] = usePS('der.a', ''), [b, setB] = usePS('der.b', ''), [a1, setA1] = usePS('der.a1', ''), [b1, setB1] = usePS('der.b1', '');
+  const [d1, setD1] = usePS('der.d1', ''), [d2, setD2] = usePS('der.d2', ''), [l, setL] = usePS('der.l', ''), [d3, setD3] = usePS('der.d3', '');
+  const n = (s: string) => { const v = parseNum(s); return v != null && v > 0 ? v : null; };
+  const xv = parseNum(x);
+  const r = derivacion({ tipo, X: xv, A: n(a), B: n(b), A1: n(a1), B1: n(b1), D1: n(d1), D2: n(d2), L: n(l), D3: n(d3) });
+  const f1 = (v: number | null, d = 1) => (v == null ? '' : fmt(v, Number.isInteger(v) ? 0 : d));
+  const inp = (v: string, set: (s: string) => void, rojo = false, ph = '') => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...field, color: rojo ? '#b00020' : '#111', fontWeight: rojo ? 700 : 400, borderBottom: rojo ? '2px solid #b00020' : field.borderBottom }} />;
+  const vFoto: Record<string, string | null> = {
+    X: xv ? `X=${f1(xv)}°` : null, A1B1: n(a1) && n(b1) ? `A1=${f1(n(a1))}\nB1=${f1(n(b1))}` : null, AB: n(a) && n(b) ? `A=${f1(n(a))}\nB=${f1(n(b))}` : null,
+    D: n(d3) ? `D=${f1(n(d3))}` : null, D1: n(d1) ? `D1=${f1(n(d1))}` : null, D2: n(d2) ? `D2=${f1(n(d2))}` : null, D3: n(d3) ? `D3=${f1(n(d3))}` : null,
+    L: n(l) ? `L=${f1(n(l))}` : null, L2: n(l) ? `L/2=${f1(n(l)! / 2, 2)}` : null,
+  };
+  const xMal = xv != null && (xv <= 0 || xv > 90);
+  const listo = r.ok && (tipo !== 'ccr' || n(l) != null);
+  const escena = listo ? escenaDerivacion({ tipo, X: xv!, A: n(a), B: n(b), D1: n(d1), D2: n(d2), L: n(l) ?? r.Lmin, A1: n(a1), B1: n(b1), D3: n(d3) }) : null;
+  const rect = tipo === 'rr' || tipo === 'rc';
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DERIVACIONES</th></tr></thead>
+        <tbody>
+          <tr style={{ background: C.in }}><td colSpan={3} style={{ ...cell, display: 'table-cell' }}><span style={{ marginRight: 12 }}>Tipo de derivación</span><select value={tipo} onChange={e => setTipo(e.target.value as TipoDeriv)} style={{ ...field, width: 'auto', minWidth: 360, textAlign: 'left' }}>{(Object.keys(NOMBRE_DERIV) as TipoDeriv[]).map(k => <option key={k} value={k} style={{ color: '#111' }}>{NOMBRE_DERIV[k]}</option>)}</select></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_DERIV[tipo]} v={vFoto} alt={NOMBRE_DERIV[tipo]} maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
+          {r.errores.map((m, i) => <tr key={'e' + i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
+          {r.avisos.map((m, i) => <tr key={'a' + i}><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>ⓘ {m}</td></tr>)}
+          {rect && <Row label="A · alto nominal del conducto principal, en el plano de la derivación (sin material)" color={C.in} unit="mm">{inp(a, setA)}</Row>}
+          {rect && <Row label="B · ancho nominal del conducto principal (sin material)" color={C.in} unit="mm">{inp(b, setB)}</Row>}
+          {!rect && <Row label="D1 · diámetro nominal del conducto principal (sin material)" color={C.in} unit="mm">{inp(d1, setD1)}</Row>}
+          {tipo === 'ccr' && <Row label="D2 · diámetro nominal del conducto principal tras la reducción" color={C.in} unit="mm">{inp(d2, setD2)}</Row>}
+          {tipo === 'ccr' && <Row label="L · longitud de la reducción" color={C.in} unit="mm">{inp(l, setL, false, r.Lmin != null ? `≥ ${r.Lmin}` : '')}</Row>}
+          {tipo === 'rr' && <Row label="A1 · alto nominal de la derivación, en el plano del dibujo" color={C.in} unit="mm">{inp(a1, setA1)}</Row>}
+          {tipo === 'rr' && <Row label="B1 · ancho nominal de la derivación" color={C.in} unit="mm">{inp(b1, setB1)}</Row>}
+          {tipo !== 'rr' && <Row label={tipo === 'rc' ? 'D · diámetro nominal de la derivación' : 'D3 · diámetro nominal de la derivación'} color={C.in} unit="mm">{inp(d3, setD3)}</Row>}
+          <Row label={`X° · ángulo de la derivación (0° < X ≤ 90°; por defecto ${DERIV_X_DEFECTO}°)`} color={C.in} unit="°">{inp(x, setX, xMal)}</Row>
+          <Row label="Longitud de la abertura en el eje del principal = (alto de la derivación en el plano) / sen X" color={C.mid} unit="mm">{f1(r.largo)}</Row>
+          <Row label="Ancho de la abertura (perpendicular al plano)" color={C.mid} unit="mm">{f1(r.ancho)}</Row>
+          <Row label="Distancia del cruce de ejes al corte del eje de la derivación con la pared del principal" color={C.mid} unit="mm">{f1(r.x0)}</Row>
+          {tipo === 'ccr' && <Row label="Diámetro medio del tramo reducido (D1 + D2) / 2" color={C.mid} unit="mm">{f1(r.Dm)}</Row>}
+          {tipo === 'ccr' && <Row label="Semiángulo de la reducción" color={C.mid} unit="°">{f1(r.alfa, 2)}</Row>}
+          <Row label="Sección de la derivación" color={C.mid} unit="mm²">{r.areaDeriv != null ? fmt(r.areaDeriv, 0) : ''}</Row>
+          <Row label="Sección del conducto principal" color={C.mid} unit="mm²">{r.areaPrinc != null ? fmt(r.areaPrinc, 0) : ''}</Row>
+          <Row label="Relación de secciones derivación / principal" color={C.mid} unit="">{r.relArea != null ? fmt(r.relArea, 2) : ''}</Row>
+          {tipo === 'ccr' && <Row label="L mínima para que quepa la abertura" color={C.out} bold unit="mm">{f1(r.Lmin)}</Row>}
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>X° = 45° salvo que otro ángulo lo permita el cálculo. El eje de la derivación corta al del principal; los diámetros y dimensiones son nominales, sin material. La longitud de abertura de una derivación circular sobre un principal circular es aproximada (línea de intersección real elíptica alabeada).</td></tr>
+          <Fila3D id={'der' + tipo} escena={escena} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'juntas' ? '6.3 · Juntas' : sub === 'pasamuros' ? '6.4 · Juntas pasamuros' : '6.5 · Penetraciones'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'juntas' ? '6.3 · Juntas' : sub === 'pasamuros' ? '6.4 · Juntas pasamuros' : sub === 'derivaciones' ? '6.6 · Derivaciones' : '6.5 · Penetraciones'}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {sub !== 'juntas' && <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /></div>}
+      {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'penetraciones' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
       {sub === 'bridas' && (

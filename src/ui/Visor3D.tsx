@@ -63,7 +63,56 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     g.add(new THREE.Mesh(geo, mat(p.color, true)));
   } else if (p.k === 'gajos') {
     return gajos(p);
+  } else if (p.k === 'deriv') {
+    return derivacion3d(p);
   }
+  return g;
+}
+
+/** Derivación inclinada X° sobre un conducto principal (rectangular, circular o cónico) con el recorte de la pared del principal. */
+function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
+  const g = new THREE.Group(), rad = p.X * Math.PI / 180, sX = Math.sin(rad), cX = Math.cos(rad);
+  const rect = p.tipo === 'rr' || p.tipo === 'rc', rectBr = p.tipo === 'rr';
+  const altoP = rect ? p.A : p.tipo === 'ccr' ? (p.D1 + p.D2) / 2 : p.D1, anchoP = rect ? p.B : altoP;
+  const wBr = rectBr ? p.A1 : p.D3, anchoBr = rectBr ? p.B1 : p.D3, mx = Math.max(wBr, anchoBr);
+  const x0 = altoP / 2 / Math.tan(rad), abertura = wBr / sX;
+  // conducto principal
+  const stub = Math.max(altoP, anchoP) * 0.75, Lm = p.tipo === 'ccr' ? p.L : 2 * (x0 + abertura / 2) + 1.5 * Math.max(altoP, anchoP);
+  const r1 = p.D1 / 2, r2 = p.tipo === 'ccr' ? p.D2 / 2 : r1;
+  const radioEn = (x: number) => (p.tipo === 'ccr' ? r1 + (r2 - r1) * Math.min(1, Math.max(0, (x + Lm / 2) / Lm)) : r1);
+  const mP = mat(p.color, true);
+  if (rect) {
+    const geo = extrusion(shapeDe({ t: 'rect', w: p.B, h: p.A }), [hueco({ t: 'rect', w: p.B - 2, h: p.A - 2 })], Lm);
+    geo.translate(0, 0, -Lm / 2); geo.rotateY(Math.PI / 2); g.add(new THREE.Mesh(geo, mP), borde(geo));
+  } else {
+    const ext = p.tipo === 'ccr' ? stub : 0, pts = [new THREE.Vector2(r1, -Lm / 2 - ext), new THREE.Vector2(r1, -Lm / 2), new THREE.Vector2(r2, Lm / 2), new THREE.Vector2(r2, Lm / 2 + ext)];
+    const geo = new THREE.LatheGeometry(p.tipo === 'ccr' ? pts : [new THREE.Vector2(r1, -Lm / 2), new THREE.Vector2(r1, Lm / 2)], 64);
+    geo.rotateZ(-Math.PI / 2); g.add(new THREE.Mesh(geo, mP), borde(geo));
+  }
+  // derivación: sección en el plano perpendicular a su eje (u = en el plano del dibujo, w = eje Z)
+  const d = new THREE.Vector3(cX, sX, 0), u = new THREE.Vector3(-sX, cX, 0), w = new THREE.Vector3(0, 0, 1);
+  const sec: [number, number][] = [];
+  if (rectBr) {
+    const a = p.A1 / 2, b = p.B1 / 2, k = 14;
+    for (let i = 0; i < k; i++) sec.push([-a + 2 * a * i / k, -b]); for (let i = 0; i < k; i++) sec.push([a, -b + 2 * b * i / k]);
+    for (let i = 0; i < k; i++) sec.push([a - 2 * a * i / k, b]); for (let i = 0; i < k; i++) sec.push([-a, b - 2 * b * i / k]);
+  } else for (let i = 0; i < 64; i++) { const t = 2 * Math.PI * i / 64; sec.push([p.D3 / 2 * Math.cos(t), p.D3 / 2 * Math.sin(t)]); }
+  const inicio = (c: THREE.Vector3): number => {
+    if (rect) return d.y > 1e-9 ? (p.A / 2 - c.y) / d.y : 0;
+    const f = (t: number) => { const P = c.clone().addScaledVector(d, t); return Math.hypot(P.y, P.z) - radioEn(P.x); };
+    if (f(0) >= 0) return 0;
+    let hi = 1; while (f(hi) < 0 && hi < 1e6) hi *= 2; let lo = 0;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
+  };
+  const cs = sec.map(([a, b]) => u.clone().multiplyScalar(a).addScaledVector(w, b)), ts = cs.map(inicio), Lb = Math.max(...ts) + 1.8 * mx;
+  const pos: number[] = [], idx: number[] = [], m = cs.length;
+  cs.forEach((c, i) => { const A = c.clone().addScaledVector(d, ts[i]), B = c.clone().addScaledVector(d, Lb); pos.push(A.x, A.y, A.z, B.x, B.y, B.z); });
+  for (let i = 0; i < m; i++) { const a0 = 2 * i, b0 = 2 * ((i + 1) % m); idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, mat(p.color2, true)), borde(geo));
+  // ejes de referencia (trazos)
+  const eje = (a: THREE.Vector3, b: THREE.Vector3) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 12, gapSize: 8 })); l.computeLineDistances(); return l; };
+  g.add(eje(new THREE.Vector3(-Lm / 2 - (p.tipo === 'ccr' ? stub : 0), 0, 0), new THREE.Vector3(Lm / 2 + (p.tipo === 'ccr' ? stub : 0), 0, 0)), eje(new THREE.Vector3(0, 0, 0), d.clone().multiplyScalar(Lb)));
   return g;
 }
 

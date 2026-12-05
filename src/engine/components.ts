@@ -243,3 +243,76 @@ export function codoGajos(i: CodoGajosIn) {
   }) : [];
   return { n, nDef, R, a, RD: R != null && D ? R / D : null, piezas, errores };
 }
+
+// ───────────────────────── 6.6 · Derivaciones ─────────────────────────
+export type TipoDeriv = 'rr' | 'rc' | 'cc' | 'ccr';
+export const DERIV_X_DEFECTO = 45;
+/** Semiángulo máximo orientativo de la reducción cónica (aviso, no bloquea). */
+export const DERIV_ALFA_AVISO = 15;
+
+export interface DerivIn {
+  tipo: TipoDeriv;
+  X: number | null;
+  A?: number | null; B?: number | null;          // conducto principal rectangular (A en el plano de la derivación, B perpendicular)
+  D1?: number | null; D2?: number | null; L?: number | null; // principal circular (D2 y L solo en la reducción)
+  A1?: number | null; B1?: number | null;        // derivación rectangular
+  D3?: number | null;                            // derivación circular
+}
+export interface DerivOut {
+  X: number | null; ok: boolean;
+  largo: number | null;   // longitud de la abertura en el eje del principal = ancho de la derivación en el plano / sen X
+  ancho: number | null;   // ancho de la abertura (perpendicular al plano)
+  x0: number | null;      // distancia axial entre el cruce de ejes y el punto donde el eje de la derivación corta la pared del principal
+  areaDeriv: number | null; areaPrinc: number | null; relArea: number | null;
+  Dm: number | null;      // diámetro/alto del principal en la sección de la derivación
+  alfa: number | null;    // semiángulo de la reducción (°)
+  Lmin: number | null;    // longitud mínima de la reducción para que la abertura quepa
+  avisos: string[]; errores: string[];
+}
+
+export function derivacion(i: DerivIn): DerivOut {
+  const errores: string[] = [], avisos: string[] = [];
+  const pos = (v?: number | null) => (v != null && v > 0 ? v : null);
+  const X = i.X;
+  const xOk = X != null && X > 0 && X <= 90;
+  if (X != null && !xOk) errores.push('El ángulo X debe cumplir 0° < X ≤ 90°.');
+  if (xOk && Math.abs(X! - DERIV_X_DEFECTO) > 1e-9) avisos.push(`X = ${DERIV_X_DEFECTO}° salvo que el cálculo permita otro ángulo (X = ${X}° ≠ ${DERIV_X_DEFECTO}°).`);
+  const s = xOk ? Math.sin(X! * Math.PI / 180) : null, t = xOk ? Math.tan(X! * Math.PI / 180) : null;
+  let wBr: number | null = null, anchoBr: number | null = null, altoPr: number | null = null, aD: number | null = null, aP: number | null = null;
+  if (i.tipo === 'rr') {
+    const A = pos(i.A), B = pos(i.B), A1 = pos(i.A1), B1 = pos(i.B1);
+    wBr = A1; anchoBr = B1; altoPr = A;
+    aD = A1 && B1 ? A1 * B1 : null; aP = A && B ? A * B : null;
+    if (B1 && B && B1 > B) errores.push('B1 es mayor que B: la derivación no cabe en la cara del conducto principal.');
+    if (A1 && A && A1 > A * 1.5) avisos.push('A1 es mucho mayor que A: revisar la derivación.');
+  } else if (i.tipo === 'rc') {
+    const A = pos(i.A), B = pos(i.B), D = pos(i.D3);
+    wBr = D; anchoBr = D; altoPr = A;
+    aD = D ? Math.PI * D * D / 4 : null; aP = A && B ? A * B : null;
+    if (D && B && D > B) errores.push('D es mayor que B: la derivación no cabe en la cara del conducto principal.');
+  } else {
+    const D1 = pos(i.D1), D3 = pos(i.D3), D2 = pos(i.D2);
+    wBr = D3; anchoBr = D3;
+    const Dm = i.tipo === 'ccr' ? (D1 && D2 ? (D1 + D2) / 2 : null) : D1;
+    altoPr = Dm;
+    aD = D3 ? Math.PI * D3 * D3 / 4 : null; aP = Dm ? Math.PI * Dm * Dm / 4 : null;
+    if (D3 && Dm && D3 > Dm) errores.push(i.tipo === 'ccr' ? 'D3 es mayor que el diámetro medio del tramo reducido: no cabe.' : 'D3 es mayor que D1: la derivación no cabe en el conducto principal.');
+  }
+  const largo = wBr != null && s ? wBr / s : null;
+  const x0 = altoPr != null && t ? altoPr / 2 / t : null;
+  let alfa: number | null = null, Lmin: number | null = null;
+  if (i.tipo === 'ccr') {
+    const D1 = pos(i.D1), D2 = pos(i.D2), L = pos(i.L);
+    if (D1 && D2 && D2 > D1) avisos.push('D2 > D1: el esquema muestra la reducción de D1 (mayor) a D2 (menor).');
+    if (largo != null && x0 != null) {
+      Lmin = Math.ceil((2 * (x0 + largo / 2)) / 10) * 10;
+      if (L && L < Lmin) errores.push(`L insuficiente: la abertura de la derivación no cabe en la reducción (L mínima ≈ ${Lmin} mm).`);
+    }
+    if (D1 && D2 && L) { alfa = Math.atan(Math.abs(D1 - D2) / 2 / L) * 180 / Math.PI; if (alfa > DERIV_ALFA_AVISO) avisos.push(`Semiángulo de la reducción ${alfa.toFixed(1)}° > ${DERIV_ALFA_AVISO}° (orientativo): reducción muy brusca.`); }
+    if (!L && D1 && D2) avisos.push('Introduce L para comprobar la reducción.');
+  }
+  return {
+    X: xOk ? X : null, ok: errores.length === 0 && xOk && largo != null && x0 != null, largo, ancho: anchoBr, x0,
+    areaDeriv: aD, areaPrinc: aP, relArea: aD != null && aP ? aD / aP : null, Dm: i.tipo === 'ccr' ? altoPr : null, alfa, Lmin, avisos, errores,
+  };
+}

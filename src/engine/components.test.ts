@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoRectangular, codoGajos } from './components';
+import { codoRectangular, codoGajos, derivacion } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -28,4 +28,23 @@ describe('codos', () => {
     expect(g.piezas[0].Lc * 2).toBeCloseTo(g.piezas[1].Lc, 6);
   });
   it('gajos: 90° → 5 piezas', () => { const g = codoGajos({ D: 400, Z: 90, R: 600, n: null }); expect(g.n).toBe(5); expect(g.a).toBe(22.5); });
+});
+
+describe('derivacion', () => {
+  it('rectangular-rectangular a 45°', () => {
+    const r = derivacion({ tipo: 'rr', X: 45, A: 300, B: 400, A1: 200, B1: 250 });
+    expect(r.largo).toBeCloseTo(200 / Math.sin(Math.PI / 4), 6); expect(r.x0).toBeCloseTo(150, 6);
+    expect(r.relArea).toBeCloseTo(50000 / 120000, 6); expect(r.errores).toEqual([]); expect(r.avisos).toEqual([]); expect(r.ok).toBe(true);
+  });
+  it('avisa si X≠45 y da error si no cabe o X fuera de rango', () => {
+    expect(derivacion({ tipo: 'rc', X: 60, A: 300, B: 400, D3: 200 }).avisos.length).toBe(1);
+    expect(derivacion({ tipo: 'rc', X: 45, A: 300, B: 150, D3: 200 }).errores.length).toBe(1);
+    expect(derivacion({ tipo: 'cc', X: 95, D1: 400, D3: 200 }).errores.length).toBe(1);
+    expect(derivacion({ tipo: 'cc', X: 45, D1: 200, D3: 300 }).ok).toBe(false);
+  });
+  it('reducción: L mínima y semiángulo', () => {
+    const r = derivacion({ tipo: 'ccr', X: 45, D1: 400, D2: 300, D3: 200, L: 700 });
+    expect(r.Dm).toBe(350); expect(r.alfa).toBeCloseTo(Math.atan(100 / 2 / 700) * 180 / Math.PI, 6);
+    expect(r.errores.length).toBe(0); expect(derivacion({ tipo: 'ccr', X: 45, D1: 400, D2: 300, D3: 200, L: 100 }).errores.length).toBe(1);
+  });
 });
