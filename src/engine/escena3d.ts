@@ -11,7 +11,7 @@ export type Pieza =
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
-const ACERO = '#9aa7b4', DUCTO = '#c9d3dc', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
+const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
 const rd = (x: number) => Math.round(x * 1000) / 1000;
 
 /** Agujeros sobre la circunferencia de diámetro Db. */
@@ -28,19 +28,19 @@ export function agujerosRect(M: number, N: number, d: number, pos: (L: number) =
 
 /** Brida circular (tipos 1, 2 y 4): corona ØDe/ØDi con n taladros en ØDb, y un tramo de conducto circular que la atraviesa. */
 export function escenaBridaCircular(p: { De: number; Di: number; Db: number; n: number; t: number; dTal: number; dDucto: number; paredDucto?: number }): Escena {
-  const L = 140;
+  const L = 260;
   return { piezas: [
     { k: 'placa', nombre: 'Brida', forma: { t: 'circ', d: p.De }, hueco: { t: 'circ', d: p.Di }, agujeros: agujerosCirculo(p.Db, p.n, p.dTal), t: p.t, z: 0, color: ACERO },
-    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dDucto }, pared: p.paredDucto ?? 1, largo: L, z: -L / 2 + p.t / 2 - 20, color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dDucto }, pared: p.paredDucto ?? 1, largo: L, z: -L / 2 + p.t / 2 + 10, color: DUCTO },
   ] };
 }
 
 /** Brida rectangular (tipos 1, 2, 3, 4 y 6): placa D×E con esquinas R15, hueco B×C (con radio R en tipo 3 y 6), taladros en M×N y tramo de conducto A×W. */
 export function escenaBridaRect(p: { D: number; E: number; B: number; C: number; M: number; N: number; t: number; dTal: number; alto: number; ancho: number; R?: number | null; malla?: boolean }): Escena {
-  const L = 140;
+  const L = 260;
   return { piezas: [
     { k: 'placa', nombre: 'Brida', forma: { t: 'rect', w: p.D, h: p.E, r: 15 }, hueco: { t: 'rect', w: p.B, h: p.C, r: p.R ?? 0 }, agujeros: agujerosRect(p.M, p.N, p.dTal, p.malla ? posicionesLado4 : posicionesLado), t: p.t, z: 0, color: ACERO },
-    { k: 'tubo', nombre: 'Conducto', forma: { t: 'rect', w: p.ancho, h: p.alto, r: p.R ?? 0 }, pared: 1, largo: L, z: -L / 2 + p.t / 2 - 20, color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'rect', w: p.ancho, h: p.alto, r: p.R ?? 0 }, pared: 1, largo: L, z: -L / 2 + p.t / 2 + 10, color: DUCTO },
   ] };
 }
 
@@ -74,14 +74,14 @@ export function escenaJuntaRect(G: number, H: number, J: number, K: number): Esc
 /** Codo rectangular: sección W (en el plano de curvatura) × H, radio R a eje, ángulo X, con álabes si los hay. */
 export function escenaCodoRect(p: { W: number; H: number; R: number; X: number; radios: number[]; e: number }): Escena {
   return { piezas: [
-    { k: 'codoRect', nombre: 'Codo', W: p.W, H: p.H, R: p.R, X: p.X, pared: Math.max(1, p.e), color: DUCTO },
+    { k: 'codoRect', nombre: 'Codo', W: p.W, H: p.H, R: p.R, X: p.X, pared: Math.max(1, p.e), color: PIEZA },
     ...p.radios.map((r, i): Pieza => ({ k: 'alabe', nombre: `Álabe ${i + 1}`, r, c: p.R, X: p.X, H: p.H, e: Math.max(1.5, p.e), color: ALABE })),
   ] };
 }
 
 /** Codo circular por gajos: n piezas (a/2 – a … a – a/2). */
 export function escenaGajos(p: { D: number; R: number; Z: number; n: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: 'Codo por segmentos', D: p.D, R: p.R, Z: p.Z, n: p.n, color: DUCTO }] };
+  return { piezas: [{ k: 'gajos', nombre: 'Codo por segmentos', D: p.D, R: p.R, Z: p.Z, n: p.n, color: PIEZA }] };
 }
 
 export { espesorEspiro };

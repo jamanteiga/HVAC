@@ -19,6 +19,7 @@ function shapeDe(f: Forma): THREE.Shape {
   s.lineTo(-w + r, h); s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
   s.lineTo(-w, -h + r); s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false); return s;
 }
+const TRAMO = '#8fb4d9';
 const hueco = (f: Forma): THREE.Path => shapeDe(f);
 const mat = (c: string, doble = false) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.35, roughness: 0.55, side: doble ? THREE.DoubleSide : THREE.FrontSide });
 const borde = (g: THREE.BufferGeometry) => new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0x333333 }));
@@ -48,6 +49,12 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     const sh = shapeDe({ t: 'rect', w: p.W, h: p.H });
     const geo = extrusionCurva(sh, hueco({ t: 'rect', w: p.W - 2 * p.pared, h: p.H - 2 * p.pared }), curva, Math.max(24, Math.round(p.X / 2)));
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
+    // tramos rectos de conducto en ambos extremos, para ver el encaje
+    const Lt = Math.max(p.W, p.H) * 1.5, E = new THREE.Vector3(Rc * (1 - Math.cos(X)), 0, Rc * Math.sin(X)), tg = new THREE.Vector3(Math.sin(X), 0, Math.cos(X));
+    const ext = hueco({ t: 'rect', w: p.W - 2 * p.pared, h: p.H - 2 * p.pared });
+    [new THREE.LineCurve3(new THREE.Vector3(0, 0, -Lt), new THREE.Vector3(0, 0, 0)), new THREE.LineCurve3(E, E.clone().addScaledVector(tg, Lt))].forEach(c => {
+      const gg = extrusionCurva(sh, ext, c, 1); g.add(new THREE.Mesh(gg, mat(TRAMO, true)), borde(gg));
+    });
   } else if (p.k === 'alabe') {
     const X = p.X * Math.PI / 180, n = Math.max(12, Math.round(p.X / 3)), pts: number[] = [], idx: number[] = [];
     for (let i = 0; i <= n; i++) { const a = X * i / n, x = p.r * (1 - Math.cos(a)) + 0 , z = p.r * Math.sin(a); pts.push(x, -p.H / 2, z, x, p.H / 2, z); }
@@ -116,6 +123,12 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, m), borde(geo));
   }
+  const Lt = p.D * 1.5;
+  [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d]) => {
+    const cil = new THREE.CylinderGeometry(p.D / 2, p.D / 2, Lt, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
+    me.position.copy(o).addScaledVector(d, Lt / 2); me.quaternion.setFromUnitVectors(Y, d);
+    const l = borde(cil); l.position.copy(me.position); l.quaternion.copy(me.quaternion); g.add(me, l);
+  });
   return g;
 }
 
@@ -132,7 +145,7 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); scene.add(grupo);
     const box = new THREE.Box3().setFromObject(grupo), c = box.getCenter(new THREE.Vector3()), tam = box.getSize(new THREE.Vector3()).length() || 500;
     const cam = new THREE.PerspectiveCamera(35, W() / alto, tam / 100, tam * 20);
-    cam.position.copy(c).add(new THREE.Vector3(0.8, 0.6, 1.1).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
+    cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1.3, 0.7, -0.9) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
     const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.update();
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
