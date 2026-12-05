@@ -26,22 +26,35 @@ export function agujerosRect(M: number, N: number, d: number, pos: (L: number) =
   return a;
 }
 
-/** Brida circular (tipos 1, 2 y 4): corona ØDe/ØDi con n taladros en ØDb, y un tramo de conducto circular que la atraviesa. */
-export function escenaBridaCircular(p: { De: number; Di: number; Db: number; n: number; t: number; dTal: number; dDucto: number; paredDucto?: number }): Escena {
-  const L = 260;
-  return { piezas: [
-    { k: 'placa', nombre: 'Brida', forma: { t: 'circ', d: p.De }, hueco: { t: 'circ', d: p.Di }, agujeros: agujerosCirculo(p.Db, p.n, p.dTal), t: p.t, z: 0, color: ACERO },
-    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dDucto }, pared: p.paredDucto ?? 1, largo: L, z: -L / 2 + p.t / 2 + 10, color: DUCTO },
-  ] };
+/** Corona (placa con hueco) + collarín opcional: pieza de acero formada por la placa de espesor t y, si `collar` > 0, un faldón de esa altura y espesor t que abraza el conducto por fuera. */
+function bridaConCollar(forma: Forma, hueco: Forma, ag: Agujero[], t: number, collar: number): Pieza[] {
+  const piezas: Pieza[] = [{ k: 'placa', nombre: 'Brida', forma, hueco, agujeros: ag, t, z: t / 2, color: ACERO }];
+  if (collar > 0) {
+    const ext: Forma = hueco.t === 'circ' ? { t: 'circ', d: hueco.d + 2 * t } : hueco.t === 'oval' ? { t: 'oval', w: hueco.w + 2 * t, h: hueco.h + 2 * t }
+      : { t: 'rect', w: hueco.w + 2 * t, h: hueco.h + 2 * t, r: (hueco.r ?? 0) + t };
+    piezas.push({ k: 'placa', nombre: 'Collarín', forma: ext, hueco, t: collar, z: t + collar / 2, color: ACERO });
+  }
+  return piezas;
 }
 
-/** Brida rectangular (tipos 1, 2, 3, 4 y 6): placa D×E con esquinas R15, hueco B×C (con radio R en tipo 3 y 6), taladros en M×N y tramo de conducto A×W. */
-export function escenaBridaRect(p: { D: number; E: number; B: number; C: number; M: number; N: number; t: number; dTal: number; alto: number; ancho: number; R?: number | null; malla?: boolean }): Escena {
+/** Brida circular (tipos 1, 2 y 4). La cara de acoplamiento es z=0; el conducto termina enrasado con ella y se extiende hacia +z.
+ *  Tipos 1 y 4 llevan collarín (35 y 30 mm) por fuera del conducto; el tipo 2 es una placa soldada al conducto. */
+export function escenaBridaCircular(p: { De: number; Di: number; Db: number; n: number; t: number; dTal: number; dDucto: number; paredDucto?: number; collar?: number }): Escena {
   const L = 260;
   return { piezas: [
-    { k: 'placa', nombre: 'Brida', forma: { t: 'rect', w: p.D, h: p.E, r: 15 }, hueco: { t: 'rect', w: p.B, h: p.C, r: p.R ?? 0 }, agujeros: agujerosRect(p.M, p.N, p.dTal, p.malla ? posicionesLado4 : posicionesLado), t: p.t, z: 0, color: ACERO },
-    { k: 'tubo', nombre: 'Conducto', forma: { t: 'rect', w: p.ancho, h: p.alto, r: p.R ?? 0 }, pared: 1, largo: L, z: -L / 2 + p.t / 2 + 10, color: DUCTO },
-  ] };
+    ...bridaConCollar({ t: 'circ', d: p.De }, { t: 'circ', d: p.Di }, agujerosCirculo(p.Db, p.n, p.dTal), p.t, p.collar ?? 0),
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dDucto }, pared: p.paredDucto ?? 1, largo: L, z: L / 2, color: DUCTO },
+  ], nota: 'Cara de acoplamiento en z = 0: el conducto queda enrasado con ella.' };
+}
+
+/** Brida rectangular (tipos 1, 2, 3, 4 y 6): placa D×E con esquinas R15, hueco B×C (con radio en tipo 3 y 6) y taladros en M×N.
+ *  Los tipos 1 y 4 llevan collarín (35 y 30 mm); el conducto (B×C exterior) queda enrasado con la cara de acoplamiento. */
+export function escenaBridaRect(p: { D: number; E: number; B: number; C: number; M: number; N: number; t: number; dTal: number; alto: number; ancho: number; R?: number | null; malla?: boolean; collar?: number }): Escena {
+  const L = 260, hueco: Forma = { t: 'rect', w: p.B, h: p.C, r: p.R ?? 0 };
+  return { piezas: [
+    ...bridaConCollar({ t: 'rect', w: p.D, h: p.E, r: 15 }, hueco, agujerosRect(p.M, p.N, p.dTal, p.malla ? posicionesLado4 : posicionesLado), p.t, p.collar ?? 0),
+    { k: 'tubo', nombre: 'Conducto', forma: hueco, pared: 1, largo: L, z: L / 2, color: DUCTO },
+  ], nota: 'Cara de acoplamiento en z = 0: el conducto queda enrasado con ella.' };
 }
 
 /** Penetración tipo 2: plancha de la estructura (e) con paso E×F (esquinas R1) u ØD3, y conducto de espesor thk que lo atraviesa (L). */

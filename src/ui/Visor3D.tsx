@@ -145,7 +145,7 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); scene.add(grupo);
     const box = new THREE.Box3().setFromObject(grupo), c = box.getCenter(new THREE.Vector3()), tam = box.getSize(new THREE.Vector3()).length() || 500;
     const cam = new THREE.PerspectiveCamera(35, W() / alto, tam / 100, tam * 20);
-    cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1.3, 0.7, -0.9) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
+    cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1.3, 0.8, 0.9) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
     const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.update();
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);

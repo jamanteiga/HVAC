@@ -117,7 +117,7 @@ function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
           <Row label="n (nº de taladros)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
           <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r ? fmt(pesoBridaCircular(r.De, r.Di, r.n, esp ? espesorEspiro(dd!) : 3, t4 ? 7 : 12), 3) : ''}</Row>
           {r?.fCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN} mm.</td></tr>}
-          <Fila3D id={`bcne${t4?4:1}`} escena={r && dd ? escenaBridaCircular({ De: r.De, Di: r.Di, Db: r.Db, n: r.n, t: esp ? espesorEspiro(dd) : 3, dTal: t4 ? 7 : 12, dDucto: dd, paredDucto: esp ? espesorEspiro(dd) : 1 }) : null} />
+          <Fila3D id={`bcne${t4?4:1}`} escena={r && dd ? escenaBridaCircular({ De: r.De, Di: r.Di, Db: r.Db, n: r.n, t: esp ? espesorEspiro(dd) : 3, dTal: t4 ? 7 : 12, dDucto: dd, paredDucto: esp ? espesorEspiro(dd) : 1, collar: t4 ? 30 : 35 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -170,7 +170,7 @@ function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas).</td></tr>}
           {rMal && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>El radio R es demasiado grande para el hueco interior (2·R &gt; menor lado interior).</td></tr>}
           {(r?.f1Corregido || r?.f2Corregido) && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>F inferior al mínimo: se aplica {F_MIN_RECT} mm.</td></tr>}
-          <Fila3D id={`br${tipo}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: aa, ancho: ww, R: tipo === 3 ? R : null }) : null} />
+          <Fila3D id={`br${tipo}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: aa, ancho: ww, R: tipo === 3 ? R : null, collar: tipo === 1 ? 35 : 0 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -224,7 +224,7 @@ function BridaRectangularMallas({ t6 = false }: { t6?: boolean }) {
           <Row label="Peso de la brida" color={C.out} unit="kg" bold>{r && ee != null && ee > 0 ? fmt(t6 ? pesoBridaRectangularRadio(r.D, r.E, r.B, r.C, R!, r.n, ee, 7) : pesoBridaRectangular(r.D, r.E, r.B, r.C, r.n, ee, 7), 3) : ''}</Row>
           {r && <tr><td colSpan={3} style={{ ...cell, fontSize: 13 }}>Taladros por lado: {r.nM} en M · {r.nN} en N (esquinas compartidas). {t6 ? 'Brida para montaje en mallas y penetraciones.' : 'Brida para montaje de mallas según hoja 8C.'}</td></tr>}
           {rMal && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>El radio R es demasiado grande para el hueco interior (2·R &gt; menor lado interior).</td></tr>}
-          <Fila3D id={`brm${t6?6:4}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: t6 ? 4 : 4, dTal: 7, alto: aa, ancho: ww, R: t6 ? R : null, malla: true }) : null} />
+          <Fila3D id={`brm${t6?6:4}`} escena={r && aa && ww ? escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: t6 ? 4 : 4, dTal: 7, alto: aa, ancho: ww, R: t6 ? R : null, malla: true, collar: t6 ? 0 : 30 }) : null} />
         </tbody>
       </table>
     </Card>
