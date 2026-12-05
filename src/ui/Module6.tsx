@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { usePS } from '../calcState';
 import { Button, Card, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Title3 } from '@fluentui/react-components';
 import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, bridaCircularNoEstanca, bridaCircularTipo4, bridaRectangularTipo4, bridaRectangularTipo6, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, pesoBridaRectangularRadio, bridaCircularTipo2, ESPIRO_COPIC, ESPIRO_DIAMETROS, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, espesorEspiro, F_MIN, F_MIN_RECT, pesoBridaCircular, pesoBridaRectangular } from '../engine/components';
@@ -6,7 +6,7 @@ import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import type { CotasCfg } from './FotoCotas';
 import { lazyRetry } from './lazyRetry';
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
@@ -28,17 +28,24 @@ const imgBasis3 = (g: boolean) => (g ? 'calc(38% - 4px)' : 'calc(44% - 4px)');
 const Visor3D = lazyRetry(() => import('./Visor3D').then(m => ({ default: m.Visor3D })));
 /** Fila con checkbox «Ver 3D» al final de cada tabla; el visor three.js se carga solo al activarlo. */
 function Fila3D({ escena, id }: { escena: Escena | null; id: string }) {
-  const [on, setOn] = usePS('v3d.' + id, '0');
+  const [abierto, setAbierto] = useState(false);
   const clave = escena ? JSON.stringify(escena) : '';
   const esc = useMemo(() => (escena ? (JSON.parse(clave) as Escena) : null), [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <tr><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
-        <input type="checkbox" checked={on === '1'} onChange={e => setOn(e.target.checked ? '1' : '0')} /> Ver 3D
-      </label>
-      {on === '1' && (esc
-        ? <Suspense fallback={<div style={{ padding: 12 }}>Cargando vista 3D…</div>}><Visor3D escena={esc} /></Suspense>
-        : <div style={{ padding: 8, opacity: 0.7 }}>Introduce los datos del componente para ver el modelo 3D.</div>)}
+      <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
+      <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
+        <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</Button>}>Vista 3D</DialogTitle>
+            <DialogContent>
+              {abierto && (esc
+                ? <Suspense fallback={<div style={{ padding: 12 }}>Cargando vista 3D…</div>}><Visor3D escena={esc} alto={560} /></Suspense>
+                : <div style={{ padding: 8, opacity: 0.7 }}>Introduce los datos del componente para ver el modelo 3D.</div>)}
+            </DialogContent>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
     </td></tr>
   );
 }
