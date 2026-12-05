@@ -348,7 +348,7 @@ function PenetracionTipo2() {
             (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
-          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && tt != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tt, E: r.E, F: r.F, R1: r.R1, D3: r.D3, e: r.e, L: r.L }) : null} />
+          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && tt != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tt, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>

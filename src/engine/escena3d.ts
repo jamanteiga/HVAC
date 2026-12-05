@@ -64,15 +64,18 @@ export function escenaBridaRect(p: { D: number; E: number; B: number; C: number;
 }
 
 /** Penetración tipo 2: plancha de la estructura (e) con paso E×F (esquinas R1) u ØD3, y conducto de espesor thk que lo atraviesa (L). */
-export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'; cExt: number; dExt: number; thk: number; E: number | null; F: number | null; R1: number | null; D3: number | null; e: number; L: number }): Escena {
+export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'; cExt: number; dExt: number; thk: number; E: number | null; F: number | null; R: number | null; R1: number | null; D3: number | null; e: number; e1?: number | null; L: number }): Escena {
   const circ = p.tipo === 'circular', ov = p.tipo === 'oval';
   const paso: Forma = circ ? { t: 'circ', d: p.D3 ?? p.cExt + 5 } : ov ? { t: 'oval', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5 } : { t: 'rect', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5, r: p.R1 ?? 0 };
-  const ext: Forma = circ ? { t: 'circ', d: p.cExt } : ov ? { t: 'oval', w: p.cExt, h: p.dExt } : { t: 'rect', w: p.cExt, h: p.dExt };
+  // conducto: radio interior R y exterior R + Thk (cota R del plano); el corte en la estructura lleva R1
+  const ext: Forma = circ ? { t: 'circ', d: p.cExt } : ov ? { t: 'oval', w: p.cExt, h: p.dExt } : { t: 'rect', w: p.cExt, h: p.dExt, r: (p.R ?? 0) + p.thk };
   const lado = Math.max(p.cExt, p.dExt) * 2.2 + 100;
+  // L = longitud de penetración (mín. 100 mm desde la estructura hacia el extremo libre); a la izquierda continúa el conducto
+  const der = 100, izq = Math.max(0, p.L - der) + 150, largo = der + izq, e1 = p.e1 ?? p.e;
   return { piezas: [
-    { k: 'placa', nombre: 'Estructura', forma: { t: 'rect', w: lado, h: lado * (circ ? 1 : Math.max(0.7, (p.dExt * 2.2 + 100) / lado)) }, hueco: paso, t: p.e, z: 0, color: ESTRUCTURA },
-    { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo: p.L * 2 + p.e, z: 0, color: DUCTO },
-  ], nota: 'Esquema: la longitud del conducto a cada lado de la estructura es L.' };
+    { k: 'placa', nombre: 'Estructura', forma: { t: 'rect', w: lado, h: lado * (circ ? 1 : Math.max(0.7, (p.dExt * 2.2 + 100) / lado)) }, hueco: paso, t: e1, z: 0, color: ESTRUCTURA },
+    { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo, z: (der - izq) / 2, color: DUCTO },
+  ], nota: 'Esquema: conducto con radio interior R y exterior R + Thk; corte de la estructura E×F con radio R1.' };
 }
 
 /** Junta pasamuros: dos tramos de conducto unidos por un manguito/junta de 100 mm. */
