@@ -720,7 +720,7 @@ function NwtHelicoidal() {
           <Row label="e · espesor del conducto (tabla 4A-2, acero galvanizado)" color={C.out} unit="mm" bold>{fmt(h.e, 1)}</Row>
           <Row label="① COPIC · Spyroduct helicoidal NWT galvanizado" color={C.out} unit="" bold>{h.copic}</Row>
           <Row label="ØDe = ØDi + 2e · diámetro exterior" color={C.mid} unit="mm">{fmt(d + 2 * h.e, 1)}</Row>
-          {notaJ('Regla general del plano para el espesor: 0,5 mm hasta ØDN 200 y 0,6 mm por encima; se muestra el de la tabla 4A-2. Aplicable a tramos finales de conducto que no atraviesan cubiertas ni mamparos. ' + NWT_NOTA)}
+          {notaJ('Espesor según tabla 4A-2: 0,5 mm hasta ØDN 200 y 0,8 mm desde ØDN 224. Aplicable a tramos finales de conducto que no atraviesan cubiertas ni mamparos. ' + NWT_NOTA)}
           <Fila3D id="nwh" escena={escenaNWT({ tipo: 'helicoidal', dn: d, e: h.e })} />
         </tbody>
       </table>
