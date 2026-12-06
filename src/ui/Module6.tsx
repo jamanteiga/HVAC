@@ -1270,7 +1270,7 @@ function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
           <Row label="L · distancia del vértice al tope" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.mid} unit="">{r ? r.copic : ''}</Row>
-          {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + TABLA_CAIS[ang] + '. Parte recta tras el tope: 30 mm.')}
+          {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + TABLA_CAIS[ang] + '. Aislamiento ØD en toda la pieza, con 30 mm de parte recta hasta el tope.')}
           <Fila3D id={'cai' + ang} escena={r ? escenaCodoAislado({ ang, d, D: r.D }) : null} />
         </tbody>
       </table>

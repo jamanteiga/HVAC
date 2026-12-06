@@ -247,7 +247,7 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
   [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d], ie) => {
     const zoc = ie === 0 && !!p.D0 && p.D0 !== p.D, Dx = zoc ? p.D0! : p.D, Ls = Lt + (zoc && p.tope ? 10 : 0);
     if (Ls > 0) {
-      const cil = new THREE.CylinderGeometry(Dx / 2, Dx / 2, Ls, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
+      const cil = new THREE.CylinderGeometry(Dx / 2, Dx / 2, Ls, 48, 1, true), me = new THREE.Mesh(cil, mat(p.cierre ? p.color : TRAMO, true));
       me.position.copy(o).addScaledVector(d, Ls / 2); me.quaternion.setFromUnitVectors(Y, d);
       const l = borde(cil); l.position.copy(me.position); l.quaternion.copy(me.quaternion); g.add(me, l);
     }
@@ -257,9 +257,9 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
     }
     if (p.cierre) { // tapa anular del aislamiento entre ØD y Ød
       const rg = new THREE.RingGeometry(p.cierre / 2, p.D / 2, 64), an = new THREE.Mesh(rg, mat(p.color, true));
-      an.position.copy(o); an.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); g.add(an);
+      an.position.copy(o).addScaledVector(d, Lt); an.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); g.add(an);
     }
-    if (p.tope) { const c = cordon(Dx / 2, 10, p.color); c.position.copy(o).addScaledVector(d, zoc ? 5 : -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
+    if (p.tope) { const c = cordon(Dx / 2, 10, p.color); c.position.copy(o).addScaledVector(d, zoc ? 5 : p.cierre ? Lt - 5 : -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
   });
   return g;
 }

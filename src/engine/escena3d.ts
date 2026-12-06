@@ -235,9 +235,9 @@ export function escenaDeriv90Ais(p: { D1: number; D3: number; L: number; H: numb
 export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Escena {
   const n = p.ang >= 90 ? 5 : p.ang > 30 ? 4 : 3;
   return { piezas: [
-    { k: 'gajos', nombre: `Envolvente aislada ØD (codo ${p.ang}°)`, D: p.D, R: p.d, Z: p.ang, n, a: 0, tope: true, cierre: p.d, color: GALV },
+    { k: 'gajos', nombre: `Envolvente aislada ØD (codo ${p.ang}°)`, D: p.D, R: p.d, Z: p.ang, n, a: 30, tope: true, cierre: p.d, color: GALV },
     { k: 'gajos', nombre: `Conducto interior Ød (codo ${p.ang}°)`, D: p.d, R: p.d, Z: p.ang, n, a: 30, color: DUCTO },
-  ], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød: el diámetro exterior ØD (parte aislada) y el interior Ød se mantienen en todo el codo; en cada extremo hay un tope de 10 mm y 30 mm de parte recta Ød.` };
+  ], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød: el aislamiento (ØD) cubre todo el componente, codo y 30 mm de parte recta en cada extremo, y termina en un tope de 10 mm; el conducto interior Ød recorre toda la pieza.` };
 }
 
 /** Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, topes separados L y 30 mm de parte recta tras cada tope. */
