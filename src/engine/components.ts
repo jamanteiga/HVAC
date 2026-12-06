@@ -687,3 +687,11 @@ export function acoplamientoMacho(d: number) {
   const r = ACOP_MACHO.find(x => x[0] === d);
   return r ? { D1: DIAM_D[d], m: r[1] } : null;
 }
+
+/** Acoplamiento hembra con aislamiento (tabla 4P-1): [Ød1 nominal, L, masa kg]; ØD1 = DIAM_D. */
+export const ACOP_HEMBRA: [number, number, number][] = [[80,97,0.29],[100,97,0.32],[125,97,0.38],[160,97,0.47],[180,97,0.54],[200,97,0.57],[224,97,0.72],[250,139,1.13],[280,139,1.2],[300,139,1.27]];
+export const ACOP_HEMBRA_DN = ACOP_HEMBRA.map(r => r[0]);
+export function acoplamientoHembra(d: number) {
+  const r = ACOP_HEMBRA.find(x => x[0] === d);
+  return r ? { D1: DIAM_D[d], L: r[1], m: r[2] } : null;
+}

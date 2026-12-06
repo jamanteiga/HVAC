@@ -253,3 +253,10 @@ export function escenaAcopMacho(p: { D1: number }): Escena {
     { k: 'cordon', nombre: 'Cordón central', d: p.D1, z: 0, ancho: 10, color: GALV },
   ], nota: 'Acoplamiento macho aislado (hoja 40): manguito de diámetro exterior ØD1 con cordón central. Longitud esquemática.' };
 }
+
+/** Acoplamiento hembra con aislamiento (hoja 4P): manguito ØD1 de longitud L (tabla 4P-1). */
+export function escenaAcopHembra(p: { D1: number; L: number }): Escena {
+  return { piezas: [
+    { k: 'tubo', nombre: 'Acoplamiento hembra aislado', forma: { t: 'circ', d: p.D1 }, pared: 1, largo: p.L, z: 0, color: GALV },
+  ], nota: 'Acoplamiento hembra con aislamiento (hoja 4P): manguito de diámetro exterior ØD1 y longitud L. La ranura central del dibujo no está modelada.' };
+}

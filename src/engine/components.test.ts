@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -161,5 +161,15 @@ describe('acoplamiento macho aislado (40-1)', () => {
     expect(acoplamientoMacho(300)).toEqual({ D1: 355, m: 1.13 });
     expect(acoplamientoMacho(90)).toBeNull();
     expect(ACOP_MACHO_DN.length).toBe(10);
+  });
+});
+
+describe('acoplamiento hembra con aislamiento (4P-1)', () => {
+  it('ØD1, L y masa según tabla', () => {
+    expect(acoplamientoHembra(80)).toEqual({ D1: 112, L: 97, m: 0.29 });
+    expect(acoplamientoHembra(224)).toEqual({ D1: 260, L: 97, m: 0.72 });
+    expect(acoplamientoHembra(250)).toEqual({ D1: 280, L: 139, m: 1.13 });
+    expect(acoplamientoHembra(300)).toEqual({ D1: 355, L: 139, m: 1.27 });
+    expect(acoplamientoHembra(90)).toBeNull();
   });
 });

@@ -71,6 +71,7 @@ export const COTAS: Record<string, CotasCfg> = {
   codo30a: { src: './img/codo30a.png', w: 406, h: 341, fs: 3.6, etq: [{ k: 'L', x: 42, y: 118, ang: -50 }, { k: 'L', x: 14, y: 244, rot: true }, { k: 'd', l: 'Ød', x: 262, y: 68, ang: 28 }, { k: 'D', l: 'ØD', x: 192, y: 320 }, { k: 'rm', x: 362, y: 224, ang: 8 }] },
   codo15a: { src: './img/codo15a.png', w: 415, h: 322, fs: 3.6, etq: [{ k: 'L', x: 19, y: 209, rot: true }, { k: 'd', l: 'Ød', x: 230, y: 62, ang: 14 }, { k: 'D', l: 'ØD', x: 200, y: 285 }, { k: 'rm', x: 378, y: 190, ang: 3 }] },
   acopmacho: { src: './img/acopmacho.png', w: 399, h: 298, fs: 4.2, etq: [{ k: 'd1', l: 'Ød1', x: 322, y: 150, rot: true }, { k: 'D1', l: 'ØD1', x: 368, y: 150, rot: true }] },
+  acophembra: { src: './img/acophembra.png', w: 513, h: 459, fs: 4.4, etq: [{ k: 'd1', l: 'Ød1', x: 414, y: 190, rot: true }, { k: 'D1', l: 'ØD1', x: 470, y: 190, rot: true }, { k: 'L', x: 165, y: 423 }] },
   redhh: { src: './img/redhh.png', w: 599, h: 392, fs: 3.2, etq: [{ k: 'L', x: 298, y: 32 }, { k: 'D1', l: 'ØD1', x: 28, y: 235, rot: true }, { k: 'd1', l: 'Ød1', x: 103, y: 235, rot: true }, { k: 'd2', l: 'Ød2', x: 437, y: 235, rot: true }, { k: 'D2', l: 'ØD2', x: 543, y: 235, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };
