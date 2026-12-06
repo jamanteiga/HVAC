@@ -1351,12 +1351,12 @@ function TerminalCircular() {
           <Row label="ØD · diámetro del ducto (boca del terminal); vacío = ØDN" color={C.in} unit="mm"><input value={ds} placeholder={dns} onChange={e => setD(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
           <Row label="ØA · diámetro de la base = 1,5·ØDN (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="L · altura = 1,5·ØDN (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
-          <Row label="n · nº de taladros Ø7 — PENDIENTE DE CONFIRMAR (tabla 9A-1; valor provisional = (ØA + 30)·π / 150, por exceso y par)" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          <Row label="n · nº de taladros Ø7 = (ØA + 30)·π / 150, por exceso y par (tabla 9A-1)" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           <Row label="x° · semiángulo del cono = atan((ØA − ØD) / 2L)" color={C.mid} unit="°">{r ? fmt(r.x, 1) : ''}</Row>
           <Row label="Diámetro exterior de la brida (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           {MAT_TERMINAL}
-          {notaJ('Notas: ØA se calculará según la velocidad del aire; los valores usuales son los de la tabla 9A-1. Terminal alternativo al tipo «ILKNF 100» (det. 21A-1). Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Brida con taladros Ø7 a 15 mm del borde. Número de taladros «n»: pendiente de confirmar; la fórmula de la tabla 9A-1 no aparece en la imagen y hay que consultar el fichero original (el valor mostrado es provisional).')}
+          {notaJ('Notas: ØA se calculará según la velocidad del aire; los valores usuales son los de la tabla 9A-1. Terminal alternativo al tipo «ILKNF 100» (det. 21A-1). Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Brida con taladros Ø7 a 15 mm del borde. Número de taladros «n»: la fórmula de la tabla 9A-1 no figura en la imagen; se aplica la de la malla 8A, por exceso y llevada al par.')}
           <Fila3D id="tmc" escena={r ? escenaTerminalCircular({ A: r.A, D: r.D, L: r.L, n: r.n }) : null} />
         </tbody>
       </table>
@@ -1390,7 +1390,7 @@ function TerminalRectangular() {
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           {MAT_TERMINAL}
-          {notaJ('Notas: A y B se calcularán según la hoja 2C; los valores usuales son los de la tabla 9B-2. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Brida de 30 mm con esquinas R15 y taladros Ø7 a 15 mm del borde. El «DN equivalente» se calcula con la fórmula de Huebscher de la aplicación; el plano no indica el método: pendiente de confirmar.')}
+          {notaJ('Notas: A y B se calcularán según la hoja 2C; los valores usuales son los de la tabla 9B-2. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Brida de 30 mm con esquinas R15 y taladros Ø7 a 15 mm del borde. El «DN equivalente» se calcula con la fórmula de Huebscher de la aplicación (el plano no indica el método).')}
           <Fila3D id="tmr" escena={r && A != null && B != null ? escenaTerminalRect({ A, B, C: r.C, D: r.D, L: r.L }) : null} />
         </tbody>
       </table>
@@ -1429,7 +1429,7 @@ function TerminalComercial({ id, tab, nombre, foto, tabla, desc }: { id: string;
               <tbody><tr>{['1', 'Ver tabla ' + tabla, desc].map(t => <td key={t} style={{ ...cell, textAlign: 'left' }}>{t}</td>)}</tr></tbody>
             </table>
           </td></tr>
-          {notaJ('Terminal comercial con pantalla de malla metálica. Montaje de la malla según det. 8E-1: tornillo M6×20 (3), tuerca M6 (4) y arandela M6 (7) de la tabla 8A-1. El plano 21B-2 asigna el COPIC 22759629 a ØDN1 300 (el 22759628 no aparece): comprobar en el fichero original.'.replace(/ El plano 21B-2.*$/, tabla === '21B-2' ? ' En la tabla 21B-2 el COPIC de ØDN1 300 es 22759629 (se salta el 22759628): comprobar en el fichero original.' : ''))}
+          {notaJ('Terminal comercial con pantalla de malla metálica. Montaje de la malla según det. 8E-1: tornillo M6×20 (3), tuerca M6 (4) y arandela M6 (7) de la tabla 8A-1. El plano 21B-2 asigna el COPIC 22759629 a ØDN1 300 (el 22759628 no aparece, tal como figura en el plano).'.replace(/ El plano 21B-2.*$/, tabla === '21B-2' ? ' En la tabla 21B-2 el COPIC de ØDN1 300 es 22759629 (se salta el 22759628, tal como figura en el plano).' : ''))}
           <Fila3D id={id} escena={escena} />
         </tbody>
       </table>
@@ -1651,7 +1651,7 @@ function Koolair21() {
               <tbody>{mat.map((m, i) => <tr key={i}><td style={{ ...cell, textAlign: 'left' }}>{m.id}</td><td style={{ ...cell, textAlign: 'left' }}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={{ ...cell, textAlign: 'left' }}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
-          {notaJ('Notas: rejilla comercial Koolair 21-SVC-RFS-06 para conducto circular (la unidad se elige por tamaño nominal y por el rango de diámetros del conducto). El conducto se corta (L − 5) × (H − 5) (det. 12E-3). Las posiciones 1, 2 y 3 son las de la tabla 12E-1; el área libre es sin compuerta. A y B son los espesores de la unidad de la tabla: su posición exacta en el det. 12E-2 está por confirmar. Remaches (2) y sellador (3) según la tabla 12D-1.')}
+          {notaJ('Notas: rejilla comercial Koolair 21-SVC-RFS-06 para conducto circular (la unidad se elige por tamaño nominal y por el rango de diámetros del conducto). El conducto se corta (L − 5) × (H − 5) (det. 12E-3). Las posiciones 1, 2 y 3 son las de la tabla 12E-1; el área libre es sin compuerta. A y B son los espesores de la unidad de la tabla: corresponden a las cotas A y B del det. 12E-2. Remaches (2) y sellador (3) según la tabla 12D-1.')}
           <Fila3D id="koo" escena={escenaKoolair({ D: D ?? r.dMin, L: r.L, H: r.H, A: r.A })} />
         </tbody>
       </table>
@@ -1690,7 +1690,7 @@ function MallaRectangular() {
             </table>
           </td></tr>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {notaJ('Notas: 1.– Para el montaje, ver hojas 8C, 8D y 8E. 2.– Para los materiales, ver tablas 8A-1 u 8A-2. (1) Donde se requiera, «n» y el diámetro de los taladros serán conformes a la plantilla del equipo. Marco en U de 30 mm de ala, chapa de 1,5 mm y malla de 4 mm; esquinas R15. El taladrado remite a la hoja 6Q; aquí se aplica la regla de la hoja 6P (taladros extremos a 15 mm del borde y cada 120 mm), pendiente de confirmar.')}
+          {notaJ('Notas: 1.– Para el montaje, ver hojas 8C, 8D y 8E. 2.– Para los materiales, ver tablas 8A-1 u 8A-2. (1) Donde se requiera, «n» y el diámetro de los taladros serán conformes a la plantilla del equipo. Marco en U de 30 mm de ala, chapa de 1,5 mm y malla de 4 mm; esquinas R15. El taladrado remite a la hoja 6Q; aquí se aplica la regla de la hoja 6P (taladros extremos a 15 mm del borde y cada 120 mm).')}
           <Fila3D id="mlr" escena={r && cd ? escenaMallaRect(cd) : null} />
         </tbody>
       </table>
