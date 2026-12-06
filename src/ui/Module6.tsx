@@ -9,6 +9,8 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
+import { acoplamientoMacho, ACOP_MACHO_DN } from '../engine/components';
+import { escenaAcopMacho } from '../engine/escena3d';
 import { transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, TRANS_L_STD } from '../engine/components';
 import { escenaTransicion, escenaCodo2R } from '../engine/escena3d';
 import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/components';
@@ -702,10 +704,10 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamientos' | 'acopMacho' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
-  { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' },
+  { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
   { sub: 'codos', titulo: 'Codos', hijos: [
     { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' },
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
@@ -1277,6 +1279,28 @@ function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
   );
 }
 
+function AcoplamientoMacho() {
+  const [ds, setD] = usePS('acm.d', '125');
+  const d = Number(ds), r = acoplamientoMacho(d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO MACHO AISLADO (TABLA 40-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.acopmacho} alt="Acoplamiento macho aislado" style={{ flex: '0 1 46%' }} v={{ d1: String(d), D1: r ? String(r.D1) : null }} />)}
+          <Row label="Ød1 · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, ACOP_MACHO_DN)}</Row>
+          <Row label="ØD1 · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
+          <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
+          {notaJ('Acoplamiento macho para ductos aislados. Valores según tabla 40-1.')}
+          <Fila3D id="acm" escena={r ? escenaAcopMacho({ D1: r.D1 }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function ReduccionHH() {
   const [d1s, setD1] = usePS('rhh.d1', '125'), [d2s, setD2] = usePS('rhh.d2', '80');
   const d1 = Number(d1s), opciones = reduccionHHd2(d1), d2 = opciones.includes(Number(d2s)) ? Number(d2s) : opciones[0], r = reduccionHH(d1, d2);
@@ -1348,6 +1372,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'acopMacho' && <div style={{ maxWidth: 1000 }}><AcoplamientoMacho /></div>}
       {sub === 'acoplamiento' && <div style={{ maxWidth: 1000 }}><NwtAcoplamiento /></div>}
       {sub === 'redHH' && <div style={{ maxWidth: 1000 }}><ReduccionHH /></div>}
       {sub === 'reducciones' && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}

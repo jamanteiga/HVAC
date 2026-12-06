@@ -679,3 +679,11 @@ export function reduccionHH(d1: number, d2: number) {
   const r = REDUC_HH.find(x => x[0] === d1 && x[1] === d2);
   return r ? { D1: DIAM_D[d1], D2: DIAM_D[d2], L: r[2], m: r[3] } : null;
 }
+
+/** Acoplamiento macho aislado (tabla 40-1): [Ød1 nominal, masa kg]; ØD1 = DIAM_D. */
+export const ACOP_MACHO: [number, number][] = [[80,0.20],[100,0.25],[125,0.31],[160,0.38],[180,0.41],[200,0.51],[224,0.60],[250,0.92],[280,1.10],[300,1.13]];
+export const ACOP_MACHO_DN = ACOP_MACHO.map(r => r[0]);
+export function acoplamientoMacho(d: number) {
+  const r = ACOP_MACHO.find(x => x[0] === d);
+  return r ? { D1: DIAM_D[d], m: r[1] } : null;
+}

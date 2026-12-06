@@ -240,3 +240,12 @@ export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Esc
 export function escenaReduccionHH(p: { D1: number; D2: number; L: number }): Escena {
   return { piezas: [{ k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: true, color: GALV }], nota: 'Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, con topes separados L y 30 mm de parte recta tras cada tope.' };
 }
+
+/** Acoplamiento macho aislado (hoja 40): manguito ØD1 con cordón central de 10 mm; la longitud es esquemática (≈0,75·ØD1, múltiplo de 5). */
+export function escenaAcopMacho(p: { D1: number }): Escena {
+  const L = Math.round((0.75 * p.D1) / 5) * 5;
+  return { piezas: [
+    { k: 'tubo', nombre: 'Acoplamiento macho aislado', forma: { t: 'circ', d: p.D1 }, pared: 1, largo: L, z: 0, color: GALV },
+    { k: 'cordon', nombre: 'Cordón central', d: p.D1, z: 0, ancho: 10, color: GALV },
+  ], nota: 'Acoplamiento macho aislado (hoja 40): manguito de diámetro exterior ØD1 con cordón central. Longitud esquemática.' };
+}
