@@ -875,11 +875,35 @@ export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: 
 /** Tabla 12D-1: materiales de los terminales no comerciales con rejilla o difusor (hoja 12D). */
 export const MAT_12D: { id: number; copic: string; desc: string; nota?: string }[] = [
   { id: 1, copic: 'Catálogo', desc: 'Difusor de aluminio, serie 50 QF «Koolair» o similar', nota: '1' },
-  { id: 2, copic: '21154207', desc: 'Remache pop cerrado 4×8, aluminio', nota: '2' },
-  { id: 2, copic: '21151301', desc: 'Remache pop cerrado 4×8, acero galvanizado', nota: '2' },
+  { id: 2, copic: '21154207', desc: 'Remache pop cerrado Ø4,8, aluminio', nota: '2' },
+  { id: 2, copic: '21151301', desc: 'Remache pop cerrado Ø4,8, acero galvanizado', nota: '2' },
   { id: 3, copic: '18452205', desc: 'Sellador EC-750 «N» de «3M»' },
-  { id: 4, copic: '18173132', desc: 'Cinta adhesiva Tesaband-835, 38 mm' },
+  { id: 4, copic: '18173132', desc: 'Cinta adhesiva Tesaband-655, 38 mm' },
   { id: 5, copic: '11614803', desc: 'Chapa de acero galvanizado S275JR (aluminio 5754-H111: ver tabla 1A-2)' },
   { id: 6, copic: 'Catálogo', desc: 'Rejilla de impulsión con aletas regulables, aluminio, serie 20SH/DH «Koolair» o similar' },
   { id: 7, copic: 'Catálogo', desc: 'Rejilla de ventilación (retorno), aluminio, serie 22-S «Koolair» o similar' },
 ];
+
+/** Rejilla de extracción Koolair 21-SVC-RFS-06 para conducto circular (hoja 12E, tabla 12E-1). Posiciones de regulación 1, 2 y 3. */
+export interface Koolair { L: number; H: number; dMin: number; dMax: number; Q: [number, number, number]; v: [number, number, number]; Lwa: [number, number, number]; A: number; B: number; area: number; copic: string }
+const kr = (L: number, H: number, dMin: number, dMax: number, Q: [number, number, number], v: [number, number, number], A: number, B: number, area: number, copic: string): Koolair => ({ L, H, dMin, dMax, Q, v, Lwa: [24, 32, 40], A, B, area, copic });
+export const KOOLAIR_21SVC: Koolair[] = [
+  kr(225, 75, 160, 400, [130, 190, 260], [4.2, 6.0, 8.2], 25, 50, 0.0069, '22751326'),
+  kr(325, 75, 160, 400, [180, 250, 340], [4.0, 5.5, 7.7], 25, 50, 0.0099, '22751327'),
+  kr(425, 75, 160, 400, [220, 310, 430], [3.8, 5.2, 7.3], 25, 50, 0.0130, '22751328'),
+  kr(525, 75, 160, 400, [260, 370, 500], [3.6, 5.0, 7.0], 25, 50, 0.0160, '22751329'),
+  kr(625, 75, 160, 400, [300, 420, 580], [3.5, 4.9, 6.8], 25, 50, 0.0190, '22751330'),
+  kr(425, 125, 315, 900, [370, 520, 720], [3.3, 4.6, 6.4], 34, 60, 0.0250, '22751331'),
+  kr(525, 125, 315, 900, [440, 620, 860], [3.2, 4.4, 6.2], 34, 60, 0.0310, '22751332'),
+  kr(625, 125, 315, 900, [510, 710, 990], [3.1, 4.3, 5.9], 34, 60, 0.0370, '22751333'),
+  kr(425, 225, 630, 1400, [640, 890, 1240], [2.9, 4.0, 5.6], 43, 70, 0.0490, '22751334'),
+  kr(525, 225, 630, 1400, [770, 1060, 1480], [2.8, 3.9, 5.4], 43, 70, 0.0610, '22751335'),
+  kr(625, 225, 630, 1400, [880, 1230, 1710], [2.7, 3.7, 5.2], 43, 70, 0.0730, '22751336'),
+  kr(825, 225, 630, 1400, [1110, 1540, 2150], [2.5, 3.5, 4.9], 43, 70, 0.0970, '22751337'),
+  kr(1025, 225, 630, 1400, [1340, 1860, 2580], [2.4, 3.4, 4.7], 43, 70, 0.1220, '22751338'),
+];
+/** Selección: recorte del conducto (L−5)×(H−5) y comprobación del diámetro del conducto circular (dMin ≤ Ø ≤ dMax). */
+export function koolairSeleccion(L: number, H: number, d: number | null) {
+  const r = KOOLAIR_21SVC.find(k => k.L === L && k.H === H); if (!r) return null;
+  return { ...r, corteL: L - 5, corteH: H - 5, okD: d == null ? null : d >= r.dMin && d <= r.dMax };
+}

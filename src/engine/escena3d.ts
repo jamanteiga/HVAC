@@ -414,3 +414,14 @@ export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; 
     { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h: w }, agujeros: ag, t: 1.5, z: neck + 1.5, color: ALU },
   ], nota: 'Terminal con rejilla no comercial (hojas 12B/12C): conducto NWT A × B (dibujado detrás), cuello C × D, marco E × F y rejilla de aletas, representada como panel perforado. Esquemático.' };
 }
+
+/** Rejilla Koolair 21SVC sobre conducto circular (hoja 12E): conducto ØD (eje X) con la rejilla L×H de espesor A en su generatriz superior. */
+export function escenaKoolair(p: { D: number; L: number; H: number; A: number }): Escena {
+  const long = p.L + 200, ALU = '#c9d1d9', f = 10, nx = Math.max(8, Math.round(p.L / 14)), wL = p.L - 2 * f, wH = p.H - 2 * f;
+  const ag = Array.from({ length: nx }, (_, i) => ({ x: (i - (nx - 1) / 2) * (wL / nx), y: 0, d: Math.min(wH * 0.6, (wL / nx) * 0.6) }));
+  return { piezas: [
+    { k: 'secciones', nombre: 'Conducto circular', secs: [{ s: { t: 'circ', d: p.D, cy: 0 }, z: -long / 2 }, { s: { t: 'circ', d: p.D, cy: 0 }, z: long / 2 }], eje: 'x', color: TRAMO3 },
+    { k: 'placa', nombre: 'Marco', forma: { t: 'rect', w: p.L, h: p.H }, hueco: { t: 'rect', w: wL, h: wH }, t: p.A, z: p.D / 2 + p.A / 2, color: ALU },
+    { k: 'placa', nombre: 'Lamas', forma: { t: 'rect', w: wL, h: wH }, agujeros: ag, t: Math.min(p.A, 6), z: p.D / 2 + p.A / 2, color: ALU },
+  ], nota: 'Rejilla de extracción Koolair 21SVC (hoja 12E) sobre conducto circular: marco L × H de espesor A y lamas, esquemático. El conducto se dibuja sin el recorte (L − 5) × (H − 5) y la rejilla sobre la generatriz superior.' };
+}

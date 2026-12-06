@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -327,5 +327,18 @@ describe('terminales con rejilla no comerciales (hojas 12B y 12C)', () => {
   it('tramo mínimo de conducto: 100 mm (impulsión) y 25 mm (extracción) a cada lado; velocidad en el cuello', () => {
     expect(terminalRejilla('sum', 300, 600, 200)!.largoMin).toBe(292 + 200); expect(terminalRejilla('ext', 300, 600, 200)!.largoMin).toBe(292 + 50);
     const r = terminalRejilla('sum', 300, 600, 200, 900)!; expect(r.vCuello).toBeCloseTo(0.25 / (0.292 * 0.292), 9); expect(r.okVel).toBe(false);
+  });
+});
+
+describe('rejilla Koolair 21SVC (hoja 12E)', () => {
+  it('tabla 12E-1: 13 filas, corte (L−5)×(H−5) y rango de diámetros', () => {
+    expect(KOOLAIR_21SVC.length).toBe(13);
+    const r = koolairSeleccion(425, 125, 500)!;
+    expect(r.corteL).toBe(420); expect(r.corteH).toBe(120); expect(r.okD).toBe(true); expect(r.copic).toBe('22751331'); expect(r.Q).toEqual([370, 520, 720]);
+    expect(koolairSeleccion(425, 125, 300)!.okD).toBe(false); expect(koolairSeleccion(1025, 225, 1400)!.okD).toBe(true);
+    expect(koolairSeleccion(100, 100, 500)).toBeNull();
+  });
+  it('caudal y velocidad crecen con la posición de regulación', () => {
+    KOOLAIR_21SVC.forEach(k => { expect(k.Q[0] < k.Q[1] && k.Q[1] < k.Q[2]).toBe(true); expect(k.v[0] < k.v[1] && k.v[1] < k.v[2]).toBe(true); });
   });
 });

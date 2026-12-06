@@ -97,6 +97,9 @@ export const COTAS: Record<string, CotasCfg> = {
   rej12b2: { src: './img/rej12b2.png', w: 689, h: 336, fs: 3.2, etq: [{ k: 'C', x: 420, y: 102, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 420, y: 239, t: v => `E = ${v ?? ''}` }] },
   rej12c1: { src: './img/rej12c1.png', w: 451, h: 237, fs: 3.8, etq: [{ k: 'A', x: 168, y: 17, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 170, y: 70, t: v => `D = ${v ?? ''}` }, { k: 'F', x: 170, y: 157, t: v => `F = ${v ?? ''}` }] },
   rej12c2: { src: './img/rej12c2.png', w: 447, h: 181, fs: 3.8, etq: [{ k: 'C', x: 277, y: 70, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 275, y: 157, t: v => `E = ${v ?? ''}` }] },
+  koo12e1: { src: './img/koo12e1.png', w: 333, h: 349, fs: 4, etq: [] },
+  koo12e2: { src: './img/koo12e2.png', w: 274, h: 363, fs: 5, etq: [{ k: 'B', x: 66, y: 30, t: v => `B = ${v ?? ''}` }, { k: 'A', x: 66, y: 235, t: v => `A = ${v ?? ''}` }] },
+  koo12e3: { src: './img/koo12e3.png', w: 457, h: 202, fs: 3.8, etq: [{ k: 'L', x: 292, y: 168, t: v => `L−5 = ${v ?? ''}` }, { k: 'H', x: 64, y: 122, rot: true, t: v => `H−5 = ${v ?? ''}` }] },
   redhh: { src: './img/redhh.png', w: 599, h: 392, fs: 3.2, etq: [{ k: 'L', x: 298, y: 32 }, { k: 'D1', l: 'ØD1', x: 28, y: 235, rot: true }, { k: 'd1', l: 'Ød1', x: 103, y: 235, rot: true }, { k: 'd2', l: 'Ød2', x: 437, y: 235, rot: true }, { k: 'D2', l: 'ØD2', x: 543, y: 235, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };

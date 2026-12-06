@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
+import { KOOLAIR_21SVC, koolairSeleccion } from '../engine/components';
+import { escenaKoolair } from '../engine/escena3d';
 import { difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM } from '../engine/components';
 import { escenaDifusor, escenaRejilla } from '../engine/escena3d';
 import { bellmouthCircular, bellmouthRectangular, chapa1A1 } from '../engine/components';
@@ -716,7 +718,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'difusores' | 'difus234' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -733,7 +735,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'redHH', titulo: 'Reducciones hembra-hembra aisladas' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
   { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
-  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'rejExt', titulo: 'Terminal de extracción con rejilla (no comercial)' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'rejSum', titulo: 'Terminal de suministro con rejilla (no comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
+  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'matNoCom', titulo: 'Materiales y montaje de terminales no comerciales' }, { sub: 'koolair', titulo: 'Rejilla de extracción Koolair 21SVC (conducto circular)' }, { sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'rejExt', titulo: 'Terminal de extracción con rejilla (no comercial)' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'rejSum', titulo: 'Terminal de suministro con rejilla (no comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
@@ -1589,6 +1591,75 @@ function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
   );
 }
 
+function MaterialesNoComerciales() {
+  const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MATERIALES DE LOS TERMINALES NO COMERCIALES (TABLA 12D-1)</th></tr></thead>
+        <tbody>
+          <tr><td colSpan={3} style={{ padding: 0 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{MAT_12D.map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
+            </table>
+          </td></tr>
+          {notaJ('Notas de montaje: (1) El material será el indicado en la hoja 1A. (2) Los remaches serán del material del terminal. Sin falso techo, la altura de la rejilla o del difusor la fija la altura deseada en ese lugar. Estos elementos no se usan para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Aluminio 5754-H111: ver tabla 1A-2. Los difusores y rejillas comerciales LINDAB (hojas 21) se usarán siempre que sea posible. Los terminales no comerciales se fabricarán acústicos según la hoja 15G salvo indicación expresa.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function Koolair21() {
+  const [sel, setSel] = usePS('koo.sel', '425x125'), [ds, setD] = usePS('koo.d', '500'), [pos, setPos] = usePS('koo.pos', '2');
+  const k0 = KOOLAIR_21SVC.find(k => `${k.L}x${k.H}` === sel) ?? KOOLAIR_21SVC[0], D = parseNum(ds), r = koolairSeleccion(k0.L, k0.H, D)!, p = Math.min(3, Math.max(1, Number(pos))) - 1;
+  const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '3px 6px', fontSize: 13, background: '#fff', color: '#111', textAlign: 'center' };
+  const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
+  const mat = MAT_12D.filter(m => m.id === 2 || m.id === 3);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLA DE EXTRACCIÓN KOOLAIR 21-SVC-RFS-06 PARA CONDUCTO CIRCULAR (DET. 12E-1 A 12E-3, TABLA 12E-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<><FotoCotas cfg={COTAS.koo12e1} alt="Rejilla Koolair 21SVC sobre conducto helicoidal (det. 12E-1)" style={{ flex: '0 1 30%' }} v={{}} /><FotoCotas cfg={COTAS.koo12e2} alt="Sección de montaje (det. 12E-2)" style={{ flex: '0 1 25%' }} v={{ A: String(r.A), B: String(r.B) }} /><FotoCotas cfg={COTAS.koo12e3} alt="Recorte del conducto (det. 12E-3)" style={{ flex: '0 1 40%' }} v={{ L: String(r.corteL), H: String(r.corteH) }} /></>)}
+          <Row label="L × H · tamaño nominal de la rejilla (tabla 12E-1)" color={C.in} unit="mm"><select value={`${k0.L}x${k0.H}`} onChange={e => setSel(e.target.value)} style={selJ}>{KOOLAIR_21SVC.map(k => <option key={`${k.L}x${k.H}`} value={`${k.L}x${k.H}`}>{k.L} × {k.H}</option>)}</select></Row>
+          <Row label="Ø · diámetro del conducto circular" color={C.in} unit="mm"><input value={ds} onChange={e => setD(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
+          <Row label="Posición de regulación (1, 2 o 3)" color={C.in} unit=""><select value={String(p + 1)} onChange={e => setPos(e.target.value)} style={selJ}>{[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}</select></Row>
+          <Row label="Recorte del conducto (L − 5) × (H − 5)" color={C.out} unit="mm" bold>{`${r.corteL} × ${r.corteH}`}</Row>
+          <Row label={`Rango de diámetros del conducto: ${r.dMin} – ${r.dMax} mm`} color={C.mid} unit="">{ok(r.okD)}</Row>
+          <Row label={`Q · caudal en la posición ${p + 1}`} color={C.out} unit="m³/h" bold>{String(r.Q[p])}</Row>
+          <Row label={`v · velocidad en la posición ${p + 1}`} color={C.out} unit="m/s" bold>{fmt(r.v[p], 1)}</Row>
+          <Row label={`Lwa · nivel sonoro en la posición ${p + 1}`} color={C.out} unit="dB(A)" bold>{String(r.Lwa[p])}</Row>
+          <Row label="Espesor de la unidad A · B" color={C.mid} unit="mm">{`${r.A} · ${r.B}`}</Row>
+          <Row label="Área libre sin compuerta" color={C.mid} unit="m²">{fmt(r.area, 4)}</Row>
+          <Row label="COPIC" color={C.out} unit="" bold>{r.copic}</Row>
+          <tr><td colSpan={3} style={{ padding: 0, overflowX: 'auto' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead>
+                <tr>{['Nominal L × H', 'Recorte', 'Ø conducto', 'Caudal m³/h (1·2·3)', 'Velocidad m/s (1·2·3)', 'Lwa dB(A)', 'A / B', 'Área libre m²', 'COPIC'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700 }}>{h}</th>)}</tr>
+              </thead>
+              <tbody>{KOOLAIR_21SVC.map(k => { const on = k.L === r.L && k.H === r.H; return <tr key={`${k.L}x${k.H}`} style={on ? { outline: '2px solid #0b3d91' } : undefined}>{[`${k.L} × ${k.H}`, `${k.L - 5} × ${k.H - 5}`, `${k.dMin}–${k.dMax}`, k.Q.join(' · '), k.v.map(x => fmt(x, 1)).join(' · '), k.Lwa.join(' · '), `${k.A} / ${k.B}`, fmt(k.area, 4), k.copic].map((t, i) => <td key={i} style={{ ...cell, fontWeight: on ? 700 : 400 }}>{t}</td>)}</tr>; })}</tbody>
+            </table>
+          </td></tr>
+          <tr><td colSpan={3} style={{ padding: 0 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, textAlign: 'left', background: C.head, fontWeight: 700 }}>{h}</th>)}</tr></thead>
+              <tbody>{mat.map((m, i) => <tr key={i}><td style={{ ...cell, textAlign: 'left' }}>{m.id}</td><td style={{ ...cell, textAlign: 'left' }}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={{ ...cell, textAlign: 'left' }}>{m.desc}</td></tr>)}</tbody>
+            </table>
+          </td></tr>
+          {notaJ('Notas: rejilla comercial Koolair 21-SVC-RFS-06 para conducto circular (la unidad se elige por tamaño nominal y por el rango de diámetros del conducto). El conducto se corta (L − 5) × (H − 5) (det. 12E-3). Las posiciones 1, 2 y 3 son las de la tabla 12E-1; el área libre es sin compuerta. A y B son los espesores de la unidad de la tabla: su posición exacta en el det. 12E-2 está por confirmar. Remaches (2) y sellador (3) según la tabla 12D-1.')}
+          <Fila3D id="koo" escena={escenaKoolair({ D: D ?? r.dMin, L: r.L, H: r.H, A: r.A })} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function MallaRectangular() {
   const [modo, setModo] = usePS<'cd' | 'ef'>('mlr.modo', 'cd'), [xs, setX] = usePS('mlr.x', '300'), [ys, setY] = usePS('mlr.y', '200'), [amb, setAmb] = usePS<'int' | 'ext'>('mlr.amb', 'int');
   const x = parseNum(xs), y = parseNum(ys);
@@ -1871,6 +1942,8 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'termIlknf' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tik" tab={TERM_ILKNF} nombre="TERMINAL DE SUMINISTRO «ILKNF 100» (LINDAB, DET. 21A-1, TABLA 21B-1)" foto="term21a1" tabla="21B-1" desc="Terminal de suministro «ILKNF 100» de LINDAB" /></div>}
       {sub === 'termIlrnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tir" tab={TERM_ILRNU} nombre="TERMINAL DE EXTRACCIÓN «ILRNU» (LINDAB, DET. 21A-2, TABLA 21B-2)" foto="term21a2" tabla="21B-2" desc="Terminal de extracción «ILRNU» de LINDAB" /></div>}
       {sub === 'termEsnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tie" tab={TERM_ESNU} nombre="TERMINAL DE SUMINISTRO «ESNU» (LINDAB, DET. 21A-3, TABLA 21B-3)" foto="term21a3" tabla="21B-3" desc="Terminal de suministro «ESNU» de LINDAB" /></div>}
+      {sub === 'matNoCom' && <div style={{ maxWidth: 1000 }}><MaterialesNoComerciales /></div>}
+      {sub === 'koolair' && <div style={{ maxWidth: 1000 }}><Koolair21 /></div>}
       {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="sum" /></div>}
       {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="ext" /></div>}
       {sub === 'difus234' && <div style={{ maxWidth: 1000 }}><Difusor234 /></div>}
