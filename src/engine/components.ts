@@ -725,3 +725,29 @@ export function espiroAislado(d: number, L: number | null) {
   const ok = L != null && L >= ESPIRO_AIS_L_MIN && L <= ESPIRO_AIS_L_MAX;
   return { D: r[1], M: r[2], copic: r[3], ok, m: ok ? (r[2] * L!) / ESPIRO_AIS_L_MAX : null };
 }
+
+/** Conducto espirotubo con aislamiento acústico (tabla 4T-1): [Ød nominal, ØD, masa kg para L = 3000 mm, COPIC]. */
+export const ESPIRO_AC: [number, number, number, number][] = [
+  [80,112,8.7,14274011],[100,132,10.8,14274012],[125,157,12.7,14274013],[160,192,15.7,14274014],[180,200,17.3,14274015],
+  [200,232,19.8,14274016],[224,260,21.6,14274017],[250,280,24.2,14274018],[280,315,26.8,14274019],[300,355,28.7,14274020],
+];
+export const ESPIRO_AC_DN = ESPIRO_AC.map(r => r[0]);
+export function espiroAcustico(d: number, L: number | null) {
+  const r = ESPIRO_AC.find(x => x[0] === d);
+  if (!r) return null;
+  const ok = L != null && L >= ESPIRO_AIS_L_MIN && L <= ESPIRO_AIS_L_MAX;
+  return { D: r[1], M: r[2], copic: r[3], ok, m: ok ? (r[2] * L!) / ESPIRO_AIS_L_MAX : null };
+}
+
+/** Ducto estanco al agua (tabla 4U-2): [Ød nominal, ØD, masa kg/m, e, COPIC]. */
+export const DUCTO_ESTANCO: [number, number, number, number, number][] = [
+  [80,88.9,6.81,3.2,11168011],[90,101.6,8.76,3.6,11168010],[100,114.3,9.9,3.6,11168009],
+  [125,139.7,13.5,4,11168008],[150,168.3,18.1,4.5,11168007],[180,193.7,25,5.4,11168006],
+];
+export const DUCTO_ESTANCO_DN = DUCTO_ESTANCO.map(r => r[0]);
+/** Masa total = M (kg/m) · L / 1000. */
+export function ductoEstanco(d: number, L: number | null) {
+  const r = DUCTO_ESTANCO.find(x => x[0] === d);
+  if (!r) return null;
+  return { D: r[1], M: r[2], e: r[3], copic: r[4], m: L != null && L > 0 ? (r[2] * L) / 1000 : null };
+}

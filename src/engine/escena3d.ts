@@ -280,7 +280,12 @@ export function escenaTaponHembra(p: { D: number }): Escena {
   ], nota: 'Tapón hembra aislado (hoja 4R): manguito de diámetro exterior ØD con 30 mm de parte recta entre el borde y el tope, cerrado por un extremo. Longitud esquemática.' };
 }
 
-/** Conducto espirotubo aislado (hoja 4S): tubo de diámetro exterior ØD y longitud L con el rizado helicoidal. */
+/** Conducto espirotubo con aislamiento (hojas 4S y 4T): tubo de diámetro exterior ØD y longitud L con el rizado helicoidal. */
 export function escenaEspiroAis(p: { D: number; L: number }): Escena {
-  return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo aislado', d: p.D, pared: 1, largo: p.L, z: 0, paso: Math.min(200, Math.max(60, p.D * 0.55)), color: GALV }], nota: 'Conducto espirotubo aislado (hoja 4S): diámetro exterior ØD y longitud L, con el rizado helicoidal.' };
+  return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo aislado', d: p.D, pared: 1, largo: p.L, z: 0, paso: Math.min(200, Math.max(60, p.D * 0.55)), color: GALV }], nota: 'Conducto espirotubo con aislamiento (hojas 4S y 4T): diámetro exterior ØD y longitud L, con el rizado helicoidal.' };
+}
+
+/** Ducto estanco al agua (hoja 4U): tubo de acero ØD con espesor e y longitud L. */
+export function escenaDuctoEstanco(p: { D: number; e: number; L: number }): Escena {
+  return { piezas: [{ k: 'tubo', nombre: 'Ducto estanco al agua', forma: { t: 'circ', d: p.D }, pared: p.e, largo: p.L, z: 0, color: ACERO }], nota: 'Ducto estanco al agua (hoja 4U): tubo de acero de diámetro exterior ØD y espesor e.' };
 }

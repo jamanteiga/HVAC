@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -199,5 +199,20 @@ describe('conducto espirotubo aislado (4S-1)', () => {
     expect(espiroAislado(80, 3001)!.ok).toBe(false);
     expect(espiroAislado(80, 80)!.ok).toBe(true);
     expect(espiroAislado(90, 500)).toBeNull();
+  });
+});
+
+describe('espirotubo acústico (4T-1) y ducto estanco al agua (4U-2)', () => {
+  it('espirotubo acústico', () => {
+    expect(espiroAcustico(80, 3000)).toMatchObject({ D: 112, M: 8.7, copic: 14274011, m: 8.7 });
+    expect(espiroAcustico(300, 1500)!.m).toBeCloseTo(14.35, 6);
+    expect(espiroAcustico(80, 50)!.ok).toBe(false);
+    expect(espiroAcustico(315, 500)).toBeNull();
+  });
+  it('ducto estanco: M en kg/m ≈ π(D−e)e·7850', () => {
+    expect(ductoEstanco(80, 1000)).toMatchObject({ D: 88.9, e: 3.2, copic: 11168011, m: 6.81 });
+    expect(ductoEstanco(150, 2000)!.m).toBeCloseTo(36.2, 6);
+    expect(ductoEstanco(200, 1000)).toBeNull();
+    for (const [, D, M, e] of DUCTO_ESTANCO) expect(Math.abs(Math.PI * (D - e) * e * 7850e-6 - M) / M).toBeLessThan(0.03);
   });
 });
