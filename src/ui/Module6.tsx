@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
+import { espiroAislado, ESPIRO_AIS_DN, ESPIRO_AIS_L_MIN, ESPIRO_AIS_L_MAX } from '../engine/components';
+import { escenaEspiroAis } from '../engine/escena3d';
 import { taponMacho, taponHembra, TAPON_MACHO_DN, TAPON_HEMBRA_DN } from '../engine/components';
 import { escenaTaponMacho, escenaTaponHembra, escenaAcopHembra, escenaAcopMacho } from '../engine/escena3d';
 import { transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, TRANS_L_STD } from '../engine/components';
@@ -705,7 +707,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamientos' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamientos' | 'espiroAis' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -713,7 +715,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' },
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
-  { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }] },
+  { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'penetraciones', titulo: 'Penetraciones', hijos: [
     { sub: 'pCod', titulo: 'Codos de acero para compensaciones' }, { sub: 'pT1', titulo: 'Penetraciones tipo 1' }, { sub: 'pT2', titulo: 'Penetraciones tipo 2' },
@@ -1281,6 +1283,32 @@ function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
   );
 }
 
+function EspiroAislado() {
+  const [ds, setD] = usePS('esa.d', '125'), [ls, setL] = usePS('esa.l', '3000');
+  const d = Number(ds), Lv = parseNum(ls), r = espiroAislado(d, Lv), mal = Lv != null && r != null && !r.ok;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CONDUCTO ESPIROTUBO AISLADO (DET. 4S-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.espiroais} alt="Conducto espirotubo aislado" style={{ flex: '0 1 100%' }} mal={mal ? ['L'] : []} v={{ d: String(d), D: r ? String(r.D) : null, L: Lv != null ? String(Lv) : null }} />)}
+          {mal && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ La longitud debe estar entre {ESPIRO_AIS_L_MIN} y {ESPIRO_AIS_L_MAX} mm.</td></tr>}
+          <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, ESPIRO_AIS_DN)}</Row>
+          <Row label={`L · longitud (de ${ESPIRO_AIS_L_MIN} a ${ESPIRO_AIS_L_MAX} mm)`} color={C.in} unit="mm"><input value={ls} onChange={e => setL(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right', color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400 }} /></Row>
+          <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
+          <Row label="M · masa del tramo de 3000 mm (tabla 4S-1)" color={C.mid} unit="kg">{r ? fmt(r.M, 1) : ''}</Row>
+          <Row label="m · masa para la longitud L = M · L / 3000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
+          <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
+          {notaJ('Conducto espirotubo aislado, longitud máxima 3000 mm. La masa de la tabla 4S-1 corresponde al tramo de 3000 mm y se prorratea con la longitud. Diámetros según tabla 4A-2.')}
+          <Fila3D id="esa" escena={r && r.ok ? escenaEspiroAis({ D: r.D, L: Lv! }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function TaponMacho() {
   const [ds, setD] = usePS('tpm.d', '125');
   const d = Number(ds), r = taponMacho(d);
@@ -1442,6 +1470,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'espiroAis' && <div style={{ maxWidth: 1000 }}><EspiroAislado /></div>}
       {sub === 'taponM' && <div style={{ maxWidth: 1000 }}><TaponMacho /></div>}
       {sub === 'taponH' && <div style={{ maxWidth: 1000 }}><TaponHembra /></div>}
       {sub === 'acopHembra' && <div style={{ maxWidth: 1000 }}><AcoplamientoHembra /></div>}

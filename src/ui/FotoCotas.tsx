@@ -74,6 +74,7 @@ export const COTAS: Record<string, CotasCfg> = {
   acophembra: { src: './img/acophembra.png', w: 513, h: 459, fs: 4.4, etq: [{ k: 'd1', l: 'Ød1', x: 414, y: 190, rot: true }, { k: 'D1', l: 'ØD1', x: 470, y: 190, rot: true }, { k: 'L', x: 165, y: 423 }] },
   taponq: { src: './img/taponq.png', w: 389, h: 481, fs: 4.4, etq: [{ k: 'd', l: 'Ød', x: 270, y: 188, rot: true }, { k: 'D', l: 'ØD', x: 329, y: 205, rot: true }, { k: 'L', x: 110, y: 441 }] },
   taponr: { src: './img/taponr.png', w: 382, h: 469, fs: 4.4, etq: [{ k: 'd', l: 'Ød', x: 283, y: 187, rot: true }, { k: 'D', l: 'ØD', x: 339, y: 187, rot: true }] },
+  espiroais: { src: './img/espiroais.png', w: 1113, h: 483, fs: 2.1, etq: [{ k: 'L', x: 510, y: 20, t: v => `L = ${v ?? ''} mm` }, { k: 'd', l: 'Ød', x: 1035, y: 205, rot: true }, { k: 'D', l: 'ØD', x: 1076, y: 205, rot: true }] },
   redhh: { src: './img/redhh.png', w: 599, h: 392, fs: 3.2, etq: [{ k: 'L', x: 298, y: 32 }, { k: 'D1', l: 'ØD1', x: 28, y: 235, rot: true }, { k: 'd1', l: 'Ød1', x: 103, y: 235, rot: true }, { k: 'd2', l: 'Ød2', x: 437, y: 235, rot: true }, { k: 'D2', l: 'ØD2', x: 543, y: 235, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };

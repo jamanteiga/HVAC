@@ -279,3 +279,8 @@ export function escenaTaponHembra(p: { D: number }): Escena {
     { k: 'cordon', nombre: 'Tope', d: p.D, z: -L / 2 + 35, ancho: 10, color: GALV },
   ], nota: 'Tapón hembra aislado (hoja 4R): manguito de diámetro exterior ØD con 30 mm de parte recta entre el borde y el tope, cerrado por un extremo. Longitud esquemática.' };
 }
+
+/** Conducto espirotubo aislado (hoja 4S): tubo de diámetro exterior ØD y longitud L con el rizado helicoidal. */
+export function escenaEspiroAis(p: { D: number; L: number }): Escena {
+  return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo aislado', d: p.D, pared: 1, largo: p.L, z: 0, paso: Math.min(200, Math.max(60, p.D * 0.55)), color: GALV }], nota: 'Conducto espirotubo aislado (hoja 4S): diámetro exterior ØD y longitud L, con el rizado helicoidal.' };
+}

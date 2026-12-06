@@ -710,3 +710,18 @@ export function taponHembra(d: number) {
   const r = TAPON_HEMBRA.find(x => x[0] === d);
   return r ? { D: DIAM_D[d], m: r[1] } : null;
 }
+
+/** Conducto espirotubo aislado (tabla 4S-1): [Ød nominal, ØD, masa kg para L = 3000 mm, COPIC]. */
+export const ESPIRO_AIS: [number, number, number, number][] = [
+  [80,112,9,14274000],[100,132,11.2,14274001],[125,157,13.2,14274002],[160,192,16.4,14274003],[180,200,18,14274004],
+  [200,232,20.6,14274005],[224,260,22.7,14274006],[250,280,25.2,14274007],[280,315,28.1,14274008],[300,355,30.1,14274009],[315,355,30.1,14274010],
+];
+export const ESPIRO_AIS_DN = ESPIRO_AIS.map(r => r[0]);
+export const ESPIRO_AIS_L_MIN = 80, ESPIRO_AIS_L_MAX = 3000;
+/** Masa para la longitud L: M · L / 3000 (la tabla da la masa del tramo de 3000 mm). */
+export function espiroAislado(d: number, L: number | null) {
+  const r = ESPIRO_AIS.find(x => x[0] === d);
+  if (!r) return null;
+  const ok = L != null && L >= ESPIRO_AIS_L_MIN && L <= ESPIRO_AIS_L_MAX;
+  return { D: r[1], M: r[2], copic: r[3], ok, m: ok ? (r[2] * L!) / ESPIRO_AIS_L_MAX : null };
+}

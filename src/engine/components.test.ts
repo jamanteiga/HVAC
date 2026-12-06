@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -187,5 +187,17 @@ describe('tapones aislados (4Q-1, 4R-1)', () => {
     expect(taponHembra(180)).toEqual({ D: 200, m: 0.6 });
     expect(taponHembra(300)).toEqual({ D: 355, m: 1.36 });
     expect(taponHembra(90)).toBeNull();
+  });
+});
+
+describe('conducto espirotubo aislado (4S-1)', () => {
+  it('ØD, COPIC y masa proporcional a L', () => {
+    expect(espiroAislado(80, 3000)).toMatchObject({ D: 112, M: 9, copic: 14274000, ok: true, m: 9 });
+    expect(espiroAislado(100, 1500)!.m).toBeCloseTo(5.6, 6);
+    expect(espiroAislado(315, 3000)).toMatchObject({ D: 355, copic: 14274010 });
+    expect(espiroAislado(80, 79)!.ok).toBe(false);
+    expect(espiroAislado(80, 3001)!.ok).toBe(false);
+    expect(espiroAislado(80, 80)!.ok).toBe(true);
+    expect(espiroAislado(90, 500)).toBeNull();
   });
 });
