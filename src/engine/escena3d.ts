@@ -14,6 +14,7 @@ export type Pieza =
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
+  | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
@@ -337,4 +338,31 @@ export function escenaTerminalRect(p: { A: number; B: number; C: number; D: numb
     { k: 'placa', nombre: 'Malla', forma: ext, agujeros: ag, t: 4, z: -2, color: DUCTO },
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'rect', w: p.A, h: p.B }, pared: 1.5, largo: 30, z: p.L + 15, color: DUCTO },
   ], nota: 'Terminal rectangular tipo JA (hoja 9B): cuerpo troncopiramidal de chapa galvanizada (C × D en la base, A × B en la boca, altura L), brida de 30 mm con taladros Ø7 a 15 mm del borde (regla de la hoja 6P) y malla rectangular no comercial (hoja 8B), representada como lámina maciza.' };
+}
+
+const mallaDisco = (d: number, z: number): Pieza => ({ k: 'placa', nombre: 'Malla metálica', forma: { t: 'circ', d }, t: 1, z, color: DUCTO });
+/** Terminal de suministro ILKNF 100 (hoja 21A-1): cuello ØDN1 de altura a y difusor cónico hasta ØA; altura total L; malla en la base del cuello. */
+export function escenaTermILKNF(p: { DN: number; A: number; L: number; a: number; e: number }): Escena {
+  const h = p.L - p.a;
+  return { piezas: [
+    { k: 'tubo', nombre: 'Cuello', forma: { t: 'circ', d: p.DN }, pared: Math.max(p.e, 1), largo: p.a, z: h + p.a / 2, color: GALV },
+    { k: 'tronco', nombre: 'Difusor', s1: { t: 'circ', d: p.A, cy: 0 }, s2: { t: 'circ', d: p.DN, cy: 0 }, z1: 0, z2: h, color: GALV },
+    mallaDisco(p.DN, h),
+  ], nota: 'Terminal de suministro ILKNF 100 (LINDAB, det. 21A-1): cuello cilíndrico de altura a, difusor troncocónico hasta ØA, altura total L y malla en la base del cuello. Esquemático; chapa dibujada sin espesor.' };
+}
+/** Terminal de extracción ILRNU (hoja 21A-2): cuello ØDN1 de altura a, embocadura acampanada hasta una pestaña plana ØA; altura total L. */
+export function escenaTermILRNU(p: { DN: number; A: number; L: number; a: number; e: number }): Escena {
+  const h = p.L - p.a, rho = h, r0 = p.DN / 2, perfil: [number, number][] = [[r0, p.L], [r0, h]];
+  for (let i = 1; i <= 16; i++) { const th = (Math.PI / 2) * i / 16; perfil.push([r0 + rho * (1 - Math.cos(th)), h - rho * Math.sin(th)]); }
+  perfil.push([p.A / 2, 0]);
+  return { piezas: [{ k: 'revol', nombre: 'Terminal', perfil, color: GALV }, mallaDisco(p.A, -1.5)],
+    nota: 'Terminal de extracción ILRNU (LINDAB, det. 21A-2): cuello ØDN1 de altura a, embocadura acampanada y pestaña plana ØA con malla; altura total L. Esquemático (radio de la embocadura = L − a).' };
+}
+/** Terminal de suministro ESNU (hoja 21A-3): cuello ØDN1 de altura a sobre pestaña plana ØA con malla. */
+export function escenaTermESNU(p: { DN: number; A: number; a: number; e: number }): Escena {
+  return { piezas: [
+    { k: 'tubo', nombre: 'Cuello', forma: { t: 'circ', d: p.DN }, pared: Math.max(p.e, 1), largo: p.a, z: p.a / 2, color: GALV },
+    { k: 'placa', nombre: 'Pestaña', forma: { t: 'circ', d: p.A }, hueco: { t: 'circ', d: p.DN - 2 * Math.max(p.e, 1) }, t: 1.5, z: 0.75, color: GALV },
+    mallaDisco(p.A, -0.5),
+  ], nota: 'Terminal de suministro ESNU (LINDAB, det. 21A-3): cuello ØDN1 de altura a sobre pestaña plana ØA con malla. Esquemático.' };
 }

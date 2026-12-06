@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -267,5 +267,19 @@ describe('terminales JA (hojas 9A y 9B)', () => {
     expect(r.L).toBe(Math.ceil(1.5 * 1.3 * Math.pow(120000, 0.625) / Math.pow(700, 0.25)));
     expect(r.n).toBe(2 * (r.nM + r.nN) - 4);
     expect(terminalRectangular(300, 400)).toBeNull();
+  });
+});
+
+describe('terminales comerciales LINDAB (hoja 21)', () => {
+  it('tablas completas y búsqueda por DN', () => {
+    expect(TERM_ILKNF.length).toBe(8); expect(TERM_ILRNU.length).toBe(12); expect(TERM_ESNU.length).toBe(12);
+    expect(terminalComercial(TERM_ILKNF, 500)).toMatchObject({ A: 715, L: 187, a: 80, e: 0.7, copic: '22759607' });
+    expect(terminalComercial(TERM_ESNU, 355)!.A).toBe(370);
+    expect(terminalComercial(TERM_ILRNU, 300)!.copic).toBe('22759629');
+    expect(terminalComercial(TERM_ILKNF, 80)).toBeNull();
+  });
+  it('ØA > ØDN1 y L > a en todas las filas', () => {
+    [...TERM_ILKNF, ...TERM_ILRNU].forEach(r => { expect(r.A).toBeGreaterThan(r.DN); expect(r.L).toBeGreaterThan(r.a); });
+    TERM_ESNU.forEach(r => expect(r.A).toBeGreaterThan(r.DN));
   });
 });

@@ -73,6 +73,9 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     return gajos(p);
   } else if (p.k === 'deriv') {
     return derivacion3d(p);
+  } else if (p.k === 'revol') {
+    const geo = new THREE.LatheGeometry(p.perfil.map(([r, z]) => new THREE.Vector2(r, z)), 64); geo.rotateX(Math.PI / 2);
+    g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
   } else if (p.k === 'tronco') {
     const r1 = anilloSec(p.s1), r2 = anilloSec(p.s2), m = r1.length, pos: number[] = [], idx: number[] = [];
     [[r1, p.z1], [r2, p.z2]].forEach(([r, z]) => (r as [number, number][]).forEach(([a, b]) => pos.push(a, b, z as number)));
