@@ -50,7 +50,7 @@ export default function App() {
       <div style={{ display: 'flex', height: '100%' }}>
         <nav style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación naval</Text></div>
-          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (open6) setOpen6(false); else { setOpen6(true); if (!m.startsWith('6')) setM('6.1'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
+          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>
             <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
             <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>
@@ -81,7 +81,7 @@ export default function App() {
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={SECCIONES.find(x => x.num === m)?.sub ?? 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
+          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); if (SECCIONES.some(x => x.num === n && x.conHijos)) setAbiertos(a => (a.includes(n) ? a : [...a, n])); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
         </main>
       </div>
     </FluentProvider>

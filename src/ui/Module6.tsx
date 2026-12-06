@@ -466,7 +466,7 @@ function JuntaRectNoAcustica() {
             {filasMat(4, 5)}
           </>}
           {tipo === 'soldada' && <Row label="Unión soldada a tope de conductos fabricados A × B" color={C.mid} unit="">sin elementos adicionales</Row>}
-          {notaJ(tipo === 'acoplamiento' ? 'Coupling joint, hasta ND 250 equivalente. J × K = (G+2) × (H+2) según tabla 2D-4. Remaches ≤ 40 mm entre centros.' : tipo === 'bridada' ? 'Unión bridada entre conducto/equipamiento estanco o no estanco y conducto fabricado o ensamblado. Para las bridas ver hojas 6A y 7A (apartado 6.1).' : 'Para detalles de soldadura ver hoja 1B.')}
+          {notaJ(tipo === 'acoplamiento' ? 'Coupling joint, hasta ND 250 equivalente. J × K = (G+2) × (H+2) según tabla 2D-4. Remaches ≤ 40 mm entre centros.' : tipo === 'bridada' ? 'Unión bridada entre conducto/equipamiento estanco o no estanco y conducto fabricado o ensamblado. Para las bridas ver hojas 6A y 7A (apartado ' + SECCIONES.find(x => x.sub === 'bridas')!.num + ').' : 'Para detalles de soldadura ver hoja 1B.')}
           <Fila3D id="jnr" escena={ok ? escenaJuntaRectNoAc({ tipo, A: av!, B: bv! }) : null} />
         </tbody>
       </table>
@@ -718,16 +718,16 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'portada' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
   { sub: 'codos', titulo: 'Codos', hijos: [
     { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' }, { sub: 'cSold45', titulo: 'Codo de 45° de radio corto soldable' },
-    { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'cSold90', titulo: 'Codo de 90° de radio corto soldable' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
+    { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° de radio corto para espirotubo (4D-5)' }, { sub: 'cSold90', titulo: 'Codo de 90° de radio corto soldable' }, { sub: 'ce5', titulo: 'Codo de 90° de radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
-  { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }] },
+  { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }, { sub: 'derivGen', titulo: 'Derivaciones sobre conducto (rectangular y circular)' }] },
   { sub: 'difusores', titulo: 'Difusores', hijos: [{ sub: 'difus234', titulo: 'Difusor de 2, 3 y 4 salidas (no comercial)' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }, { sub: 'mallaRect', titulo: 'Malla metálica rectangular no comercial' }] },
   { sub: 'penetraciones', titulo: 'Penetraciones', hijos: [
@@ -738,6 +738,8 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
   { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'matNoCom', titulo: 'Materiales y montaje de terminales no comerciales' }, { sub: 'koolair', titulo: 'Rejilla de extracción Koolair 21SVC (conducto circular)' }, { sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'rejExt', titulo: 'Terminal de extracción con rejilla (no comercial)' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'rejSum', titulo: 'Terminal de suministro con rejilla (no comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
+const _col = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+ARBOL.forEach(x => x.hijos?.sort((a, b) => _col.compare(a.titulo, b.titulo)));
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
   { sub: x.sub, titulo: x.titulo, num: `6.${i + 1}`, nivel: 0, conHijos: !!x.hijos },
   ...(x.hijos ?? []).map((h, j) => ({ sub: h.sub, titulo: h.titulo, num: `6.${i + 1}.${j + 1}`, nivel: 1, conHijos: false, padre: `6.${i + 1}` })),
@@ -1851,13 +1853,13 @@ function AcoplamientoMacho() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO MACHO AISLADO (TABLA 40-1)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO MACHO AISLADO (TABLA 4O-1)</th></tr></thead>
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS.acopmacho} alt="Acoplamiento macho aislado" style={{ flex: '0 1 46%' }} v={{ d1: String(d), D1: r ? String(r.D1) : null }} />)}
           <Row label="Ød1 · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, ACOP_MACHO_DN)}</Row>
           <Row label="ØD1 · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
-          {notaJ('Acoplamiento macho para ductos aislados. Valores según tabla 40-1.')}
+          {notaJ('Acoplamiento macho para ductos aislados. Valores según tabla 4O-1.')}
           <Fila3D id="acm" escena={r ? escenaAcopMacho({ D1: r.D1 }) : null} />
         </tbody>
       </table>
@@ -1924,7 +1926,39 @@ function CodoDosRadios() {
   );
 }
 
-export function Module6({ sub }: { sub: SubM6 }) {
+/** Imagen representativa de cada apartado de primer nivel (portada de «6 · Componentes»). */
+const IMG_PORTADA: Record<string, string> = {
+  acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
+  juntas: 'jn-bushed', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
+  terminales: 'termcirc', transiciones: 'trans-circ',
+};
+function Portada6({ ir }: { ir?: (num: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14, alignItems: 'stretch' }}>
+      {SECCIONES.filter(x => x.nivel === 0).map(x => {
+        const n = SECCIONES.filter(y => y.padre === x.num).length;
+        return (
+          <Card key={x.sub} role="button" tabIndex={0} data-testid={`portada-${x.num}`} onClick={() => ir?.(x.num)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir?.(x.num); }}
+            style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
+            <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src={`./img/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            </div>
+            <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
+            <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
+  if (sub === 'portada') return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+      <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
+      <Portada6 ir={ir} />
+    </div>
+  );
   const esPen = sub === 'penetraciones' || /^p(T|Cod|Tub)/.test(sub);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
@@ -1932,7 +1966,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
         {(sub === 'bridas' || esPen) && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
-      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP' || sub === 'mallas' || sub === 'tapones' || sub === 'difusores' || sub === 'terminales' || sub === 'penetraciones') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
+      {SECCIONES.some(x => x.sub === sub && x.conHijos) && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
@@ -1973,7 +2007,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'cAis90' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={90} /></div>}
       {sub === 'deriv90' && <div style={{ maxWidth: 1000 }}><Deriv90Comercial /></div>}
       {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}
-      {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
+      {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
