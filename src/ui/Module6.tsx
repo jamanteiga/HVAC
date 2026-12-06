@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
+import { bellmouthCircular, bellmouthRectangular, chapa1A1 } from '../engine/components';
+import { escenaBellCirc, escenaBellRect } from '../engine/escena3d';
 import { terminalCircular, terminalRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial } from '../engine/components';
 import type { TermCom } from '../engine/components';
 import { escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU } from '../engine/escena3d';
@@ -712,7 +714,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'terminales' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -728,7 +730,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'redHH', titulo: 'Reducciones hembra-hembra aisladas' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
   { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
-  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
+  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
@@ -1431,6 +1433,73 @@ function TerminalComercial({ id, tab, nombre, foto, tabla, desc }: { id: string;
   );
 }
 
+const MAT_BELL = (dim: number | null, estanco: boolean, setEst: (b: boolean) => void) => {
+  const c = dim != null ? chapa1A1(dim, estanco) : null;
+  return (<>
+    <Row label="Conducto estanco al agua (tabla 1A-1)" color={C.in} unit=""><select value={estanco ? 's' : 'n'} onChange={e => setEst(e.target.value === 's')} style={selJ}><option value="n">No estanco</option><option value="s">Estanco</option></select></Row>
+    <Row label="① COPIC · chapa de acero galvanizado (tabla 1A-1, según el diámetro o la dimensión mayor)" color={C.out} unit="" bold>{c ? c.copic : ''}</Row>
+    <Row label="e · espesor de chapa según tabla 1A-1" color={C.out} unit="mm" bold>{c ? fmt(c.e, 1) : ''}</Row>
+  </>);
+};
+
+function BellmouthCircular() {
+  const [dns, setDn] = usePS('blc.dn', '200'), [est, setEst] = usePS<boolean>('blc.est', false);
+  const DN = parseNum(dns), r = DN != null ? bellmouthCircular(DN) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH CIRCULAR (DET. 10A-1, TABLA 10A-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.bellcirc} alt="Terminal bellmouth circular (hoja 10A)" style={{ flex: '0 1 78%' }} v={{ D: DN != null ? String(DN) : null, A: r ? fmt(r.A, 1) : null, R: r ? fmt(r.R, 1) : null, n: r ? String(r.n) : null }} />)}
+          <Row label="ØDN · diámetro nominal del conducto (= ØD del dibujo)" color={C.in} unit="mm"><input value={dns} onChange={e => setDn(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
+          <Row label="R · radio de la embocadura (R / D = 0,125)" color={C.mid} unit="mm">{r ? fmt(r.R, 2) : ''}</Row>
+          <Row label="ØA · diámetro del terminal = ØDN + 2R" color={C.out} unit="mm" bold>{r ? fmt(r.A, 2) : ''}</Row>
+          <Row label="n · nº de taladros Ø7 = ((ØA + 20)·3,14 / 60) / 2, por exceso" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          <Row label="Diámetro exterior de la pestaña (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
+          {MAT_BELL(DN, est, setEst)}
+          {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
+          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial, previa aprobación de NAVANTIA. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El plano acota 1,5 mm junto al cuello (espesor representado en el 3D); el espesor y el COPIC de la tabla 1A-1 se muestran arriba según el diámetro. La fórmula de «n» usa ØA + 20 y 3,14 tal como figura en la tabla 10A-1, aunque los taladros del dibujo quedan a 15 mm del borde (círculo ØA + 30): pendiente de confirmar.')}
+          <Fila3D id="blc" escena={r && DN != null ? escenaBellCirc({ D: DN, R: r.R, A: r.A, n: r.n }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function BellmouthRectangular() {
+  const [as, setA] = usePS('blr.a', '400'), [bs, setB] = usePS('blr.b', '300'), [est, setEst] = usePS<boolean>('blr.est', false);
+  const A = parseNum(as), B = parseNum(bs), r = A != null && B != null ? bellmouthRectangular(A, B) : null;
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
+  const v = { A: A != null ? String(A) : null, B: B != null ? String(B) : null, C: r ? fmt(r.C, 1) : null, D: r ? fmt(r.D, 1) : null, R: r ? fmt(r.R, 1) : null, n: r ? String(r.n) : null, AB: A != null && B != null ? `${A} × ${B}` : null, CD: r ? `${fmt(r.C, 1)} × ${fmt(r.D, 1)}` : null };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH RECTANGULAR (DET. 10B-1 Y 10B-2, TABLA 10B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.bellrect1} alt="Terminal bellmouth rectangular (det. 10B-1)" style={{ flex: '0 1 78%' }} v={v} />)}
+          {fotoJ(<FotoCotas cfg={COTAS.bellrect2} alt="Terminal bellmouth rectangular (det. 10B-2)" style={{ flex: '0 1 36%' }} v={v} />)}
+          <Row label="A · dimensión interior del conducto (A ≥ B)" color={C.in} unit="mm">{inp(as, setA)}</Row>
+          <Row label="B · dimensión interior del conducto" color={C.in} unit="mm">{inp(bs, setB)}</Row>
+          <Row label="ØDN equivalente (Huebscher)" color={C.mid} unit="mm">{r ? fmt(r.DNeq, 1) : ''}</Row>
+          <Row label="R · radio de la embocadura — PROVISIONAL = 0,125·ØDN equivalente (tabla 10A-2 pendiente)" color={C.mid} unit="mm">{r ? fmt(r.R, 2) : ''}</Row>
+          <Row label="C × D = (A + 2R) × (B + 2R)" color={C.out} unit="mm" bold>{r ? `${fmt(r.C, 1)} × ${fmt(r.D, 1)}` : ''}</Row>
+          <Row label="Exterior de la pestaña (C + 60) × (D + 60)" color={C.mid} unit="mm">{r ? `${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}</Row>
+          <Row label="Taladros por lado (horizontal · vertical), hoja 6P" color={C.mid} unit="">{r ? `${r.nM} · ${r.nN}` : ''}</Row>
+          <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          {MAT_BELL(A, est, setEst)}
+          {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
+          {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R remite a la tabla 10A-2 (ØDN = diámetro equivalente), que no se ha recibido: se usa provisionalmente R = 0,125·ØDN equivalente, como en el circular.')}
+          <Fila3D id="blr" escena={r && A != null && B != null ? escenaBellRect({ A, B, C: r.C, D: r.D, R: r.R }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function MallaRectangular() {
   const [modo, setModo] = usePS<'cd' | 'ef'>('mlr.modo', 'cd'), [xs, setX] = usePS('mlr.x', '300'), [ys, setY] = usePS('mlr.y', '200'), [amb, setAmb] = usePS<'int' | 'ext'>('mlr.amb', 'int');
   const x = parseNum(xs), y = parseNum(ys);
@@ -1713,6 +1782,8 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'termIlknf' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tik" tab={TERM_ILKNF} nombre="TERMINAL DE SUMINISTRO «ILKNF 100» (LINDAB, DET. 21A-1, TABLA 21B-1)" foto="term21a1" tabla="21B-1" desc="Terminal de suministro «ILKNF 100» de LINDAB" /></div>}
       {sub === 'termIlrnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tir" tab={TERM_ILRNU} nombre="TERMINAL DE EXTRACCIÓN «ILRNU» (LINDAB, DET. 21A-2, TABLA 21B-2)" foto="term21a2" tabla="21B-2" desc="Terminal de extracción «ILRNU» de LINDAB" /></div>}
       {sub === 'termEsnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tie" tab={TERM_ESNU} nombre="TERMINAL DE SUMINISTRO «ESNU» (LINDAB, DET. 21A-3, TABLA 21B-3)" foto="term21a3" tabla="21B-3" desc="Terminal de suministro «ESNU» de LINDAB" /></div>}
+      {sub === 'bellCirc' && <div style={{ maxWidth: 1000 }}><BellmouthCircular /></div>}
+      {sub === 'bellRect' && <div style={{ maxWidth: 1000 }}><BellmouthRectangular /></div>}
       {sub === 'termRect' && <div style={{ maxWidth: 1000 }}><TerminalRectangular /></div>}
       {sub === 'mallaCirc' && <div style={{ maxWidth: 1000 }}><MallaCircular /></div>}
       {sub === 'cSold45' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={45} /></div>}

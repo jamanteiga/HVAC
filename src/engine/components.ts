@@ -828,3 +828,24 @@ export const TERM_ILKNF = tc([[100, 305, 142, 40, 0.6, '22759600'], [125, 320, 1
 export const TERM_ILRNU = tc([[80, 122, 52, 40, 0.6, '22759620'], [100, 150, 55, 40, 0.6, '22759621'], [125, 165, 60, 40, 0.6, '22759622'], [160, 250, 65, 40, 0.6, '22759623'], [180, 270, 65, 40, 0.6, '22759624'], [200, 290, 65, 40, 0.6, '22759625'], [224, 314, 65, 40, 0.6, '22759626'], [250, 340, 85, 60, 0.6, '22759627'], [300, 390, 85, 60, 0.6, '22759629'], [315, 425, 85, 60, 0.6, '22759630'], [355, 465, 85, 60, 0.6, '22759631'], [400, 510, 105, 80, 0.6, '22759632']]);
 export const TERM_ESNU = tc([[80, 90, 0, 40, 0.6, '22759608'], [100, 110, 0, 40, 0.6, '22759609'], [125, 135, 0, 40, 0.6, '22759610'], [160, 170, 0, 40, 0.6, '22759611'], [180, 190, 0, 40, 0.6, '22759612'], [200, 210, 0, 40, 0.6, '22759613'], [224, 234, 0, 40, 0.6, '22759614'], [250, 260, 0, 60, 0.6, '22759615'], [300, 310, 0, 60, 0.6, '22759616'], [315, 330, 0, 60, 0.6, '22759617'], [355, 370, 0, 60, 0.6, '22759618'], [400, 415, 0, 80, 0.6, '22759619']]);
 export const terminalComercial = (tab: TermCom[], DN: number) => tab.find(r => r.DN === DN) ?? null;
+
+/** Tabla 1A-1: espesor y COPIC de la chapa de acero según el diámetro (o dimensión nominal mayor) del conducto y su estanquidad. */
+export function chapa1A1(dim: number, estanco: boolean) {
+  const i = dim <= 150 ? 0 : dim <= 300 ? 1 : dim <= 450 ? 2 : dim <= 760 ? 3 : 4;
+  const no: [string, number][] = [['11613201', 1], ['11613201', 1], ['11613201', 1], ['11613202', 1.5], ['11613202', 1.5]];
+  const si: [string, number][] = [['11613203', 2], ['11613204', 2.5], ['11613205', 3], ['11613205', 3], ['11613205', 3]];
+  const [copic, e] = (estanco ? si : no)[i]; return { copic, e };
+}
+export const BELL_R_D = 0.125;
+/** Terminal bellmouth circular (hoja 10A, tabla 10A-1): R = 0,125·ØDN; ØA = ØDN + 2R; n = ((ØA + 20)·3,14 / 60) / 2 por exceso. */
+export function bellmouthCircular(DN: number) {
+  if (!(DN > 0)) return null;
+  const R = BELL_R_D * DN, A = DN + 2 * R, n = Math.ceil(Math.round(((A + 20) * 3.14 / 60) / 2 * 1e9) / 1e9);
+  return { R, A, n, De: A + 60 };
+}
+/** Terminal bellmouth rectangular (hoja 10B, tabla 10B-2): C×D = (A + 2R)×(B + 2R). R = 0,125·ØDN equivalente es PROVISIONAL (el plano remite a la tabla 10A-2, no recibida). Taladros: hoja 6P. */
+export function bellmouthRectangular(A: number, B: number) {
+  if (!(A > 0) || !(B > 0) || A < B) return null;
+  const DNeq = (1.3 * Math.pow(A * B, 0.625)) / Math.pow(A + B, 0.25), R = BELL_R_D * DNeq, C = A + 2 * R, D = B + 2 * R, m = mallaRectangular(C, D)!;
+  return { DNeq, R, C, D, E: m.E, F: m.F, nM: m.nM, nN: m.nN, n: m.n };
+}

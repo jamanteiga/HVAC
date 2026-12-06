@@ -14,6 +14,7 @@ export type Pieza =
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
+  | { k: 'secciones'; nombre: string; secs: { s: SecT; z: number }[]; color: string }
   | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
@@ -365,4 +366,27 @@ export function escenaTermESNU(p: { DN: number; A: number; a: number; e: number 
     { k: 'placa', nombre: 'Pestaña', forma: { t: 'circ', d: p.A }, hueco: { t: 'circ', d: p.DN - 2 * Math.max(p.e, 1) }, t: 1.5, z: 0.75, color: GALV },
     mallaDisco(p.A, -0.5),
   ], nota: 'Terminal de suministro ESNU (LINDAB, det. 21A-3): cuello ØDN1 de altura a sobre pestaña plana ØA con malla. Esquemático.' };
+}
+
+/** Terminal bellmouth circular (hoja 10A): cuello ØD, embocadura de radio R y pestaña de 30 mm con n taladros Ø7 y malla circular. */
+export function escenaBellCirc(p: { D: number; R: number; A: number; n: number }): Escena {
+  const r0 = p.D / 2, neck = p.R, perfil: [number, number][] = [[r0, p.R + neck], [r0, p.R]];
+  for (let i = 1; i <= 16; i++) { const th = (Math.PI / 2) * i / 16; perfil.push([r0 + p.R * (1 - Math.cos(th)), p.R - p.R * Math.sin(th)]); }
+  const ag = agujerosCirculo(p.A + 30, p.n, 7);
+  return { piezas: [
+    { k: 'revol', nombre: 'Bellmouth', perfil, color: GALV },
+    { k: 'placa', nombre: 'Pestaña', forma: { t: 'circ', d: p.A + 60 }, hueco: { t: 'circ', d: p.A }, agujeros: ag, t: 1.5, z: 0.75, color: GALV },
+    { k: 'placa', nombre: 'Malla', forma: { t: 'circ', d: p.A + 60 }, agujeros: ag, t: 4, z: -2, color: DUCTO },
+  ], nota: 'Terminal bellmouth circular (hoja 10A): cuello ØD, embocadura acampanada de radio R = 0,125·ØD (longitud del cuello esquemática), pestaña de 30 mm con n taladros Ø7 en el círculo ØA + 30 y malla circular (hoja 8A), representada como lámina maciza.' };
+}
+/** Terminal bellmouth rectangular (hoja 10B): cuello A×B, embocadura de radio R hasta C×D y pestaña de 30 mm (esquinas R15) con malla rectangular. */
+export function escenaBellRect(p: { A: number; B: number; C: number; D: number; R: number }): Escena {
+  const secs: { s: SecT; z: number }[] = [{ s: { t: 'rect', w: p.A, h: p.B, cy: 0 }, z: 2 * p.R }, { s: { t: 'rect', w: p.A, h: p.B, cy: 0 }, z: p.R }];
+  for (let i = 1; i <= 14; i++) { const th = (Math.PI / 2) * i / 14, d = p.R * (1 - Math.cos(th)); secs.push({ s: { t: 'rect', w: p.A + 2 * d, h: p.B + 2 * d, cy: 0 }, z: p.R - p.R * Math.sin(th) }); }
+  const ag = agujerosRect(p.C + 30, p.D + 30, 7, posicionesLado4), hueco: Forma = { t: 'rect', w: p.C, h: p.D }, ext: Forma = { t: 'rect', w: p.C + 60, h: p.D + 60, r: 15 };
+  return { piezas: [
+    { k: 'secciones', nombre: 'Bellmouth', secs, color: GALV },
+    { k: 'placa', nombre: 'Pestaña', forma: ext, hueco, agujeros: ag, t: 1.5, z: 0.75, color: GALV },
+    { k: 'placa', nombre: 'Malla', forma: ext, agujeros: ag, t: 4, z: -2, color: DUCTO },
+  ], nota: 'Terminal bellmouth rectangular (hoja 10B): cuello A × B, embocadura acampanada de radio R hasta C × D = (A + 2R) × (B + 2R) y pestaña de 30 mm con taladros Ø7 (regla de la hoja 6P) y malla rectangular (hoja 8B). R provisional (tabla 10A-2 pendiente); longitud del cuello esquemática.' };
 }

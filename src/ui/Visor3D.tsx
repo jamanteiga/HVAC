@@ -73,6 +73,12 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     return gajos(p);
   } else if (p.k === 'deriv') {
     return derivacion3d(p);
+  } else if (p.k === 'secciones') {
+    const rings = p.secs.map(q => anilloSec(q.s)), m = rings[0].length, pos: number[] = [], idx: number[] = [];
+    rings.forEach((r, i) => r.forEach(([a, b]) => pos.push(a, b, p.secs[i].z)));
+    for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < m; j++) { const b = (j + 1) % m, a0 = k * m + j, b0 = k * m + b, a1 = (k + 1) * m + j, b1 = (k + 1) * m + b; idx.push(a0, b0, a1, b0, b1, a1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
   } else if (p.k === 'revol') {
     const geo = new THREE.LatheGeometry(p.perfil.map(([r, z]) => new THREE.Vector2(r, z)), 64); geo.rotateX(Math.PI / 2);
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));

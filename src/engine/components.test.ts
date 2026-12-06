@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -281,5 +281,22 @@ describe('terminales comerciales LINDAB (hoja 21)', () => {
   it('ØA > ØDN1 y L > a en todas las filas', () => {
     [...TERM_ILKNF, ...TERM_ILRNU].forEach(r => { expect(r.A).toBeGreaterThan(r.DN); expect(r.L).toBeGreaterThan(r.a); });
     TERM_ESNU.forEach(r => expect(r.A).toBeGreaterThan(r.DN));
+  });
+});
+
+describe('terminales bellmouth (hoja 10)', () => {
+  it('circular: R = 0,125·DN, A = DN + 2R, n = ((A+20)·3,14/60)/2 por exceso', () => {
+    const r = bellmouthCircular(200)!;
+    expect(r.R).toBe(25); expect(r.A).toBe(250); expect(r.n).toBe(Math.ceil((270 * 3.14 / 60) / 2));
+    expect(bellmouthCircular(0)).toBeNull();
+  });
+  it('rectangular: C×D = (A+2R)×(B+2R)', () => {
+    const r = bellmouthRectangular(400, 300)!;
+    expect(r.C).toBeCloseTo(400 + 2 * r.R, 9); expect(r.D).toBeCloseTo(300 + 2 * r.R, 9); expect(r.n).toBe(2 * (r.nM + r.nN) - 4);
+    expect(bellmouthRectangular(300, 400)).toBeNull();
+  });
+  it('tabla 1A-1', () => {
+    expect(chapa1A1(150, false)).toEqual({ copic: '11613201', e: 1 }); expect(chapa1A1(500, false)).toEqual({ copic: '11613202', e: 1.5 });
+    expect(chapa1A1(200, true)).toEqual({ copic: '11613204', e: 2.5 }); expect(chapa1A1(800, true)).toEqual({ copic: '11613205', e: 3 });
   });
 });
