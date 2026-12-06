@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -251,5 +251,21 @@ describe('malla metálica rectangular no comercial (8B)', () => {
   it('desde E×F: C×D = (E−60)×(F−60)', () => {
     expect(mallaRectangularDesdeEF(360, 260)).toEqual(mallaRectangular(300, 200));
     expect(mallaRectangularDesdeEF(60, 260)).toBeNull();
+  });
+});
+
+describe('terminales JA (hojas 9A y 9B)', () => {
+  it('circular: ØA = L = 1,5·ØDN, n par', () => {
+    const r = terminalCircular(200)!;
+    expect(r.A).toBe(300); expect(r.L).toBe(300); expect(r.n % 2).toBe(0); expect(r.n).toBe(Math.ceil(Math.PI * 330 / 150) % 2 ? Math.ceil(Math.PI * 330 / 150) + 1 : Math.ceil(Math.PI * 330 / 150));
+    expect(r.x).toBeCloseTo(Math.atan(50 / 300) * 180 / Math.PI, 6);
+    expect(terminalCircular(0)).toBeNull();
+  });
+  it('rectangular: C = 1,23·A, D = 1,23·B por exceso; L = 1,5·DN equivalente', () => {
+    const r = terminalRectangular(400, 300)!;
+    expect(r.C).toBe(492); expect(r.D).toBe(369);
+    expect(r.L).toBe(Math.ceil(1.5 * 1.3 * Math.pow(120000, 0.625) / Math.pow(700, 0.25)));
+    expect(r.n).toBe(2 * (r.nM + r.nN) - 4);
+    expect(terminalRectangular(300, 400)).toBeNull();
   });
 });

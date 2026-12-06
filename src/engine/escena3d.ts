@@ -14,6 +14,7 @@ export type Pieza =
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
+  | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
@@ -314,4 +315,26 @@ export function escenaMallaRect(p: { C: number; D: number }): Escena {
     { k: 'placa', nombre: 'Marco (cara 2)', forma: ext, hueco, agujeros: ag, t: 1.5, z: -2.75, color: GALV },
     { k: 'placa', nombre: 'Malla 30×30×2', forma: ext, agujeros: ag, t: 4, z: 0, color: DUCTO },
   ], nota: 'Malla metálica rectangular no comercial (hoja 8B): marco en U de chapa de 1,5 mm con 30 mm de ala y malla de 4 mm, representada como lámina maciza. Taladros Ø7 a 15 mm del borde exterior.' };
+}
+
+/** Terminal «JA» circular (hoja 9A): tronco de cono ØA → ØD de altura L sobre brida de 30 mm (n taladros Ø7) con malla circular, y tramo recto de conducto en la boca ØD. */
+export function escenaTerminalCircular(p: { A: number; D: number; L: number; n: number }): Escena {
+  const ag = agujerosCirculo(p.A + 30, p.n, 7), hueco: Forma = { t: 'circ', d: p.A };
+  return { piezas: [
+    { k: 'tronco', nombre: 'Cuerpo del terminal', s1: { t: 'circ', d: p.A, cy: 0 }, s2: { t: 'circ', d: p.D, cy: 0 }, z1: 0, z2: p.L, color: GALV },
+    { k: 'placa', nombre: 'Brida', forma: { t: 'circ', d: p.A + 60 }, hueco, agujeros: ag, t: 1.5, z: 0.75, color: GALV },
+    { k: 'placa', nombre: 'Malla', forma: { t: 'circ', d: p.A + 60 }, agujeros: ag, t: 4, z: -2, color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.D }, pared: 1.5, largo: 30, z: p.L + 15, color: DUCTO },
+  ], nota: 'Terminal circular tipo JA (hoja 9A): cuerpo troncocónico de chapa galvanizada (ØA en la base, ØD en la boca, altura L), brida de 30 mm con n taladros Ø7 en el círculo ØA + 30 y malla circular no comercial (hoja 8A), representada como lámina maciza.' };
+}
+
+/** Terminal «JA» rectangular (hoja 9B): tronco de pirámide C×D → A×B de altura L sobre brida de 30 mm (esquinas R15) con malla rectangular, y tramo recto de conducto. */
+export function escenaTerminalRect(p: { A: number; B: number; C: number; D: number; L: number }): Escena {
+  const ag = agujerosRect(p.C + 30, p.D + 30, 7, posicionesLado4), hueco: Forma = { t: 'rect', w: p.C, h: p.D }, ext: Forma = { t: 'rect', w: p.C + 60, h: p.D + 60, r: 15 };
+  return { piezas: [
+    { k: 'tronco', nombre: 'Cuerpo del terminal', s1: { t: 'rect', w: p.C, h: p.D, cy: 0 }, s2: { t: 'rect', w: p.A, h: p.B, cy: 0 }, z1: 0, z2: p.L, color: GALV },
+    { k: 'placa', nombre: 'Brida', forma: ext, hueco, agujeros: ag, t: 1.5, z: 0.75, color: GALV },
+    { k: 'placa', nombre: 'Malla', forma: ext, agujeros: ag, t: 4, z: -2, color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto', forma: { t: 'rect', w: p.A, h: p.B }, pared: 1.5, largo: 30, z: p.L + 15, color: DUCTO },
+  ], nota: 'Terminal rectangular tipo JA (hoja 9B): cuerpo troncopiramidal de chapa galvanizada (C × D en la base, A × B en la boca, altura L), brida de 30 mm con taladros Ø7 a 15 mm del borde (regla de la hoja 6P) y malla rectangular no comercial (hoja 8B), representada como lámina maciza.' };
 }

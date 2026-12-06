@@ -804,3 +804,19 @@ export function mallaRectangular(C: number, D: number) {
 }
 /** Desde las dimensiones exteriores E×F del marco y la malla (8C-1): C = E − 60, D = F − 60. */
 export function mallaRectangularDesdeEF(E: number, F: number) { return E > 60 && F > 60 ? mallaRectangular(E - 60, F - 60) : null; }
+
+/** Terminal «JA» circular (hoja 9A, tabla 9A-1): ØA = L = 1,5·ØDN (por exceso, entero); n = (ØA + 30)·π / 150 por exceso y par. ØD = boca del terminal (diámetro del dispositivo). */
+export function terminalCircular(DN: number, D?: number) {
+  if (!(DN > 0)) return null;
+  const A = Math.ceil(Math.round(1.5 * DN * 1e9) / 1e9), L = A, Dd = D != null && D > 0 ? D : DN;
+  let n = Math.ceil(Math.round(Math.PI * (A + 30) / 150 * 1e9) / 1e9); if (n % 2) n++; n = Math.max(4, n);
+  const x = Math.atan((A - Dd) / 2 / L) * 180 / Math.PI;
+  return { A, L, D: Dd, n, De: A + 60, x };
+}
+/** Terminal «JA» rectangular (hoja 9B, tabla 9B-2): C = 1,23·A y D = 1,23·B (por exceso, enteros), A ≥ B; L = 1,5·DN equivalente (Huebscher), por exceso; taladros según hoja 6P. */
+export function terminalRectangular(A: number, B: number) {
+  if (!(A > 0) || !(B > 0) || A < B) return null;
+  const up = (v: number) => Math.ceil(Math.round(v * 1e9) / 1e9);
+  const C = up(1.23 * A), D = up(1.23 * B), DNeq = (1.3 * Math.pow(A * B, 0.625)) / Math.pow(A + B, 0.25), L = up(1.5 * DNeq), m = mallaRectangular(C, D)!;
+  return { C, D, DNeq, L, E: m.E, F: m.F, nM: m.nM, nN: m.nN, n: m.n, xa: Math.atan((C - A) / 2 / L) * 180 / Math.PI, xb: Math.atan((D - B) / 2 / L) * 180 / Math.PI };
+}

@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
+import { terminalCircular, terminalRectangular } from '../engine/components';
+import { escenaTerminalCircular, escenaTerminalRect } from '../engine/escena3d';
 import { mallaRectangular, mallaRectangularDesdeEF, codoSoldable, CODO_SOLD_DN, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
 import { escenaMallaRect, escenaCodoSoldable, escenaMallaCircular } from '../engine/escena3d';
 import { espiroAislado, ESPIRO_AIS_DN, ESPIRO_AIS_L_MIN, ESPIRO_AIS_L_MAX, espiroAcustico, ESPIRO_AC_DN, ductoEstanco, DUCTO_ESTANCO_DN } from '../engine/components';
@@ -709,7 +711,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'terminales' | 'termCirc' | 'termRect' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -725,6 +727,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'redHH', titulo: 'Reducciones hembra-hembra aisladas' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
   { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
+  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
@@ -1318,6 +1321,73 @@ function MallaCircular() {
   );
 }
 
+const MAT_TERMINAL = <tr><td colSpan={3} style={{ padding: 0 }}>
+  <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+    <thead><tr>{['ID', 'COPIC', 'MATERIAL (TABLA 9B-1)'].map(h => <th key={h} style={{ border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: C.head, color: '#111', fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+    <tbody><tr>{['1', 'Ver tabla 1A-1', 'Chapa de acero galvanizado'].map(t => <td key={t} style={{ border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' }}>{t}</td>)}</tr></tbody>
+  </table>
+</td></tr>;
+
+function TerminalCircular() {
+  const [dns, setDn] = usePS('tmc.dn', '200'), [ds, setD] = usePS('tmc.d', '');
+  const DN = parseNum(dns), D = parseNum(ds), r = DN != null ? terminalCircular(DN, D ?? undefined) : null;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL CIRCULAR TIPO «JA» (DET. 9A-1, TABLA 9A-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.termcirc} alt="Terminal circular tipo JA (det. 9A-1)" style={{ flex: '0 1 72%' }} v={{ D: r ? String(r.D) : null, A: r ? String(r.A) : null, L: r ? String(r.L) : null, n: r ? String(r.n) : null, x: r ? fmt(r.x, 1) : null }} />)}
+          <Row label="ØDN · diámetro nominal del conducto" color={C.in} unit="mm"><input value={dns} onChange={e => setDn(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
+          <Row label="ØD · boca del terminal (dispositivo terminal); vacío = ØDN" color={C.in} unit="mm"><input value={ds} placeholder={dns} onChange={e => setD(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
+          <Row label="ØA · diámetro de la base = 1,5·ØDN (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
+          <Row label="L · altura = 1,5·ØDN (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="n · nº de taladros Ø7 = (ØA + 30)·π / 150, por exceso y par" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          <Row label="x° · semiángulo del cono = atan((ØA − ØD) / 2L)" color={C.mid} unit="°">{r ? fmt(r.x, 1) : ''}</Row>
+          <Row label="Diámetro exterior de la brida (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
+          {MAT_TERMINAL}
+          {notaJ('Notas: ØA se calculará según la velocidad del aire; los valores usuales son los de la tabla 9A-1. Terminal alternativo al tipo «ILKNF 100» (det. 21A-1). Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Brida con taladros Ø7 a 15 mm del borde. La regla de «n» (por exceso y par) se ha tomado de la tabla 9A-1; la fórmula no aparece en la imagen: pendiente de confirmar.')}
+          <Fila3D id="tmc" escena={r ? escenaTerminalCircular({ A: r.A, D: r.D, L: r.L, n: r.n }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TerminalRectangular() {
+  const [as, setA] = usePS('tmr.a', '400'), [bs, setB] = usePS('tmr.b', '300');
+  const A = parseNum(as), B = parseNum(bs), r = A != null && B != null ? terminalRectangular(A, B) : null;
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
+  const v = { A: A != null ? String(A) : null, B: B != null ? String(B) : null, C: r ? String(r.C) : null, D: r ? String(r.D) : null, L: r ? String(r.L) : null, n: r ? String(r.n) : null, x: r ? fmt(r.xa, 1) : null, AB: A != null && B != null ? `${A} × ${B}` : null, CD: r ? `${r.C} × ${r.D}` : null };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL RECTANGULAR TIPO «JA» (DET. 9B-1 Y 9B-2, TABLA 9B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.termrect1} alt="Terminal rectangular tipo JA (det. 9B-1)" style={{ flex: '0 1 44%' }} v={v} />)}
+          {fotoJ(<FotoCotas cfg={COTAS.termrect2} alt="Terminal rectangular tipo JA (det. 9B-2)" style={{ flex: '0 1 30%' }} v={v} />)}
+          <Row label="A · dimensión interior del conducto (A ≥ B)" color={C.in} unit="mm">{inp(as, setA)}</Row>
+          <Row label="B · dimensión interior del conducto" color={C.in} unit="mm">{inp(bs, setB)}</Row>
+          <Row label="C = 1,23·A (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.C) : ''}</Row>
+          <Row label="D = 1,23·B (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
+          <Row label="ØDN equivalente (Huebscher) = 1,3·(A·B)^0,625 / (A + B)^0,25" color={C.mid} unit="mm">{r ? fmt(r.DNeq, 1) : ''}</Row>
+          <Row label="L · altura = 1,5·ØDN equivalente (por exceso)" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="x° · semiángulo del cono en A y en B" color={C.mid} unit="°">{r ? `${fmt(r.xa, 1)} · ${fmt(r.xb, 1)}` : ''}</Row>
+          <Row label="Exterior de la brida (C + 60) × (D + 60)" color={C.mid} unit="mm">{r ? `${r.E} × ${r.F}` : ''}</Row>
+          <Row label="Taladros por lado (horizontal · vertical), hoja 6P" color={C.mid} unit="">{r ? `${r.nM} · ${r.nN}` : ''}</Row>
+          <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          {MAT_TERMINAL}
+          {notaJ('Notas: A y B se calcularán según la hoja 2C; los valores usuales son los de la tabla 9B-2. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Brida de 30 mm con esquinas R15 y taladros Ø7 a 15 mm del borde. El «DN equivalente» se calcula con la fórmula de Huebscher de la aplicación; el plano no indica el método: pendiente de confirmar.')}
+          <Fila3D id="tmr" escena={r && A != null && B != null ? escenaTerminalRect({ A, B, C: r.C, D: r.D, L: r.L }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function MallaRectangular() {
   const [modo, setModo] = usePS<'cd' | 'ef'>('mlr.modo', 'cd'), [xs, setX] = usePS('mlr.x', '300'), [ys, setY] = usePS('mlr.y', '200'), [amb, setAmb] = usePS<'int' | 'ext'>('mlr.amb', 'int');
   const x = parseNum(xs), y = parseNum(ys);
@@ -1589,12 +1659,14 @@ export function Module6({ sub }: { sub: SubM6 }) {
         {(sub === 'bridas' || esPen) && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
-      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP' || sub === 'mallas' || sub === 'tapones' || sub === 'penetraciones') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
+      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP' || sub === 'mallas' || sub === 'tapones' || sub === 'terminales' || sub === 'penetraciones') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
       {sub === 'mallaRect' && <div style={{ maxWidth: 1000 }}><MallaRectangular /></div>}
+      {sub === 'termCirc' && <div style={{ maxWidth: 1000 }}><TerminalCircular /></div>}
+      {sub === 'termRect' && <div style={{ maxWidth: 1000 }}><TerminalRectangular /></div>}
       {sub === 'mallaCirc' && <div style={{ maxWidth: 1000 }}><MallaCircular /></div>}
       {sub === 'cSold45' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={45} /></div>}
       {sub === 'cSold90' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={90} /></div>}
