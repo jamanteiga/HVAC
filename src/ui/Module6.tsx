@@ -703,13 +703,21 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'codosEspiro' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'juntas' | 'pasamuros' | 'penetraciones' | 'reducciones' | 'transiciones';
-/** Apartados del módulo 6, por orden alfabético (el número es la posición). */
-export const SECCIONES: { sub: SubM6; titulo: string }[] = [
-  { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' }, { sub: 'codos', titulo: 'Codos' }, { sub: 'codosEspiro', titulo: 'Codos para espirotubo' },
-  { sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'derivaciones', titulo: 'Derivaciones' }, { sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' },
-  { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'penetraciones', titulo: 'Penetraciones' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }, { sub: 'transiciones', titulo: 'Transiciones' },
+export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'codosEspiro' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'juntas' | 'pasamuros' | 'penetraciones' | 'reducciones' | 'reduccionesP' | 'transiciones';
+/** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
+const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
+  { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' },
+  { sub: 'codos', titulo: 'Codos', hijos: [{ sub: 'codosEspiro', titulo: 'Codos para espirotubo' }] },
+  { sub: 'espirotubo', titulo: 'Conducto espirotubo' },
+  { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }] },
+  { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'penetraciones', titulo: 'Penetraciones' },
+  { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
+  { sub: 'transiciones', titulo: 'Transiciones' },
 ];
+export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number }[] = ARBOL.flatMap((x, i) => [
+  { sub: x.sub, titulo: x.titulo, num: `6.${i + 1}`, nivel: 0 },
+  ...(x.hijos ?? []).map((h, j) => ({ sub: h.sub, titulo: h.titulo, num: `6.${i + 1}.${j + 1}`, nivel: 1 })),
+]);
 // ---- Conductos circulares no estancos (NWT): hojas 4A–4G ----
 const selDN = (v: string, set: (s: string) => void, vals: number[]) => <select value={v} onChange={e => set(e.target.value)} style={selJ}>{vals.map(d => <option key={d} value={d}>{d}</option>)}</select>;
 const NWT_NOTA = 'Materiales: ver hoja 4G (acero galvanizado). Diámetros y dimensiones dependen del suministrador de los conductos comerciales (ver Anexo 1-A). Valores e y a según tabla 4G-2 (ØDN 80 a 300).';
@@ -1226,14 +1234,14 @@ function CodoDosRadios() {
 export function Module6({ sub }: { sub: SubM6 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `6.${i + 1} · ${SECCIONES[i].titulo}`; })()}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
       {sub === 'acoplamiento' && <div style={{ maxWidth: 1000 }}><NwtAcoplamiento /></div>}
-      {sub === 'reducciones' && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
+      {(sub === 'reducciones' || sub === 'reduccionesP') && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
       {sub === 'codosEspiro' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>{CODOS_DET.map(c => <NwtCodo key={c.det} c={c} />)}</div>}
       {sub === 'deriv45' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica={false} /></div>}
       {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}

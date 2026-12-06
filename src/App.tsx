@@ -58,7 +58,7 @@ export default function App() {
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {SECCIONES.map((x, i) => open6 && <Tab key={x.sub} value={`6.${i + 1}`} style={{ marginLeft: 28 }}>{`6.${i + 1} · ${x.titulo}`}</Tab>)}
+            {SECCIONES.map(x => open6 && <Tab key={x.sub} value={x.num} style={{ marginLeft: 28 + 24 * x.nivel }}>{`${x.num} · ${x.titulo}`}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
@@ -81,7 +81,7 @@ export default function App() {
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={SECCIONES[Number(m.split('.')[1] ?? 1) - 1]?.sub ?? 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
+          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={SECCIONES.find(x => x.num === m)?.sub ?? 'bridas'} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
         </main>
       </div>
     </FluentProvider>
