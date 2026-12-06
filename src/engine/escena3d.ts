@@ -294,3 +294,13 @@ export function escenaDuctoEstanco(p: { D: number; e: number; L: number }): Esce
 export function escenaCodoSoldable(p: { ang: 45 | 90; D: number; a: number }): Escena {
   return { piezas: [{ k: 'gajos', nombre: `Codo soldable de ${p.ang}°`, D: p.D, R: p.a, Z: p.ang, n: p.ang === 90 ? 10 : 6, a: 0, color: ACERO }], nota: `Codo de acero soldable de ${p.ang}°, radio a la línea media R = a (superficie exterior, sin espesor).` };
 }
+
+/** Malla metálica circular no comercial (hoja 8A): marco en U de chapa de 1,5 mm (30 mm de ala) alrededor de una malla de 4 mm; taladros Ø7 en el círculo ØA + 30. */
+export function escenaMallaCircular(p: { A: number; n: number }): Escena {
+  const De = p.A + 60, ag = agujerosCirculo(p.A + 30, p.n, 7), hueco: Forma = { t: 'circ', d: p.A };
+  return { piezas: [
+    { k: 'placa', nombre: 'Marco (cara 1)', forma: { t: 'circ', d: De }, hueco, agujeros: ag, t: 1.5, z: 2.75, color: GALV },
+    { k: 'placa', nombre: 'Marco (cara 2)', forma: { t: 'circ', d: De }, hueco, agujeros: ag, t: 1.5, z: -2.75, color: GALV },
+    { k: 'placa', nombre: 'Malla 30×30×2', forma: { t: 'circ', d: De }, agujeros: ag, t: 4, z: 0, color: DUCTO },
+  ], nota: 'Malla metálica circular no comercial (hoja 8A): marco en U de chapa de 1,5 mm con 30 mm de ala y malla de 4 mm de espesor, representada como lámina maciza. n taladros Ø7 en el círculo ØA + 30.' };
+}

@@ -770,3 +770,27 @@ export function codoSoldable(ang: 45 | 90, d: number) {
   if (!r) return null;
   return { D: r[1], e: r[2], a: r[3], M: ang === 90 ? r[4] : r[6], copic: ang === 90 ? r[5] : r[7], mCalc: codoSoldableMasaCalc(ang, r[1], r[2], r[3]) };
 }
+
+/** Malla metálica circular no comercial (hoja 8A): n = (ØA + 30)·π / 150 redondeado por exceso, mínimo 3 (taladros Ø7 en el círculo ØA + 30). */
+export function mallaCircular(A: number) {
+  if (!(A > 0)) return null;
+  const Dp = A + 30, n = Math.max(3, Math.ceil(Math.round(Math.PI * Dp / 150 * 1e9) / 1e9));
+  return { Dp, n, De: A + 60, paso: (Math.PI * Dp) / n };
+}
+export interface MatMalla { id: number; copic: string; desc: string; nota?: number }
+/** Materiales (tablas 8A-1, interior, y 8A-2, exterior o húmedo). */
+export const MALLA_MAT_INT: MatMalla[] = [
+  { id: 1, copic: '11614803', desc: 'Chapa de acero galvanizado de 1,5 mm' },
+  { id: 2, copic: '11841136', desc: 'Malla metálica de acero galvanizado 30×30×2', nota: 1 },
+  { id: 3, copic: '21411365', desc: 'Tornillo de cabeza ranurada, acero galvanizado M6×20', nota: 2 },
+  { id: 4, copic: '21621445', desc: 'Tuerca hexagonal de acero galvanizado M6', nota: 2 },
+  { id: 5, copic: '11615B32', desc: 'Pletina de acero galvanizado 30×3' },
+  { id: 6, copic: '', desc: 'Tuerca no giratoria abierta con avellanado, acero «AERBLOC» M6 6TF35' },
+  { id: 7, copic: '', desc: 'Arandela plana de acero galvanizado M6 DIN 125 forma A', nota: 3 },
+];
+export const MALLA_MAT_EXT: MatMalla[] = [
+  { id: 1, copic: '12666522', desc: 'Chapa de acero inoxidable de 1,5 mm' },
+  { id: 2, copic: '12847145', desc: 'Malla metálica de acero inoxidable 30×30×2', nota: 1 },
+  { id: 3, copic: '', desc: 'Tornillo de cabeza ranurada, acero inoxidable M6×20 DIN 84 AISI-316', nota: 2 },
+  { id: 4, copic: '', desc: 'Tuerca hexagonal de acero inoxidable M6 DIN 934 AISI-316', nota: 2 },
+];

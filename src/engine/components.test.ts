@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -226,5 +226,16 @@ describe('codos soldables de radio corto (4V-2, 4W-2)', () => {
   });
   it('masa teórica del codo de 90° (R = a) = valores de la tabla 4W-2', () => {
     for (const [d, , , , , , M45] of CODO_SOLD) { const c = codoSoldable(90, d)!; expect(Math.abs(c.mCalc - M45) / M45).toBeLessThan(0.03); }
+  });
+});
+
+describe('malla metálica circular no comercial (8A)', () => {
+  it('nº de taladros: (ØA+30)·π/150 por exceso, mínimo 3', () => {
+    expect(mallaCircular(100)!.n).toBe(3);   // 130·π/150 = 2,72 → mínimo 3
+    expect(mallaCircular(300)!.n).toBe(7);   // 330·π/150 = 6,91 → 7
+    expect(mallaCircular(420)!.n).toBe(10);  // 450·π/150 = 9,42 → 10
+    expect(mallaCircular(470)!.n).toBe(11);  // 500·π/150 = 10,47 → 11
+    expect(mallaCircular(1000)!.n).toBe(22); // 21,57 → 22
+    expect(mallaCircular(0)).toBeNull();
   });
 });
