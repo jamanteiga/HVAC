@@ -80,6 +80,79 @@ const IMG_PORTADA: Record<string, string> = {
   terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 
+/** Imagen de cada subapartado (miniatura en la página de su apartado). */
+const IMG_HIJO: Record<string, string> = {
+  acoplamiento: 'nwt-acopl',
+  acopHembra: 'acophembra',
+  acopMacho: 'acopmacho',
+  cAis15: 'codo15a',
+  cAis30: 'codo30a',
+  cAis45: 'codo45a',
+  cAis60: 'codo60a',
+  cAis90: 'codo90a',
+  cGajos: 'codo-gajos',
+  ce0: 'nwt-codo-15',
+  ce1: 'nwt-codo-30',
+  ce2: 'nwt-codo-45',
+  cSold45: 'csold45',
+  ce3: 'nwt-codo-60',
+  ce4: 'nwt-codo-90c',
+  cSold90: 'csold90',
+  ce5: 'nwt-codo-90l',
+  cDoble: 'codo-2r',
+  cRect: 'codo-rect-a',
+  espirotubo: 'nwt-helic',
+  espiroAis: 'espiroais',
+  espiroAc: 'espiroac',
+  estanco: 'estanco',
+  dmpReg: 'dmp20f',
+  dmpEst: 'dmp20g',
+  dmpAnti: 'dmp20h',
+  dmpRegAis: 'dmp20i',
+  diafragma: 'dmp20b',
+  dmpEstAis: 'dmp20j',
+  dmpAntiAis: 'dmp20k',
+  dmpMontaje: 'dmp20l',
+  deriv45: 'nwt-deriv',
+  derivCon: 'deriv-cc',
+  deriv90a: 'der90a',
+  deriv90: 'der90',
+  derivGen: 'deriv-rr',
+  difus234: 'dif12a1',
+  difPKA: 'dif22b',
+  plenumMBB: 'dif22a1',
+  rejGS23: 'dif22c',
+  montaje22d: 'dif22d1',
+  mallaCirc: 'mallacirc',
+  mallaRect: 'mallarect',
+  pCod: 'codo-acero',
+  pT1: 'pen1',
+  pT2: 'penetracion-tipo2',
+  pT3: 'pen3',
+  pT45: 'pen45',
+  pTub: 'tubo-det',
+  redHH: 'redhh',
+  reducciones: 'nwt-red',
+  taponH: 'taponr',
+  taponM: 'taponq',
+  matNoCom: 'term8e1',
+  koolair: 'koo12e1',
+  bellCirc: 'bellcirc',
+  bellRect: 'bellrect1',
+  termCirc: 'termcirc',
+  rejExt: 'rej12c1',
+  termIlrnu: 'term21a2',
+  rejSum: 'rej12b1',
+  termEsnu: 'term21a3',
+  termIlknf: 'term21a1',
+  termRect: 'termrect1',
+  vmValvula: 'vm24a1',
+  vmCodo: 'vm24a2',
+  vmMat: 'vm24a3',
+};
+
+const AvisoResp = () => <Text weight="bold" size={400} data-testid="aviso-resp" style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>;
+
 function ConjuntoMasas() {
   const { items, set, del, clear } = useConj();
   const tot = items.reduce((a, x) => a + x.masa * x.cant, 0), uds = items.reduce((a, x) => a + x.cant, 0);
@@ -140,16 +213,16 @@ function AccesosRapidos({ ir }: { ir?: (num: string) => void }) {
   return <Card style={{ flexShrink: 0, gap: 8 }}>{lista('★ Favoritos', fav)}{lista('Recientes', rec.filter(r => !fav.includes(r)))}</Card>;
 }
 
-function Portada6({ ir }: { ir?: (num: string) => void }) {
+function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => void }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14, alignItems: 'stretch' }}>
-      {SECCIONES.filter(x => x.nivel === 0).map(x => {
+      {items.map(x => {
         const n = SECCIONES.filter(y => y.padre === x.num).length;
         return (
           <Card key={x.sub} role="button" tabIndex={0} data-testid={`portada-${x.num}`} onClick={() => ir?.(x.num)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir?.(x.num); }}
             style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
             <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {IMG_PORTADA[x.sub] ? <img loading="lazy" decoding="async" src={`./img/t/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : x.sub === 'seriesDN' ? 'Ø DN' : '41A · 41B'}</Text>}
+              {(IMG_PORTADA[x.sub] ?? IMG_HIJO[x.sub]) ? <img loading="lazy" decoding="async" src={`./img/t/${IMG_PORTADA[x.sub] ?? IMG_HIJO[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : x.sub === 'seriesDN' ? 'Ø DN' : '41A · 41B'}</Text>}
             </div>
             <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>
@@ -159,6 +232,7 @@ function Portada6({ ir }: { ir?: (num: string) => void }) {
     </div>
   );
 }
+const Portada6 = ({ ir }: { ir?: (num: string) => void }) => <Tiles items={SECCIONES.filter(x => x.nivel === 0)} ir={ir} />;
 
 
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
@@ -166,7 +240,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
   useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
   if (sub === 'portada') return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
+      <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><AvisoResp /><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
       <AccesosRapidos ir={ir} />
       <Portada6 ir={ir} />
     </div>
@@ -178,10 +252,10 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
         <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
-        {(sub === 'bridas' || esPen) && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
+        <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
-      {SECCIONES.some(x => x.sub === sub && x.conHijos) && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
+      {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
