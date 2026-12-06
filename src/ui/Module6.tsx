@@ -15,8 +15,8 @@ import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/component
 import { escenaDerivacion, escenaJuntaCircNoAc, escenaJuntaRectNoAc } from '../engine/escena3d';
 import { remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, JUNTA_COPIC, REMACHE_SEP_MAX, MANGUITO, ACOPLAMIENTO, BRIDADA, METU_ALTURA, METU_COPIC, METU_SEP_MAX, METU_PRESION } from '../engine/components';
 import type { MatRemache, SerieMetu } from '../engine/components';
-import { penetracionTipo1, penetracionTipo3, penetracionTipo45, tuboCompensacion, CODOS_ACERO, CODOS_ACERO_DN, TUBO_DN, aEmbocadura, nwtValores, HELICOIDAL, HELICOIDAL_DN, NWT_DN, reduccionNWT, acoplamientoNWT, codoNWT, derivacion45NWT, CODO_NWT_ANGULOS, PEN1_L } from '../engine/components';
-import { escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero, escenaNWT } from '../engine/escena3d';
+import { penetracionTipo1, penetracionTipo3, penetracionTipo45, tuboCompensacion, CODOS_ACERO, CODOS_ACERO_DN, TUBO_DN, DERIV90_D1, deriv90D3, derivacion90Comercial, aEmbocadura, nwtValores, HELICOIDAL, HELICOIDAL_DN, NWT_DN, reduccionNWT, acoplamientoNWT, codoNWT, derivacion45NWT, CODO_NWT_ANGULOS, PEN1_L } from '../engine/components';
+import { escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero, escenaNWT, escenaDeriv90 } from '../engine/escena3d';
 import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 
 // Colores de la hoja: verde = dato manual · violeta = cálculo intermedio · amarillo = medidas finales.
@@ -703,7 +703,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -712,7 +712,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }] },
-  { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }] },
+  { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'penetraciones', titulo: 'Penetraciones', hijos: [
     { sub: 'pCod', titulo: 'Codos de acero para compensaciones' }, { sub: 'pT1', titulo: 'Penetraciones tipo 1' }, { sub: 'pT2', titulo: 'Penetraciones tipo 2' },
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
@@ -1203,6 +1203,30 @@ function TransicionCircRect() {
   );
 }
 
+function Deriv90Comercial() {
+  const [d1s, setD1] = usePS('d90.d1', '100'), [d3s, setD3] = usePS('d90.d3', '112');
+  const d1 = Number(d1s), opciones = deriv90D3(d1), d3 = opciones.includes(Number(d3s)) ? Number(d3s) : opciones[0], r = derivacion90Comercial(d1, d3);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DERIVACIONES COMERCIALES DE 90° PARA DUCTOS CIRCULARES SIN AISLAR (TABLA 4H-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.der90} alt="Derivación comercial de 90°" style={{ flex: '0 1 70%' }} v={{ d1: String(d1), d3: String(d3), L: r ? String(r.L) : null, H: r ? String(r.H) : null }} />)}
+          <Row label="Ød1 · diámetro nominal del principal" color={C.in} unit="mm">{selDN(d1s, setD1, DERIV90_D1)}</Row>
+          <Row label="Ød3 · diámetro de la derivación" color={C.in} unit="mm">{selDN(String(d3), setD3, opciones)}</Row>
+          <Row label="L · distancia entre topes del principal" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="H · altura de la derivación desde el eje" color={C.out} unit="mm" bold>{r ? String(r.H) : ''}</Row>
+          <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
+          {notaJ('Derivación comercial de 90° (T) para ductos circulares sin aislar. Valores según tabla 4H-1. Parte recta tras cada tope: 30 mm.')}
+          <Fila3D id="d90" escena={r ? escenaDeriv90({ d1, d3, L: r.L, H: r.H }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function CodoDosRadios() {
   const { g, f1, inp, pos, avisos } = useFormTr();
   const [a, setA] = usePS('c2r.a', ''), [b, setB] = usePS('c2r.b', ''), [a1, setA1] = usePS('c2r.a1', ''), [r1, setR1] = usePS('c2r.r1', '');
@@ -1253,6 +1277,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'reducciones' && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
       {/^ce\d$/.test(sub) && <div style={{ maxWidth: 1000 }}><NwtCodo c={CODOS_DET[Number(sub[2])]} /></div>}
       {sub === 'deriv45' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica={false} /></div>}
+      {sub === 'deriv90' && <div style={{ maxWidth: 1000 }}><Deriv90Comercial /></div>}
       {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}
       {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}

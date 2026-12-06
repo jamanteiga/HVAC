@@ -10,7 +10,7 @@ export type Pieza =
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
-  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; color2: string }
+  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; H?: number; color2: string }
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
@@ -220,4 +220,9 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
   ], nota: 'Det. 4C-1: acoplamiento de longitud a + 10 + a con cordón central de 10 mm; cada conducto entra «a» mm hasta el cordón.' }; }
   if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, tope: true, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
   return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: p.L2, A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
+}
+
+/** Derivación comercial de 90° (hoja 4H): principal Ød1 con topes a distancia L; rama Ød3 con tope a la altura H del eje. */
+export function escenaDeriv90(p: { d1: number; d3: number; L: number; H: number }): Escena {
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación 90°', tipo: 'cc', X: 90, A: 0, B: 0, D1: p.d1, D2: p.d1, L: p.L, A1: 0, B1: 0, D3: p.d3, a: 30, H: p.H, color: GALV, color2: GALV }], nota: 'Derivación comercial de 90° (hoja 4H): topes del principal separados L, tope de la rama a la altura H del eje, con 30 mm de parte recta tras cada tope.' };
 }

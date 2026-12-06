@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO } from './components';
+import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -126,5 +126,13 @@ describe('penetraciones 1, 3, 4/5 y tubos de acero', () => {
     expect(acoplamientoNWT(100).total).toBe(70);
     expect(acoplamientoNWT(250).a).toBe(30);
     const b = derivacion45NWT(200, 100); expect([b.L3, b.L2]).toEqual([220, 200]);
+  });
+});
+
+describe('derivaciones comerciales de 90° (4H-1)', () => {
+  it('tabla', () => {
+    expect(DERIV90.length).toBe(55); expect(DERIV90_D1).toEqual([80, 100, 125, 160, 180, 200, 224, 250, 280, 300]);
+    expect(derivacion90Comercial(100, 132)).toEqual({ L: 132, H: 66, m: 0.71 }); expect(derivacion90Comercial(300, 355)).toEqual({ L: 430, H: 175, m: 5.55 });
+    expect(deriv90D3(80)).toEqual([112]); expect(derivacion90Comercial(80, 132)).toBeNull();
   });
 });

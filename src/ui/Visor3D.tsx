@@ -169,7 +169,7 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
     let hi = 1; while (f(hi) < 0 && hi < 1e6) hi *= 2; let lo = 0;
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
   };
-  const cs = sec.map(([a, b]) => u.clone().multiplyScalar(a).addScaledVector(w, b)), ts = cs.map(inicio), Lb = Math.max(...ts) + 1.8 * mx;
+  const cs = sec.map(([a, b]) => u.clone().multiplyScalar(a).addScaledVector(w, b)), ts = cs.map(inicio), Lb = p.H != null ? p.H + (p.a ?? 0) + 5 : Math.max(...ts) + 1.8 * mx;
   const pos: number[] = [], idx: number[] = [], m = cs.length;
   cs.forEach((c, i) => { const A = c.clone().addScaledVector(d, ts[i]), B = c.clone().addScaledVector(d, Lb); pos.push(A.x, A.y, A.z, B.x, B.y, B.z); });
   for (let i = 0; i < m; i++) { const a0 = 2 * i, b0 = 2 * ((i + 1) % m); idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }

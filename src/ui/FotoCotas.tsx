@@ -63,6 +63,7 @@ export const COTAS: Record<string, CotasCfg> = {
   'nwt-helic': { src: './img/nwt-helic.png', w: 700, h: 360, fs: 3.2, etq: [{ k: 'Di', l: 'ØDi', x: 230, y: 177, rot: true }] },
   'nwt-red': { src: './img/nwt-red.png', w: 520, h: 860, fs: 4, etq: [{ k: 'DN1', l: 'ØDN1', x: 125, y: 232, rot: true }, { k: 'a', x: 135, y: 313 }, { k: 'L', x: 265, y: 313 }, { k: 'a2', l: 'a', x: 390, y: 313 }, { k: 'a', x: 123, y: 777 }, { k: 'L', x: 255, y: 777 }, { k: 'a2', l: 'a', x: 380, y: 777 }] },
   'nwt-acopl': { src: './img/nwt-acopl.png', w: 390, h: 440, fs: 5.4, etq: [{ k: 'a', x: 72, y: 380 }, { k: 'a', x: 186, y: 380 }, { k: 'DN1', l: 'ØDN1', x: 352, y: 225, rot: true }] },
+  der90: { src: './img/der90.png', w: 1035, h: 827, fs: 2.6, etq: [{ k: 'd3', l: 'Ød3', x: 570, y: 52 }, { k: 'H', x: 66, y: 412, rot: true }, { k: 'L', x: 567, y: 790 }, { k: 'd1', l: 'Ød1', x: 988, y: 540, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };
 export const cotaNum = (x: number | null | undefined) => (x == null ? null : x.toLocaleString('es-ES', { maximumFractionDigits: 2 }));
