@@ -40,6 +40,14 @@ function objetoPieza(p: Pieza): THREE.Object3D {
   } else if (p.k === 'tubo') {
     const geo = extrusion(shapeDe(p.forma), [hueco(reducir(p.forma, p.pared))], p.largo); geo.translate(0, 0, p.z - p.largo / 2);
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
+  } else if (p.k === 'espiral') {
+    const geo = extrusion(shapeDe({ t: 'circ', d: p.d }), [hueco(reducir({ t: 'circ', d: p.d }, p.pared))], p.largo); geo.translate(0, 0, p.z - p.largo / 2);
+    g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
+    const R = p.d / 2, n = Math.max(40, Math.round(p.largo / p.paso * 48)), pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, th = 2 * Math.PI * (t * p.largo) / p.paso; pts.push(new THREE.Vector3(R * Math.cos(th), R * Math.sin(th), p.z - p.largo / 2 + t * p.largo)); }
+    const tubo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 2, 8, false); g.add(new THREE.Mesh(tubo, mat(p.color, true)));
+  } else if (p.k === 'cordon') {
+    const c = cordon(p.d / 2, p.ancho, p.color); c.rotation.x = Math.PI / 2; c.position.z = p.z; g.add(c);
   } else if (p.k === 'codoRect') {
     // sección W×H barrida sobre un arco de radio R (a eje) y ángulo X, en el plano XZ
     const X = p.X * Math.PI / 180;
@@ -86,17 +94,26 @@ function anilloSec(sc: Extract<Pieza, { k: 'loft' }>['s1'], k = 16): [number, nu
   }
   return out;
 }
+/** Cordón (rizado) anular de ancho w y perfil semicircular, con eje en Y. */
+function cordon(r: number, w: number, color: string): THREE.Object3D {
+  const pts: THREE.Vector2[] = []; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; pts.push(new THREE.Vector2(r + w / 2 * Math.cos(t), w / 2 * Math.sin(t))); }
+  const geo = new THREE.LatheGeometry(pts, 64), g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat(color, true)), borde(geo)); return g;
+}
 /** Transición (loft) entre dos secciones a lo largo del eje X, con tramos rectos en ambos extremos. */
 function loft3d(p: Extract<Pieza, { k: 'loft' }>): THREE.Object3D {
   const g = new THREE.Group(), r1 = anilloSec(p.s1), r2 = anilloSec(p.s2), m = r1.length;
-  const sec: { x: number; r: [number, number][] }[] = [{ x: -p.stub, r: r1 }, { x: 0, r: r1 }, { x: p.L, r: r2 }, { x: p.L + p.stub, r: r2 }];
+  const st2 = p.stub2 ?? p.stub, sec: { x: number; r: [number, number][] }[] = [{ x: -p.stub, r: r1 }, { x: 0, r: r1 }, { x: p.L, r: r2 }, { x: p.L + st2, r: r2 }];
   const pos: number[] = [], idx: number[] = [];
   sec.forEach(q => q.r.forEach(([z, y]) => pos.push(q.x, y, z)));
   for (let s = 0; s < sec.length - 1; s++) for (let j = 0; j < m; j++) { const a = s * m + j, b = s * m + (j + 1) % m, c = (s + 1) * m + j, d = (s + 1) * m + (j + 1) % m; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
-  const eje = (cy0: number, cy1: number) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-p.stub, cy0, 0), new THREE.Vector3(p.L + p.stub, cy1, 0)]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 10, gapSize: 7 })); l.computeLineDistances(); return l; };
+  const eje = (cy0: number, cy1: number) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-p.stub, cy0, 0), new THREE.Vector3(p.L + st2, cy1, 0)]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 10, gapSize: 7 })); l.computeLineDistances(); return l; };
   g.add(eje(p.s1.cy, p.s2.cy));
+  if (p.cordones && p.s1.t === 'circ' && p.s2.t === 'circ') {
+    const b1 = cordon(p.s1.d / 2, 10, p.color), b2 = cordon(p.s2.d / 2, 10, p.color);
+    b1.rotation.z = -Math.PI / 2; b1.position.set(-5, p.s1.cy, 0); b2.rotation.z = -Math.PI / 2; b2.position.set(p.L + 5, p.s2.cy, 0); g.add(b1, b2);
+  }
   return g;
 }
 /** Codo de 90° de dos radios (en el plano XY, ancho B en Z): entrada horizontal A, salida vertical A1. */

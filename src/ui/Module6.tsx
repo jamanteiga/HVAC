@@ -703,7 +703,14 @@ function CodoAcero() {
   );
 }
 
-// ---- 6.3 Conductos circulares no estancos (NWT): hojas 4A–4G ----
+export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'codosEspiro' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'juntas' | 'pasamuros' | 'penetraciones' | 'reducciones' | 'transiciones';
+/** Apartados del módulo 6, por orden alfabético (el número es la posición). */
+export const SECCIONES: { sub: SubM6; titulo: string }[] = [
+  { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' }, { sub: 'codos', titulo: 'Codos' }, { sub: 'codosEspiro', titulo: 'Codos para espirotubo' },
+  { sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'derivaciones', titulo: 'Derivaciones' }, { sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' },
+  { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'penetraciones', titulo: 'Penetraciones' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }, { sub: 'transiciones', titulo: 'Transiciones' },
+];
+// ---- Conductos circulares no estancos (NWT): hojas 4A–4G ----
 const selDN = (v: string, set: (s: string) => void, vals: number[]) => <select value={v} onChange={e => set(e.target.value)} style={selJ}>{vals.map(d => <option key={d} value={d}>{d}</option>)}</select>;
 const NWT_NOTA = 'Materiales: ver hoja 4G (acero galvanizado). Diámetros y dimensiones dependen del suministrador de los conductos comerciales (ver Anexo 1-A). Valores e y a según tabla 4G-2 (ØDN 80 a 300).';
 
@@ -713,7 +720,7 @@ function NwtHelicoidal() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CONDUCTO COMERCIAL HELICOIDAL NO ESTANCO (DET. 4A-1)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CONDUCTO ESPIROTUBO (DET. 4A-1)</th></tr></thead>
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS['nwt-helic']} alt="Conducto helicoidal (det. 4A-1)" style={{ flex: '0 1 100%' }} v={{ Di: cn(d) }} />)}
           <Row label="ØDi · diámetro nominal (tabla 4A-2)" color={C.in} unit="mm">{selDN(dn, setDn, HELICOIDAL_DN)}</Row>
@@ -763,7 +770,7 @@ function NwtAcoplamiento() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO PARA DUCTO CIRCULAR (DET. 4C-1)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>ACOPLAMIENTO PARA ESPIROTUBO (DET. 4C-1)</th></tr></thead>
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS['nwt-acopl']} alt="Acoplamiento para ducto circular" style={{ flex: '0 1 62%' }} v={{ DN1: cn(d), a: r.a != null ? String(r.a) : null }} />)}
           <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
@@ -780,25 +787,30 @@ function NwtAcoplamiento() {
   );
 }
 
-function NwtCodos() {
-  const [dn, setDn] = usePS('nwc.dn', '100'), [ang, setAng] = usePS('nwc.ang', '90'), [lg, setLg] = usePS<'corto' | 'largo'>('nwc.lg', 'largo');
-  const a = Number(ang), d = Number(dn), r = codoNWT(d, a, lg === 'largo');
+const CODOS_DET: { ang: number; largo: boolean; det: string; num: string; img: string; titulo: string }[] = [
+  { ang: 15, largo: false, det: '4D-1', num: '⑤', img: 'nwt-codo-15', titulo: 'CODO DE 15° PARA ESPIROTUBO (DET. 4D-1)' },
+  { ang: 30, largo: false, det: '4D-2', num: '⑥', img: 'nwt-codo-30', titulo: 'CODO DE 30° PARA ESPIROTUBO (DET. 4D-2)' },
+  { ang: 45, largo: false, det: '4D-3', num: '⑦', img: 'nwt-codo-45', titulo: 'CODO DE 45° PARA ESPIROTUBO (DET. 4D-3)' },
+  { ang: 60, largo: false, det: '4D-4', num: '⑧', img: 'nwt-codo-60', titulo: 'CODO DE 60° PARA ESPIROTUBO (DET. 4D-4)' },
+  { ang: 90, largo: false, det: '4D-5', num: '⑨', img: 'nwt-codo-90c', titulo: 'CODO DE 90° RADIO CORTO PARA ESPIROTUBO (DET. 4D-5)' },
+  { ang: 90, largo: true, det: '4D-6', num: '⑩', img: 'nwt-codo-90l', titulo: 'CODO DE 90° RADIO LARGO PARA ESPIROTUBO (DET. 4D-6)' },
+];
+function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
+  const [dn, setDn] = usePS('nwc' + c.det + '.dn', '100'), d = Number(dn), r = codoNWT(d, c.ang, c.largo);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODOS PARA DUCTO CIRCULAR NO ESTANCO (DET. 4D-1 A 4D-6)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{c.titulo}</th></tr></thead>
         <tbody>
-          {fotoJ(<img src="./img/nwt-codos.png" alt="Codos de 15°, 30°, 45°, 60° y 90° (corto y largo)" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
-          <Row label="Ángulo del codo" color={C.in} unit="°"><select value={ang} onChange={e => setAng(e.target.value)} style={selJ}>{CODO_NWT_ANGULOS.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
-          {a === 90 && <Row label="Radio (90°): corto R = ØDN1 · largo R1 = 1,5 · ØDN1 (se prefiere el largo)" color={C.in} unit=""><select value={lg} onChange={e => setLg(e.target.value as any)} style={selJ}><option value="largo">Largo (10)</option><option value="corto">Corto (9)</option></select></Row>}
+          {fotoJ(<img src={`./img/${c.img}.png`} alt={`Codo ${c.det}`} style={{ flex: '0 1 70%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
-          <Row label={a === 90 && lg === 'largo' ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
+          <Row label={c.largo ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
           <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
-          <Row label={`${a === 15 ? '⑤' : a === 30 ? '⑥' : a === 45 ? '⑦' : a === 60 ? '⑧' : lg === 'largo' ? '⑩' : '⑨'} COPIC · codo de ${a}° ${a === 90 && lg === 'largo' ? 'R = 1,5 ØDN1' : 'R = ØDN1'}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
-          {notaJ('(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' + NWT_NOTA)}
-          <Fila3D id="nwc" escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: a, R: r.R }) : null} />
+          <Row label={`${c.num} COPIC · codo de ${c.ang}°${c.ang === 90 ? (c.largo ? ' de radio largo' : ' de radio corto') : ''}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ((c.ang === 90 && !c.largo ? '(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' : '') + NWT_NOTA)}
+          <Fila3D id={'nwc' + c.det} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R }) : null} />
         </tbody>
       </table>
     </Card>
@@ -806,28 +818,28 @@ function NwtCodos() {
   );
 }
 
-function NwtDerivacion() {
-  const [d1, setD1] = usePS('nwd.d1', '200'), [d3, setD3] = usePS('nwd.d3', '125'), [rec, setRec] = usePS<'recta' | 'red'>('nwd.rec', 'recta'), [d2, setD2] = usePS('nwd.d2', '160');
-  const r = derivacion45NWT(Number(d1), Number(d3)), red = rec === 'red', okRed = !red || (Number(d2) <= Number(d1) && Number(d2) >= Number(d3));
+function NwtDerivacion({ conica }: { conica: boolean }) {
+  const k = conica ? 'nwk' : 'nwd';
+  const [d1, setD1] = usePS(k + '.d1', '200'), [d3, setD3] = usePS(k + '.d3', '125'), [d2, setD2] = usePS(k + '.d2', '160');
+  const r = derivacion45NWT(Number(d1), Number(d3)), okRed = !conica || (Number(d2) <= Number(d1) && Number(d2) >= Number(d3));
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DERIVACIONES A 45° PARA DUCTO CIRCULAR (DET. 4E-2, 4E-3)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{conica ? 'DERIVACIÓN CÓNICA A 45° PARA ESPIROTUBO (DET. 4E-3)' : 'DERIVACIÓN A 45° PARA ESPIROTUBO (DET. 4E-2)'}</th></tr></thead>
         <tbody>
-          {fotoJ(<img src="./img/nwt-deriv.png" alt="Derivaciones a 45°" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
-          <Row label="Conducto principal" color={C.in} unit=""><select value={rec} onChange={e => setRec(e.target.value as any)} style={selJ}><option value="recta">Recto, ØDN2 = ØDN1 (11)</option><option value="red">Reducido, ØDN2 &lt; ØDN1 (13)</option></select></Row>
+          {fotoJ(<img src={`./img/nwt-deriv-${conica ? 'e3' : 'e2'}.png`} alt={conica ? 'Derivación cónica (4E-3)' : 'Derivación a 45° (4E-2)'} style={{ flex: '0 1 85%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="ØDN1 · diámetro del principal (entrada)" color={C.in} unit="mm">{selDN(d1, setD1, NWT_DN)}</Row>
-          {red && <Row label="ØDN2 · diámetro del principal (salida)" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>}
+          {conica && <Row label="ØDN2 · diámetro del principal (salida)" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>}
           <Row label="ØDN3 · diámetro de la derivación" color={C.in} unit="mm">{selDN(d3, setD3, NWT_DN)}</Row>
-          {(!r.ok || !okRed) && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ Debe cumplirse ØDN1 ≥ ØDN3{red ? ' y ØDN1 ≥ ØDN2 ≥ ØDN3' : ''}.</td></tr>}
+          {(!r.ok || !okRed) && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ Debe cumplirse ØDN1 ≥ ØDN3{conica ? ' y ØDN1 ≥ ØDN2 ≥ ØDN3' : ''}.</td></tr>}
           <Row label="L3 = 0,7 · ØDN1 + 0,5 · ØDN3 + 30" color={C.out} unit="mm" bold>{r.L3 != null ? fmt(r.L3, 1) : ''}</Row>
           <Row label="L2 = 1,4 · ØDN3 + 60" color={C.out} unit="mm" bold>{r.L2 != null ? fmt(r.L2, 1) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2, ØDN1)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
           <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
-          <Row label={`${red ? '⑬' : '⑪'} COPIC · derivación a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
-          {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de la hoja 4B, en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
-          <Fila3D id="nwd" escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !red, dn2: red ? Number(d2) : Number(d1), L2: r.L2! }) : null} />
+          <Row label={`${conica ? '⑬' : '⑪'} COPIC · ${conica ? 'derivación cónica' : 'derivación'} a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
+          {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de «Reducciones para ducto circular no estanco», en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
+          <Fila3D id={k} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2! }) : null} />
         </tbody>
       </table>
     </Card>
@@ -1211,15 +1223,20 @@ function CodoDosRadios() {
   );
 }
 
-export function Module6({ sub }: { sub: 'bridas' | 'codos' | 'nwt' | 'juntas' | 'pasamuros' | 'penetraciones' | 'derivaciones' | 'transiciones' }) {
+export function Module6({ sub }: { sub: SubM6 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{sub === 'bridas' ? '6.1 · Bridas para ductos' : sub === 'codos' ? '6.2 · Codos' : sub === 'nwt' ? '6.3 · Conductos circulares no estancos' : sub === 'derivaciones' ? '6.4 · Derivaciones' : sub === 'juntas' ? '6.5 · Juntas' : sub === 'pasamuros' ? '6.6 · Juntas pasamuros' : sub === 'penetraciones' ? '6.7 · Penetraciones' : '6.8 · Transiciones fabricadas'}</Title3>
+      <Card style={{ flexShrink: 0 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `6.${i + 1} · ${SECCIONES[i].titulo}`; })()}</Title3>
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /><CodoDosRadios /></div>}
-      {sub === 'nwt' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><NwtHelicoidal /><NwtReduccion /><NwtAcoplamiento /><NwtCodos /><NwtDerivacion /></div>}
+      {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'acoplamiento' && <div style={{ maxWidth: 1000 }}><NwtAcoplamiento /></div>}
+      {sub === 'reducciones' && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
+      {sub === 'codosEspiro' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>{CODOS_DET.map(c => <NwtCodo key={c.det} c={c} />)}</div>}
+      {sub === 'deriv45' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica={false} /></div>}
+      {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}
       {sub === 'derivaciones' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
