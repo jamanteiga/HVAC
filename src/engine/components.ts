@@ -601,3 +601,21 @@ export function derivacion90Comercial(d1: number, d3: number) {
   const r = DERIV90.find(x => x[0] === d1 && x[1] === d3);
   return r ? { L: r[2], H: r[3], m: r[4] } : null;
 }
+
+/** Diámetros exteriores (ØD) de los accesorios aislados (tablas 4I-1, 4J-1 y 4K-1) según el diámetro nominal Ød. */
+export const DIAM_D: Record<number, number> = { 80: 112, 100: 132, 125: 157, 160: 192, 180: 200, 200: 232, 224: 260, 250: 280, 280: 315, 300: 355 };
+/** Derivación comercial de 90° para ductos aislados (tabla 4I-1): Ød1 y Ød3 nominales; ØD1 y ØD3 exteriores. */
+export function derivacion90Aislada(d1: number, d3: number) {
+  const r = DIAM_D[d3] != null ? derivacion90Comercial(d1, DIAM_D[d3]) : null;
+  return r && DIAM_D[d1] != null ? { D1: DIAM_D[d1], D3: DIAM_D[d3], ...r } : null;
+}
+export const DERIV90A_D3 = (d1: number) => deriv90D3(d1).map(D => Number(Object.keys(DIAM_D).find(k => DIAM_D[Number(k)] === D)));
+/** Codos aislados de 90° (4J-1) y 60° (4K-1): [Ød, L, m kg, COPIC]; ØD = DIAM_D[Ød]. */
+export const CODO_AIS: Record<60 | 90, Record<number, [number, number, string]>> = {
+  90: { 80: [100, 0.65, '22758060'], 100: [100, 0.72, '22758061'], 125: [125, 1.08, '22758062'], 160: [160, 1.62, '22758063'], 180: [180, 1.96, '22758064'], 200: [200, 2.22, '22758065'], 224: [225, 3.02, '22758066'], 250: [242, 3.6, '22758067'], 280: [280, 5.18, '22758068'], 300: [300, 5.82, '22758069'] },
+  60: { 80: [58, 0.5, '22758045'], 100: [58, 0.68, '22758046'], 125: [72, 0.86, '22758047'], 160: [92, 1.24, '22758048'], 180: [104, 1.67, '22758049'], 200: [115, 1.78, '22758054'], 224: [130, 2.22, '22758055'], 250: [144, 2.79, '22758056'], 280: [162, 3.91, '22758057'], 300: [173, 4.31, '22758058'] },
+};
+export const CODO_AIS_DN = Object.keys(DIAM_D).map(Number);
+export function codoAislado(ang: 60 | 90, d: number) {
+  const r = CODO_AIS[ang][d]; return r ? { D: DIAM_D[d], L: r[0], m: r[1], copic: r[2], rm: d } : null;
+}

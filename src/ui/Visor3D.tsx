@@ -244,11 +244,11 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
     g.add(new THREE.Mesh(geo, m), borde(geo));
   }
   const Lt = p.a ?? p.D * 1.5;
-  [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d]) => {
-    const cil = new THREE.CylinderGeometry(p.D / 2, p.D / 2, Lt, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
+  [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d], ie) => {
+    const Dx = ie === 0 && p.D0 ? p.D0 : p.D, cil = new THREE.CylinderGeometry(Dx / 2, Dx / 2, Lt, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
     me.position.copy(o).addScaledVector(d, Lt / 2); me.quaternion.setFromUnitVectors(Y, d);
     const l = borde(cil); l.position.copy(me.position); l.quaternion.copy(me.quaternion); g.add(me, l);
-    if (p.tope) { const c = cordon(p.D / 2, 10, p.color); c.position.copy(o).addScaledVector(d, -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
+    if (p.tope) { const c = cordon(Dx / 2, 10, p.color); c.position.copy(o).addScaledVector(d, -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
   });
   return g;
 }

@@ -15,7 +15,7 @@ export type Pieza =
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
-  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; color: string };
+  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
 const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
@@ -225,4 +225,13 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
 /** Derivación comercial de 90° (hoja 4H): principal Ød1 con topes a distancia L; rama Ød3 con tope a la altura H del eje. */
 export function escenaDeriv90(p: { d1: number; d3: number; L: number; H: number }): Escena {
   return { piezas: [{ k: 'deriv', nombre: 'Derivación 90°', tipo: 'cc', X: 90, A: 0, B: 0, D1: p.d1, D2: p.d1, L: p.L, A1: 0, B1: 0, D3: p.d3, a: 30, H: p.H, color: GALV, color2: GALV }], nota: 'Derivación comercial de 90° (hoja 4H): topes del principal separados L, tope de la rama a la altura H del eje, con 30 mm de parte recta tras cada tope.' };
+}
+
+/** Derivación comercial de 90° aislada (hoja 4I): se modela la envolvente exterior ØD1 / ØD3. */
+export function escenaDeriv90Ais(p: { D1: number; D3: number; L: number; H: number }): Escena {
+  const e = escenaDeriv90({ d1: p.D1, d3: p.D3, L: p.L, H: p.H }); return { ...e, nota: 'Derivación comercial de 90° aislada (hoja 4I): se muestra la envolvente exterior ØD1 / ØD3, con topes separados L, tope de la rama a la altura H y 30 mm de parte recta tras cada tope.' };
+}
+/** Codo aislado (hojas 4J y 4K): radio a eje = Ød, extremo de entrada con el diámetro exterior ØD. */
+export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Escena {
+  return { piezas: [{ k: 'gajos', nombre: `Codo aislado ${p.ang}°`, D: p.d, D0: p.D, R: p.d, Z: p.ang, n: p.ang >= 90 ? 5 : 4, a: 30, tope: true, color: GALV }], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød; el extremo de entrada tiene el diámetro exterior ØD.` };
 }
