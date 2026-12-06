@@ -58,7 +58,7 @@ export default function App() {
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {SECCIONES.map(x => open6 && <Tab key={x.sub} value={x.num} style={{ marginLeft: 28 + 24 * x.nivel }}>{`${x.num} · ${x.titulo}`}</Tab>)}
+            {SECCIONES.map(x => open6 && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
