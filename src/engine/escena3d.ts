@@ -402,3 +402,15 @@ export function escenaDifusor(p: { N: number; EF: number; GH: number; A: number;
   ], nota: 'Difusor no comercial de 2, 3 y 4 salidas (hoja 12A): conducto NWT A × B (dibujado detrás del difusor) con ≥ 100 mm de conducto a cada lado del cuello C, cuello C × D (= dimensión nominal), tronco de pirámide hasta E × F y marco G × H. Esquemático: sin aletas ni cierre de salidas; el conducto se dibuja sin la abertura del cuello.' };
 }
 const TRAMO3 = '#8fb4d9';
+
+/** Terminal con rejilla no comercial (hojas 12B y 12C): conducto NWT A×B (eje X), cuello C×D y marco de rejilla E×F con panel perforado. */
+export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number }): Escena {
+  const L = p.N + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, g = 10, d = (w / g) * 0.55;
+  const ag = Array.from({ length: g * g }, (_, i) => ({ x: ((i % g) - (g - 1) / 2) * (w / g), y: (Math.floor(i / g) - (g - 1) / 2) * (w / g), d }));
+  return { piezas: [
+    { k: 'secciones', nombre: 'Conducto NWT', secs: [{ s: { t: 'rect', w: p.A, h: p.B, cy }, z: -L / 2 }, { s: { t: 'rect', w: p.A, h: p.B, cy }, z: L / 2 }], eje: 'x', color: TRAMO3 },
+    { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: p.N }, pared: 1.5, largo: neck, z: neck / 2, color: GALV },
+    { k: 'placa', nombre: 'Marco E×F', forma: { t: 'rect', w: p.EF, h: p.EF }, hueco: { t: 'rect', w, h: w }, t: 3, z: neck + 1.5, color: ALU },
+    { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h: w }, agujeros: ag, t: 1.5, z: neck + 1.5, color: ALU },
+  ], nota: 'Terminal con rejilla no comercial (hojas 12B/12C): conducto NWT A × B (dibujado detrás), cuello C × D, marco E × F y rejilla de aletas, representada como panel perforado. Esquemático.' };
+}

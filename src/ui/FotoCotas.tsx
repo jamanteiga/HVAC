@@ -93,6 +93,10 @@ export const COTAS: Record<string, CotasCfg> = {
   bellrect2: { src: './img/bellrect2.png', w: 756, h: 792, fs: 2.8, etq: [{ k: 'A', x: 370, y: 570, t: v => `A = ${v ?? ''}` }, { k: 'C', x: 360, y: 631, t: v => `C = ${v ?? ''}` }, { k: 'B', x: 612, y: 318, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'D', x: 675, y: 305, rot: true, t: v => `D = ${v ?? ''}` }] },
   dif12a1: { src: './img/dif12a1.png', w: 859, h: 518, fs: 3.2, etq: [{ k: 'A', x: 267, y: 10, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 275, y: 48, t: v => `D = ${v ?? ''}` }, { k: 'F', x: 267, y: 376, t: v => `F = ${v ?? ''}` }, { k: 'H', x: 267, y: 427, t: v => `H = ${v ?? ''}` }] },
   dif12a2: { src: './img/dif12a2.png', w: 759, h: 476, fs: 3.2, etq: [{ k: 'C', x: 490, y: 18, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 490, y: 336, t: v => `E = ${v ?? ''}` }, { k: 'G', x: 490, y: 380, t: v => `G = ${v ?? ''}` }] },
+  rej12b1: { src: './img/rej12b1.png', w: 713, h: 334, fs: 3.2, etq: [{ k: 'A', x: 272, y: 17, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 272, y: 102, t: v => `D = ${v ?? ''}` }, { k: 'F', x: 273, y: 243, t: v => `F = ${v ?? ''}` }] },
+  rej12b2: { src: './img/rej12b2.png', w: 689, h: 336, fs: 3.2, etq: [{ k: 'C', x: 420, y: 102, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 420, y: 239, t: v => `E = ${v ?? ''}` }] },
+  rej12c1: { src: './img/rej12c1.png', w: 451, h: 237, fs: 3.8, etq: [{ k: 'A', x: 168, y: 17, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 170, y: 70, t: v => `D = ${v ?? ''}` }, { k: 'F', x: 170, y: 157, t: v => `F = ${v ?? ''}` }] },
+  rej12c2: { src: './img/rej12c2.png', w: 447, h: 181, fs: 3.8, etq: [{ k: 'C', x: 277, y: 70, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 275, y: 157, t: v => `E = ${v ?? ''}` }] },
   redhh: { src: './img/redhh.png', w: 599, h: 392, fs: 3.2, etq: [{ k: 'L', x: 298, y: 32 }, { k: 'D1', l: 'ØD1', x: 28, y: 235, rot: true }, { k: 'd1', l: 'Ød1', x: 103, y: 235, rot: true }, { k: 'd2', l: 'Ød2', x: 437, y: 235, rot: true }, { k: 'D2', l: 'ØD2', x: 543, y: 235, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };

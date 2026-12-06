@@ -10,8 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
-import { difusorNoComercial, DIFUSOR_NOM, MAT_12D } from '../engine/components';
-import { escenaDifusor } from '../engine/escena3d';
+import { difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM } from '../engine/components';
+import { escenaDifusor, escenaRejilla } from '../engine/escena3d';
 import { bellmouthCircular, bellmouthRectangular, chapa1A1 } from '../engine/components';
 import { escenaBellCirc, escenaBellRect } from '../engine/escena3d';
 import { terminalCircular, terminalRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial } from '../engine/components';
@@ -716,7 +716,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'difusores' | 'difus234' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'difusores' | 'difus234' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -733,7 +733,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'redHH', titulo: 'Reducciones hembra-hembra aisladas' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
   { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
-  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
+  { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'rejExt', titulo: 'Terminal de extracción con rejilla (no comercial)' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'rejSum', titulo: 'Terminal de suministro con rejilla (no comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
@@ -1462,7 +1462,7 @@ function BellmouthCircular() {
           <Row label="Diámetro exterior de la pestaña (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {MAT_BELL(DN, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial, previa aprobación de NAVANTIA. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor y el COPIC de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
+          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor y el COPIC de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
           <Fila3D id="blc" escena={r && DN != null ? escenaBellCirc({ D: DN, R: r.R, A: r.A, n: r.n }) : null} />
         </tbody>
       </table>
@@ -1522,13 +1522,14 @@ function Difusor234() {
           <Row label="Dimensión nominal (tabla 12A-1)" color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{DIFUSOR_NOM.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
           <Row label="B · altura del conducto NWT" color={C.in} unit="mm">{inp(bs, setB)}</Row>
-          <Row label="Q · caudal del conducto (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
+          <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
           <Row label="C – D · cuello (= dimensión nominal)" color={C.out} unit="mm" bold>{r ? `${r.CD} × ${r.CD}` : ''}</Row>
           <Row label="E – F · tronco de pirámide (= nominal + 75)" color={C.out} unit="mm" bold>{r ? `${r.EF} × ${r.EF}` : ''}</Row>
           <Row label="G – H · marco exterior (= nominal + 144)" color={C.out} unit="mm" bold>{r ? `${r.GH} × ${r.GH}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="Holgura mínima de 25 mm a cada lado del cuello (A ≥ D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
-          <Row label="v · velocidad en el conducto (< 2 m/s)" color={C.mid} unit="m/s">{r && r.v != null ? `${fmt(r.v, 2)} · ${ok(r.okVel)}` : ''}</Row>
+          <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
+          <Row label="Velocidad en el conducto A × B (informativa)" color={C.mid} unit="m/s">{r && r.v != null ? fmt(r.v, 2) : ''}</Row>
           <Row label="Longitud mínima del conducto en el tramo del difusor (C + 2·100)" color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
@@ -1536,8 +1537,51 @@ function Difusor234() {
               <tbody>{MAT_12D.filter(m => m.id <= 5).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
-          {notaJ('Notas: 1.– Se usarán difusores comerciales LINDAB (hojas 21) siempre que sea posible; si no, estos terminales. 2.– Salvo indicación expresa de NAVANTIA, se fabricarán acústicos según la hoja 15G. Relación A ≤ 3,5·B y velocidad < 2 m/s. Materiales y montaje: hoja 12D. (1) Material según la hoja 1A. (2) Los remaches serán del material del terminal. Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla o del difusor la fija la altura deseada en ese lugar.')}
+          {notaJ('Notas: 1.– Se usarán difusores comerciales LINDAB (hojas 21) siempre que sea posible; si no, estos terminales. 2.– Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. Relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (1) Material según la hoja 1A. (2) Los remaches serán del material del terminal. Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla o del difusor la fija la altura deseada en ese lugar.')}
           <Fila3D id="d234" escena={r && A != null && B != null ? escenaDifusor({ N, EF: r.EF, GH: r.GH, A, B }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
+  const sum = tipo === 'sum', pre = sum ? 'rjs' : 'rje', noms = sum ? REJ_SUM_NOM : REJ_EXT_NOM, hoja = sum ? '12B' : '12C', tab = sum ? '12B-1' : '12C-1', item = sum ? 6 : 7;
+  const [nom, setNom] = usePS(pre + '.n', '300'), [as, setA] = usePS(pre + '.a', '600'), [bs, setB] = usePS(pre + '.b', '250'), [qs, setQ] = usePS(pre + '.q', '');
+  const A = parseNum(as), B = parseNum(bs), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0];
+  const r = A != null && B != null ? terminalRejilla(tipo, N, A, B, Q) : null;
+  const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
+  const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
+  const v = { A: A != null ? String(A) : null, D: r ? String(r.CD) : null, C: r ? String(r.CD) : null, F: r ? String(r.EF) : null, E: r ? String(r.EF) : null };
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{sum ? 'TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL' : 'TERMINAL DE EXTRACCIÓN CON REJILLA, NO COMERCIAL'} (DET. {hoja}-1 Y {hoja}-2, TABLA {tab})</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b1' : 'rej12c1']} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '0 1 50%' }} v={v} />)}
+          {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b2' : 'rej12c2']} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '0 1 50%' }} v={v} />)}
+          <Row label={`Dimensión nominal (tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
+          <Row label="B · altura del conducto NWT" color={C.in} unit="mm">{inp(bs, setB)}</Row>
+          <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
+          <Row label="C – D · cuello (= nominal − 8)" color={C.out} unit="mm" bold>{r ? `${r.CD} × ${r.CD}` : ''}</Row>
+          <Row label="E – F · marco de la rejilla (= nominal + 28)" color={C.out} unit="mm" bold>{r ? `${r.EF} × ${r.EF}` : ''}</Row>
+          <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
+          <Row label="Holgura mínima de 25 mm a cada lado del cuello (A ≥ D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
+          <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
+          <Row label="Velocidad en el conducto A × B (informativa)" color={C.mid} unit="m/s">{r && r.v != null ? fmt(r.v, 2) : ''}</Row>
+          <Row label={`Longitud mínima del conducto en el tramo del terminal (C + 2·${sum ? 100 : 25})`} color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
+          <tr><td colSpan={3} style={{ padding: 0 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
+            </table>
+          </td></tr>
+          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: se han tomado cuadrados.`)}
+          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, A, B, extremo: sum ? 100 : 25 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -1827,6 +1871,8 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'termIlknf' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tik" tab={TERM_ILKNF} nombre="TERMINAL DE SUMINISTRO «ILKNF 100» (LINDAB, DET. 21A-1, TABLA 21B-1)" foto="term21a1" tabla="21B-1" desc="Terminal de suministro «ILKNF 100» de LINDAB" /></div>}
       {sub === 'termIlrnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tir" tab={TERM_ILRNU} nombre="TERMINAL DE EXTRACCIÓN «ILRNU» (LINDAB, DET. 21A-2, TABLA 21B-2)" foto="term21a2" tabla="21B-2" desc="Terminal de extracción «ILRNU» de LINDAB" /></div>}
       {sub === 'termEsnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tie" tab={TERM_ESNU} nombre="TERMINAL DE SUMINISTRO «ESNU» (LINDAB, DET. 21A-3, TABLA 21B-3)" foto="term21a3" tabla="21B-3" desc="Terminal de suministro «ESNU» de LINDAB" /></div>}
+      {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="sum" /></div>}
+      {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="ext" /></div>}
       {sub === 'difus234' && <div style={{ maxWidth: 1000 }}><Difusor234 /></div>}
       {sub === 'bellCirc' && <div style={{ maxWidth: 1000 }}><BellmouthCircular /></div>}
       {sub === 'bellRect' && <div style={{ maxWidth: 1000 }}><BellmouthRectangular /></div>}

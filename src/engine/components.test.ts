@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -313,4 +313,19 @@ describe('difusores no comerciales (hoja 12A)', () => {
     expect(difusorNoComercial(300, 600, 200)!.okVel).toBeNull();
   });
   it('materiales 12D', () => { expect(MAT_12D.length).toBe(8); });
+});
+
+describe('terminales con rejilla no comerciales (hojas 12B y 12C)', () => {
+  it('tablas 12B-1 y 12C-1: C–D = nom − 8, E–F = nom + 28', () => {
+    expect(terminalRejilla('sum', 750, 1000, 300)).toMatchObject({ CD: 742, EF: 778 });
+    expect(terminalRejilla('sum', 1200, 2000, 500)).toMatchObject({ CD: 1192, EF: 1228 });
+    expect(terminalRejilla('ext', 1650, 2500, 700)).toMatchObject({ CD: 1642, EF: 1678 });
+    expect(terminalRejilla('ext', 1250, 2000, 700)).toMatchObject({ CD: 1242, EF: 1278 });
+    expect(REJ_SUM_NOM.length).toBe(15); expect(REJ_EXT_NOM.length).toBe(18);
+    expect(terminalRejilla('sum', 700, 1000, 300)).toBeNull();
+  });
+  it('tramo mínimo de conducto: 100 mm (impulsión) y 25 mm (extracción) a cada lado; velocidad en el cuello', () => {
+    expect(terminalRejilla('sum', 300, 600, 200)!.largoMin).toBe(292 + 200); expect(terminalRejilla('ext', 300, 600, 200)!.largoMin).toBe(292 + 50);
+    const r = terminalRejilla('sum', 300, 600, 200, 900)!; expect(r.vCuello).toBeCloseTo(0.25 / (0.292 * 0.292), 9); expect(r.okVel).toBe(false);
+  });
 });
