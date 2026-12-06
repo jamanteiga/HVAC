@@ -40,8 +40,10 @@ const CLAVES: Partial<Record<SubM6, string>> = {
   notasGen: '41a 41b generales', bridas: '6a 7a flange', pasamuros: 'pasamuro', espirotubo: 'spiro nwt', koolair: '21svc',
 };
 const quita = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-/** Apartados cuyo número, título o claves contienen todas las palabras escritas. */
+/** Convierte una palabra con comodines de Windows (* = cualquier texto, ? = un carácter) en una expresión regular que busca «contiene». */
+const aRegex = (p: string) => new RegExp(p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.'));
+/** Apartados cuyo número, título o claves contienen todas las palabras escritas (admite * y ? como en Windows). */
 export function buscarSecciones(q: string) {
-  const w = quita(q).split(/\s+/).filter(Boolean); if (!w.length) return [];
-  return SECCIONES.filter(x => { const t = quita(`${x.num} ${x.titulo} ${CLAVES[x.sub] ?? ''}`); return w.every(p => t.includes(p)); });
+  const w = quita(q).split(/\s+/).filter(p => p.replace(/\*/g, '') !== '').map(aRegex); if (!w.length) return [];
+  return SECCIONES.filter(x => { const t = quita(`${x.num} ${x.titulo} ${CLAVES[x.sub] ?? ''}`); return w.every(r => r.test(t)); });
 }

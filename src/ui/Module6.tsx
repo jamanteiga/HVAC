@@ -1,12 +1,12 @@
 import React, { Suspense } from 'react';
 import { useEffect } from 'react';
-import { Button, Card, Text, Title3 } from '@fluentui/react-components';
+import { Button, Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { lazyRetry } from './lazyRetry';
 import { useFavM6 } from './favM6';
 import { useConj } from './conjM6';
 import * as ENG from '../engine/components';
 import { plenumMBB, TERM_ILKNF, TERM_ILRNU, TERM_ESNU } from '../engine/components';
-import { SECCIONES, type SubM6 } from './seccionesM6';
+import { SECCIONES, buscarSecciones, type SubM6 } from './seccionesM6';
 import { UnaPagina, C, CODOS_DET, T, TituloCtx, cell, cellT, field, fmt, pn } from './m6common';
 export { SECCIONES };
 export type { SubM6 };
@@ -239,11 +239,34 @@ const Portada6 = ({ ir }: { ir?: (num: string) => void }) => <Tiles items={SECCI
 
 
 const UNA = new Set<SubM6>(SECCIONES.filter(x => x.padre && /^6\.(7|11|14|17|19)$/.test(x.padre) || x.num === '6.8.1').map(x => x.sub));
+
+/** Buscador de componentes (arriba de todas las páginas del apartado 6); admite * y ? como comodines. */
+function Buscador({ ir }: { ir?: (num: string) => void }) {
+  const [q, setQ] = React.useState(''); const res = React.useMemo(() => buscarSecciones(q), [q]);
+  const ver = (num: string) => { ir?.(num); setQ(''); };
+  return (
+    <div className="no-print" style={{ position: 'relative', flexShrink: 0, maxWidth: 560 }}>
+      <Input size="medium" style={{ width: '100%' }} placeholder="Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, 22?, PK?)…" value={q} onChange={(_, d) => setQ(d.value)} data-testid="buscador-m6"
+        onKeyDown={e => { if (e.key === 'Enter' && res.length) ver(res[0].num); else if (e.key === 'Escape') setQ(''); }}
+        contentAfter={q ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ('')}>✕</span> : undefined} />
+      {q.trim() !== '' && (
+        <div data-testid="buscador-m6-res" style={{ position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, background: '#fff', border: '1px solid #bbb', borderRadius: 4, boxShadow: '0 4px 12px rgba(0,0,0,.2)', maxHeight: 360, overflow: 'auto' }}>
+          {res.length === 0 ? <div style={{ padding: 8, color: '#666' }}>Sin resultados.</div> : res.map(x => (
+            <div key={x.num} role="button" data-testid={`bus-${x.num}`} onClick={() => ver(x.num)} style={{ padding: '6px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', paddingLeft: 10 + x.nivel * 14 }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#e8f1fb')} onMouseLeave={e => (e.currentTarget.style.background = '')}><b>{x.num}</b> · {x.titulo}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const favs = useFavM6(); const esFav = favs.fav.includes(sub);
   useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
   if (sub === 'portada') return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+      <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><AvisoResp /><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
       <AccesosRapidos ir={ir} />
       <Portada6 ir={ir} />
@@ -254,6 +277,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
   return (
     <TituloCtx.Provider value={tituloPag}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+      <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
         <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         <AvisoResp />

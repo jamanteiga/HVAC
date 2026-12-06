@@ -473,6 +473,18 @@ export function escenaDiafragma(p: { A: number; B: number; C: number; D: number 
   return { piezas: [{ k: 'placa', nombre: 'Diafragma', forma: { t: 'rect', w: p.A, h: p.B }, hueco: { t: 'rect', w: p.C, h: p.D }, t: 3, z: 0, color: ACERO }], nota: 'Diafragma rectangular (hoja 20B): placa A × B (brida del conducto) con la abertura C × D centrada, con A/B = C/D.' };
 }
 
+/** Plenum MBB (hojas 22A-1 a 22A-3): caja L × B × H con el cuello de entrada ØDN1 (saliente E) en una cara de extremo y el cuello de salida ØDN2 en la cara inferior, a la distancia D del extremo del cuello de entrada; el cuello de salida sobresale A por debajo (posición externa) o queda A dentro de la caja (interna). */
+export function escenaPlenumMBB(p: { dn1: number; dn2: number; D: number; E: number; A: number; L: number; B: number; H: number; externo: boolean }): Escena {
+  const { dn1, dn2, D, E, A, L, B, H } = p, yb = -H / 2;
+  return { piezas: [
+    { k: 'tubo', nombre: 'Cuello de entrada ØDN1', forma: { t: 'circ', d: dn1 }, pared: 1, largo: E + 2, z: E / 2 + 1, color: GALV },
+    { k: 'tubo', nombre: 'Caja del plenum', forma: { t: 'rect', w: B, h: H }, pared: 1, largo: L, z: E + L / 2, color: GALV },
+    { k: 'placa', nombre: 'Cara de entrada', forma: { t: 'rect', w: B, h: H }, hueco: { t: 'circ', d: dn1 - 2 }, t: 1, z: E + 0.5, color: GALV },
+    { k: 'placa', nombre: 'Cara posterior', forma: { t: 'rect', w: B, h: H }, t: 1, z: E + L - 0.5, color: GALV },
+    { k: 'cil', nombre: p.externo ? 'Cuello de salida ØDN2 (posición externa)' : 'Cuello de salida ØDN2 (posición interna)', d: dn2, di: dn2 - 2, largo: A + 2, eje: 'y', c: [0, p.externo ? yb - A / 2 + 1 : yb + A / 2 - 1, D], color: ACERO },
+  ], nota: `Plenum MBB (det. 22A-1 a 22A-3): caja ${L} × ${B} × ${H} mm, cuello de entrada ØDN1 con saliente E = ${E} mm y cuello de salida ØDN2 a D = ${D} mm del extremo del cuello de entrada, en posición ${p.externo ? 'externa (sobresale' : 'interna (entra'} A = ${A} mm). El saliente del cuello de salida se ha tomado igual a A, y el cuello de entrada centrado en la altura (los dibujos no lo acotan).` };
+}
+
 /** Difusor PKA (hoja 22B): marco A×A con cuello ØDN y altura 70 mm. */
 export function escenaPKA(p: { dn: number; A: number; U: number }): Escena {
   return { piezas: [

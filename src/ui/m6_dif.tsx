@@ -2,13 +2,16 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23 } from '../engine/components';
-import { escenaPKA, escenaGS23 } from '../engine/escena3d';
-import { Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, tablaMat } from './m6common';
+import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23 } from '../engine/components';
+import { escenaPKA, escenaGS23, escenaPlenumMBB } from '../engine/escena3d';
+import { Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
 
 export function PlenumMBB() {
   const [d1s, setD1] = usePS('mbb.d1', '125'), [d2s, setD2] = usePS('mbb.d2', '125');
   const d1 = Number(d1s), op2 = plenumDn2(d1), d2 = op2.includes(Number(d2s)) ? Number(d2s) : op2[0], r = plenumMBB(d1, d2);
+  const [hs, setH] = usePS('mbb.h', ''), [pos, setPos] = usePS<'ext' | 'int'>('mbb.pos', 'ext');
+  const hNum = hs.trim() === '' ? (r ? r.Hmin : NaN) : Number(hs.replace(',', '.')), hMax = r ? r.Hmax + r.ext : 0, hMal = !!r && (!(hNum >= r.Hmin) || hNum > hMax);
+  const pka = difusorPKA(d2);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -27,7 +30,12 @@ export function PlenumMBB() {
           <Row label="H · altura (2)" color={C.out} unit="mm" bold>{r ? `${r.Hmin}–${r.Hmax}` : ''}</Row>
           <Row label="(2) Prolongación «MBZ» para aumentar H" color={C.mid} unit="mm">{r ? `+${r.ext}` : ''}</Row>
           <Row label="① COPIC · plenum de acero galvanizado" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <Row label={`H elegida (vacío = ${r ? r.Hmin : ''}; hasta ${hMax} con la prolongación MBZ)`} color={C.in} unit="mm"><input data-testid="mbb-h" value={hs} placeholder={r ? String(r.Hmin) : ''} onChange={e => setH(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right', color: hMal ? '#b00020' : '#111', fontWeight: hMal ? 700 : 400 }} /></Row>
+          {hMal && r && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ H debe estar entre {r.Hmin} y {hMax} mm (de {r.Hmax} a {hMax} mm hace falta la prolongación «MBZ»).</td></tr>}
+          <Row label="Posición del cuello de salida ØDN2 (1)" color={C.in} unit=""><select data-testid="mbb-pos" value={pos} onChange={e => setPos(e.target.value as 'ext' | 'int')} style={selJ}><option value="ext">Externa (sobresale por debajo)</option><option value="int">Interna (dentro de la caja)</option></select></Row>
+          <Row label="Difusor «PKA» para este plenum (ØDN1 del PKA = ØDN2 del plenum)" color={C.mid} unit="">{pka ? `PKA Ø${d2}: marco ${pka.A} × ${pka.A}, cuerpo ${pka.U} × ${pka.U} · COPIC ${pka.copic}` : `No existe PKA de Ø${d2} (solo ${DIF_PKA_DN.join(', ')})`}</Row>
           {notaJ('Plenum de acero para difusor, tipo «MBB» de Lindab (tabla 22A-1). Para el difusor «PKA» ver hoja 22B; para el montaje, det. 22D-1. (1) El cuello se montará en posición externa o interna según la medida «H» del modelo 3D; «H» depende de la altura libre o de la distancia al falso techo. (2) Puede disponerse una pieza de prolongación «MBZ» para aumentar la distancia H; su valor depende del diámetro ØDN2.')}
+          <Fila3D id="mbb" escena={r && !hMal && Number.isFinite(hNum) ? escenaPlenumMBB({ dn1: d1, dn2: d2, D: r.D, E: r.E, A: r.A, L: r.L, B: r.B, H: hNum, externo: pos === 'ext' }) : null} />
         </tbody>
       </table>
     </Card>
@@ -48,6 +56,7 @@ export function DifusorPKA() {
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="U · lado del cuerpo (U × U)" color={C.out} unit="mm" bold>{r ? String(r.U) : ''}</Row>
           <Row label="① COPIC · difusor de acero tipo «PKA» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <Row label="Plenums «MBB» para este difusor (ØDN2 = ØDN1 del PKA)" color={C.mid} unit="">{(() => { const l = PLENUM_MBB.filter(x => x[1] === d); return l.length ? l.map(x => `ØDN1 ${x[0]} (${x[11]})`).join(' · ') : '—'; })()}</Row>
           {notaJ('Notas: 1.– Todos los difusores «PKA» se suministran con: amortiguador de equilibrado tipo «DRZ», perfiles de mezcla «DAZ» y soportes de montaje «DKZ» para falso techo. 2.– Los perfiles de mezcla se instalarán como indica el plano de disposición. 3.– Los amortiguadores «DRZ» solo se instalarán en los difusores previstos. 4.– Para el plenum tipo «MBB» ver hoja 22A. 5.– Para el montaje ver det. 22D-1. Cotas del detalle 22B-2: 70, 22 y 38 mm.')}
           <Fila3D id="pka" escena={r ? escenaPKA({ dn: d, A: r.A, U: r.U }) : null} />
         </tbody>
