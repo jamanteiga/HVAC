@@ -319,8 +319,7 @@ function PenetracionTipo2() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 2</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', justifyContent: 'center' }}><img src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ maxWidth: g ? '100%' : '100%', height: 'auto' }} /></div></td></tr>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: '0 8px 8px' }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} /></td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><div style={{ flex: '0 1 250px', minWidth: 0 }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} /></div></div></td></tr>
           {cd && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Valores incorrectos en rojo: corrige C y D.</td></tr>}
           <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option><option value="oval" style={{ color: '#111' }}>Oval</option><option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
           <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{inp(c, setC, cd)}</Row>
@@ -1287,7 +1286,7 @@ function ReduccionHH() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REDUCCIONES HEMBRA-HEMBRA AISLADAS (TABLA 4Ñ-1)</th></tr></thead>
         <tbody>
-          {fotoJ(<FotoCotas cfg={COTAS.redhh} alt="Reducción hembra-hembra aislada" style={{ flex: '0 1 80%' }} v={{ d1: String(d1), d2: String(d2), D1: r ? String(r.D1) : null, D2: r ? String(r.D2) : null, L: r ? String(r.L) : null }} />)}
+          {fotoJ(<FotoCotas cfg={COTAS.redhh} alt="Reducción hembra-hembra aislada" style={{ flex: '0 1 52%' }} v={{ d1: String(d1), d2: String(d2), D1: r ? String(r.D1) : null, D2: r ? String(r.D2) : null, L: r ? String(r.L) : null }} />)}
           <Row label="Ød1 · diámetro nominal mayor" color={C.in} unit="mm">{selDN(d1s, setD1, REDUC_HH_D1)}</Row>
           <Row label="Ød2 · diámetro nominal menor" color={C.in} unit="mm">{selDN(String(d2), setD2, opciones)}</Row>
           <Row label="ØD1 · diámetro exterior mayor" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
