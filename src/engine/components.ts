@@ -942,3 +942,77 @@ export function diafragmaRect(A: number | null, B: number | null, D: number | nu
 
 /** Hoja 20L: distancias de seguridad del equipo PRA respecto a perturbaciones del flujo, en función del diámetro D del conducto. */
 export function distanciasPRA(D: number) { return { arriba4D: 4 * D, d1: D, d3: 3 * D }; }
+
+// ---- Plenum MBB, difusor PKA, rejilla GS23-V, uniones del plenum (hojas 22A–22D) ----
+/** Tabla 22A-2: [ØDN1, ØDN2, F, D, E, A, L, B, Hmín, Hmáx, prolongación MBZ (+mm), COPIC]. */
+export const PLENUM_MBB: [number, number, number, number, number, number, number, number, number, number, number, string][] = [
+  [100, 100, 62, 245, 78, 40, 310, 260, 200, 240, 40, '22759D55'], [100, 125, 62, 245, 78, 40, 310, 260, 200, 240, 40, '22759D56'], [100, 160, 62, 245, 78, 40, 310, 260, 200, 240, 40, '22759D57'],
+  [125, 125, 75, 291, 78, 40, 376, 310, 225, 265, 40, '22759D45'], [125, 160, 75, 291, 78, 40, 376, 310, 225, 265, 40, '22759D58'], [125, 200, 75, 291, 78, 40, 376, 310, 225, 265, 40, '22759D59'],
+  [160, 160, 92, 352, 78, 40, 459, 380, 259, 299, 40, '22759D46'], [160, 200, 92, 352, 78, 40, 459, 380, 259, 299, 40, '22759D60'], [160, 250, 92, 352, 78, 40, 459, 380, 259, 299, 60, '22759D61'],
+  [200, 200, 112, 425, 78, 40, 565, 460, 300, 340, 40, '22759D47'], [200, 250, 112, 425, 78, 40, 565, 460, 300, 340, 60, '22759D62'], [200, 315, 112, 425, 78, 40, 565, 460, 300, 340, 60, '22759D63'],
+  [250, 250, 137, 514, 118, 60, 698, 540, 350, 390, 60, '22759D48'], [250, 315, 137, 514, 118, 60, 698, 540, 350, 390, 60, '22759D64'], [250, 400, 137, 514, 118, 60, 698, 540, 350, 390, 80, '22759D65'],
+  [315, 315, 170, 675, 118, 60, 858, 540, 415, 455, 60, '22759D49'], [315, 400, 170, 675, 118, 60, 858, 540, 415, 455, 80, '22759D50'],
+];
+export const PLENUM_DN1 = [...new Set(PLENUM_MBB.map(r => r[0]))];
+export const plenumDn2 = (dn1: number) => PLENUM_MBB.filter(r => r[0] === dn1).map(r => r[1]);
+export function plenumMBB(dn1: number, dn2: number) {
+  const r = PLENUM_MBB.find(x => x[0] === dn1 && x[1] === dn2);
+  return r ? { F: r[2], D: r[3], E: r[4], A: r[5], L: r[6], B: r[7], Hmin: r[8], Hmax: r[9], ext: r[10], copic: r[11] } : null;
+}
+/** Tabla 22B-2: [ØDN1, A, U, COPIC]. */
+export const DIF_PKA: [number, number, number, string][] = [[125, 235, 200, '22759891'], [160, 295, 260, '22759892'], [200, 395, 360, '22759893'], [250, 495, 460, '22759894'], [315, 595, 560, '22759895'], [400, 595, 560, '22759896']];
+export const DIF_PKA_DN = DIF_PKA.map(r => r[0]);
+export function difusorPKA(dn1: number) { const r = DIF_PKA.find(x => x[0] === dn1); return r ? { A: r[1], U: r[2], copic: r[3] } : null; }
+/** Tabla 22C-2: [tamaño, ØDN1, A, B, COPIC]. */
+export const REJ_GS23: [number, number, number, number, string][] = [[350, 160, 595, 384, '22759D27'], [400, 200, 595, 384, '22759D28'], [500, 250, 595, 464, '22759D29'], [600, 315, 595, 575, '22759D30']];
+export const REJ_GS23_TAM = REJ_GS23.map(r => r[0]);
+export function rejillaGS23(tam: number) { const r = REJ_GS23.find(x => x[0] === tam); return r ? { dn1: r[1], A: r[2], B: r[3], copic: r[4] } : null; }
+/** Tabla 22D-2: [ØDN, B, C, M(taladros), N(taladros), COPIC]; M×N = (B+40)×(C+40), D×E = (B+70)×(C+70), T = 2(M+N) − 4. COPIC K2244109… en secuencia (confirmado por el usuario). */
+const UNION22D: [number, number, number, number, number][] = [
+  [300, 362, 237, 8, 6], [315, 512, 187, 10, 5], [315, 437, 212, 9, 5], [315, 387, 237, 8, 6], [355, 587, 212, 11, 5], [355, 512, 237, 10, 6], [355, 412, 287, 9, 7],
+  [400, 662, 237, 13, 6], [400, 587, 262, 11, 6], [400, 512, 287, 10, 7], [450, 737, 262, 14, 6], [450, 662, 287, 13, 7], [450, 612, 312, 12, 7],
+  [500, 837, 287, 16, 6], [500, 687, 337, 13, 7], [560, 962, 312, 18, 7], [560, 787, 362, 15, 8], [600, 1012, 337, 19, 7], [600, 787, 412, 15, 9], [630, 1137, 337, 21, 7],
+];
+export const UNION_PLENUM = UNION22D.map(([dn, B, C, M, N], i) => ({ dn, B, C, Mx: B + 40, Nx: C + 40, D: B + 70, E: C + 70, M, N, T: 2 * (M + N) - 4, copic: `K${2244109 + i}` }));
+export const UNION_PLENUM_DN = [...new Set(UNION_PLENUM.map(r => r.dn))];
+export const unionPlenum = (dn: number) => UNION_PLENUM.filter(r => r.dn === dn);
+
+// ---- Válvulas de mariposa (hojas 24A–24D) ----
+/** Tabla 24B-1: [ND, ØD1, ØD2, Ød, S°, e acero, e aluminio, C, X, Da, Db, n]. */
+export const VALVULA_MAR: [number, number, number, number, number, number, number, number, number, number, number, number][] = [
+  [80, 160, 200, 18, 45, 6, 10, 46, 18, 74, 92, 8], [100, 180, 220, 18, 45, 6, 10, 52, 25, 92, 117, 8], [125, 210, 250, 18, 45, 6, 10, 56, 35, 117, 145, 8],
+  [150, 240, 285, 23, 45, 6, 10, 56, 48, 143, 172, 8], [200, 295, 340, 23, 45, 10, 15, 60, 68, 191, 223, 8], [250, 350, 395, 23, 30, 10, 15, 68, 89, 241, 278, 12],
+  [300, 400, 445, 23, 30, 10, 15, 78, 110, 290, 329, 12], [350, 460, 505, 23, 22.5, 10, 15, 78, 127, 326, 361, 16], [400, 515, 565, 27, 22.5, 13, 20, 102, 140, 370, 412, 16],
+  [450, 565, 615, 27, 18, 13, 20, 114, 160, 428, 463, 20], [500, 620, 670, 27, 18, 15, 25, 127, 180, 477, 514, 20], [600, 725, 780, 30, 18, 15, 25, 154, 210, 570, 615, 20],
+  [700, 840, 895, 30, 15, 15, 25, 165, 270, 666, 718, 24], [800, 950, 1015, 33, 15, 19, 25, 190, 300, 765, 819, 24],
+];
+export const VALVULA_ND = VALVULA_MAR.map(r => r[0]);
+/** Tabla 24B-2: [ND, tornillo acero-acero, tornillo «acero», tuerca] (COPIC); cantidades: n tornillos y 2n tuercas. */
+const TORN_24B2: [number, string, string, string][] = [
+  [80, '21563998', '21561126', '21621452'], [100, '21561126', '21561126', '21621452'], [125, '21561126', '21563978', '21621452'], [150, '21563911', '21563967', '21621454'],
+  [200, '21563902', '21563999', '21621454'], [250, '21563999', '21563975', '21621454'], [300, '21563975', '21563901', '21621454'], [350, '21563975', '21563901', '21621454'],
+  [400, '21563960', '21563961', '21621456'], [450, '21563961', '21563811', '21621456'], [500, '21563962', '21563804', '21621456'], [600, '21563964', '21563809', '21621457'],
+  [700, '21563907', '21563919', '21621457'], [800, '21563996', '21563996', '21621458'],
+];
+/** Tabla 24D-1: COPIC → medida. */
+export const PERNO_24D: Record<string, string> = {
+  '21563998': 'M16×100', '21561126': 'M16×110', '21563978': 'M16×120', '21563911': 'M20×115', '21563967': 'M20×120', '21563902': 'M20×125', '21563999': 'M20×135', '21563975': 'M20×140', '21563901': 'M20×160', '21563960': 'M24×180',
+  '21563961': 'M24×200', '21563811': 'M24×210', '21563962': 'M24×220', '21563804': 'M24×240', '21563964': 'M27×240', '21563907': 'M27×250', '21563809': 'M27×265', '21563919': 'M27×270', '21563996': 'M30×290',
+};
+export const TUERCA_24D: Record<string, string> = { '21621452': 'M16', '21621454': 'M20', '21621456': 'M24', '21621457': 'M27', '21621458': 'M30', '21621459': 'M33', '21621461': 'M39' };
+export const ARANDELA_24D: Record<string, string> = { M16: '21311288', M20: '21311290', M24: '21311292', M27: '21311259', M30: '21311296', M33: '21311298', M39: '21311178' };
+export const TORNILLO_APOYO_24D: [string, string][] = [['21422325', 'M24×35'], ['21422317', 'M27×35'], ['21422318', 'M30×35'], ['21422320', 'M33×45'], ['21422314', 'M33×50'], ['21422316', 'M39×55'], ['21422616', 'M24×40'], ['21422600', 'M27×40'], ['21422319', 'M30×45']];
+export const PLACA_AL_24D: [string, number][] = [['14613327', 10], ['14613566', 15], ['14613563', 20], ['14613598', 25]];
+export const PLACA_AC_24D: [string, number][] = [['11614926', 6], ['11613410', 10], ['11614900', 13], ['11614914', 15], ['11614919', 19]];
+export function valvulaMariposa(nd: number) {
+  const v = VALVULA_MAR.find(x => x[0] === nd), t = TORN_24B2.find(x => x[0] === nd);
+  if (!v || !t) return null;
+  const rosca = TUERCA_24D[t[3]];
+  return {
+    D1: v[1], D2: v[2], d: v[3], S: v[4], eAc: v[5], eAl: v[6], C: v[7], X: v[8], Da: v[9], Db: v[10], n: v[11],
+    tornAcAc: t[1], tornAcAcMed: PERNO_24D[t[1]], tornAc: t[2], tornAcMed: PERNO_24D[t[2]], tuerca: t[3], rosca, nTuercas: 2 * v[11], arandela: ARANDELA_24D[rosca],
+    placaAc: PLACA_AC_24D.find(p => p[1] === v[5])?.[0] ?? null, placaAl: PLACA_AL_24D.find(p => p[1] === v[6])?.[0] ?? null,
+  };
+}
+/** Tabla 24C-2: codo de 90° de radio corto soldable para las válvulas hasta ND150: [diámetro nominal del spool, ØExt, espesor, R, COPIC]. */
+export const CODO_VALVULA: [string, number, number, number, string][] = [['80', 88.9, 7.62, 76.2, '24221543'], ['80, 100', 114.3, 6.02, 101.6, '24221133'], ['125', 141.3, 6.55, 127, '24221180'], ['160', 168.3, 7.11, 152.4, '24221179']];

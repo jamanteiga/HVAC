@@ -9,6 +9,8 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
+import { PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23, UNION_PLENUM_DN, unionPlenum, VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
+import { escenaPKA, escenaGS23 } from '../engine/escena3d';
 import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
 import type { DamperTipo } from '../engine/components';
 import { escenaDamper } from '../engine/escena3d';
@@ -809,7 +811,195 @@ function DiafragmaPag() {
   );
 }
 
-export type SubM6 = 'portada' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'dmpEstAis' | 'dmpAntiAis' | 'dmpMontaje' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+// ---- Plenum MBB, difusor PKA, rejilla GS23-V y uniones (hojas 22A–22D) ----
+const fotoImg = (src: string, alt: string, w = '48%') => <img src={`./img/${src}.png`} alt={alt} style={{ flex: `0 1 ${w}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />;
+const cellT: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
+const tablaMat = (cab: string[], filas: (string | number)[][]) => (
+  <tr><td colSpan={3} style={{ padding: 0 }}>
+    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+      <thead><tr>{cab.map(h => <th key={h} style={{ ...cellT, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+      <tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, j) => <td key={j} style={cellT}>{c}</td>)}</tr>)}</tbody>
+    </table>
+  </td></tr>
+);
+function PlenumMBB() {
+  const [d1s, setD1] = usePS('mbb.d1', '125'), [d2s, setD2] = usePS('mbb.d2', '125');
+  const d1 = Number(d1s), op2 = plenumDn2(d1), d2 = op2.includes(Number(d2s)) ? Number(d2s) : op2[0], r = plenumMBB(d1, d2);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PLENUM «MBB» PARA DIFUSOR TIPO «PKA» (DET. 22A-1 A 22A-3, TABLAS 22A-1 Y 22A-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<>{fotoImg('dif22a1', 'Det. 22A-1', '46%')}{fotoImg('dif22a2', 'Det. 22A-2', '46%')}{fotoImg('dif22a3', 'Det. 22A-3', '40%')}</>)}
+          <Row label="ØDN1 · diámetro del conducto de entrada" color={C.in} unit="mm">{selDN(d1s, setD1, PLENUM_DN1)}</Row>
+          <Row label="ØDN2 · diámetro del cuello de salida" color={C.in} unit="mm">{selDN(String(d2), setD2, op2)}</Row>
+          <Row label="F" color={C.out} unit="mm" bold>{r ? String(r.F) : ''}</Row>
+          <Row label="D" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
+          <Row label="E" color={C.out} unit="mm" bold>{r ? String(r.E) : ''}</Row>
+          <Row label="A" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
+          <Row label="L" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="B" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
+          <Row label="H · altura (2)" color={C.out} unit="mm" bold>{r ? `${r.Hmin}–${r.Hmax}` : ''}</Row>
+          <Row label="(2) Prolongación «MBZ» para aumentar H" color={C.mid} unit="mm">{r ? `+${r.ext}` : ''}</Row>
+          <Row label="① COPIC · plenum de acero galvanizado" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          {notaJ('Plenum de acero para difusor, tipo «MBB» de Lindab (tabla 22A-1). Para el difusor «PKA» ver hoja 22B; para el montaje, det. 22D-1. (1) El cuello se montará en posición externa o interna según la medida «H» del modelo 3D; «H» depende de la altura libre o de la distancia al falso techo. (2) Puede disponerse una pieza de prolongación «MBZ» para aumentar la distancia H; su valor depende del diámetro ØDN2.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+function DifusorPKA() {
+  const [ds, setD] = usePS('pka.d', '200'), d = Number(ds), r = difusorPKA(d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DIFUSOR TIPO «PKA» (DET. 22B-1 Y 22B-2, TABLAS 22B-1 Y 22B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(fotoImg('dif22b', 'Det. 22B-1 y 22B-2', '70%'))}
+          <Row label="ØDN1 · diámetro nominal del cuello" color={C.in} unit="mm">{selDN(ds, setD, DIF_PKA_DN)}</Row>
+          <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
+          <Row label="U · lado del cuerpo (U × U)" color={C.out} unit="mm" bold>{r ? String(r.U) : ''}</Row>
+          <Row label="① COPIC · difusor de acero tipo «PKA» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          {notaJ('Notas: 1.– Todos los difusores «PKA» se suministran con: amortiguador de equilibrado tipo «DRZ», perfiles de mezcla «DAZ» y soportes de montaje «DKZ» para falso techo. 2.– Los perfiles de mezcla se instalarán como indica el plano de disposición. 3.– Los amortiguadores «DRZ» solo se instalarán en los difusores previstos. 4.– Para el plenum tipo «MBB» ver hoja 22A. 5.– Para el montaje ver det. 22D-1. Cotas del detalle 22B-2: 70, 22 y 38 mm.')}
+          <Fila3D id="pka" escena={r ? escenaPKA({ dn: d, A: r.A, U: r.U }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+function RejillaGS23() {
+  const [ts, setT] = usePS('gs23.t', '400'), t = Number(ts), r = rejillaGS23(t);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLA DE RETORNO TIPO «GS23-V» (DET. 22C-1 Y 22C-2, TABLAS 22C-1 Y 22C-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(fotoImg('dif22c', 'Det. 22C-1 y 22C-2', '48%'))}
+          <Row label="Tamaño de la rejilla" color={C.in} unit="">{selDN(ts, setT, REJ_GS23_TAM)}</Row>
+          <Row label="ØDN1 · diámetro del conducto" color={C.out} unit="mm" bold>{r ? String(r.dn1) : ''}</Row>
+          <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
+          <Row label="B · lado de la caja (B × B)" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
+          <Row label="① COPIC · rejilla de retorno de acero «GS23-V» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          {notaJ('Rejilla de retorno de acero tipo «GS23-V» de Lindab (tabla 22C-1). Cotas del detalle 22C-2: altura de la caja 95 mm y 10 mm sobre el falso techo. Para el montaje ver det. 22D-2.')}
+          <Fila3D id="gs23" escena={r ? escenaGS23({ dn: r.dn1, A: r.A, B: r.B }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+function MontajePlenums() {
+  const [ds, setD] = usePS('m22.d', '315'), [vs, setV] = usePS('m22.v', '0');
+  const d = Number(ds), op = unionPlenum(d), v = op[Math.min(Number(vs) || 0, op.length - 1)];
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MONTAJE DE PLENUMS, DIFUSORES Y REJILLAS COMERCIALES (DET. 22D-1 Y 22D-2, TABLAS 22D-1 Y 22D-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<>{fotoImg('dif22d1', 'Det. 22D-1: plenum MBB con difusor PKA', '52%')}{fotoImg('dif22d2', 'Det. 22D-2: rejilla de retorno GS23-V', '40%')}</>)}
+          <Row label="ØDN · diámetro nominal del conducto" color={C.in} unit="mm">{selDN(ds, setD, UNION_PLENUM_DN)}</Row>
+          <Row label="Opción de unión rectangular (B × C)" color={C.in} unit=""><select value={String(Math.min(Number(vs) || 0, op.length - 1))} onChange={e => setV(e.target.value)} style={selJ}>{op.map((o, i) => <option key={i} value={i}>{`${o.B} × ${o.C}`}</option>)}</select></Row>
+          <Row label="B × C · unión rectangular" color={C.out} unit="mm" bold>{`${v.B} × ${v.C}`}</Row>
+          <Row label="M × N · unión rectangular" color={C.out} unit="mm" bold>{`${v.Mx} × ${v.Nx}`}</Row>
+          <Row label="D × E · unión rectangular" color={C.out} unit="mm" bold>{`${v.D} × ${v.E}`}</Row>
+          <Row label="M · nº de taladros (lado largo)" color={C.out} unit="" bold>{String(v.M)}</Row>
+          <Row label="N · nº de taladros (lado corto)" color={C.out} unit="" bold>{String(v.N)}</Row>
+          <Row label="T · nº total de taladros = 2(M + N) − 4" color={C.out} unit="" bold>{String(v.T)}</Row>
+          <Row label="COPIC" color={C.out} unit="" bold>{v.copic}</Row>
+          {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, 'ver tabla 2D-2', 'Remache pop cerrado Ø4,8 (1)'], [2, '18452205', 'Sellador EC-750 de «3M»'], [3, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
+          {notaJ('Notas: 1.– El valor «H» será de 80 mm salvo indicación en contrario; puede estar entre 60 y 110 mm según la altura final requerida para el difusor, ajustándola moviendo el cuello hacia el interior o el exterior (ver det. 22A-1). 3.– En espacios con falso techo, los difusores y rejillas se colocarán según la disposición de los paneles. 4.– En espacios sin falso techo, la altura de la rejilla o del difusor será la requerida en el local. 5.– Plenum «MBB»: hoja 22A. 6.– Difusor «PKA»: hoja 22B. 7.– Rejilla «GS23-V»: hoja 22C. (1) Remaches a 40 mm como máximo entre centros. Los COPIC K2244109 a K2244128 se asignan en orden a las 20 filas (confirmado).')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+// ---- Válvulas de mariposa (hojas 24A–24D) ----
+function ValvulaMariposa() {
+  const [ns, setN] = usePS('vmr.nd', '150'), nd = Number(ns), r = valvulaMariposa(nd);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>VÁLVULA DE MARIPOSA: MONTAJE Y VALORES (DET. 24A-1 Y 24A-3, TABLAS 24B-1 Y 24B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<>{fotoImg('vm24a1', 'Det. 24A-1: montaje de la válvula', '58%')}{fotoImg('vm24a3', 'Det. 24A-3: brida', '36%')}</>)}
+          <Row label="ND · diámetro nominal de la válvula" color={C.in} unit="mm">{selDN(ns, setN, VALVULA_ND)}</Row>
+          <Row label="ØD1 · circunferencia de taladros" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
+          <Row label="ØD2 · diámetro exterior de la brida" color={C.out} unit="mm" bold>{r ? String(r.D2) : ''}</Row>
+          <Row label="Ød · diámetro de los taladros" color={C.out} unit="mm" bold>{r ? String(r.d) : ''}</Row>
+          <Row label="n · nº de taladros" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          <Row label="S° · paso angular (= 360° / n)" color={C.out} unit="°" bold>{r ? fmt(r.S, 1) : ''}</Row>
+          <Row label="e · espesor de brida y contrabrida, acero (ST/AC)" color={C.out} unit="mm" bold>{r ? String(r.eAc) : ''}</Row>
+          <Row label="e · espesor de brida y contrabrida, aluminio (AL) (2)" color={C.out} unit="mm" bold>{r ? String(r.eAl) : ''}</Row>
+          <Row label="C" color={C.out} unit="mm" bold>{r ? String(r.C) : ''}</Row>
+          <Row label="X" color={C.out} unit="mm" bold>{r ? String(r.X) : ''}</Row>
+          <Row label="Da · dimensión interior mínima del conducto (3)" color={C.out} unit="mm" bold>{r ? String(r.Da) : ''}</Row>
+          <Row label="Db · dimensión exterior máxima admisible del conducto (3)" color={C.out} unit="mm" bold>{r ? String(r.Db) : ''}</Row>
+          <Row label="② Tornillos, columna «acero–acero» (24B-2)" color={C.mid} unit="">{r ? `${r.n} × ${r.tornAcAcMed} · ${r.tornAcAc}` : ''}</Row>
+          <Row label="② Tornillos, columna «acero» (24B-2)" color={C.mid} unit="">{r ? `${r.n} × ${r.tornAcMed} · ${r.tornAc}` : ''}</Row>
+          <Row label="② Tuercas hexagonales galvanizadas" color={C.mid} unit="">{r ? `${r.nTuercas} × ${r.rosca} · ${r.tuerca}` : ''}</Row>
+          <Row label="③ Arandela plana (DIN 125 A)" color={C.mid} unit="">{r ? `${r.rosca} · ${r.arandela}` : ''}</Row>
+          <Row label="⑤ Placa de brida: acero / aluminio" color={C.mid} unit="">{r ? `${r.eAc} mm · ${r.placaAc}  /  ${r.eAl} mm · ${r.placaAl}` : ''}</Row>
+          {notaJ('Notas: 1.– Para detalles de penetración ver hoja 3A. 2.– Valores: tablas 24B-1. 3.– Materiales: tabla 24D-1. 4.– Cuando sea necesario, el actuador de la válvula tendrá transmisión remota. 5.– El detalle 24A-2 se usará como alternativa al 24A-1 para válvulas hasta ND150. (1) Materiales de brida y contrabrida. (2) Solo para aluminio. (3) Da y Db son la dimensión interior mínima y la exterior máxima admisible del conducto. Selección de materiales: tabla 24B-2 (la columna de tornillos «acero–acero» y la de «acero» se transcriben como en el plano). Cantidad de tuercas = 2·n.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+function CodoValvula() {
+  const [ks, setK] = usePS('vmc.k', '0'), k = CODO_VALVULA[Math.min(Number(ks) || 0, CODO_VALVULA.length - 1)];
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>VÁLVULA DE MARIPOSA CON CODO SOLDADO (DET. 24A-2, TABLAS 24C-1 Y 24C-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(fotoImg('vm24a2', 'Det. 24A-2', '48%'))}
+          <Row label="Diámetro nominal del spool" color={C.in} unit="mm"><select value={String(Math.min(Number(ks) || 0, CODO_VALVULA.length - 1))} onChange={e => setK(e.target.value)} style={selJ}>{CODO_VALVULA.map((x, i) => <option key={i} value={i}>{x[0]}</option>)}</select></Row>
+          <Row label="ØExt · diámetro exterior" color={C.out} unit="mm" bold>{fmt(k[1], 1)}</Row>
+          <Row label="Espesor" color={C.out} unit="mm" bold>{fmt(k[2], 2)}</Row>
+          <Row label="R · radio" color={C.out} unit="mm" bold>{fmt(k[3], 1)}</Row>
+          <Row label="④ COPIC del codo de 90° de radio corto (ANSI B16.28, ASTM A234)" color={C.out} unit="" bold>{k[4]}</Row>
+          {notaJ('El detalle 24A-2 se usa como alternativa al 24A-1 para válvulas de hasta ND150. (1) El codo será de chapa de acero de 6 mm fabricada cuando el diámetro exterior no figure en la tabla (en el plano se cita «tabla 24D-2»; se entiende la 24C-2). Penetración de acero y cubierta o mamparo según hoja 3A.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+function MaterialesValvulas() {
+  const metr = (o: Record<string, string>) => Object.entries(o).map(([c, m]) => [c, m]);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MATERIALES DE LAS VÁLVULAS DE MARIPOSA (TABLAS 24C-1 Y 24D-1)</th></tr></thead>
+        <tbody>
+          {tablaMat(['ID', 'DESCRIPCIÓN'], [[1, 'Tornillo roscado de acero galvanizado, DIN 976 forma B, DIN 267-5.6'], [2, 'Tuerca hexagonal de acero galvanizado, DIN 934, DIN 267-5'], [3, 'Arandela plana de acero galvanizado, DIN 125 forma A'], [4, 'Codo de 90° de radio corto soldable, ANSI B16.28, ASTM A234 / chapa de acero de 6 mm (1)'], [5, 'Placa de acero / placa de aluminio'], [6, 'Tornillo en el soporte del cojinete, acero galvanizado']])}
+          {tablaMat(['① TORNILLO ROSCADO · COPIC', 'MEDIDA'], metr(PERNO_24D))}
+          {tablaMat(['② TUERCA HEXAGONAL · COPIC', 'ROSCA'], metr(TUERCA_24D))}
+          {tablaMat(['③ ARANDELA PLANA · COPIC', 'ROSCA'], Object.entries(ARANDELA_24D).map(([m, c]) => [c, m]))}
+          {tablaMat(['⑥ TORNILLO EN EL SOPORTE DEL COJINETE · COPIC', 'MEDIDA'], TORNILLO_APOYO_24D)}
+          {tablaMat(['⑤ PLACA DE ACERO · COPIC', 'ESPESOR (mm)'], PLACA_AC_24D)}
+          {tablaMat(['⑤ PLACA DE ALUMINIO · COPIC', 'ESPESOR (mm)'], PLACA_AL_24D)}
+          {notaJ('(1) El codo será de chapa de acero cuando el diámetro exterior no figure en la tabla de codos (24C-2). Para la selección de materiales según el diámetro de la válvula, ver tabla 24B-2 (apartado «Válvula de mariposa: montaje y valores»).')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export type SubM6 = 'portada' | 'plenumMBB' | 'difPKA' | 'rejGS23' | 'montaje22d' | 'valvulas' | 'vmValvula' | 'vmCodo' | 'vmMat' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'dmpEstAis' | 'dmpAntiAis' | 'dmpMontaje' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -820,7 +1010,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
   { sub: 'dampers', titulo: 'Dampers', hijos: [{ sub: 'dmpReg', titulo: 'Damper regulador de caudal' }, { sub: 'dmpEst', titulo: 'Damper estanco' }, { sub: 'dmpAnti', titulo: 'Damper antirretorno' }, { sub: 'dmpRegAis', titulo: 'Damper regulador de caudal aislado' }, { sub: 'diafragma', titulo: 'Diafragma regulador de caudal' }, { sub: 'dmpEstAis', titulo: 'Damper estanco aislado' }, { sub: 'dmpAntiAis', titulo: 'Damper antirretorno aislado' }, { sub: 'dmpMontaje', titulo: 'Recomendaciones de montaje de dampers (hoja 20L)' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }, { sub: 'derivGen', titulo: 'Derivaciones sobre conducto (rectangular y circular)' }] },
-  { sub: 'difusores', titulo: 'Difusores', hijos: [{ sub: 'difus234', titulo: 'Difusor de 2, 3 y 4 salidas (no comercial)' }] },
+  { sub: 'difusores', titulo: 'Difusores', hijos: [{ sub: 'difus234', titulo: 'Difusor de 2, 3 y 4 salidas (no comercial)' }, { sub: 'difPKA', titulo: 'Difusor PKA (22B)' }, { sub: 'plenumMBB', titulo: 'Plenum MBB para difusor PKA (22A)' }, { sub: 'rejGS23', titulo: 'Rejilla de retorno GS23-V (22C)' }, { sub: 'montaje22d', titulo: 'Montaje de plenums, difusores y rejillas (22D)' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }, { sub: 'mallaRect', titulo: 'Malla metálica rectangular no comercial' }] },
   { sub: 'penetraciones', titulo: 'Penetraciones', hijos: [
     { sub: 'pCod', titulo: 'Codos de acero para compensaciones' }, { sub: 'pT1', titulo: 'Penetraciones tipo 1' }, { sub: 'pT2', titulo: 'Penetraciones tipo 2' },
@@ -829,6 +1019,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
   { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
   { sub: 'terminales', titulo: 'Terminales', hijos: [{ sub: 'matNoCom', titulo: 'Materiales y montaje de terminales no comerciales' }, { sub: 'koolair', titulo: 'Rejilla de extracción Koolair 21SVC (conducto circular)' }, { sub: 'bellCirc', titulo: 'Terminal bellmouth circular' }, { sub: 'bellRect', titulo: 'Terminal bellmouth rectangular' }, { sub: 'termCirc', titulo: 'Terminal circular tipo JA' }, { sub: 'rejExt', titulo: 'Terminal de extracción con rejilla (no comercial)' }, { sub: 'termIlrnu', titulo: 'Terminal de extracción ILRNU (comercial)' }, { sub: 'rejSum', titulo: 'Terminal de suministro con rejilla (no comercial)' }, { sub: 'termEsnu', titulo: 'Terminal de suministro ESNU (comercial)' }, { sub: 'termIlknf', titulo: 'Terminal de suministro ILKNF 100 (comercial)' }, { sub: 'termRect', titulo: 'Terminal rectangular tipo JA' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
+  { sub: 'valvulas', titulo: 'Válvulas de mariposa', hijos: [{ sub: 'vmValvula', titulo: 'Válvula de mariposa: montaje y valores (24A, 24B)' }, { sub: 'vmCodo', titulo: 'Válvula con codo soldado (24A-2, 24C)' }, { sub: 'vmMat', titulo: 'Materiales de válvulas de mariposa (24C, 24D)' }] },
 ];
 const _col = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 ARBOL.forEach(x => x.hijos?.sort((a, b) => _col.compare(a.titulo, b.titulo)));
@@ -2022,7 +2213,7 @@ function CodoDosRadios() {
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
   juntas: 'jn-bushed', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
-  terminales: 'termcirc', transiciones: 'trans-circ',
+  terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 function Portada6({ ir }: { ir?: (num: string) => void }) {
   return (
@@ -2107,6 +2298,13 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'dmpAntiAis' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="antiAis" /></div>}
       {sub === 'dmpMontaje' && <div style={{ maxWidth: 1000 }}><MontajeDampers /></div>}
       {sub === 'diafragma' && <div style={{ maxWidth: 1000 }}><DiafragmaPag /></div>}
+      {sub === 'plenumMBB' && <div style={{ maxWidth: 1000 }}><PlenumMBB /></div>}
+      {sub === 'difPKA' && <div style={{ maxWidth: 1000 }}><DifusorPKA /></div>}
+      {sub === 'rejGS23' && <div style={{ maxWidth: 1000 }}><RejillaGS23 /></div>}
+      {sub === 'montaje22d' && <div style={{ maxWidth: 1000 }}><MontajePlenums /></div>}
+      {sub === 'vmValvula' && <div style={{ maxWidth: 1000 }}><ValvulaMariposa /></div>}
+      {sub === 'vmCodo' && <div style={{ maxWidth: 1000 }}><CodoValvula /></div>}
+      {sub === 'vmMat' && <div style={{ maxWidth: 1000 }}><MaterialesValvulas /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}

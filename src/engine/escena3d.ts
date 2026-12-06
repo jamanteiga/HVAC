@@ -437,3 +437,20 @@ export function escenaDamper(p: { d: number; L: number; D?: number | null; tipo:
   if (p.D) piezas.push({ k: 'tubo', nombre: 'Envolvente aislada', forma: { t: 'circ', d: p.D }, pared: 1, largo: p.L, z: 0, color: '#d9d2b8' });
   return { piezas, nota: 'Damper (hojas 20F–20I): cuerpo cilíndrico de diámetro Ød y longitud L, con lámina interior. El mando y la carcasa lateral del dibujo no están modelados.' };
 }
+
+/** Difusor PKA (hoja 22B): marco A×A con cuello ØDN y altura 70 mm. */
+export function escenaPKA(p: { dn: number; A: number; U: number }): Escena {
+  return { piezas: [
+    { k: 'placa', nombre: 'Marco del difusor', forma: { t: 'rect', w: p.A, h: p.A }, hueco: { t: 'circ', d: p.dn - 2 }, t: 3, z: 0, color: '#d5dbe1' },
+    { k: 'tubo', nombre: 'Cuello ØDN', forma: { t: 'circ', d: p.dn }, pared: 1, largo: 70, z: 36.5, color: '#9aa7b4' },
+    { k: 'placa', nombre: 'Cuerpo U×U', forma: { t: 'rect', w: p.U, h: p.U }, hueco: { t: 'circ', d: p.dn - 2 }, t: 2, z: 38, color: '#b9b2a4' },
+  ], nota: 'Difusor PKA (hoja 22B): marco A×A, cuello ØDN de 70 mm y chapa U×U. Lamas, amortiguador DRZ y soportes DKZ no modelados.' };
+}
+/** Rejilla de retorno GS23-V (hoja 22C): marco A×A, caja B×B de 95 mm y cuello DN. */
+export function escenaGS23(p: { dn: number; A: number; B: number }): Escena {
+  return { piezas: [
+    { k: 'placa', nombre: 'Marco A×A', forma: { t: 'rect', w: p.A, h: p.A }, hueco: { t: 'rect', w: p.B - 20, h: p.B - 20 }, t: 3, z: 0, color: '#d5dbe1' },
+    { k: 'tubo', nombre: 'Caja B×B', forma: { t: 'rect', w: p.B, h: p.B }, pared: 1, largo: 95, z: 48.5, color: '#9aa7b4' },
+    { k: 'tubo', nombre: 'Cuello DN', forma: { t: 'circ', d: p.dn }, pared: 1, largo: 60, z: 125, color: '#8fb4d9' },
+  ], nota: 'Rejilla de retorno GS23-V (hoja 22C): marco A×A (10 mm sobre el falso techo), caja B×B de 95 mm y cuello DN. Esquemático.' };
+}
