@@ -13,6 +13,8 @@ import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCir
 import type { Escena } from '../engine/escena3d';
 import { PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23, VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
 import { escenaPKA, escenaGS23, escenaValvula } from '../engine/escena3d';
+import { notasConducto, AREA_ACERO_M2 } from '../engine/components';
+import * as ENG from '../engine/components';
 import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
 import type { DamperTipo } from '../engine/components';
 import { escenaDamper } from '../engine/escena3d';
@@ -1005,8 +1007,8 @@ function MaterialesValvulas() {
 const NOTAS_GEN: { n: number; txt: string; est: string }[] = [
   { n: 1, txt: 'Este plano se desarrolló según los diagramas D&ID de HVAC 589B-0510500002K, 589B-0512500001K, 589B-0513500002K, 589B-0510500003K, 589B-0512500002K, 589B-0510500004K y 589B-0513500001K, y según el documento n.º 589B-0510500016R (política HVAC).', est: 'Informativa' },
   { n: 2, txt: 'Se usarán elementos normalizados según el plano 589B-0510500016R-Anexo A (práctica estándar de HVAC), que prevalece en cuanto a las soluciones aportadas. Donde no puedan usarse elementos normalizados, se aplicarán los detalles de fabricación y montaje de este plano, salvo indicación en contrario en los planos de disposición.', est: 'Criterio de aplicación de todo el módulo 6' },
-  { n: 3, txt: 'Materiales: serán de acero (a) los conductos estancos (al agua y al gas); (b) los sistemas que sirven a espacios de máquinas; (c) los conductos de ventilación; (d) los sistemas de suministro, extracción o recirculación de la cocina; (e) los conductos de sección interior superior a 0,075 m²; (f) los conductos soldados a la estructura del buque; (g) los sistemas que sirven o atraviesan varias cubiertas; (h) los conductos sujetos a restricciones contra incendios.', est: 'Informativa (el módulo 2 no tiene material por conducto, por lo que no se comprueba)' },
-  { n: 4, txt: 'Los conductos y accesorios de acero galvanizado de fabricación comercial (enrollados en espiral) pueden usarse en conductos circulares no estancos.', est: 'Implementada: conductos, codos, derivaciones, reducciones, acoplamientos y tapones para espirotubo' },
+  { n: 3, txt: 'Materiales: serán de acero (a) los conductos estancos (al agua y al gas); (b) los sistemas que sirven a espacios de máquinas; (c) los conductos de ventilación; (d) los sistemas de suministro, extracción o recirculación de la cocina; (e) los conductos de sección interior superior a 0,075 m²; (f) los conductos soldados a la estructura del buque; (g) los sistemas que sirven o atraviesan varias cubiertas; (h) los conductos sujetos a restricciones contra incendios.', est: 'Parcial: el criterio (e) se comprueba por sección (comprobador de abajo y aviso en el módulo 2); el resto depende del uso del conducto' },
+  { n: 4, txt: 'Los conductos y accesorios de acero galvanizado de fabricación comercial (enrollados en espiral) pueden usarse en conductos circulares no estancos.', est: 'Implementada: conductos, codos, derivaciones, reducciones, acoplamientos y tapones para espirotubo; comprobador de Ø en serie' },
   { n: 5, txt: 'Salvo indicación en contrario en los planos de disposición, los conductos y troncales se consideran estancos al aire.', est: 'Informativa' },
   { n: 7, txt: 'Donde pueda producirse condensación en el interior, y en todos los conductos de suministro y extracción situados sobre equipos eléctricos, el conducto será estanco al agua o al goteo, de construcción soldada. El conducto antigoteo se prolongará al menos 305 mm respecto al equipo.', est: 'Informativa (ver «Conducto estanco al agua»)' },
   { n: 8, txt: 'Las derivaciones saldrán del conducto principal formando un ángulo de 45° con la dirección del flujo de aire, salvo indicación en contrario en el plano de disposición.', est: 'Implementada: derivaciones con X = 45° por defecto' },
@@ -1017,6 +1019,30 @@ const NOTAS_GEN: { n: number; txt: string; est: string }[] = [
   { n: 13, txt: 'Los ventiladores se unirán a los conductos mediante conexiones flexibles.', est: 'Informativa' },
   { n: 14, txt: 'Pueden emplearse conductos rectangulares en sustitución de los circulares. Sus dimensiones se calcularán con De = 1,3·(A·B)^0,625 / (A+B)^0,25, donde De es el diámetro equivalente y A y B son las dimensiones del conducto rectangular.', est: 'Implementada: ØDh de Huebscher en los módulos 2, 5 y 6' },
 ];
+function ComprobadorNotas() {
+  const [forma, setF] = usePS<'circ' | 'rect'>('ng.forma', 'circ'), [ds, setD] = usePS('ng.d', '315'), [as, setA] = usePS('ng.a', '300'), [bs, setB] = usePS('ng.b', '250');
+  const r = notasConducto(forma === 'circ' ? { d: pn(ds) } : { a: pn(as), b: pn(bs) });
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0, marginTop: 12 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>COMPROBADOR DE CONDUCTO (NOTAS 3e, 4 Y 14)</th></tr></thead>
+        <tbody>
+          <Row label="Forma del conducto" color={C.in} unit=""><select value={forma} onChange={e => setF(e.target.value as 'circ' | 'rect')} style={selJ}><option value="circ">Circular</option><option value="rect">Rectangular</option></select></Row>
+          {forma === 'circ' ? <Row label="Ø · diámetro interior" color={C.in} unit="mm">{inp(ds, setD)}</Row> : <>
+            <Row label="A · lado" color={C.in} unit="mm">{inp(as, setA)}</Row><Row label="B · lado" color={C.in} unit="mm">{inp(bs, setB)}</Row></>}
+          <Row label="S · sección interior" color={C.mid} unit="m²">{r ? fmt(r.area, 4) : ''}</Row>
+          <Row label="De · diámetro equivalente (nota 14)" color={C.mid} unit="mm">{r ? fmt(r.dEq, 1) : ''}</Row>
+          <Row label={`Nota 3e · material (límite ${fmt(AREA_ACERO_M2, 3)} m²)`} color={C.out} unit="" bold>{r ? (r.acero ? 'ACERO (S > 0,075 m²)' : 'Sin exigencia por sección') : ''}</Row>
+          <Row label="Nota 4 · espirotubo galvanizado comercial" color={C.out} unit="" bold>{r ? (forma === 'rect' ? 'No (solo circulares)' : r.espiroComercial ? 'Sí: Ø en serie, si el conducto no es estanco' : 'Ø fuera de la serie 4A-2') : ''}</Row>
+          {notaJ('La nota 3 contiene otros criterios de acero (estanco, espacios de máquinas, cocina, estructura, varias cubiertas, fuego) que dependen del uso del conducto y no pueden deducirse de sus dimensiones.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
 function NotasGenerales() {
   return (
     <Ampliable>
@@ -2252,6 +2278,29 @@ function ConjuntoMasas() {
     </Card>
   );
 }
+/** Series de ØDN de cada componente (se leen de las tablas del motor, así que siempre coinciden con las fichas). */
+const SERIES_DN: { sub: SubM6; nom: string; dn: number[] }[] = [
+  { sub: 'espirotubo', nom: 'Espirotubo comercial (4A-2)', dn: ENG.ESPIRO_DIAMETROS }, { sub: 'espiroAis', nom: 'Espirotubo aislado (4S-1)', dn: ENG.ESPIRO_AIS_DN }, { sub: 'espiroAc', nom: 'Espirotubo con aislamiento acústico (4T-1)', dn: ENG.ESPIRO_AC_DN },
+  { sub: 'estanco', nom: 'Conducto estanco al agua (4U-2)', dn: ENG.DUCTO_ESTANCO_DN }, { sub: 'ce0', nom: 'Codos y derivaciones espirotubo (NWT 4G-2)', dn: ENG.NWT_DN }, { sub: 'cAis45', nom: 'Codos aislados', dn: ENG.CODO_AIS_DN },
+  { sub: 'cSold90', nom: 'Codos de radio corto soldables', dn: ENG.CODO_SOLD_DN }, { sub: 'acopMacho', nom: 'Acoplamiento macho aislado', dn: ENG.ACOP_MACHO_DN }, { sub: 'acopHembra', nom: 'Acoplamiento hembra aislado', dn: ENG.ACOP_HEMBRA_DN },
+  { sub: 'taponM', nom: 'Tapón macho aislado', dn: ENG.TAPON_MACHO_DN }, { sub: 'taponH', nom: 'Tapón hembra aislado', dn: ENG.TAPON_HEMBRA_DN }, { sub: 'juntas', nom: 'Juntas circulares', dn: ENG.JUNTA_DN },
+  { sub: 'dmpReg', nom: 'Dampers (hojas 20)', dn: ENG.DAMPER_DN }, { sub: 'difPKA', nom: 'Difusor PKA (22B)', dn: ENG.DIF_PKA_DN }, { sub: 'plenumMBB', nom: 'Plenum MBB, ØDN1 (22A)', dn: ENG.PLENUM_DN1 },
+  { sub: 'vmValvula', nom: 'Válvula de mariposa, ND (24B)', dn: ENG.VALVULA_ND }, { sub: 'pTub', nom: 'Tubo de acero para compensaciones', dn: ENG.TUBO_DN }, { sub: 'pCod', nom: 'Codos de acero para compensaciones', dn: ENG.CODOS_ACERO_DN },
+];
+function SeriesDN({ ir }: { ir?: (num: string) => void }) {
+  const cols = [...new Set(SERIES_DN.flatMap(x => x.dn))].sort((a, b) => a - b);
+  const th: React.CSSProperties = { ...cellT, background: C.head, textAlign: 'center', padding: '2px 4px', fontSize: 12 };
+  return (
+    <Card style={{ padding: 0, overflow: 'auto', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
+        <thead><tr><th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, minWidth: 280 }}>Componente (clic: abrir ficha)</th>{cols.map(c => <th key={c} style={th}>{c}</th>)}</tr></thead>
+        <tbody>{SERIES_DN.map(x => { const sec = SECCIONES.find(y => y.sub === x.sub)!; return (
+          <tr key={x.sub}><td style={{ ...cellT, position: 'sticky', left: 0, cursor: 'pointer', fontWeight: 600 }} onClick={() => ir?.(sec.num)}>{`${sec.num} · ${x.nom}`}</td>{cols.map(c => <td key={c} style={{ ...cellT, textAlign: 'center', padding: '2px 4px', background: x.dn.includes(c) ? C.out : '#fff' }}>{x.dn.includes(c) ? '●' : ''}</td>)}</tr>); })}</tbody>
+      </table>
+      <div style={{ padding: 8, fontSize: 13, color: '#333', background: '#fff' }}>Las series se leen de las mismas tablas que usan las fichas. Las diferencias (p. ej. 90 y 150 en el ducto estanco, 150 y 175 en los codos soldables, 355 y 400 en el acero) proceden de las hojas del plano, no de la aplicación. Un diámetro sin punto en una fila no existe en la tabla de ese componente.</div>
+    </Card>
+  );
+}
 function AccesosRapidos({ ir }: { ir?: (num: string) => void }) {
   const { fav, rec } = useFavM6();
   const lista = (t: string, ids: string[]) => { const it = ids.map(i => SECCIONES.find(x => x.sub === i)).filter(Boolean) as typeof SECCIONES; return it.length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><Text weight="semibold" size={300}>{t}</Text>{it.map(x => <Button key={x.sub} size="small" data-testid={`acc-${x.num}`} onClick={() => ir?.(x.num)}>{`${x.num} · ${x.titulo}`}</Button>)}</div> : null; };
@@ -2267,7 +2316,7 @@ function Portada6({ ir }: { ir?: (num: string) => void }) {
           <Card key={x.sub} role="button" tabIndex={0} data-testid={`portada-${x.num}`} onClick={() => ir?.(x.num)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir?.(x.num); }}
             style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
             <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {IMG_PORTADA[x.sub] ? <img src={`./img/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : '41A · 41B'}</Text>}
+              {IMG_PORTADA[x.sub] ? <img src={`./img/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : x.sub === 'seriesDN' ? 'Ø DN' : '41A · 41B'}</Text>}
             </div>
             <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>
@@ -2354,8 +2403,9 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'vmValvula' && <div style={{ maxWidth: 1000 }}><ValvulaMariposa /></div>}
       {sub === 'vmCodo' && <div style={{ maxWidth: 1000 }}><CodoValvula /></div>}
       {sub === 'vmMat' && <div style={{ maxWidth: 1000 }}><MaterialesValvulas /></div>}
+      {sub === 'seriesDN' && <div style={{ maxWidth: 1850 }}><SeriesDN ir={ir} /></div>}
       {sub === 'conjunto' && <div style={{ maxWidth: 1000 }}><ConjuntoMasas /></div>}
-      {sub === 'notasGen' && <div style={{ maxWidth: 1000 }}><NotasGenerales /></div>}
+      {sub === 'notasGen' && <div style={{ maxWidth: 1000 }}><NotasGenerales /><ComprobadorNotas /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}

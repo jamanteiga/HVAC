@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { notasConducto, PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -382,5 +382,19 @@ describe('plenum MBB, PKA, GS23-V y válvulas de mariposa', () => {
     for (const r of VALVULA_MAR) { expect(r[4]).toBeCloseTo(360 / r[11], 6); const v = valvulaMariposa(r[0])!; expect(v.nTuercas).toBe(2 * r[11]); expect(v.tornAcAcMed).toBeTruthy(); expect(v.tornAcMed).toBeTruthy(); expect(v.placaAc).toBeTruthy(); expect(v.placaAl).toBeTruthy(); expect(v.tornAcAcMed!.slice(0, 3)).toBe(v.rosca); }
     expect(valvulaMariposa(150)).toMatchObject({ D1: 240, Da: 143, Db: 172, n: 8, tornAcAcMed: 'M20×115', rosca: 'M20', arandela: '21311290', placaAc: '11614926' });
     expect(valvulaMariposa(800)).toMatchObject({ eAc: 19, placaAc: '11614919', placaAl: '14613598', nTuercas: 48 });
+  });
+});
+
+describe('notas generales: comprobaciones de conducto', () => {
+  it('nota 3e: acero si la sección supera 0,075 m²', () => {
+    expect(notasConducto({ d: 300 })!.acero).toBe(false); // 0,0707 m²
+    expect(notasConducto({ d: 315 })!.acero).toBe(true); // 0,0779 m²
+    expect(notasConducto({ a: 250, b: 300 })!.acero).toBe(false); // 0,075 exacto: no supera
+    expect(notasConducto({ a: 300, b: 300 })!.acero).toBe(true);
+  });
+  it('nota 14: diámetro equivalente de Huebscher', () => {
+    const r = notasConducto({ a: 300, b: 300 })!; expect(r.dEq).toBeCloseTo(1.3 * 90000 ** 0.625 / 600 ** 0.25, 6);
+    expect(notasConducto({ d: 200 })!.espiroComercial).toBe(true); expect(notasConducto({ d: 210 })!.espiroComercial).toBe(false);
+    expect(notasConducto({})).toBeNull();
   });
 });

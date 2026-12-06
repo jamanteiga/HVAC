@@ -1007,3 +1007,14 @@ export function valvulaMariposa(nd: number) {
 }
 /** Tabla 24C-2: codo de 90° de radio corto soldable para las válvulas hasta ND150: [diámetro nominal del spool, ØExt, espesor, R, COPIC]. */
 export const CODO_VALVULA: [string, number, number, number, string][] = [['80', 88.9, 7.62, 76.2, '24221543'], ['80, 100', 114.3, 6.02, 101.6, '24221133'], ['125', 141.3, 6.55, 127, '24221180'], ['160', 168.3, 7.11, 152.4, '24221179']];
+
+// ---- Notas generales 41A/41B: comprobaciones sobre un conducto ----
+/** Área interior (m²), diámetro equivalente (nota 14) y exigencia de acero por sección > 0,075 m² (nota 3e). Dimensiones en mm. */
+export const AREA_ACERO_M2 = 0.075;
+export function notasConducto(p: { d?: number | null; a?: number | null; b?: number | null }) {
+  const circ = p.d != null && p.d > 0, rect = p.a != null && p.b != null && p.a > 0 && p.b > 0;
+  if (!circ && !rect) return null;
+  const area = circ ? Math.PI * p.d! ** 2 / 4 / 1e6 : (p.a! * p.b!) / 1e6;
+  const dEq = circ ? p.d! : 1.3 * (p.a! * p.b!) ** 0.625 / (p.a! + p.b!) ** 0.25;
+  return { area, dEq, acero: area > AREA_ACERO_M2, espiroComercial: circ && ESPIRO_DIAMETROS.includes(p.d!) };
+}

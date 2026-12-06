@@ -5,6 +5,7 @@ import { ToolbarButton } from '@fluentui/react-components';
 import { Flowchart24Regular, ArrowSync24Regular, ArrowDownload24Regular, Save24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
 import { exportDuctosExcel } from '../io/exportLazy';
 import { EsquemaConductos } from './EsquemaConductos';
+import { EnlacesComp } from './EnlacesComp';
 import { saveToFile, openFromFile } from '../io/file';
 import { useStore, useSave } from '../store';
 import { useNav } from '../nav';
@@ -145,6 +146,7 @@ function Ducts() {
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
           <Button size="small" disabled={!sel} onClick={() => bifurcar()} title="Bifurca la línea seleccionada: crea su continuación (3B → 3BC) y dos ramales que se reparten su caudal">+ Bifurcar</Button>
         </div>
+        {sel && <EnlacesComp r={sel} />}
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
           <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a otra rama`}
