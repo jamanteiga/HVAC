@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, UNION_PLENUM, unionPlenum, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -367,7 +367,7 @@ describe('dampers (hojas 20F–20I) y diafragma 20B', () => {
   });
 });
 
-describe('plenum MBB, PKA, GS23-V, uniones 22D y válvulas de mariposa', () => {
+describe('plenum MBB, PKA, GS23-V y válvulas de mariposa', () => {
   it('plenum MBB', () => {
     expect(PLENUM_MBB).toHaveLength(17); expect(plenumDn2(160)).toEqual([160, 200, 250]);
     expect(plenumMBB(250, 400)).toMatchObject({ F: 137, L: 698, B: 540, ext: 80, copic: '22759D65' });
@@ -377,12 +377,6 @@ describe('plenum MBB, PKA, GS23-V, uniones 22D y válvulas de mariposa', () => {
     for (const r of DIF_PKA) expect(r[1]).toBe(r[2] + 35);
     expect(difusorPKA(315)).toMatchObject({ A: 595, U: 560, copic: '22759895' });
     expect(rejillaGS23(500)).toMatchObject({ dn1: 250, A: 595, B: 464, copic: '22759D29' });
-  });
-  it('unión 22D: 20 filas, taladros T = 2(M+N)−4 y COPIC en secuencia', () => {
-    expect(UNION_PLENUM).toHaveLength(20);
-    expect(UNION_PLENUM[0]).toMatchObject({ dn: 300, Mx: 402, Nx: 277, D: 432, E: 307, T: 24, copic: 'K2244109' });
-    expect(UNION_PLENUM[19]).toMatchObject({ dn: 630, D: 1207, E: 407, T: 52, copic: 'K2244128' });
-    expect(unionPlenum(315)).toHaveLength(3);
   });
   it('válvula de mariposa: S = 360/n, tuercas = 2n y piezas coherentes', () => {
     for (const r of VALVULA_MAR) { expect(r[4]).toBeCloseTo(360 / r[11], 6); const v = valvulaMariposa(r[0])!; expect(v.nTuercas).toBe(2 * r[11]); expect(v.tornAcAcMed).toBeTruthy(); expect(v.tornAcMed).toBeTruthy(); expect(v.placaAc).toBeTruthy(); expect(v.placaAl).toBeTruthy(); expect(v.tornAcAcMed!.slice(0, 3)).toBe(v.rosca); }

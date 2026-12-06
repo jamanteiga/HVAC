@@ -967,15 +967,6 @@ export function difusorPKA(dn1: number) { const r = DIF_PKA.find(x => x[0] === d
 export const REJ_GS23: [number, number, number, number, string][] = [[350, 160, 595, 384, '22759D27'], [400, 200, 595, 384, '22759D28'], [500, 250, 595, 464, '22759D29'], [600, 315, 595, 575, '22759D30']];
 export const REJ_GS23_TAM = REJ_GS23.map(r => r[0]);
 export function rejillaGS23(tam: number) { const r = REJ_GS23.find(x => x[0] === tam); return r ? { dn1: r[1], A: r[2], B: r[3], copic: r[4] } : null; }
-/** Tabla 22D-2: [ØDN, B, C, M(taladros), N(taladros), COPIC]; M×N = (B+40)×(C+40), D×E = (B+70)×(C+70), T = 2(M+N) − 4. COPIC K2244109… en secuencia (confirmado por el usuario). */
-const UNION22D: [number, number, number, number, number][] = [
-  [300, 362, 237, 8, 6], [315, 512, 187, 10, 5], [315, 437, 212, 9, 5], [315, 387, 237, 8, 6], [355, 587, 212, 11, 5], [355, 512, 237, 10, 6], [355, 412, 287, 9, 7],
-  [400, 662, 237, 13, 6], [400, 587, 262, 11, 6], [400, 512, 287, 10, 7], [450, 737, 262, 14, 6], [450, 662, 287, 13, 7], [450, 612, 312, 12, 7],
-  [500, 837, 287, 16, 6], [500, 687, 337, 13, 7], [560, 962, 312, 18, 7], [560, 787, 362, 15, 8], [600, 1012, 337, 19, 7], [600, 787, 412, 15, 9], [630, 1137, 337, 21, 7],
-];
-export const UNION_PLENUM = UNION22D.map(([dn, B, C, M, N], i) => ({ dn, B, C, Mx: B + 40, Nx: C + 40, D: B + 70, E: C + 70, M, N, T: 2 * (M + N) - 4, copic: `K${2244109 + i}` }));
-export const UNION_PLENUM_DN = [...new Set(UNION_PLENUM.map(r => r.dn))];
-export const unionPlenum = (dn: number) => UNION_PLENUM.filter(r => r.dn === dn);
 
 // ---- Válvulas de mariposa (hojas 24A–24D) ----
 /** Tabla 24B-1: [ND, ØD1, ØD2, Ød, S°, e acero, e aluminio, C, X, Da, Db, n]. */
