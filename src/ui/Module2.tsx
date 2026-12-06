@@ -3,7 +3,7 @@ import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Sub
 import { ColDef } from 'ag-grid-community';
 import { ToolbarButton } from '@fluentui/react-components';
 import { Flowchart24Regular, ArrowSync24Regular, ArrowDownload24Regular, Save24Regular, FolderOpen24Regular } from '@fluentui/react-icons';
-import { exportDuctosExcel } from '../io/export';
+import { exportDuctosExcel } from '../io/exportLazy';
 import { EsquemaConductos } from './EsquemaConductos';
 import { saveToFile, openFromFile } from '../io/file';
 import { useStore, useSave } from '../store';

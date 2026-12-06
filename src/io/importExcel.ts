@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import { DuctRow, GrilleRow, LossRow, Shape } from '../engine/types';
 import { CFM_TO_M3H, FPM_TO_MS, FT2_TO_M2, IN_TO_MM, num } from '../engine/units';
 import { uid } from '../engine/defaults';
@@ -29,7 +29,7 @@ const shape = (v: unknown): Shape => { const s = txt(v).toLowerCase(); return s.
 
 export interface ImportResult<T> { rows: T[]; sheet: string }
 
-export async function readWorkbook(file: File) { const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); return wb; }
+export async function readWorkbook(file: File) { const { default: ExcelJS } = await import('exceljs'); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); return wb; }
 
 export function importDucts(wb: ExcelJS.Workbook): ImportResult<DuctRow> {
   const ws = findSheet(wb, 'HVAC RESUMEN'); if (!ws) throw new Error('No se encuentra la hoja "HVAC RESUMEN"');

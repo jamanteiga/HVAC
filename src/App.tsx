@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button } from '@fluentui/react-components';
 import { Home24Regular, Home24Filled, DataBarVertical24Regular, DataBarVertical24Filled, Document24Regular, Document24Filled, Database24Regular, Database24Filled, Flash24Filled, Flash24Regular, Scales24Filled, Scales24Regular, bundleIcon } from '@fluentui/react-icons';
 import { backupToFile, restoreFromFile } from './io/file';
@@ -6,16 +6,18 @@ import './history';
 import { BarraSuperior } from './ui/BarraSuperior';
 import { undo, redo } from './history';
 import { useNav } from './nav';
-import { Module0 } from './ui/Module0';
-import { Module1 } from './ui/Module1';
-import { Module2 } from './ui/Module2';
-import { Module3 } from './ui/Module3';
-import { Module4 } from './ui/Module4';
-import { Module5 } from './ui/Module5';
-import { Module6, SECCIONES } from './ui/Module6';
-import { Module7 } from './ui/Module7';
-import { Module8 } from './ui/Module8';
-import { Module9 } from './ui/Module9';
+const Module0 = lazyRetry(() => import('./ui/Module0').then(m => ({ default: m.Module0 })));
+const Module1 = lazyRetry(() => import('./ui/Module1').then(m => ({ default: m.Module1 })));
+const Module2 = lazyRetry(() => import('./ui/Module2').then(m => ({ default: m.Module2 })));
+const Module3 = lazyRetry(() => import('./ui/Module3').then(m => ({ default: m.Module3 })));
+const Module4 = lazyRetry(() => import('./ui/Module4').then(m => ({ default: m.Module4 })));
+const Module5 = lazyRetry(() => import('./ui/Module5').then(m => ({ default: m.Module5 })));
+import { SECCIONES } from './ui/seccionesM6';
+import { lazyRetry } from './ui/lazyRetry';
+const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.Module6 })));
+const Module7 = lazyRetry(() => import('./ui/Module7').then(m => ({ default: m.Module7 })));
+const Module8 = lazyRetry(() => import('./ui/Module8').then(m => ({ default: m.Module8 })));
+const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.Module9 })));
 import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 
@@ -81,7 +83,7 @@ export default function App() {
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); if (SECCIONES.some(x => x.num === n && x.conHijos)) setAbiertos(a => (a.includes(n) ? a : [...a, n])); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</div>
+          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); if (SECCIONES.some(x => x.num === n && x.conHijos)) setAbiertos(a => (a.includes(n) ? a : [...a, n])); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
         </main>
       </div>
     </FluentProvider>

@@ -3,7 +3,7 @@ import { Button, Card, Checkbox, Title3, Subtitle2, Spinner } from '@fluentui/re
 import { ArrowDownload24Regular, DocumentPdf24Regular, DocumentText24Regular, Table24Regular } from '@fluentui/react-icons';
 import { useStore } from '../store';
 import { buildReport, SECCIONES, SeccionId } from '../io/report';
-import { exportExcel, exportPdf, exportWord } from '../io/export';
+import { exportExcel, exportPdf, exportWord } from '../io/exportLazy';
 
 export function Module3() {
   const p = useStore(s => s.project);
