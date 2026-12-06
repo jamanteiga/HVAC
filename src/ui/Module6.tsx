@@ -6,6 +6,8 @@ import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import type { CotasCfg } from './FotoCotas';
 import { lazyRetry } from './lazyRetry';
+import { useFavM6 } from './favM6';
+import { useConj } from './conjM6';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
@@ -44,7 +46,16 @@ import { codoRectangular, codoGajos, TABLA_1E1, CODO_MAX_ASPECTO, CODO_X_DEFLECT
 const C = { in: '#b9e6a5', mid: '#d9c4f0', out: '#fff3a6', head: '#00b0f0' };
 const cell: React.CSSProperties = { padding: '4px 8px', color: '#111', borderBottom: '1px solid rgba(0,0,0,.12)' };
 const fmt = (v: number, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-const Row = ({ label, color, children, unit, bold }: any) => (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 160 }}>{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
+const TituloCtx = createContext('');
+const pn = (x: string) => { const v = parseNum(x); return v == null ? NaN : v; };
+const BtnConj = ({ masa }: { masa: number }) => {
+  const tit = useContext(TituloCtx); const add = useConj(x => x.add); const [ok, setOk] = useState(false);
+  return <button className="no-print" title="Añadir esta masa al conjunto (apartado «Conjunto de componentes»)" data-testid="add-conj" onClick={() => { add(tit, masa); setOk(true); setTimeout(() => setOk(false), 1200); }} style={{ marginRight: 8, fontSize: 12, cursor: 'pointer', border: '1px solid #555', borderRadius: 4, background: '#fff', color: '#111', padding: '0 5px' }}>{ok ? '✓' : '＋ conjunto'}</button>;
+};
+const Row = ({ label, color, children, unit, bold }: any) => {
+  const m = typeof label === 'string' && /^[mM] · masa/.test(label) && unit === 'kg' && color === C.out && typeof children === 'string' ? pn(children) : NaN;
+  return (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 160 }}>{Number.isFinite(m) && m > 0 && <BtnConj masa={m} />}{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
+};
 const field: React.CSSProperties = { width: 140, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 16, padding: '2px 0' };
 
 // Vista ampliada: doble clic sobre una tabla la abre en una ventana grande (X o Esc para cerrar).
@@ -2213,6 +2224,39 @@ const IMG_PORTADA: Record<string, string> = {
   juntas: 'jn-bushed', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
   terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
+function ConjuntoMasas() {
+  const { items, set, del, clear } = useConj();
+  const tot = items.reduce((a, x) => a + x.masa * x.cant, 0), uds = items.reduce((a, x) => a + x.cant, 0);
+  const inp: React.CSSProperties = { ...field, width: '100%', textAlign: 'left' };
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={5} style={{ background: C.head, color: '#111', padding: 6 }}>CONJUNTO DE COMPONENTES · SUMA DE MASAS</th></tr>
+          <tr style={{ background: C.head, color: '#111' }}><th style={cell}>Descripción (editable)</th><th style={cell}>m · masa unitaria (kg)</th><th style={cell}>Cantidad</th><th style={cell}>Subtotal (kg)</th><th style={cell} /></tr></thead>
+        <tbody>
+          {items.length === 0 && <tr><td colSpan={5} style={{ ...cell, background: C.in }}>Vacío. En cualquier ficha con una fila «m · masa» pulsa «＋ conjunto» para añadirla aquí.</td></tr>}
+          {items.map(x => (
+            <tr key={x.id} data-testid="conj-fila">
+              <td style={{ ...cell, background: C.in }}><input style={inp} value={x.nombre} onChange={e => set(x.id, { nombre: e.target.value })} /></td>
+              <td style={{ ...cell, background: C.in, textAlign: 'right' }}><input style={{ ...field, width: 90 }} inputMode="decimal" defaultValue={fmt(x.masa, 2)} onBlur={e => { const v = pn(e.target.value); if (Number.isFinite(v) && v >= 0) set(x.id, { masa: v }); else e.target.value = fmt(x.masa, 2); }} /></td>
+              <td style={{ ...cell, background: C.in, textAlign: 'right' }}><input style={{ ...field, width: 60 }} inputMode="numeric" defaultValue={String(x.cant)} onBlur={e => { const v = Math.round(pn(e.target.value)); if (Number.isFinite(v) && v >= 1) set(x.id, { cant: v }); else e.target.value = String(x.cant); }} /></td>
+              <td style={{ ...cell, background: C.out, textAlign: 'right', fontWeight: 700 }}>{fmt(x.masa * x.cant, 2)}</td>
+              <td style={{ ...cell, textAlign: 'center' }}><button title="Quitar" onClick={() => del(x.id)} style={{ cursor: 'pointer' }}>✕</button></td>
+            </tr>
+          ))}
+          <tr style={{ background: C.out, fontWeight: 700 }}><td style={cell}>M total del conjunto ({uds} ud.)</td><td style={cell} /><td style={cell} /><td style={{ ...cell, textAlign: 'right' }} data-testid="conj-total">{fmt(tot, 2)}</td><td style={{ ...cell, textAlign: 'center' }}>kg</td></tr>
+          <tr><td colSpan={5} style={{ ...cell, background: '#fff' }}><div className="no-print" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Button size="small" disabled={!items.length} onClick={() => { if (window.confirm('¿Vaciar el conjunto?')) clear(); }}>Vaciar conjunto</Button><Text size={200} style={{ color: '#444' }}>Se guarda en este navegador. La masa de cada componente es la de su ficha (sin juntas, tornillería ni aislamiento adicional, salvo que la ficha los incluya).</Text></div></td></tr>
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+function AccesosRapidos({ ir }: { ir?: (num: string) => void }) {
+  const { fav, rec } = useFavM6();
+  const lista = (t: string, ids: string[]) => { const it = ids.map(i => SECCIONES.find(x => x.sub === i)).filter(Boolean) as typeof SECCIONES; return it.length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><Text weight="semibold" size={300}>{t}</Text>{it.map(x => <Button key={x.sub} size="small" data-testid={`acc-${x.num}`} onClick={() => ir?.(x.num)}>{`${x.num} · ${x.titulo}`}</Button>)}</div> : null; };
+  if (!fav.length && !rec.length) return null;
+  return <Card style={{ flexShrink: 0, gap: 8 }}>{lista('★ Favoritos', fav)}{lista('Recientes', rec.filter(r => !fav.includes(r)))}</Card>;
+}
 function Portada6({ ir }: { ir?: (num: string) => void }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14, alignItems: 'stretch' }}>
@@ -2222,7 +2266,7 @@ function Portada6({ ir }: { ir?: (num: string) => void }) {
           <Card key={x.sub} role="button" tabIndex={0} data-testid={`portada-${x.num}`} onClick={() => ir?.(x.num)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir?.(x.num); }}
             style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
             <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {IMG_PORTADA[x.sub] ? <img src={`./img/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>41A · 41B</Text>}
+              {IMG_PORTADA[x.sub] ? <img src={`./img/${IMG_PORTADA[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : '41A · 41B'}</Text>}
             </div>
             <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>
@@ -2234,16 +2278,22 @@ function Portada6({ ir }: { ir?: (num: string) => void }) {
 }
 
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
+  const favs = useFavM6(); const esFav = favs.fav.includes(sub);
+  useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
   if (sub === 'portada') return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
+      <AccesosRapidos ir={ir} />
       <Portada6 ir={ir} />
     </div>
   );
+  const tituloPag = (() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })();
   const esPen = sub === 'penetraciones' || /^p(T|Cod|Tub)/.test(sub);
   return (
+    <TituloCtx.Provider value={tituloPag}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Card style={{ flexShrink: 0 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
+      <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
+        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         {(sub === 'bridas' || esPen) && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
@@ -2303,6 +2353,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'vmValvula' && <div style={{ maxWidth: 1000 }}><ValvulaMariposa /></div>}
       {sub === 'vmCodo' && <div style={{ maxWidth: 1000 }}><CodoValvula /></div>}
       {sub === 'vmMat' && <div style={{ maxWidth: 1000 }}><MaterialesValvulas /></div>}
+      {sub === 'conjunto' && <div style={{ maxWidth: 1000 }}><ConjuntoMasas /></div>}
       {sub === 'notasGen' && <div style={{ maxWidth: 1000 }}><NotasGenerales /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
@@ -2329,5 +2380,6 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
         </div>
       )}
     </div>
+    </TituloCtx.Provider>
   );
 }

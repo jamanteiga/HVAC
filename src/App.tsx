@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button } from '@fluentui/react-components';
+import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button, Input } from '@fluentui/react-components';
 import { Home24Regular, Home24Filled, DataBarVertical24Regular, DataBarVertical24Filled, Document24Regular, Document24Filled, Database24Regular, Database24Filled, Flash24Filled, Flash24Regular, Scales24Filled, Scales24Regular, bundleIcon } from '@fluentui/react-icons';
 import { backupToFile, restoreFromFile } from './io/file';
 import './history';
@@ -12,7 +12,7 @@ const Module2 = lazyRetry(() => import('./ui/Module2').then(m => ({ default: m.M
 const Module3 = lazyRetry(() => import('./ui/Module3').then(m => ({ default: m.Module3 })));
 const Module4 = lazyRetry(() => import('./ui/Module4').then(m => ({ default: m.Module4 })));
 const Module5 = lazyRetry(() => import('./ui/Module5').then(m => ({ default: m.Module5 })));
-import { SECCIONES } from './ui/seccionesM6';
+import { SECCIONES, buscarSecciones } from './ui/seccionesM6';
 import { lazyRetry } from './ui/lazyRetry';
 const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.Module6 })));
 const Module7 = lazyRetry(() => import('./ui/Module7').then(m => ({ default: m.Module7 })));
@@ -24,7 +24,8 @@ import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [abiertos, setAbiertos] = useState<string[]>([]); const d = useStore(s => s.project.design);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [abiertos, setAbiertos] = useState<string[]>([]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
+  useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
@@ -50,8 +51,9 @@ export default function App() {
   return (
     <FluentProvider theme={fluentTheme(theme)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', height: '100%' }}>
-        <nav style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
+        <nav className="no-print" style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación naval</Text></div>
+          {open6 && <Input size="small" placeholder="Buscar componente (ej. PRA, 22C, brida)…" value={q6} onChange={(_, d) => setQ6(d.value)} contentAfter={q6 ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ6('')}>✕</span> : undefined} data-testid="buscar6" />}
           <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>
             <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
@@ -60,7 +62,8 @@ export default function App() {
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {SECCIONES.map(x => open6 && (!x.padre || abiertos.includes(x.padre) || m === x.num) && <Tab key={x.sub} value={x.num} onClick={x.conHijos ? () => setAbiertos(a => (a.includes(x.num) ? a.filter(n => n !== x.num) : [...a, x.num])) : undefined} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (abiertos.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
+            {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
+            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || abiertos.includes(x.padre) || m === x.num) && <Tab key={x.sub} value={x.num} onClick={x.conHijos ? () => setAbiertos(a => (a.includes(x.num) ? a.filter(n => n !== x.num) : [...a, x.num])) : undefined} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (abiertos.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
@@ -74,7 +77,7 @@ export default function App() {
         </nav>
         <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />
         <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+          <div className="no-print" style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
               <BarraSuperior />
