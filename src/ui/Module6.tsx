@@ -703,12 +703,12 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'bridas', titulo: 'Bridas para ductos' },
   { sub: 'codos', titulo: 'Codos', hijos: [
-    { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' },
+    { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' },
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }] },
@@ -1253,22 +1253,23 @@ function Deriv90Aislada() {
   );
 }
 
-function CodoAislado({ ang }: { ang: 60 | 90 }) {
+const TABLA_CAIS: Record<number, string> = { 15: '4N-1', 30: '4M-1', 45: '4L-1', 60: '4K-1', 90: '4J-1' };
+function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
   const [ds, setD] = usePS('cai' + ang + '.d', '100'), d = Number(ds), r = codoAislado(ang, d);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{`CODO AISLADO DE ${ang}° (TABLA ${ang === 90 ? '4J-1' : '4K-1'})`}</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{`CODO AISLADO DE ${ang}° (TABLA ${TABLA_CAIS[ang]})`}</th></tr></thead>
         <tbody>
-          {fotoJ(<FotoCotas cfg={COTAS[ang === 90 ? 'codo90a' : 'codo60a']} alt={`Codo aislado de ${ang}°`} style={{ flex: '0 1 62%' }} v={{ d: String(d), D: r ? String(r.D) : null, L: r ? String(r.L) : null, rm: r ? String(r.rm) : null }} />)}
+          {fotoJ(<FotoCotas cfg={COTAS[`codo${ang}a`]} alt={`Codo aislado de ${ang}°`} style={{ flex: '0 1 62%' }} v={{ d: String(d), D: r ? String(r.D) : null, L: r ? String(r.L) : null, rm: r ? String(r.rm) : null }} />)}
           <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, CODO_AIS_DN)}</Row>
           <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
           <Row label="rm · radio medio (= Ød)" color={C.mid} unit="mm">{r ? String(r.rm) : ''}</Row>
           <Row label="L · distancia del vértice al tope" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.mid} unit="">{r ? r.copic : ''}</Row>
-          {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + (ang === 90 ? '4J-1' : '4K-1') + '. Parte recta tras el tope: 30 mm.')}
+          {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + TABLA_CAIS[ang] + '. Parte recta tras el tope: 30 mm.')}
           <Fila3D id={'cai' + ang} escena={r ? escenaCodoAislado({ ang, d, D: r.D }) : null} />
         </tbody>
       </table>
@@ -1328,6 +1329,9 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {/^ce\d$/.test(sub) && <div style={{ maxWidth: 1000 }}><NwtCodo c={CODOS_DET[Number(sub[2])]} /></div>}
       {sub === 'deriv45' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica={false} /></div>}
       {sub === 'deriv90a' && <div style={{ maxWidth: 1000 }}><Deriv90Aislada /></div>}
+      {sub === 'cAis15' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={15} /></div>}
+      {sub === 'cAis30' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={30} /></div>}
+      {sub === 'cAis45' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={45} /></div>}
       {sub === 'cAis60' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={60} /></div>}
       {sub === 'cAis90' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={90} /></div>}
       {sub === 'deriv90' && <div style={{ maxWidth: 1000 }}><Deriv90Comercial /></div>}

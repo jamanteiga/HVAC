@@ -67,6 +67,9 @@ export const COTAS: Record<string, CotasCfg> = {
   der90a: { src: './img/der90a.png', w: 875, h: 709, fs: 2.6, etq: [{ k: 'D3', l: 'ØD3', x: 432, y: 24 }, { k: 'd3', l: 'Ød3', x: 432, y: 73 }, { k: 'H', x: 20, y: 367, rot: true }, { k: 'L', x: 430, y: 680 }, { k: 'd1', l: 'Ød1', x: 773, y: 472, rot: true }, { k: 'D1', l: 'ØD1', x: 812, y: 472, rot: true }] },
   codo90a: { src: './img/codo90a.png', w: 825, h: 718, fs: 2.6, etq: [{ k: 'L', x: 495, y: 10 }, { k: 'L', x: 35, y: 415, rot: true }, { k: 'd', l: 'Ød', x: 778, y: 290, rot: true }, { k: 'D', l: 'ØD', x: 368, y: 680 }, { k: 'rm', x: 652, y: 545, ang: 37 }] },
   codo60a: { src: './img/codo60a.png', w: 752, h: 655, fs: 2.6, etq: [{ k: 'L', x: 345, y: 28, ang: -25 }, { k: 'L', x: 35, y: 395, rot: true }, { k: 'd', l: 'Ød', x: 682, y: 190, ang: 62 }, { k: 'D', l: 'ØD', x: 375, y: 618 }, { k: 'rm', x: 652, y: 490, ang: 30 }] },
+  codo45a: { src: './img/codo45a.png', w: 660, h: 609, fs: 2.8, etq: [{ k: 'L', x: 137, y: 80, ang: -42 }, { k: 'L', x: 12, y: 378, rot: true }, { k: 'd', l: 'Ød', x: 520, y: 122, ang: 45 }, { k: 'D', l: 'ØD', x: 312, y: 568 }, { k: 'rm', x: 596, y: 428, ang: 22 }] },
+  codo30a: { src: './img/codo30a.png', w: 406, h: 341, fs: 3.6, etq: [{ k: 'L', x: 42, y: 118, ang: -50 }, { k: 'L', x: 14, y: 244, rot: true }, { k: 'd', l: 'Ød', x: 262, y: 68, ang: 28 }, { k: 'D', l: 'ØD', x: 192, y: 320 }, { k: 'rm', x: 362, y: 224, ang: 8 }] },
+  codo15a: { src: './img/codo15a.png', w: 415, h: 322, fs: 3.6, etq: [{ k: 'L', x: 19, y: 209, rot: true }, { k: 'd', l: 'Ød', x: 230, y: 62, ang: 14 }, { k: 'D', l: 'ØD', x: 200, y: 285 }, { k: 'rm', x: 378, y: 190, ang: 3 }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };
 export const cotaNum = (x: number | null | undefined) => (x == null ? null : x.toLocaleString('es-ES', { maximumFractionDigits: 2 }));

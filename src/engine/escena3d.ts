@@ -233,5 +233,5 @@ export function escenaDeriv90Ais(p: { D1: number; D3: number; L: number; H: numb
 }
 /** Codo aislado (hojas 4J y 4K): radio a eje = Ød, extremo de entrada con el diámetro exterior ØD. */
 export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: `Codo aislado ${p.ang}°`, D: p.d, D0: p.D, R: p.d, Z: p.ang, n: p.ang >= 90 ? 5 : 4, a: 30, tope: true, color: GALV }], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød; el extremo de entrada tiene el diámetro exterior ØD.` };
+  return { piezas: [{ k: 'gajos', nombre: `Codo aislado ${p.ang}°`, D: p.d, D0: p.D, R: p.d, Z: p.ang, n: p.ang >= 90 ? 5 : p.ang > 30 ? 4 : 3, a: 30, tope: true, color: GALV }], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød; el extremo de entrada tiene el diámetro exterior ØD.` };
 }
