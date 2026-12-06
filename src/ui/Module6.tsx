@@ -9,7 +9,7 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
-import { DAMPER, DAMPER_DN, damper, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
+import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
 import type { DamperTipo } from '../engine/components';
 import { escenaDamper } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
@@ -726,6 +726,8 @@ const DMP_CFG: Record<DamperTipo, { id: string; foto: string; desc: string }> = 
   reg: { id: 'dmr', foto: 'dmp20f', desc: 'Damper regulador de caudal para conducto helicoidal.' },
   est: { id: 'dme', foto: 'dmp20g', desc: 'Damper estanco para conducto helicoidal.' },
   anti: { id: 'dma', foto: 'dmp20h', desc: 'Damper antirretorno: la lámina solo permite el paso del aire en un sentido.' },
+  estAis: { id: 'dmj', foto: 'dmp20j', desc: 'Damper estanco para conducto aislado; ØD es el diámetro exterior del aislamiento. Junta de goma de seguridad en la dimensión interior.' },
+  antiAis: { id: 'dmk', foto: 'dmp20k', desc: 'Damper antirretorno para conducto aislado; ØD es el diámetro exterior del aislamiento. Detalles de instalación y datos no mostrados: ver catálogo del fabricante.' },
   regAis: { id: 'dmi', foto: 'dmp20i', desc: 'Damper regulador de caudal para conducto aislado; ØD es el diámetro exterior del aislamiento.' },
 };
 function DamperPag({ tipo }: { tipo: DamperTipo }) {
@@ -740,12 +742,39 @@ function DamperPag({ tipo }: { tipo: DamperTipo }) {
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS[cfg.foto]} alt={`${dat.nombre} (det. ${dat.hoja}-1)`} style={{ flex: '0 1 52%' }} v={{ d: String(d), L: r ? String(r.L) : null, D: r?.D ? String(r.D) : null }} />)}
           <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, DAMPER_DN)}</Row>
-          {tipo === 'regAis' && <Row label="ØD · diámetro exterior (con aislamiento)" color={C.out} unit="mm" bold>{r?.D ? String(r.D) : ''}</Row>}
+          {r?.D != null && <Row label="ØD · diámetro exterior (con aislamiento)" color={C.out} unit="mm" bold>{r?.D ? String(r.D) : ''}</Row>}
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           <Row label="① COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
-          {notaJ(`${cfg.desc} Valores de la tabla de la hoja ${dat.hoja}${tipo === 'anti' ? '' : ' (rotulada «4N-1» en el plano)'}.${tipo === 'reg' || tipo === 'regAis' ? ' Para regular el caudal puede instalarse, como alternativa, el diafragma de la hoja 20B.' : ''}`)}
+          {notaJ(`${cfg.desc} Valores de la tabla de la hoja ${dat.hoja}${tipo === 'anti' || tipo === 'antiAis' ? '' : ' (rotulada «4N-1» en el plano)'}${dat.aviso ? ' ' + dat.aviso : ''}.${(tipo === 'reg' || tipo === 'regAis') ? ' Para regular el caudal puede instalarse, como alternativa, el diafragma de la hoja 20B.' : ''}`)}
           <Fila3D id={cfg.id} escena={r ? escenaDamper({ d, L: r.L, D: r.D, tipo }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function MontajeDampers() {
+  const [ds, setD] = usePS('dmm.d', '125');
+  const d = Number(ds), r = distanciasPRA(d);
+  const fila = (fig: string, txt: string, v: number, k: string) => <Row key={fig} label={`${fig} · ${txt}`} color={C.out} unit="mm" bold>{`${k} = ${fmt(v, 0)}`}</Row>;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>RECOMENDACIONES DE MONTAJE DEL EQUIPO PRA (DET. 20L-1 A 20L-8, TABLA 20L-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<img src="./img/dmp20l.png" alt="Hoja 20L: recomendaciones de montaje" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          <Row label="D · diámetro del conducto (Ød)" color={C.in} unit="mm">{selDN(ds, setD, DAMPER_DN)}</Row>
+          {fila('20L-1', 'tramo recto aguas arriba del PRA (sin perturbaciones)', r.arriba4D, '4·D')}
+          {fila('20L-2', 'distancia entre la derivación y el PRA', r.d1, '1·D')}
+          {fila('20L-3', 'distancia entre la derivación y el PRA', r.d1, '1·D')}
+          {fila('20L-5', 'distancia aguas abajo del PRA', r.d1, '1·D')}
+          {fila('20L-6', 'distancia entre el PRA y el codo', r.d1, '1·D')}
+          {fila('20L-7', 'distancia entre el PRA y la boca terminal', r.d3, '3·D')}
+          {fila('20L-8', 'distancia entre el PRA y la derivación', r.d3, '3·D')}
+          {notaJ('Se recomiendan distancias de seguridad para obtener lecturas de medición precisas: 4·D aguas arriba y 1·D aguas abajo del equipo PRA (flujo sin perturbaciones). Si no pueden respetarse, se aplicarán los factores de corrección de la tabla 20L-1 para determinar el caudal; observar la posición de las tomas de medida marcadas en las figuras. Factor K legible en el plano para la derivación (suministro y extracción a más de 2 m/s): 0,95 a 1·D y 1,00 a 4·D. La tabla 20L-1 está incompleta en la imagen (textos superpuestos): el resto de factores queda sin cargar. En la figura 20L-4 la cota aparece rotulada «OD» (¿0·D?).')}
         </tbody>
       </table>
     </Card>
@@ -780,7 +809,7 @@ function DiafragmaPag() {
   );
 }
 
-export type SubM6 = 'portada' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'portada' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'dmpEstAis' | 'dmpAntiAis' | 'dmpMontaje' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -789,7 +818,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° de radio corto para espirotubo (4D-5)' }, { sub: 'cSold90', titulo: 'Codo de 90° de radio corto soldable' }, { sub: 'ce5', titulo: 'Codo de 90° de radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
-  { sub: 'dampers', titulo: 'Dampers', hijos: [{ sub: 'dmpReg', titulo: 'Damper regulador de caudal' }, { sub: 'dmpEst', titulo: 'Damper estanco' }, { sub: 'dmpAnti', titulo: 'Damper antirretorno' }, { sub: 'dmpRegAis', titulo: 'Damper regulador de caudal aislado' }, { sub: 'diafragma', titulo: 'Diafragma regulador de caudal' }] },
+  { sub: 'dampers', titulo: 'Dampers', hijos: [{ sub: 'dmpReg', titulo: 'Damper regulador de caudal' }, { sub: 'dmpEst', titulo: 'Damper estanco' }, { sub: 'dmpAnti', titulo: 'Damper antirretorno' }, { sub: 'dmpRegAis', titulo: 'Damper regulador de caudal aislado' }, { sub: 'diafragma', titulo: 'Diafragma regulador de caudal' }, { sub: 'dmpEstAis', titulo: 'Damper estanco aislado' }, { sub: 'dmpAntiAis', titulo: 'Damper antirretorno aislado' }, { sub: 'dmpMontaje', titulo: 'Recomendaciones de montaje de dampers (hoja 20L)' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }, { sub: 'derivGen', titulo: 'Derivaciones sobre conducto (rectangular y circular)' }] },
   { sub: 'difusores', titulo: 'Difusores', hijos: [{ sub: 'difus234', titulo: 'Difusor de 2, 3 y 4 salidas (no comercial)' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }, { sub: 'mallaRect', titulo: 'Malla metálica rectangular no comercial' }] },
@@ -2074,6 +2103,9 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'dmpEst' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="est" /></div>}
       {sub === 'dmpAnti' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="anti" /></div>}
       {sub === 'dmpRegAis' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="regAis" /></div>}
+      {sub === 'dmpEstAis' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="estAis" /></div>}
+      {sub === 'dmpAntiAis' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="antiAis" /></div>}
+      {sub === 'dmpMontaje' && <div style={{ maxWidth: 1000 }}><MontajeDampers /></div>}
       {sub === 'diafragma' && <div style={{ maxWidth: 1000 }}><DiafragmaPag /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}

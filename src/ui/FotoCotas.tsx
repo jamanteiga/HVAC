@@ -101,6 +101,8 @@ export const COTAS: Record<string, CotasCfg> = {
   dmp20g: { src: './img/dmp20g.png', w: 491, h: 547, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 453, y: 250, rot: true }, { k: 'L', x: 207, y: 452 }] },
   dmp20h: { src: './img/dmp20h.png', w: 479, h: 543, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 22, y: 242, rot: true }, { k: 'L', x: 270, y: 388 }] },
   dmp20i: { src: './img/dmp20i.png', w: 586, h: 549, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 469, y: 253, rot: true }, { k: 'D', l: 'ØD', x: 548, y: 254, rot: true }, { k: 'L', x: 223, y: 454 }] },
+  dmp20j: { src: './img/dmp20j.png', w: 568, h: 524, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 453, y: 243, rot: true }, { k: 'D', l: 'ØD', x: 530, y: 246, rot: true }, { k: 'L', x: 210, y: 446 }] },
+  dmp20k: { src: './img/dmp20k.png', w: 522, h: 530, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 72, y: 240, rot: true }, { k: 'D', l: 'ØD', x: 10, y: 238, rot: true }, { k: 'L', x: 317, y: 442 }] },
   koo12e1: { src: './img/koo12e1.png', w: 333, h: 349, fs: 4, etq: [] },
   koo12e2: { src: './img/koo12e2.png', w: 274, h: 363, fs: 5, etq: [{ k: 'B', x: 66, y: 30, t: v => `B = ${v ?? ''}` }, { k: 'A', x: 66, y: 235, t: v => `A = ${v ?? ''}` }] },
   koo12e3: { src: './img/koo12e3.png', w: 457, h: 202, fs: 3.8, etq: [{ k: 'L', x: 292, y: 168, t: v => `L−5 = ${v ?? ''}` }, { k: 'H', x: 64, y: 122, rot: true, t: v => `H−5 = ${v ?? ''}` }] },

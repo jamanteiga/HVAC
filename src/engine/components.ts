@@ -909,15 +909,18 @@ export function koolairSeleccion(L: number, H: number, d: number | null) {
 }
 
 // ---- Dampers (hojas 20F, 20G, 20H, 20I y diafragma 20B) ----
-export type DamperTipo = 'reg' | 'est' | 'anti' | 'regAis';
+export type DamperTipo = 'reg' | 'est' | 'anti' | 'regAis' | 'estAis' | 'antiAis';
 /** Fila: [Ød nominal, L, masa kg, COPIC, ØD (solo regAis)]. Las tablas del plano 20F, 20G e 20I están rotuladas «4N-1»; la 20H, «20H-1». */
 export const DAMPER_DN = [80, 100, 125, 160, 180, 200, 224, 250, 280, 300, 315];
 const dmpFilas = (m: number[], c0: number, L: number | number[], D?: number[]): [number, number, number, string, number?][] =>
   DAMPER_DN.map((d, i) => [d, Array.isArray(L) ? L[i] : L, m[i], String(c0 + i), D?.[i]]);
-export const DAMPER: Record<DamperTipo, { hoja: string; nombre: string; filas: [number, number, number, string, number?][] }> = {
+export const DAMPER: Record<DamperTipo, { hoja: string; nombre: string; filas: [number, number, number, string, number?][]; aviso?: string }> = {
   reg: { hoja: '20F', nombre: 'Damper regulador de caudal', filas: dmpFilas([0.64, 0.76, 0.96, 1.11, 1.31, 1.46, 2.04, 2.48, 2.77, 2.96, 3.22], 24742001, 100) },
   est: { hoja: '20G', nombre: 'Damper estanco', filas: dmpFilas([0.72, 0.87, 1.04, 1.3, 1.42, 1.72, 2.19, 2.68, 3, 3.25, 3.5], 24742023, 100) },
   anti: { hoja: '20H', nombre: 'Damper antirretorno', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742056, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245]) },
+  estAis: { hoja: '20J', nombre: 'Damper estanco aislado', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742034, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245], [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]) },
+  antiAis: { hoja: '20K', nombre: 'Damper antirretorno aislado', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742045, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245], [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]),
+    aviso: 'Ø80: en el plano la fila está tapada por otro texto; se adopta ØD 112, L 130, COPIC 24742045 (correlativo) y la masa 0,36 kg de la hoja 20J.' },
   regAis: { hoja: '20I', nombre: 'Damper regulador de caudal aislado', filas: dmpFilas([0.72, 0.87, 1.04, 1.3, 1.42, 1.72, 2.19, 2.68, 3, 3.25, 3.5], 24742012, 100, [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]) },
 };
 export function damper(tipo: DamperTipo, d: number) {
@@ -936,3 +939,6 @@ export function diafragmaRect(A: number | null, B: number | null, D: number | nu
   const C = (A * D) / B, F = (A - C) / 2;
   return { C, F, errores };
 }
+
+/** Hoja 20L: distancias de seguridad del equipo PRA respecto a perturbaciones del flujo, en función del diámetro D del conducto. */
+export function distanciasPRA(D: number) { return { arriba4D: 4 * D, d1: D, d3: 3 * D }; }
