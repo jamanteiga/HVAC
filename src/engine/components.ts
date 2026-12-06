@@ -512,8 +512,8 @@ export const HELICOIDAL: Record<number, { e: number; copic: string }> = {       
   224: { e: 0.8, copic: '11281117' }, 250: { e: 0.8, copic: '11281108' }, 280: { e: 0.8, copic: '11281134' }, 300: { e: 0.8, copic: '11281114' }, 315: { e: 0.8, copic: '11281133' },
 };
 export const HELICOIDAL_DN = Object.keys(HELICOIDAL).map(Number);
-/** Tabla 4G-2: espesor e y longitud de embocadura a de los accesorios (acero galvanizado). */
-export const nwtValores = (dn: number) => (NWT_DN.includes(dn) ? { e: dn <= 125 ? 0.5 : 0.8, a: dn <= 125 ? 30 : 40 } : null);
+/** Tabla 4G-2: espesor e; la parte recta «a» de los accesorios de espirotubo es de 30 mm para todos los diámetros. */
+export const nwtValores = (dn: number) => (NWT_DN.includes(dn) ? { e: dn <= 125 ? 0.5 : 0.8, a: 30 } : null);
 /** Longitud mínima de inserción «a» (tabla 4G-2) también aplicable a manguitos de 6.5 para DN ≤ 300. */
 export const aEmbocadura = (dn: number) => (dn <= 125 ? 30 : 40);
 /** Reducción concéntrica / excéntrica (hoja 4B): ØDN1 > ØDN2, L = (ØDN1 − ØDN2)·2, longitud total = a + 10 + L + 10 + a. */

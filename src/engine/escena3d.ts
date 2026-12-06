@@ -15,7 +15,7 @@ export type Pieza =
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
-  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; color: string };
+  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
 const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
@@ -106,7 +106,7 @@ export function escenaCodoRect(p: { W: number; H: number; R: number; X: number; 
 
 /** Codo circular por gajos: n piezas (a/2 – a … a – a/2). */
 export function escenaGajos(p: { D: number; R: number; Z: number; n: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: 'Codo por segmentos', D: p.D, R: p.R, Z: p.Z, n: p.n, color: PIEZA }] };
+  return { piezas: [{ k: 'gajos', nombre: 'Codo por segmentos', D: p.D, R: p.R, Z: p.Z, n: p.n, a: 30, color: PIEZA }] };
 }
 
 export { espesorEspiro };
@@ -218,6 +218,6 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: -(5 + (ext + a) / 2), color: GALV },
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: 5 + (ext + a) / 2, color: GALV },
   ], nota: 'Det. 4C-1: acoplamiento de longitud a + 10 + a con cordón central de 10 mm; cada conducto entra «a» mm hasta el cordón.' }; }
-  if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
+  if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, tope: true, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
   return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: p.L2, A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
 }

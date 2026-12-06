@@ -121,8 +121,8 @@ describe('penetraciones 1, 3, 4/5 y tubos de acero', () => {
     for (const d of Object.values(CODOS_ACERO)) expect(d.largo.R).toBeCloseTo(d.corto.R * 1.5, 1);
   });
   it('conductos circulares NWT', () => {
-    expect(nwtValores(125)).toEqual({ e: 0.5, a: 30 }); expect(nwtValores(160)).toEqual({ e: 0.8, a: 40 });
-    const r = reduccionNWT(200, 125); expect([r.L, r.total]).toEqual([150, 40 + 10 + 150 + 10 + 30]); expect(reduccionNWT(125, 200).ok).toBe(false);
+    expect(nwtValores(125)).toEqual({ e: 0.5, a: 30 }); expect(nwtValores(160)).toEqual({ e: 0.8, a: 30 });
+    const r = reduccionNWT(200, 125); expect([r.L, r.total]).toEqual([150, 30 + 10 + 150 + 10 + 30]); expect(reduccionNWT(125, 200).ok).toBe(false);
     expect(acoplamientoNWT(100).total).toBe(70);
     expect(acoplamientoNWT(250).a).toBe(30);
     const b = derivacion45NWT(200, 100); expect([b.L3, b.L2]).toEqual([220, 200]);
