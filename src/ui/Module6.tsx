@@ -10,7 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
-import { escenaAcopHembra, escenaAcopMacho } from '../engine/escena3d';
+import { taponMacho, taponHembra, TAPON_MACHO_DN, TAPON_HEMBRA_DN } from '../engine/components';
+import { escenaTaponMacho, escenaTaponHembra, escenaAcopHembra, escenaAcopMacho } from '../engine/escena3d';
 import { transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, TRANS_L_STD } from '../engine/components';
 import { escenaTransicion, escenaCodo2R } from '../engine/escena3d';
 import { derivacion, DERIV_X_DEFECTO, type TipoDeriv } from '../engine/components';
@@ -704,7 +705,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamientos' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamientos' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -718,6 +719,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'pCod', titulo: 'Codos de acero para compensaciones' }, { sub: 'pT1', titulo: 'Penetraciones tipo 1' }, { sub: 'pT2', titulo: 'Penetraciones tipo 2' },
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'redHH', titulo: 'Reducciones hembra-hembra aisladas' }, { sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
+  { sub: 'tapones', titulo: 'Tapones', hijos: [{ sub: 'taponH', titulo: 'Tapón hembra aislado' }, { sub: 'taponM', titulo: 'Tapón macho aislado' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
 export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
@@ -1279,6 +1281,51 @@ function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
   );
 }
 
+function TaponMacho() {
+  const [ds, setD] = usePS('tpm.d', '125');
+  const d = Number(ds), r = taponMacho(d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TAPÓN MACHO AISLADO (TABLA 4Q-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.taponq} alt="Tapón macho aislado" style={{ flex: '0 1 34%' }} v={{ d: String(d), D: r ? String(r.D) : null, L: r ? String(r.L) : null }} />)}
+          <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, TAPON_MACHO_DN)}</Row>
+          <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
+          <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
+          {notaJ('Tapón macho para ductos aislados. Valores según tabla 4Q-1.')}
+          <Fila3D id="tpm" escena={r ? escenaTaponMacho({ D: r.D, L: r.L }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function TaponHembra() {
+  const [ds, setD] = usePS('tph.d', '125');
+  const d = Number(ds), r = taponHembra(d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TAPÓN HEMBRA AISLADO (TABLA 4R-1)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.taponr} alt="Tapón hembra aislado" style={{ flex: '0 1 34%' }} v={{ d: String(d), D: r ? String(r.D) : null }} />)}
+          <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, TAPON_HEMBRA_DN)}</Row>
+          <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
+          <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
+          {notaJ('Tapón hembra para ductos aislados. Valores según tabla 4R-1. Parte recta: 30 mm.')}
+          <Fila3D id="tph" escena={r ? escenaTaponHembra({ D: r.D }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function AcoplamientoHembra() {
   const [ds, setD] = usePS('ach.d', '125');
   const d = Number(ds), r = acoplamientoHembra(d);
@@ -1390,11 +1437,13 @@ export function Module6({ sub }: { sub: SubM6 }) {
         {(sub === 'bridas' || esPen) && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
-      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP' || sub === 'penetraciones') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
+      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP' || sub === 'tapones' || sub === 'penetraciones') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'taponM' && <div style={{ maxWidth: 1000 }}><TaponMacho /></div>}
+      {sub === 'taponH' && <div style={{ maxWidth: 1000 }}><TaponHembra /></div>}
       {sub === 'acopHembra' && <div style={{ maxWidth: 1000 }}><AcoplamientoHembra /></div>}
       {sub === 'acopMacho' && <div style={{ maxWidth: 1000 }}><AcoplamientoMacho /></div>}
       {sub === 'acoplamiento' && <div style={{ maxWidth: 1000 }}><NwtAcoplamiento /></div>}

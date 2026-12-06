@@ -695,3 +695,18 @@ export function acoplamientoHembra(d: number) {
   const r = ACOP_HEMBRA.find(x => x[0] === d);
   return r ? { D1: DIAM_D[d], L: r[1], m: r[2] } : null;
 }
+
+/** Tapón macho aislado (tabla 4Q-1): [Ød nominal, L, masa kg]; ØD = DIAM_D. */
+export const TAPON_MACHO: [number, number, number][] = [[80,60,0.22],[100,60,0.26],[125,60,0.35],[160,60,0.46],[180,60,0.54],[200,60,0.67],[224,60,0.82],[250,80,0.96],[280,80,1.23],[300,80,1.3]];
+export const TAPON_MACHO_DN = TAPON_MACHO.map(r => r[0]);
+export function taponMacho(d: number) {
+  const r = TAPON_MACHO.find(x => x[0] === d);
+  return r ? { D: DIAM_D[d], L: r[1], m: r[2] } : null;
+}
+/** Tapón hembra aislado (tabla 4R-1): [Ød nominal, masa kg]; ØD = DIAM_D; parte recta 30 mm. */
+export const TAPON_HEMBRA: [number, number][] = [[80,0.23],[100,0.27],[125,0.35],[160,0.48],[180,0.60],[200,0.67],[224,0.78],[250,1.00],[280,1.25],[300,1.36]];
+export const TAPON_HEMBRA_DN = TAPON_HEMBRA.map(r => r[0]);
+export function taponHembra(d: number) {
+  const r = TAPON_HEMBRA.find(x => x[0] === d);
+  return r ? { D: DIAM_D[d], m: r[1] } : null;
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -171,5 +171,21 @@ describe('acoplamiento hembra con aislamiento (4P-1)', () => {
     expect(acoplamientoHembra(250)).toEqual({ D1: 280, L: 139, m: 1.13 });
     expect(acoplamientoHembra(300)).toEqual({ D1: 355, L: 139, m: 1.27 });
     expect(acoplamientoHembra(90)).toBeNull();
+  });
+});
+
+describe('tapones aislados (4Q-1, 4R-1)', () => {
+  it('macho: ØD, L y masa', () => {
+    expect(taponMacho(80)).toEqual({ D: 112, L: 60, m: 0.22 });
+    expect(taponMacho(224)).toEqual({ D: 260, L: 60, m: 0.82 });
+    expect(taponMacho(250)).toEqual({ D: 280, L: 80, m: 0.96 });
+    expect(taponMacho(300)).toEqual({ D: 355, L: 80, m: 1.3 });
+    expect(taponMacho(90)).toBeNull();
+  });
+  it('hembra: ØD y masa', () => {
+    expect(taponHembra(80)).toEqual({ D: 112, m: 0.23 });
+    expect(taponHembra(180)).toEqual({ D: 200, m: 0.6 });
+    expect(taponHembra(300)).toEqual({ D: 355, m: 1.36 });
+    expect(taponHembra(90)).toBeNull();
   });
 });

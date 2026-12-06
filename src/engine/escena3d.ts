@@ -260,3 +260,22 @@ export function escenaAcopHembra(p: { D1: number; L: number }): Escena {
     { k: 'tubo', nombre: 'Acoplamiento hembra aislado', forma: { t: 'circ', d: p.D1 }, pared: 1, largo: p.L, z: 0, color: GALV },
   ], nota: 'Acoplamiento hembra con aislamiento (hoja 4P): manguito de diámetro exterior ØD1 y longitud L. La ranura central del dibujo no está modelada.' };
 }
+
+/** Tapón macho aislado (hoja 4Q): manguito ØD de longitud L cerrado por un extremo, con cordón en el borde. */
+export function escenaTaponMacho(p: { D: number; L: number }): Escena {
+  return { piezas: [
+    { k: 'tubo', nombre: 'Tapón macho aislado', forma: { t: 'circ', d: p.D }, pared: 1, largo: p.L, z: 0, color: GALV },
+    { k: 'placa', nombre: 'Fondo del tapón', forma: { t: 'circ', d: p.D }, t: 1, z: -p.L / 2, color: GALV },
+    { k: 'cordon', nombre: 'Cordón del borde', d: p.D, z: -p.L / 2 + 5, ancho: 10, color: GALV },
+  ], nota: 'Tapón macho aislado (hoja 4Q): manguito de diámetro exterior ØD y longitud L, cerrado por un extremo. Modelo esquemático.' };
+}
+/** Tapón hembra aislado (hoja 4R): manguito ØD con 30 mm de parte recta, cerrado por un extremo; longitud esquemática ≈ 0,4·ØD. */
+export function escenaTaponHembra(p: { D: number }): Escena {
+  const L = Math.round((0.4 * p.D) / 5) * 5;
+  return { piezas: [
+    { k: 'tubo', nombre: 'Tapón hembra aislado', forma: { t: 'circ', d: p.D }, pared: 1, largo: L, z: 0, color: GALV },
+    { k: 'placa', nombre: 'Fondo del tapón', forma: { t: 'circ', d: p.D }, t: 1, z: -L / 2, color: GALV },
+    { k: 'cordon', nombre: 'Cordón del borde', d: p.D, z: -L / 2 + 5, ancho: 10, color: GALV },
+    { k: 'cordon', nombre: 'Tope', d: p.D, z: -L / 2 + 35, ancho: 10, color: GALV },
+  ], nota: 'Tapón hembra aislado (hoja 4R): manguito de diámetro exterior ØD con 30 mm de parte recta entre el borde y el tope, cerrado por un extremo. Longitud esquemática.' };
+}
