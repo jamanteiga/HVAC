@@ -22,7 +22,7 @@ import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const d = useStore(s => s.project.design);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [abiertos, setAbiertos] = useState<string[]>([]); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
@@ -58,7 +58,7 @@ export default function App() {
             <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {SECCIONES.map(x => open6 && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}</Tab>)}
+            {SECCIONES.map(x => open6 && (!x.padre || abiertos.includes(x.padre) || m === x.num) && <Tab key={x.sub} value={x.num} onClick={x.conHijos ? () => setAbiertos(a => (a.includes(x.num) ? a.filter(n => n !== x.num) : [...a, x.num])) : undefined} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (abiertos.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>

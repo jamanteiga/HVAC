@@ -716,9 +716,9 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
   { sub: 'reduccionesP', titulo: 'Reducciones', hijos: [{ sub: 'reducciones', titulo: 'Reducciones para ducto circular no estanco' }] },
   { sub: 'transiciones', titulo: 'Transiciones' },
 ];
-export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number }[] = ARBOL.flatMap((x, i) => [
-  { sub: x.sub, titulo: x.titulo, num: `6.${i + 1}`, nivel: 0 },
-  ...(x.hijos ?? []).map((h, j) => ({ sub: h.sub, titulo: h.titulo, num: `6.${i + 1}.${j + 1}`, nivel: 1 })),
+export const SECCIONES: { sub: SubM6; titulo: string; num: string; nivel: number; conHijos: boolean; padre?: string }[] = ARBOL.flatMap((x, i) => [
+  { sub: x.sub, titulo: x.titulo, num: `6.${i + 1}`, nivel: 0, conHijos: !!x.hijos },
+  ...(x.hijos ?? []).map((h, j) => ({ sub: h.sub, titulo: h.titulo, num: `6.${i + 1}.${j + 1}`, nivel: 1, conHijos: false, padre: `6.${i + 1}` })),
 ]);
 // ---- Conductos circulares no estancos (NWT): hojas 4A–4G ----
 const selDN = (v: string, set: (s: string) => void, vals: number[]) => <select value={v} onChange={e => set(e.target.value)} style={selJ}>{vals.map(d => <option key={d} value={d}>{d}</option>)}</select>;
