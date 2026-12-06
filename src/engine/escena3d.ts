@@ -388,5 +388,5 @@ export function escenaBellRect(p: { A: number; B: number; C: number; D: number; 
     { k: 'secciones', nombre: 'Bellmouth', secs, color: GALV },
     { k: 'placa', nombre: 'Pestaña', forma: ext, hueco, agujeros: ag, t: 1.5, z: 0.75, color: GALV },
     { k: 'placa', nombre: 'Malla', forma: ext, agujeros: ag, t: 4, z: -2, color: DUCTO },
-  ], nota: 'Terminal bellmouth rectangular (hoja 10B): cuello A × B, embocadura acampanada de radio R hasta C × D = (A + 2R) × (B + 2R) y pestaña de 30 mm con taladros Ø7 (regla de la hoja 6P) y malla rectangular (hoja 8B). R provisional (tabla 10A-2 pendiente); longitud del cuello esquemática.' };
+  ], nota: 'Terminal bellmouth rectangular (hoja 10B): cuello A × B, embocadura acampanada de radio R hasta C × D = (A + 2R) × (B + 2R) y pestaña de 30 mm con taladros Ø7 (regla de la hoja 6P) y malla rectangular (hoja 8B). Longitud del cuello esquemática.' };
 }

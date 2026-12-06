@@ -1449,7 +1449,7 @@ function BellmouthCircular() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH CIRCULAR (DET. 10A-1, TABLA 10A-1)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH CIRCULAR (DET. 10A-1, TABLA 10A-2)</th></tr></thead>
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS.bellcirc} alt="Terminal bellmouth circular (hoja 10A)" style={{ flex: '0 1 78%' }} v={{ D: DN != null ? String(DN) : null, A: r ? fmt(r.A, 1) : null, R: r ? fmt(r.R, 1) : null, n: r ? String(r.n) : null }} />)}
           <Row label="ØDN · diámetro nominal del conducto (= ØD del dibujo)" color={C.in} unit="mm"><input value={dns} onChange={e => setDn(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} /></Row>
@@ -1459,7 +1459,7 @@ function BellmouthCircular() {
           <Row label="Diámetro exterior de la pestaña (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {MAT_BELL(DN, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial, previa aprobación de NAVANTIA. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El plano acota 1,5 mm junto al cuello (espesor representado en el 3D); el espesor y el COPIC de la tabla 1A-1 se muestran arriba según el diámetro. La fórmula de «n» usa ØA + 20 y 3,14 tal como figura en la tabla 10A-1, aunque los taladros del dibujo quedan a 15 mm del borde (círculo ØA + 30): pendiente de confirmar.')}
+          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial, previa aprobación de NAVANTIA. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor y el COPIC de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
           <Fila3D id="blc" escena={r && DN != null ? escenaBellCirc({ D: DN, R: r.R, A: r.A, n: r.n }) : null} />
         </tbody>
       </table>
@@ -1477,21 +1477,21 @@ function BellmouthRectangular() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH RECTANGULAR (DET. 10B-1 Y 10B-2, TABLA 10B-2)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL BELLMOUTH RECTANGULAR (DET. 10B-1 Y 10B-2, TABLAS 10A-2 Y 10B-2)</th></tr></thead>
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS.bellrect1} alt="Terminal bellmouth rectangular (det. 10B-1)" style={{ flex: '0 1 78%' }} v={v} />)}
           {fotoJ(<FotoCotas cfg={COTAS.bellrect2} alt="Terminal bellmouth rectangular (det. 10B-2)" style={{ flex: '0 1 36%' }} v={v} />)}
           <Row label="A · dimensión interior del conducto (A ≥ B)" color={C.in} unit="mm">{inp(as, setA)}</Row>
           <Row label="B · dimensión interior del conducto" color={C.in} unit="mm">{inp(bs, setB)}</Row>
           <Row label="ØDN equivalente (Huebscher)" color={C.mid} unit="mm">{r ? fmt(r.DNeq, 1) : ''}</Row>
-          <Row label="R · radio de la embocadura — PROVISIONAL = 0,125·ØDN equivalente (tabla 10A-2 pendiente)" color={C.mid} unit="mm">{r ? fmt(r.R, 2) : ''}</Row>
+          <Row label="R · radio de la embocadura = 0,125·ØDN equivalente (tabla 10A-2)" color={C.mid} unit="mm">{r ? fmt(r.R, 2) : ''}</Row>
           <Row label="C × D = (A + 2R) × (B + 2R)" color={C.out} unit="mm" bold>{r ? `${fmt(r.C, 1)} × ${fmt(r.D, 1)}` : ''}</Row>
           <Row label="Exterior de la pestaña (C + 60) × (D + 60)" color={C.mid} unit="mm">{r ? `${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}</Row>
           <Row label="Taladros por lado (horizontal · vertical), hoja 6P" color={C.mid} unit="">{r ? `${r.nM} · ${r.nN}` : ''}</Row>
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           {MAT_BELL(A, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R remite a la tabla 10A-2 (ØDN = diámetro equivalente), que no se ha recibido: se usa provisionalmente R = 0,125·ØDN equivalente, como en el circular.')}
+          {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R se toma de la tabla 10A-2 (R/D = 0,125, con ØDN = diámetro equivalente). Prevalece el espesor y el COPIC de la tabla 1A-1; en el 3D la chapa se dibuja sin espesor.')}
           <Fila3D id="blr" escena={r && A != null && B != null ? escenaBellRect({ A, B, C: r.C, D: r.D, R: r.R }) : null} />
         </tbody>
       </table>

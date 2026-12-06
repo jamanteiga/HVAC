@@ -843,7 +843,7 @@ export function bellmouthCircular(DN: number) {
   const R = BELL_R_D * DN, A = DN + 2 * R, n = Math.ceil(Math.round(((A + 20) * 3.14 / 60) / 2 * 1e9) / 1e9);
   return { R, A, n, De: A + 60 };
 }
-/** Terminal bellmouth rectangular (hoja 10B, tabla 10B-2): C×D = (A + 2R)×(B + 2R). R = 0,125·ØDN equivalente es PROVISIONAL (el plano remite a la tabla 10A-2, no recibida). Taladros: hoja 6P. */
+/** Terminal bellmouth rectangular (hoja 10B, tabla 10B-2): C×D = (A + 2R)×(B + 2R). R = 0,125·ØDN equivalente (tabla 10A-2, R/D = 0,125). Taladros: hoja 6P. */
 export function bellmouthRectangular(A: number, B: number) {
   if (!(A > 0) || !(B > 0) || A < B) return null;
   const DNeq = (1.3 * Math.pow(A * B, 0.625)) / Math.pow(A + B, 0.25), R = BELL_R_D * DNeq, C = A + 2 * R, D = B + 2 * R, m = mallaRectangular(C, D)!;
