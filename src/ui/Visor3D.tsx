@@ -141,8 +141,8 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
   const x0 = altoP / 2 / Math.tan(rad), abertura = wBr / sX;
   // conducto principal
   // Det. 4E-2 (cc con «a»): L = distancia entre topes del principal; el eje de la derivación corta la generatriz superior en el punto medio de L (L2/2 a cada lado)
-  const det = p.tipo === 'cc' && !!p.a, ox = det ? -altoP / 2 / Math.tan(rad) : 0;
-  const stub = Math.max(altoP, anchoP) * 0.75, Lm = p.tipo === 'ccr' ? p.L : det ? p.L + 2 * p.a! : 2 * (x0 + abertura / 2) + 1.5 * Math.max(altoP, anchoP);
+  const det = (p.tipo === 'cc' || p.tipo === 'ccr') && !!p.a, ox = det ? -altoP / 2 / Math.tan(rad) : 0;
+  const stub = det ? p.a! + 5 : Math.max(altoP, anchoP) * 0.75, Lm = p.tipo === 'ccr' ? p.L : det ? p.L + 2 * p.a! : 2 * (x0 + abertura / 2) + 1.5 * Math.max(altoP, anchoP);
   const r1 = p.D1 / 2, r2 = p.tipo === 'ccr' ? p.D2 / 2 : r1;
   const radioEn = (x: number) => (p.tipo === 'ccr' ? r1 + (r2 - r1) * Math.min(1, Math.max(0, (x + Lm / 2) / Lm)) : r1);
   const mP = mat(p.color, true);
@@ -164,7 +164,7 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
   } else for (let i = 0; i < 64; i++) { const t = 2 * Math.PI * i / 64; sec.push([p.D3 / 2 * Math.cos(t), p.D3 / 2 * Math.sin(t)]); }
   const inicio = (c: THREE.Vector3): number => {
     if (rect) return d.y > 1e-9 ? (p.A / 2 - c.y) / d.y : 0;
-    const f = (t: number) => { const P = c.clone().addScaledVector(d, t); return Math.hypot(P.y, P.z) - radioEn(P.x); };
+    const f = (t: number) => { const P = c.clone().addScaledVector(d, t); return Math.hypot(P.y, P.z) - radioEn(P.x + ox); };
     if (f(0) >= 0) return 0;
     let hi = 1; while (f(hi) < 0 && hi < 1e6) hi *= 2; let lo = 0;
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2;
