@@ -53,7 +53,7 @@ export function MontajeDampers() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>RECOMENDACIONES DE MONTAJE DEL EQUIPO PRA (DET. 20L-1 A 20L-8, TABLA 20L-1)</th></tr></thead>
         <tbody>
-          {fotoJ(<img src="./img/dmp20l.png" alt="Hoja 20L: recomendaciones de montaje" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {fotoJ(<img loading="lazy" decoding="async" src="./img/dmp20l.png" alt="Hoja 20L: recomendaciones de montaje" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="D · diámetro del conducto (Ød)" color={C.in} unit="mm">{selDN(ds, setD, DAMPER_DN)}</Row>
           {fila('20L-1', 'tramo recto aguas arriba del PRA (sin perturbaciones)', r.arriba4D, '4·D')}
           {fila('20L-2', 'distancia entre la derivación y el PRA', r.d1, '1·D')}
@@ -82,7 +82,7 @@ export function DiafragmaPag() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DIAFRAGMA REGULADOR DE CAUDAL (DET. 20B-1, 20B-2 Y 20B-4, TABLAS 20B-1 Y 20B-2)</th></tr></thead>
         <tbody>
-          {fotoJ(<img src="./img/dmp20b.png" alt="Hoja 20B: diafragma para conducto circular y rectangular" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {fotoJ(<img loading="lazy" decoding="async" src="./img/dmp20b.png" alt="Hoja 20B: diafragma para conducto circular y rectangular" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           {r.errores.map((m, i) => <tr key={i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
           <Row label="A · ancho de la brida del conducto rectangular" color={C.in} unit="mm">{inp(a, setA)}</Row>
           <Row label="B · alto de la brida del conducto rectangular" color={C.in} unit="mm">{inp(b, setB)}</Row>

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
-import { AllCommunityModule, ModuleRegistry, ColDef } from 'ag-grid-community';
+import { ModuleRegistry, ColDef, ClientSideRowModelModule, ClientSideRowModelApiModule, TextEditorModule, NumberEditorModule, SelectEditorModule, LargeTextEditorModule, CellStyleModule, RowStyleModule, RowSelectionModule, ColumnAutoSizeModule, ScrollApiModule, RenderApiModule, EventApiModule, CellApiModule, ColumnApiModule, RowApiModule, TooltipModule, LocaleModule, CheckboxEditorModule, RowAutoHeightModule } from 'ag-grid-community';
 import { gridThemeFor, useUi } from '../theme';
 import { Button, Toolbar, ToolbarButton, ToolbarDivider, Tooltip } from '@fluentui/react-components';
 import { Add24Regular, ArrowUp24Regular, ArrowDown24Regular, Delete24Regular, ArrowUpload24Regular } from '@fluentui/react-icons';
 
-ModuleRegistry.registerModules([AllCommunityModule]);
+// Solo los módulos de ag-grid que usa la aplicación (el paquete completo pesa más del doble).
+ModuleRegistry.registerModules([ClientSideRowModelModule, ClientSideRowModelApiModule, TextEditorModule, NumberEditorModule, SelectEditorModule, LargeTextEditorModule, CellStyleModule, RowStyleModule, RowSelectionModule, ColumnAutoSizeModule, ScrollApiModule, RenderApiModule, EventApiModule, CellApiModule, ColumnApiModule, RowApiModule, TooltipModule, LocaleModule, CheckboxEditorModule, RowAutoHeightModule]);
 
 
 /** Color de fondo con texto oscuro legible en cualquier tema. */

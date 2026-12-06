@@ -155,7 +155,7 @@ export function UnionMetu() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>UNIÓN BRIDA METU M2 / M3 (DET. 2F-4)</th></tr></thead>
         <tbody>
-          {fotoJ(<><FotoCotas cfg={COTAS['jn-metu']} alt="Unión con brida METU (det. 2F-4)" style={{ flex: '0 1 52%' }} v={{ AxB: ok ? `${cn(av)} × ${cn(bv)}` : null }} /><img src="./img/jn-metu-tabla.png" alt="Tabla 2G-1a: perfiles METU" style={{ flex: '0 1 45%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
+          {fotoJ(<><FotoCotas cfg={COTAS['jn-metu']} alt="Unión con brida METU (det. 2F-4)" style={{ flex: '0 1 52%' }} v={{ AxB: ok ? `${cn(av)} × ${cn(bv)}` : null }} /><img loading="lazy" decoding="async" src="./img/jn-metu-tabla.png" alt="Tabla 2G-1a: perfiles METU" style={{ flex: '0 1 45%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
           <Row label="Serie de perfil" color={C.in} unit=""><select value={serie} onChange={e => setSerie(e.target.value as SerieMetu)} style={selJ}><option value="M2">METU M2 (perfil 20 mm)</option><option value="M3">METU M3 (perfil 30 mm)</option></select></Row>
           <Row label="A · alto nominal del conducto" color={C.in} unit="mm"><input value={a} onChange={e => setA(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label="B · ancho nominal del conducto" color={C.in} unit="mm"><input value={b} onChange={e => setB(e.target.value)} inputMode="decimal" style={field} /></Row>

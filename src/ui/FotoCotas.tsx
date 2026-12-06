@@ -9,7 +9,7 @@ export function FotoCotas({ cfg, v, mal = [], alt, style, maxWidth }: { cfg: Cot
   return (
     <div style={{ width: '100%', maxWidth, containerType: 'inline-size', minWidth: 0, paddingBottom: cfg.pad ? `${(cfg.pad / cfg.w) * 100}%` : undefined, ...style }}>
       <div style={{ position: 'relative' }}>
-      <img src={cfg.src} alt={alt} style={{ width: '100%', height: 'auto', display: 'block' }} />
+      <img loading="lazy" decoding="async" src={cfg.src} alt={alt} style={{ width: '100%', height: 'auto', display: 'block' }} />
       {cfg.etq.map((e, i) => {
         const val = v[e.k] ?? null; const rojo = mal.includes(e.k);
         return (

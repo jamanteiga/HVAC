@@ -94,7 +94,7 @@ export function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{c.titulo}</th></tr></thead>
         <tbody>
-          {fotoJ(<img src={`./img/${c.img}.png`} alt={`Codo ${c.det}`} style={{ flex: '0 1 70%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {fotoJ(<img loading="lazy" decoding="async" src={`./img/${c.img}.png`} alt={`Codo ${c.det}`} style={{ flex: '0 1 70%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
           <Row label={c.largo ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
@@ -120,7 +120,7 @@ export function NwtDerivacion({ conica }: { conica: boolean }) {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{conica ? 'DERIVACIÓN CÓNICA A 45° PARA ESPIROTUBO (DET. 4E-3)' : 'DERIVACIÓN A 45° PARA ESPIROTUBO (DET. 4E-2)'}</th></tr></thead>
         <tbody>
-          {fotoJ(<img src={`./img/nwt-deriv-${conica ? 'e3' : 'e2'}.png`} alt={conica ? 'Derivación cónica (4E-3)' : 'Derivación a 45° (4E-2)'} style={{ flex: '0 1 85%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {fotoJ(<img loading="lazy" decoding="async" src={`./img/nwt-deriv-${conica ? 'e3' : 'e2'}.png`} alt={conica ? 'Derivación cónica (4E-3)' : 'Derivación a 45° (4E-2)'} style={{ flex: '0 1 85%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="ØDN1 · diámetro del principal (entrada)" color={C.in} unit="mm">{selDN(d1, setD1, NWT_DN)}</Row>
           {conica && <Row label="ØDN2 · diámetro del principal (salida)" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>}
           <Row label="ØDN3 · diámetro de la derivación" color={C.in} unit="mm">{selDN(d3, setD3, NWT_DN)}</Row>

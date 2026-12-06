@@ -117,7 +117,7 @@ export const nd = <span style={{ opacity: 0.5 }}>—</span>;
 export const f1 = (x: number | null | undefined, d = 1) => (x == null ? '' : fmt(x, Number.isInteger(x) ? 0 : d));
 
 // ---- Plenum MBB, difusor PKA, rejilla GS23-V y uniones (hojas 22A–22D) ----
-export const fotoImg = (src: string, alt: string, w = '48%') => <img src={`./img/${src}.png`} alt={alt} style={{ flex: `0 1 ${w}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />;
+export const fotoImg = (src: string, alt: string, w = '48%') => <img loading="lazy" decoding="async" src={`./img/${src}.png`} alt={alt} style={{ flex: `0 1 ${w}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />;
 
 export const cellT: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
 

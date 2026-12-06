@@ -56,7 +56,7 @@ export function CodosRectangulares() {
           <Row label="R exterior = R + W/2" color={C.mid} unit="mm">{f1(r.Ro)}</Row>
           <Row label={`Deflectores (splitters): X > ${CODO_X_DEFLECTORES}° y R/A o R/B < 1,5`} color={C.out} bold unit="">{xv == null || av == null || bv == null ? '' : r.requiere ? 'SÍ' : 'No'}</Row>
           {!mal && r.requiere && (<>
-            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><img src="./img/codo-splitters-nota.png" alt="Nota: codos rectangulares con splitters si R/A o R/B < 1,5 y X > 44°, ver hoja 1E" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '0 auto' }} /><img src="./img/codo-splitters-notas2.png" alt="Notas: splitters en curvas de más de 44°, mismo material y espesor que el codo (acero > 3 mm: chapa galvanizada de 3 mm), necesidad según tabla 1E-1" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '8px auto 0' }} /></td></tr>
+            <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><img loading="lazy" decoding="async" src="./img/codo-splitters-nota.png" alt="Nota: codos rectangulares con splitters si R/A o R/B < 1,5 y X > 44°, ver hoja 1E" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '0 auto' }} /><img loading="lazy" decoding="async" src="./img/codo-splitters-notas2.png" alt="Notas: splitters en curvas de más de 44°, mismo material y espesor que el codo (acero > 3 mm: chapa galvanizada de 3 mm), necesidad según tabla 1E-1" style={{ width: '100%', maxWidth: 640, display: 'block', margin: '8px auto 0' }} /></td></tr>
             <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><FotoCotas cfg={COTAS_CODO.det} v={vDet} alt="Detalle 1E: W, R1, R, R2, R3" maxWidth={g ? 640 : 560} style={{ margin: '0 auto' }} /></td></tr>
             <Row label={`Tabla 1E-1 · código (${r.fila?.txt ?? 'sin fila'})`} color={C.mid} unit="">{r.fila?.cod ?? ''}</Row>
             <Row label="Nº de álabes (según tabla 1E-1)" color={C.in} unit=""><select value={String(r.N ?? '')} onChange={e => setNal(e.target.value)} style={field}>{r.opciones.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{n}</option>)}</select></Row>
@@ -66,8 +66,8 @@ export function CodosRectangulares() {
             <Row label="Soldadura de los álabes: 3e (máx. 10 mm) – 25e · longitud de cordón / paso" color={C.out} unit="mm">{r.cordon != null ? `${f1(r.cordon)} / ${f1(r.paso)}` : na}</Row>
             <tr><td colSpan={3} style={{ ...cell, fontSize: 12 }}>Para R/W ≤ 1 y A &gt; 300 ver tabla 1E-1. Los radios se leen en el nomograma 1E-2 uniendo el radio interior (izquierda) con el exterior (derecha) y cortando en la columna de cada álabe (1º de 3, 1º de 2, 2º de 3…); aquí se calcula en escala logarítmica.</td></tr>
             <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <img src="./img/codo-splitter-tabla.png" alt="Tabla 1E-1 splitters" style={{ flex: '1 1 220px', maxWidth: 360, height: 'auto' }} />
-              <img src="./img/codo-splitter-grafico.png" alt="Tabla 1E-2 nomograma de radios" style={{ flex: '1 1 220px', maxWidth: 380, height: 'auto' }} />
+              <img loading="lazy" decoding="async" src="./img/codo-splitter-tabla.png" alt="Tabla 1E-1 splitters" style={{ flex: '1 1 220px', maxWidth: 360, height: 'auto' }} />
+              <img loading="lazy" decoding="async" src="./img/codo-splitter-grafico.png" alt="Tabla 1E-2 nomograma de radios" style={{ flex: '1 1 220px', maxWidth: 380, height: 'auto' }} />
             </div></td></tr>
           </>)}
           <Fila3D id="cod" escena={r.W != null && r.R != null && xv != null && !mal && av && bv ? escenaCodoRect({ W: r.W, H: plano === 'A' ? bv : av, R: r.R, X: xv, radios: r.radios, e: thk ? Number(thk) : 1 }) : null} />
