@@ -815,10 +815,10 @@ function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
           <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
           <Row label={c.largo ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
-          <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
+          <Row label="a · tramo recto (embocadura)" color={C.out} unit="mm" bold>{r.R != null ? '30' : ''}</Row>
           <Row label={`${c.num} COPIC · codo de ${c.ang}°${c.ang === 90 ? (c.largo ? ' de radio largo' : ' de radio corto') : ''}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ((c.ang === 90 && !c.largo ? '(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' : '') + NWT_NOTA)}
-          <Fila3D id={'nwc' + c.det} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R, a: r.a ?? undefined }) : null} />
+          <Fila3D id={'nwc' + c.det} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R, a: 30 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -847,7 +847,7 @@ function NwtDerivacion({ conica }: { conica: boolean }) {
           <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
           <Row label={`${conica ? '⑬' : '⑪'} COPIC · ${conica ? 'derivación cónica' : 'derivación'} a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de «Reducciones para ducto circular no estanco», en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
-          <Fila3D id={k} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2!, a: r.a ?? undefined }) : null} />
+          <Fila3D id={k} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2!, a: 30 }) : null} />
         </tbody>
       </table>
     </Card>

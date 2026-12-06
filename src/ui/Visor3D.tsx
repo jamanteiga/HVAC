@@ -96,7 +96,8 @@ function anilloSec(sc: Extract<Pieza, { k: 'loft' }>['s1'], k = 16): [number, nu
 }
 /** Cordón (rizado) anular de ancho w y perfil semicircular, con eje en Y. */
 function cordon(r: number, w: number, color: string): THREE.Object3D {
-  const h = Math.max(3, Math.min(6, r * 0.04)), pts = [new THREE.Vector2(r - 0.5, -w / 2), new THREE.Vector2(r + h, -w / 2), new THREE.Vector2(r + h, w / 2), new THREE.Vector2(r - 0.5, w / 2)];
+  const h = 0.15 * r, c = Math.min(3, w / 3), q = w / 2; // diámetro exterior un 15 % mayor, extremos achaflanados
+  const pts = [[r - 0.5, -q], [r + h - c, -q], [r + h, -q + c], [r + h, q - c], [r + h - c, q], [r - 0.5, q]].map(([x, y]) => new THREE.Vector2(x, y));
   const geo = new THREE.LatheGeometry(pts, 64), g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat(color, true)), borde(geo)); return g;
 }
 /** Transición (loft) entre dos secciones a lo largo del eje X, con tramos rectos en ambos extremos. */
