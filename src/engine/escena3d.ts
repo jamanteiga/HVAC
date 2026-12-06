@@ -454,3 +454,13 @@ export function escenaGS23(p: { dn: number; A: number; B: number }): Escena {
     { k: 'tubo', nombre: 'Cuello DN', forma: { t: 'circ', d: p.dn }, pared: 1, largo: 60, z: 125, color: '#8fb4d9' },
   ], nota: 'Rejilla de retorno GS23-V (hoja 22C): marco A×A (10 mm sobre el falso techo), caja B×B de 95 mm y cuello DN. Esquemático.' };
 }
+
+/** Válvula de mariposa (hojas 24A/24B): brida y contrabrida de espesor e (taladros n × Ød en ØD1, exterior ØD2) separadas la anchura C del cuerpo. */
+export function escenaValvula(p: { nd: number; D1: number; D2: number; d: number; n: number; e: number; C: number }): Escena {
+  const od = p.D1 - p.d - 4;
+  return { piezas: [
+    { k: 'placa', nombre: 'Brida', forma: { t: 'circ', d: p.D2 }, hueco: { t: 'circ', d: p.nd }, agujeros: agujerosCirculo(p.D1, p.n, p.d), t: p.e, z: p.e / 2, color: PIEZA },
+    { k: 'tubo', nombre: 'Cuerpo de la válvula (esquemático)', forma: { t: 'circ', d: od }, pared: Math.max(2, (od - p.nd) / 2), largo: p.C, z: p.e + p.C / 2, color: ACERO },
+    { k: 'placa', nombre: 'Contrabrida', forma: { t: 'circ', d: p.D2 }, hueco: { t: 'circ', d: p.nd }, agujeros: agujerosCirculo(p.D1, p.n, p.d), t: p.e, z: p.e + p.C + p.e / 2, color: PIEZA },
+  ], nota: 'Válvula de mariposa (24A-1): brida y contrabrida de acero (e) separadas la anchura C del cuerpo. Cuerpo, eje y mariposa esquemáticos (solo el cuerpo como tubo).' };
+}

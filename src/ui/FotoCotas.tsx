@@ -31,6 +31,12 @@ const rectBase = (o: { D: [number, number]; M: [number, number]; B: [number, num
 ];
 
 export const COTAS: Record<string, CotasCfg> = {
+  dif22a1: { src: './img/dif22a1.png', w: 442, h: 263, fs: 3.6, etq: [{ k: 'DN1', x: 22, y: 117, rot: true }, { k: 'DN2', x: 252, y: 186 }, { k: 'H', x: 367, y: 145, rot: true, t: v => `H = ${v ?? ''}`.replace(/ = $/, '') }] },
+  dif22a2: { src: './img/dif22a2.png', w: 471, h: 234, fs: 3.6, etq: [{ k: 'D', x: 195, y: 9 }, { k: 'F', x: 66, y: 106, rot: true }, { k: 'A', x: 62, y: 157 }, { k: 'E', x: 130, y: 219 }, { k: 'L', x: 232, y: 219 }, { k: 'B', x: 323, y: 129, rot: true }] },
+  dif22b: { src: './img/dif22b.png', w: 419, h: 341, fs: 3.4, etq: [{ k: 'U', x: 181, y: 133, t: v => `U×U${v ? ` = ${v}×${v}` : ''}` }, { k: 'dn', x: 181, y: 148, t: v => `ØDN1${v ? ` = ${v}` : ''}` }, { k: 'A', x: 181, y: 297, t: v => `A×A${v ? ` = ${v}×${v}` : ''}` }] },
+  dif22c: { src: './img/dif22c.png', w: 404, h: 431, fs: 3.4, etq: [{ k: 'B', x: 168, y: 190, t: v => `B×B${v ? ` = ${v}×${v}` : ''}` }, { k: 'dn', x: 168, y: 216, t: v => `DN${v ? ` = ${v}` : ''}` }, { k: 'A', x: 168, y: 343, t: v => `A×A${v ? ` = ${v}×${v}` : ''}` }] },
+  vm24a1: { src: './img/vm24a1.png', w: 626, h: 422, fs: 3.2, etq: [{ k: 'e', x: 198, y: 343 }, { k: 'e2', l: 'e', x: 358, y: 350 }, { k: 'C', x: 282, y: 349 }, { k: 'X', x: 333, y: 243 }, { k: 'Da', x: 459, y: 190, rot: true }, { k: 'Db', x: 491, y: 190, rot: true }] },
+  vm24a3: { src: './img/vm24a3.png', w: 458, h: 462, fs: 3.4, etq: [{ k: 'S', l: 'S°', x: 270, y: 16 }, { k: 'd', l: 'Ød', x: 441, y: 133 }, { k: 'n', x: 93, y: 334, t: v => `n = ${v ?? ''} HOLES` }, { k: 'D1', x: 232, y: 170, ang: -48 }, { k: 'D2', x: 215, y: 262, ang: -48 }] },
   'brida-circular': { src: './img/brida-circular.png', w: 800, h: 645, fs: 3.8, etq: [{ k: 'Di', x: 665, y: 290, rot: true }, { k: 'Db', x: 708, y: 290, rot: true }, { k: 'De', x: 757, y: 290, rot: true }, { k: 'n', x: 185, y: 570, t: nT('HOLES Ø12') }] },
   brida4: { src: './img/brida4.png', w: 686, h: 492, fs: 3.8, etq: [{ k: 'Di', l: 'ØD1', x: 585, y: 240, rot: true }, { k: 'Db', l: 'ØDb', x: 620, y: 240, rot: true }, { k: 'De', l: 'ØDe', x: 655, y: 240, rot: true }, { k: 'n', x: 110, y: 472, t: nT('HOLES Ø7') }] },
   brida2: { src: './img/brida2.png', w: 894, h: 604, fs: 3.3, etq: [{ k: 'D1', l: 'ØD1', x: 783, y: 300, rot: true }, { k: 'Db', l: 'ØDb', x: 818, y: 300, rot: true }, { k: 'De', l: 'ØDe', x: 862, y: 300, rot: true }, { k: 'n', x: 125, y: 550, t: nT('HOLES Ø12') }] },

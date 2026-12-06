@@ -12,7 +12,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23, VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
-import { escenaPKA, escenaGS23 } from '../engine/escena3d';
+import { escenaPKA, escenaGS23, escenaValvula } from '../engine/escena3d';
 import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
 import type { DamperTipo } from '../engine/components';
 import { escenaDamper } from '../engine/escena3d';
@@ -842,7 +842,7 @@ function PlenumMBB() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PLENUM «MBB» PARA DIFUSOR TIPO «PKA» (DET. 22A-1 A 22A-3, TABLAS 22A-1 Y 22A-2)</th></tr></thead>
         <tbody>
-          {fotoJ(<>{fotoImg('dif22a1', 'Det. 22A-1', '46%')}{fotoImg('dif22a2', 'Det. 22A-2', '46%')}{fotoImg('dif22a3', 'Det. 22A-3', '40%')}</>)}
+          {fotoJ(<><FotoCotas cfg={COTAS.dif22a1} alt="Det. 22A-1" style={{ flex: '0 1 46%' }} v={{ DN1: String(d1), DN2: String(d2), H: r ? `${r.Hmin}–${r.Hmax}` : null }} /><FotoCotas cfg={COTAS.dif22a2} alt="Det. 22A-2" style={{ flex: '0 1 46%' }} v={r ? { D: String(r.D), F: String(r.F), A: String(r.A), E: String(r.E), L: String(r.L), B: String(r.B) } : {}} />{fotoImg('dif22a3', 'Det. 22A-3', '40%')}</>)}
           <Row label="ØDN1 · diámetro del conducto de entrada" color={C.in} unit="mm">{selDN(d1s, setD1, PLENUM_DN1)}</Row>
           <Row label="ØDN2 · diámetro del cuello de salida" color={C.in} unit="mm">{selDN(String(d2), setD2, op2)}</Row>
           <Row label="F" color={C.out} unit="mm" bold>{r ? String(r.F) : ''}</Row>
@@ -869,7 +869,7 @@ function DifusorPKA() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DIFUSOR TIPO «PKA» (DET. 22B-1 Y 22B-2, TABLAS 22B-1 Y 22B-2)</th></tr></thead>
         <tbody>
-          {fotoJ(fotoImg('dif22b', 'Det. 22B-1 y 22B-2', '70%'))}
+          {fotoJ(<FotoCotas cfg={COTAS.dif22b} alt="Det. 22B-1 y 22B-2" style={{ flex: '0 1 70%' }} v={r ? { U: String(r.U), dn: String(d), A: String(r.A) } : {}} />)}
           <Row label="ØDN1 · diámetro nominal del cuello" color={C.in} unit="mm">{selDN(ds, setD, DIF_PKA_DN)}</Row>
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="U · lado del cuerpo (U × U)" color={C.out} unit="mm" bold>{r ? String(r.U) : ''}</Row>
@@ -890,7 +890,7 @@ function RejillaGS23() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLA DE RETORNO TIPO «GS23-V» (DET. 22C-1 Y 22C-2, TABLAS 22C-1 Y 22C-2)</th></tr></thead>
         <tbody>
-          {fotoJ(fotoImg('dif22c', 'Det. 22C-1 y 22C-2', '48%'))}
+          {fotoJ(<FotoCotas cfg={COTAS.dif22c} alt="Det. 22C-1 y 22C-2" style={{ flex: '0 1 48%' }} v={r ? { B: String(r.B), dn: String(r.dn1), A: String(r.A) } : {}} />)}
           <Row label="Tamaño de la rejilla" color={C.in} unit="">{selDN(ts, setT, REJ_GS23_TAM)}</Row>
           <Row label="ØDN1 · diámetro del conducto" color={C.out} unit="mm" bold>{r ? String(r.dn1) : ''}</Row>
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
@@ -931,7 +931,7 @@ function ValvulaMariposa() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>VÁLVULA DE MARIPOSA: MONTAJE Y VALORES (DET. 24A-1 Y 24A-3, TABLAS 24B-1 Y 24B-2)</th></tr></thead>
         <tbody>
-          {fotoJ(<>{fotoImg('vm24a1', 'Det. 24A-1: montaje de la válvula', '58%')}{fotoImg('vm24a3', 'Det. 24A-3: brida', '36%')}</>)}
+          {fotoJ(<><FotoCotas cfg={COTAS.vm24a1} alt="Det. 24A-1: montaje de la válvula" style={{ flex: '0 1 58%' }} v={r ? { e: `${r.eAc}/${r.eAl}`, e2: `${r.eAc}/${r.eAl}`, C: String(r.C), X: String(r.X), Da: String(r.Da), Db: String(r.Db) } : {}} /><FotoCotas cfg={COTAS.vm24a3} alt="Det. 24A-3: brida" style={{ flex: '0 1 36%' }} v={r ? { S: fmt(r.S, 1), d: String(r.d), n: String(r.n), D1: String(r.D1), D2: String(r.D2) } : {}} /></>)}
           <Row label="ND · diámetro nominal de la válvula" color={C.in} unit="mm">{selDN(ns, setN, VALVULA_ND)}</Row>
           <Row label="ØD1 · circunferencia de taladros" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
           <Row label="ØD2 · diámetro exterior de la brida" color={C.out} unit="mm" bold>{r ? String(r.D2) : ''}</Row>
@@ -950,6 +950,7 @@ function ValvulaMariposa() {
           <Row label="③ Arandela plana (DIN 125 A)" color={C.mid} unit="">{r ? `${r.rosca} · ${r.arandela}` : ''}</Row>
           <Row label="⑤ Placa de brida: acero / aluminio" color={C.mid} unit="">{r ? `${r.eAc} mm · ${r.placaAc}  /  ${r.eAl} mm · ${r.placaAl}` : ''}</Row>
           {notaJ('Notas: 1.– Para detalles de penetración ver hoja 3A. 2.– Valores: tablas 24B-1. 3.– Materiales: tabla 24D-1. 4.– Cuando sea necesario, el actuador de la válvula tendrá transmisión remota. 5.– El detalle 24A-2 se usará como alternativa al 24A-1 para válvulas hasta ND150. (1) Materiales de brida y contrabrida. (2) Solo para aluminio. (3) Da y Db son la dimensión interior mínima y la exterior máxima admisible del conducto. Selección de materiales: tabla 24B-2 (la columna de tornillos «acero–acero» y la de «acero» se transcriben como en el plano). Cantidad de tuercas = 2·n.')}
+          <Fila3D id="vmr" escena={r ? escenaValvula({ nd, D1: r.D1, D2: r.D2, d: r.d, n: r.n, e: r.eAc, C: r.C }) : null} />
         </tbody>
       </table>
     </Card>
