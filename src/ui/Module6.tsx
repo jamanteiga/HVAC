@@ -1241,13 +1241,13 @@ export function Module6({ sub }: { sub: SubM6 }) {
         {(sub === 'bridas' || sub === 'penetraciones') && <Text weight="bold" size={400} style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>}
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{sub === 'penetraciones' ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
+      {(sub === 'codos' || sub === 'conductos' || sub === 'reduccionesP') && <Text size={300} style={{ color: 'var(--subtle)' }}>Despliega el apartado en el menú y elige un subapartado.</Text>}
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
-      {sub === 'codos' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><CodosRectangulares /><CodoGajos /><CodoDosRadios /></div>}
-      {(sub === 'espirotubo' || sub === 'conductos') && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
       {sub === 'acoplamiento' && <div style={{ maxWidth: 1000 }}><NwtAcoplamiento /></div>}
-      {(sub === 'reducciones' || sub === 'reduccionesP') && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
+      {sub === 'reducciones' && <div style={{ maxWidth: 1000 }}><NwtReduccion /></div>}
       {/^ce\d$/.test(sub) && <div style={{ maxWidth: 1000 }}><NwtCodo c={CODOS_DET[Number(sub[2])]} /></div>}
       {sub === 'deriv45' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica={false} /></div>}
       {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}
