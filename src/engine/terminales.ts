@@ -1,0 +1,55 @@
+import type { DuctRow, GrilleRow } from './types';
+import { REJ_GS23, DIF_PKA, PLENUM_DN1, rejillaGS23 } from './components';
+import { esCirc } from './ducts';
+
+/** Cuello (boca de conexión) de un terminal: rectangular (a × b) o circular (d), en mm. */
+export interface Cuello { a?: number | null; b?: number | null; d?: number | null }
+export interface TerminalOpc { id: string; nombre: string; cuello: Cuello; /** ficha del módulo 6 con su detalle */ sub?: string }
+
+const pos = (x: unknown): x is number => typeof x === 'number' && x > 0;
+/** Terminales entre los que se puede elegir al final de un tramo: rejillas exteriores del proyecto y terminales comerciales del módulo 6. */
+export function catalogoTerminales(grilles: GrilleRow[]): TerminalOpc[] {
+  const o: TerminalOpc[] = [];
+  for (const g of grilles) if (pos(g.alto) && pos(g.ancho)) o.push({ id: 'G:' + g.uid, nombre: `Rejilla exterior ${g.idRejilla || '#' + g.nr} (${g.alto}×${g.ancho})`, cuello: { a: g.alto, b: g.ancho } });
+  for (const r of REJ_GS23) o.push({ id: 'GS23:' + r[0], nombre: `Rejilla GS23-V tam. ${r[0]} (Ø${r[1]})`, cuello: { d: rejillaGS23(r[0])!.dn1 }, sub: 'rejGS23' });
+  for (const r of DIF_PKA) o.push({ id: 'PKA:' + r[0], nombre: `Difusor PKA Ø${r[0]}`, cuello: { d: r[0] }, sub: 'difPKA' });
+  for (const d of PLENUM_DN1) o.push({ id: 'MBB:' + d, nombre: `Plenum MBB ØDN1 ${d}`, cuello: { d }, sub: 'plenumMBB' });
+  o.push({ id: 'manual', nombre: 'Otro terminal (medidas a mano)', cuello: {} });
+  return o;
+}
+
+export interface Concordancia {
+  estado: 'ok' | 'transicion' | 'falta';
+  texto: string;
+  /** apartado del módulo 6 que resuelve la diferencia (transición o reducción) */
+  sub?: 'transiciones' | 'reducciones';
+  /** relación de áreas cuello / final del tramo (para valorar la transición) */
+  areaRel?: number;
+}
+const areaMm2 = (c: Cuello) => (pos(c.d) ? Math.PI * c.d ** 2 / 4 : pos(c.a) && pos(c.b) ? c.a * c.b : null);
+/** Comprueba si el final del tramo (medidas Foran) encaja en el cuello del terminal y, si no, qué hace falta. */
+export function concordancia(r: DuctRow, cuello: Cuello): Concordancia {
+  const circ = esCirc(r);
+  const fin: Cuello = circ ? { d: r.fDiam } : { a: r.fAlto, b: r.fAncho };
+  const finOk = circ ? pos(fin.d) : pos(fin.a) && pos(fin.b);
+  const cuOk = pos(cuello.d) || (pos(cuello.a) && pos(cuello.b));
+  if (!finOk) return { estado: 'falta', texto: 'Faltan las medidas del conducto.' };
+  if (!cuOk) return { estado: 'falta', texto: 'Faltan las medidas del cuello del terminal.' };
+  const af = areaMm2(fin)!, ac = areaMm2(cuello)!, areaRel = ac / af;
+  const dim = (c: Cuello) => (pos(c.d) ? `Ø${c.d}` : `${c.a}×${c.b}`);
+  if (circ && pos(cuello.d)) {
+    return fin.d === cuello.d ? { estado: 'ok', texto: `Coincide: Ø${cuello.d}.`, areaRel } : { estado: 'transicion', texto: `Ø${fin.d} ≠ Ø${cuello.d}: hace falta una reducción o ampliación circular.`, sub: 'reducciones', areaRel };
+  }
+  if (!circ && !pos(cuello.d)) {
+    const igual = (fin.a === cuello.a && fin.b === cuello.b) || (fin.a === cuello.b && fin.b === cuello.a);
+    return igual ? { estado: 'ok', texto: `Coincide: ${dim(cuello)}.`, areaRel } : { estado: 'transicion', texto: `${dim(fin)} ≠ ${dim(cuello)}: hace falta una transición rectangular.`, sub: 'transiciones', areaRel };
+  }
+  const tipo = circ ? 'circular → rectangular' : 'rectangular → circular';
+  return { estado: 'transicion', texto: `${dim(fin)} → ${dim(cuello)}: transición ${tipo}.`, sub: 'transiciones', areaRel };
+}
+/** Cuello del terminal elegido en un tramo (o null si no hay). */
+export function cuelloDe(r: DuctRow, cat: TerminalOpc[]): { op: TerminalOpc; cuello: Cuello } | null {
+  if (!r.terminal) return null;
+  const op = cat.find(x => x.id === r.terminal); if (!op) return null;
+  return { op, cuello: op.id === 'manual' ? r.termCuello ?? {} : op.cuello };
+}

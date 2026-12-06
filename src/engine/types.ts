@@ -54,6 +54,8 @@ export interface DuctRow {
   continuaDe?: string | null;   // uid del tramo del que es continuación (mismo nivel, otra velocidad/zona)
   padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
   velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)
+  terminal?: string;                            // terminal al final del tramo (id del catálogo: G:uid, GS23:350, PKA:200, MBB:200, manual)
+  termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)
 }
 
 export interface GrilleRow {

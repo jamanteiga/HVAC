@@ -6,6 +6,7 @@ import { Flowchart24Regular, ArrowSync24Regular, ArrowDownload24Regular, Save24R
 import { exportDuctosExcel } from '../io/exportLazy';
 import { EsquemaConductos } from './EsquemaConductos';
 import { EnlacesComp } from './EnlacesComp';
+import { catalogoTerminales, concordancia, cuelloDe } from '../engine/terminales';
 import { saveToFile, openFromFile } from '../io/file';
 import { useStore, useSave } from '../store';
 import { useNav } from '../nav';
@@ -42,7 +43,8 @@ function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject } = useStore();
   const d = p.design; const [msg, setMsg] = useState(''); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
-  const rows = useMemo(() => p.ducts.map(r => ({ ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1 })), [p.ducts, d, niveles]);
+  const cat = useMemo(() => catalogoTerminales(p.grilles), [p.grilles]);
+  const rows = useMemo(() => p.ducts.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello) } : null }; }), [p.ducts, d, niveles, cat]);
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
@@ -56,6 +58,7 @@ function Ducts() {
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
+    { headerName: 'Terminal', width: 150, minWidth: 80, editable: false, valueGetter: (x: any) => (x.data?._t ? `${x.data._t.con.estado === 'ok' ? '✔' : x.data._t.con.estado === 'transicion' ? '⚠' : '·'} ${x.data._t.nombre}` : ''), tooltipValueGetter: (x: any) => x.data?._t?.con.texto, cellStyle: (x: any) => paint(x.data?._t ? (x.data._t.con.estado === 'ok' ? COLORS.green : x.data._t.con.estado === 'transicion' ? '#fde68a' : undefined) : undefined, false), headerTooltip: 'Terminal al final del tramo (se elige en el árbol de la izquierda) y si sus medidas encajan' },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string], minWidth: 36 } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
