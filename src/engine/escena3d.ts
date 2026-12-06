@@ -245,39 +245,54 @@ export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Esc
   ], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød: el aislamiento (ØD) cubre todo el componente, codo y 30 mm de parte recta en cada extremo, y termina en un tope de 10 mm; el conducto interior Ød recorre toda la pieza.` };
 }
 
+const AISL = '#d9d2b8';
+/** Conducto interior Ød y aislamiento (de Ød a ØD − 2, en contacto con el conducto y con la envolvente) de longitud L centrados en z. */
+const interior = (d: number, D: number, L: number, z = 0, ext = 20): Pieza[] => [
+  { k: 'tubo', nombre: 'Conducto interior Ød', forma: { t: 'circ', d }, pared: 1, largo: L + ext, z, color: DUCTO },
+  { k: 'tubo', nombre: 'Aislamiento', forma: { t: 'circ', d: D - 2 }, pared: (D - 2 - d) / 2, largo: L, z, color: AISL },
+];
 /** Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, topes separados L y 30 mm de parte recta tras cada tope. */
-export function escenaReduccionHH(p: { D1: number; D2: number; L: number }): Escena {
-  return { piezas: [{ k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: true, color: GALV }], nota: 'Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, con topes separados L y 30 mm de parte recta tras cada tope.' };
+export function escenaReduccionHH(p: { d1: number; d2: number; D1: number; D2: number; L: number }): Escena {
+  return { piezas: [
+    { k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: true, color: GALV },
+    { k: 'loft', nombre: 'Conducto interior', s1: { t: 'circ', d: p.d1, cy: 0 }, s2: { t: 'circ', d: p.d2, cy: 0 }, L: p.L, stub: 50, stub2: 50, color: DUCTO },
+    { k: 'placa', nombre: 'Aislamiento (extremo mayor)', forma: { t: 'circ', d: p.D1 - 2 }, hueco: { t: 'circ', d: p.d1 }, t: 2, z: -39, color: AISL },
+    { k: 'placa', nombre: 'Aislamiento (extremo menor)', forma: { t: 'circ', d: p.D2 - 2 }, hueco: { t: 'circ', d: p.d2 }, t: 2, z: p.L + 39, color: AISL },
+  ], nota: 'Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2 con el conducto interior Ød1 → Ød2 y el aislamiento entre ambos (visible en las caras de los extremos), topes separados L y 30 mm de parte recta tras cada tope.' };
 }
 
 /** Acoplamiento macho aislado (hoja 40): manguito ØD1 con cordón central de 10 mm; la longitud es esquemática (≈0,75·ØD1, múltiplo de 5). */
-export function escenaAcopMacho(p: { D1: number }): Escena {
+export function escenaAcopMacho(p: { d: number; D1: number }): Escena {
   const L = Math.round((0.75 * p.D1) / 5) * 5;
   return { piezas: [
+    ...interior(p.d, p.D1, L),
     { k: 'tubo', nombre: 'Acoplamiento macho aislado', forma: { t: 'circ', d: p.D1 }, pared: 1, largo: L, z: 0, color: GALV },
     { k: 'cordon', nombre: 'Cordón central', d: p.D1, z: 0, ancho: 10, color: GALV },
   ], nota: 'Acoplamiento macho aislado (hoja 40): manguito de diámetro exterior ØD1 con cordón central. Longitud esquemática.' };
 }
 
 /** Acoplamiento hembra con aislamiento (hoja 4P): manguito ØD1 de longitud L (tabla 4P-1). */
-export function escenaAcopHembra(p: { D1: number; L: number }): Escena {
+export function escenaAcopHembra(p: { d: number; D1: number; L: number }): Escena {
   return { piezas: [
+    ...interior(p.d, p.D1, p.L),
     { k: 'tubo', nombre: 'Acoplamiento hembra aislado', forma: { t: 'circ', d: p.D1 }, pared: 1, largo: p.L, z: 0, color: GALV },
   ], nota: 'Acoplamiento hembra con aislamiento (hoja 4P): manguito de diámetro exterior ØD1 y longitud L. La ranura central del dibujo no está modelada.' };
 }
 
 /** Tapón macho aislado (hoja 4Q): manguito ØD de longitud L cerrado por un extremo, con cordón en el borde. */
-export function escenaTaponMacho(p: { D: number; L: number }): Escena {
+export function escenaTaponMacho(p: { d: number; D: number; L: number }): Escena {
   return { piezas: [
+    ...interior(p.d, p.D, p.L - 2, 0, 0),
     { k: 'tubo', nombre: 'Tapón macho aislado', forma: { t: 'circ', d: p.D }, pared: 1, largo: p.L, z: 0, color: GALV },
     { k: 'placa', nombre: 'Fondo del tapón', forma: { t: 'circ', d: p.D }, t: 1, z: -p.L / 2, color: GALV },
     { k: 'cordon', nombre: 'Cordón del borde', d: p.D, z: -p.L / 2 + 5, ancho: 10, color: GALV },
   ], nota: 'Tapón macho aislado (hoja 4Q): manguito de diámetro exterior ØD y longitud L, cerrado por un extremo. Modelo esquemático.' };
 }
 /** Tapón hembra aislado (hoja 4R): manguito ØD con 30 mm de parte recta, cerrado por un extremo; longitud esquemática ≈ 0,4·ØD. */
-export function escenaTaponHembra(p: { D: number }): Escena {
+export function escenaTaponHembra(p: { d: number; D: number }): Escena {
   const L = Math.round((0.4 * p.D) / 5) * 5;
   return { piezas: [
+    ...interior(p.d, p.D, L - 2, 0, 0),
     { k: 'tubo', nombre: 'Tapón hembra aislado', forma: { t: 'circ', d: p.D }, pared: 1, largo: L, z: 0, color: GALV },
     { k: 'placa', nombre: 'Fondo del tapón', forma: { t: 'circ', d: p.D }, t: 1, z: -L / 2, color: GALV },
     { k: 'cordon', nombre: 'Cordón del borde', d: p.D, z: -L / 2 + 5, ancho: 10, color: GALV },
@@ -300,7 +315,7 @@ export function escenaDuctoEstanco(p: { D: number; e: number; L: number }): Esce
 
 /** Codo soldable de radio corto (hojas 4V/4W): codo de acero ØD con radio a la línea media R = a, sin espesor. */
 export function escenaCodoSoldable(p: { ang: 45 | 90; D: number; a: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: `Codo soldable de ${p.ang}°`, D: p.D, R: p.a, Z: p.ang, n: p.ang === 90 ? 10 : 6, a: 0, color: ACERO }], nota: `Codo de acero soldable de ${p.ang}°, radio a la línea media R = a (superficie exterior, sin espesor).` };
+  return { piezas: [{ k: 'gajos', nombre: `Codo soldable de ${p.ang}°`, D: p.D, R: p.a, Z: p.ang, n: p.ang === 90 ? 10 : 6, a: 30, color: ACERO }], nota: `Codo de acero soldable de ${p.ang}°, radio a la línea media R = a (superficie exterior, sin espesor), con 30 mm de tramo recto en cada extremo.` };
 }
 
 /** Malla metálica circular no comercial (hoja 8A): marco en U de chapa de 1,5 mm (30 mm de ala) alrededor de una malla de 4 mm; taladros Ø7 en el círculo ØA + 30. */

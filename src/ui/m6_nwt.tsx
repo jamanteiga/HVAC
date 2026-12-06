@@ -317,7 +317,7 @@ export function TaponMacho() {
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Tapón macho para ductos aislados. Valores según tabla 4Q-1.')}
-          <Fila3D id="tpm" escena={r ? escenaTaponMacho({ D: r.D, L: r.L }) : null} />
+          <Fila3D id="tpm" escena={r ? escenaTaponMacho({ d, D: r.D, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
@@ -340,7 +340,7 @@ export function TaponHembra() {
           <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Tapón hembra para ductos aislados. Valores según tabla 4R-1. Parte recta: 30 mm.')}
-          <Fila3D id="tph" escena={r ? escenaTaponHembra({ D: r.D }) : null} />
+          <Fila3D id="tph" escena={r ? escenaTaponHembra({ d, D: r.D }) : null} />
         </tbody>
       </table>
     </Card>
@@ -364,7 +364,7 @@ export function AcoplamientoHembra() {
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Acoplamiento hembra para ductos aislados. Valores según tabla 4P-1.')}
-          <Fila3D id="ach" escena={r ? escenaAcopHembra({ D1: r.D1, L: r.L }) : null} />
+          <Fila3D id="ach" escena={r ? escenaAcopHembra({ d, D1: r.D1, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
@@ -387,7 +387,7 @@ export function AcoplamientoMacho() {
           <Row label="ØD1 · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Acoplamiento macho para ductos aislados. Valores según tabla 4O-1.')}
-          <Fila3D id="acm" escena={r ? escenaAcopMacho({ D1: r.D1 }) : null} />
+          <Fila3D id="acm" escena={r ? escenaAcopMacho({ d, D1: r.D1 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -413,7 +413,7 @@ export function ReduccionHH() {
           <Row label="L · distancia entre topes" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Reducción hembra-hembra para ductos aislados. Valores según tabla 4Ñ-1. Parte recta tras cada tope: 30 mm.')}
-          <Fila3D id="rhh" escena={r ? escenaReduccionHH({ D1: r.D1, D2: r.D2, L: r.L }) : null} />
+          <Fila3D id="rhh" escena={r ? escenaReduccionHH({ d1, d2, D1: r.D1, D2: r.D2, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
