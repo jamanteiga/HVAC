@@ -235,3 +235,8 @@ export function escenaDeriv90Ais(p: { D1: number; D3: number; L: number; H: numb
 export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Escena {
   return { piezas: [{ k: 'gajos', nombre: `Codo aislado ${p.ang}°`, D: p.d, D0: p.D, R: p.d, Z: p.ang, n: p.ang >= 90 ? 5 : p.ang > 30 ? 4 : 3, a: 30, tope: true, color: GALV }], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød; el extremo de entrada tiene el diámetro exterior ØD.` };
 }
+
+/** Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, topes separados L y 30 mm de parte recta tras cada tope. */
+export function escenaReduccionHH(p: { D1: number; D2: number; L: number }): Escena {
+  return { piezas: [{ k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: true, color: GALV }], nota: 'Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, con topes separados L y 30 mm de parte recta tras cada tope.' };
+}

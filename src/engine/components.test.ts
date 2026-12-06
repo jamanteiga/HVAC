@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado } from './components';
+import { codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -144,5 +144,12 @@ describe('accesorios aislados (4I-1, 4J-1, 4K-1)', () => {
   it('codos aislados', () => {
     expect(codoAislado(90, 250)).toEqual({ D: 280, L: 242, m: 3.6, copic: '22758067', rm: 250 }); expect(codoAislado(60, 300)?.L).toBe(173);
     for (const d of [100, 125, 160, 200, 250, 300]) expect(Math.abs(codoAislado(60, d)!.L - d * Math.tan(Math.PI / 6))).toBeLessThan(1);
+  });
+});
+
+describe('reducciones hembra-hembra aisladas (4Ñ-1)', () => {
+  it('tabla', () => {
+    expect(REDUC_HH.length).toBe(45); expect(REDUC_HH_D1).toEqual([100, 125, 160, 180, 200, 224, 250, 280, 300]);
+    expect(reduccionHH(100, 80)).toEqual({ D1: 132, D2: 112, L: 26, m: 0.32 }); expect(reduccionHH(300, 280)?.L).toBe(58); expect(reduccionHHd2(160)).toEqual([80, 100, 125]); expect(reduccionHH(100, 100)).toBeNull();
   });
 });
