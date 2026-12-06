@@ -425,3 +425,15 @@ export function escenaKoolair(p: { D: number; L: number; H: number; A: number })
     { k: 'placa', nombre: 'Lamas', forma: { t: 'rect', w: wL, h: wH }, agujeros: ag, t: Math.min(p.A, 6), z: p.D / 2 + p.A / 2, color: ALU },
   ], nota: 'Rejilla de extracción Koolair 21SVC (hoja 12E) sobre conducto circular: marco L × H de espesor A y lamas, esquemático. El conducto se dibuja sin el recorte (L − 5) × (H − 5) y la rejilla sobre la generatriz superior.' };
 }
+
+/** Damper (hojas 20F–20I): manguito Ød de longitud L con extremos de cordón y lámina interior (esquemático). Con regAis, envolvente aislada ØD. */
+export function escenaDamper(p: { d: number; L: number; D?: number | null; tipo: 'reg' | 'est' | 'anti' | 'regAis' }): Escena {
+  const piezas: Pieza[] = [
+    { k: 'tubo', nombre: 'Cuerpo del damper', forma: { t: 'circ', d: p.d }, pared: 1, largo: p.L, z: 0, color: GALV },
+    { k: 'cordon', nombre: 'Cordón de unión (extremo 1)', d: p.d, z: -p.L / 2 + 8, ancho: 8, color: GALV },
+    { k: 'cordon', nombre: 'Cordón de unión (extremo 2)', d: p.d, z: p.L / 2 - 8, ancho: 8, color: GALV },
+    { k: 'placa', nombre: p.tipo === 'anti' ? 'Lámina antirretorno' : 'Lámina del damper', forma: { t: 'circ', d: p.d - 4 }, t: 1.5, z: 0, color: '#8896a4' },
+  ];
+  if (p.tipo === 'regAis' && p.D) piezas.push({ k: 'tubo', nombre: 'Envolvente aislada', forma: { t: 'circ', d: p.D }, pared: 1, largo: p.L, z: 0, color: '#d9d2b8' });
+  return { piezas, nota: 'Damper (hojas 20F–20I): cuerpo cilíndrico de diámetro Ød y longitud L, con lámina interior. El mando y la carcasa lateral del dibujo no están modelados.' };
+}

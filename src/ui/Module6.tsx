@@ -9,6 +9,9 @@ import { lazyRetry } from './lazyRetry';
 import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
+import { DAMPER, DAMPER_DN, damper, DIAFRAGMA_MAT, diafragmaRect } from '../engine/components';
+import type { DamperTipo } from '../engine/components';
+import { escenaDamper } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
 import { KOOLAIR_21SVC, koolairSeleccion } from '../engine/components';
 import { escenaKoolair } from '../engine/escena3d';
@@ -718,7 +721,66 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'portada' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+// ---- Dampers (hojas 20F, 20G, 20H, 20I) ----
+const DMP_CFG: Record<DamperTipo, { id: string; foto: string; desc: string }> = {
+  reg: { id: 'dmr', foto: 'dmp20f', desc: 'Damper regulador de caudal para conducto helicoidal.' },
+  est: { id: 'dme', foto: 'dmp20g', desc: 'Damper estanco para conducto helicoidal.' },
+  anti: { id: 'dma', foto: 'dmp20h', desc: 'Damper antirretorno: la lámina solo permite el paso del aire en un sentido.' },
+  regAis: { id: 'dmi', foto: 'dmp20i', desc: 'Damper regulador de caudal para conducto aislado; ØD es el diámetro exterior del aislamiento.' },
+};
+function DamperPag({ tipo }: { tipo: DamperTipo }) {
+  const cfg = DMP_CFG[tipo], dat = DAMPER[tipo];
+  const [ds, setD] = usePS(`${cfg.id}.d`, '125');
+  const d = Number(ds), r = damper(tipo, d);
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{`${dat.nombre.toUpperCase()} (DET. ${dat.hoja}-1)`}</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[cfg.foto]} alt={`${dat.nombre} (det. ${dat.hoja}-1)`} style={{ flex: '0 1 52%' }} v={{ d: String(d), L: r ? String(r.L) : null, D: r?.D ? String(r.D) : null }} />)}
+          <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, DAMPER_DN)}</Row>
+          {tipo === 'regAis' && <Row label="ØD · diámetro exterior (con aislamiento)" color={C.out} unit="mm" bold>{r?.D ? String(r.D) : ''}</Row>}
+          <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
+          <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
+          <Row label="① COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          {notaJ(`${cfg.desc} Valores de la tabla de la hoja ${dat.hoja}${tipo === 'anti' ? '' : ' (rotulada «4N-1» en el plano)'}.${tipo === 'reg' || tipo === 'regAis' ? ' Para regular el caudal puede instalarse, como alternativa, el diafragma de la hoja 20B.' : ''}`)}
+          <Fila3D id={cfg.id} escena={r ? escenaDamper({ d, L: r.L, D: r.D, tipo }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+function DiafragmaPag() {
+  const [a, setA] = usePS('dfg.a', ''), [b, setB] = usePS('dfg.b', ''), [dd, setDd] = usePS('dfg.d', '');
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
+  const n = (s: string) => { const v = parseNum(s); return v != null && v > 0 ? v : null; };
+  const r = diafragmaRect(n(a), n(b), n(dd));
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>DIAFRAGMA REGULADOR DE CAUDAL (DET. 20B-1, 20B-2 Y 20B-4, TABLAS 20B-1 Y 20B-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<img src="./img/dmp20b.png" alt="Hoja 20B: diafragma para conducto circular y rectangular" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {r.errores.map((m, i) => <tr key={i}><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: {m}</td></tr>)}
+          <Row label="A · ancho de la brida del conducto rectangular" color={C.in} unit="mm">{inp(a, setA)}</Row>
+          <Row label="B · alto de la brida del conducto rectangular" color={C.in} unit="mm">{inp(b, setB)}</Row>
+          <Row label="D · alto de la abertura (se fija en las pruebas del sistema)" color={C.in} unit="mm">{inp(dd, setDd)}</Row>
+          <Row label="C = A · D / B · ancho de la abertura (A/B = C/D)" color={C.out} unit="mm" bold>{r.C != null ? fmt(r.C, 1) : ''}</Row>
+          <Row label="F = (A − C) / 2 · margen lateral" color={C.out} unit="mm" bold>{r.F != null ? fmt(r.F, 1) : ''}</Row>
+          {DIAFRAGMA_MAT.map(x => <Row key={x.id} label={`${x.id} · ${x.desc}`} color={C.mid} unit="COPIC">{x.copic}</Row>)}
+          {notaJ('Las dimensiones D1, C y D se determinarán durante las pruebas del sistema; las del plano son orientativas. Para tipos de brida, materiales y detalles ver hoja 6A. Diafragma circular: diámetro interior Di del conducto (det. 20B-1).')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
+export type SubM6 = 'portada' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -727,6 +789,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° de radio corto para espirotubo (4D-5)' }, { sub: 'cSold90', titulo: 'Codo de 90° de radio corto soldable' }, { sub: 'ce5', titulo: 'Codo de 90° de radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
+  { sub: 'dampers', titulo: 'Dampers', hijos: [{ sub: 'dmpReg', titulo: 'Damper regulador de caudal' }, { sub: 'dmpEst', titulo: 'Damper estanco' }, { sub: 'dmpAnti', titulo: 'Damper antirretorno' }, { sub: 'dmpRegAis', titulo: 'Damper regulador de caudal aislado' }, { sub: 'diafragma', titulo: 'Diafragma regulador de caudal' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }, { sub: 'derivGen', titulo: 'Derivaciones sobre conducto (rectangular y circular)' }] },
   { sub: 'difusores', titulo: 'Difusores', hijos: [{ sub: 'difus234', titulo: 'Difusor de 2, 3 y 4 salidas (no comercial)' }] },
   { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }, { sub: 'mallaRect', titulo: 'Malla metálica rectangular no comercial' }] },
@@ -1928,7 +1991,7 @@ function CodoDosRadios() {
 
 /** Imagen representativa de cada apartado de primer nivel (portada de «6 · Componentes»). */
 const IMG_PORTADA: Record<string, string> = {
-  acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
+  acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
   juntas: 'jn-bushed', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
   terminales: 'termcirc', transiciones: 'trans-circ',
 };
@@ -2007,6 +2070,11 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'cAis90' && <div style={{ maxWidth: 1000 }}><CodoAislado ang={90} /></div>}
       {sub === 'deriv90' && <div style={{ maxWidth: 1000 }}><Deriv90Comercial /></div>}
       {sub === 'derivCon' && <div style={{ maxWidth: 1000 }}><NwtDerivacion conica /></div>}
+      {sub === 'dmpReg' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="reg" /></div>}
+      {sub === 'dmpEst' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="est" /></div>}
+      {sub === 'dmpAnti' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="anti" /></div>}
+      {sub === 'dmpRegAis' && <div style={{ maxWidth: 1000 }}><DamperPag tipo="regAis" /></div>}
+      {sub === 'diafragma' && <div style={{ maxWidth: 1000 }}><DiafragmaPag /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
       {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}

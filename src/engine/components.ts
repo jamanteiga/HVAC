@@ -907,3 +907,32 @@ export function koolairSeleccion(L: number, H: number, d: number | null) {
   const r = KOOLAIR_21SVC.find(k => k.L === L && k.H === H); if (!r) return null;
   return { ...r, corteL: L - 5, corteH: H - 5, okD: d == null ? null : d >= r.dMin && d <= r.dMax };
 }
+
+// ---- Dampers (hojas 20F, 20G, 20H, 20I y diafragma 20B) ----
+export type DamperTipo = 'reg' | 'est' | 'anti' | 'regAis';
+/** Fila: [Ød nominal, L, masa kg, COPIC, ØD (solo regAis)]. Las tablas del plano 20F, 20G e 20I están rotuladas «4N-1»; la 20H, «20H-1». */
+export const DAMPER_DN = [80, 100, 125, 160, 180, 200, 224, 250, 280, 300, 315];
+const dmpFilas = (m: number[], c0: number, L: number | number[], D?: number[]): [number, number, number, string, number?][] =>
+  DAMPER_DN.map((d, i) => [d, Array.isArray(L) ? L[i] : L, m[i], String(c0 + i), D?.[i]]);
+export const DAMPER: Record<DamperTipo, { hoja: string; nombre: string; filas: [number, number, number, string, number?][] }> = {
+  reg: { hoja: '20F', nombre: 'Damper regulador de caudal', filas: dmpFilas([0.64, 0.76, 0.96, 1.11, 1.31, 1.46, 2.04, 2.48, 2.77, 2.96, 3.22], 24742001, 100) },
+  est: { hoja: '20G', nombre: 'Damper estanco', filas: dmpFilas([0.72, 0.87, 1.04, 1.3, 1.42, 1.72, 2.19, 2.68, 3, 3.25, 3.5], 24742023, 100) },
+  anti: { hoja: '20H', nombre: 'Damper antirretorno', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742056, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245]) },
+  regAis: { hoja: '20I', nombre: 'Damper regulador de caudal aislado', filas: dmpFilas([0.72, 0.87, 1.04, 1.3, 1.42, 1.72, 2.19, 2.68, 3, 3.25, 3.5], 24742012, 100, [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]) },
+};
+export function damper(tipo: DamperTipo, d: number) {
+  const r = DAMPER[tipo].filas.find(x => x[0] === d);
+  return r ? { L: r[1], m: r[2], copic: r[3], D: r[4] ?? null } : null;
+}
+/** Diafragma rectangular (hoja 20B, tabla 20B-2): A/B = C/D y F = (A − C)/2. D (abertura) se fija en las pruebas del sistema. */
+export const DIAFRAGMA_MAT = [
+  { id: 1, copic: '11614805', desc: 'Chapa de acero galvanizado de 1 mm' },
+  { id: 2, copic: '17161203', desc: 'Junta de goma con inserción de tela de 1/8"' },
+];
+export function diafragmaRect(A: number | null, B: number | null, D: number | null) {
+  const errores: string[] = [];
+  if (!A || !B || !D) return { C: null as number | null, F: null as number | null, errores };
+  if (D >= B) errores.push('D debe ser menor que B.');
+  const C = (A * D) / B, F = (A - C) / 2;
+  return { C, F, errores };
+}

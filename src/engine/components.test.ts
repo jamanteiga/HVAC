@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { DAMPER, damper, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -340,5 +340,25 @@ describe('rejilla Koolair 21SVC (hoja 12E)', () => {
   });
   it('caudal y velocidad crecen con la posición de regulación', () => {
     KOOLAIR_21SVC.forEach(k => { expect(k.Q[0] < k.Q[1] && k.Q[1] < k.Q[2]).toBe(true); expect(k.v[0] < k.v[1] && k.v[1] < k.v[2]).toBe(true); });
+  });
+});
+
+describe('dampers (hojas 20F–20I) y diafragma 20B', () => {
+  it('tablas completas y COPIC correlativos', () => {
+    for (const t of ['reg', 'est', 'anti', 'regAis'] as const) { expect(DAMPER[t].filas).toHaveLength(11); for (let i = 1; i < 11; i++) expect(Number(DAMPER[t].filas[i][3])).toBe(Number(DAMPER[t].filas[i - 1][3]) + 1); }
+  });
+  it('valores de ejemplo', () => {
+    expect(damper('reg', 80)).toMatchObject({ L: 100, m: 0.64, copic: '24742001' });
+    expect(damper('est', 315)).toMatchObject({ m: 3.5, copic: '24742033' });
+    expect(damper('anti', 250)).toMatchObject({ L: 245, m: 3.09, copic: '24742063' });
+    expect(damper('anti', 224)?.L).toBe(130);
+    expect(damper('regAis', 180)).toMatchObject({ D: 200, copic: '24742016' });
+    expect(damper('reg', 90)).toBeNull();
+  });
+  it('diafragma rectangular', () => {
+    const r = diafragmaRect(600, 400, 100);
+    expect(r.C).toBeCloseTo(150, 6); expect(r.F).toBeCloseTo(225, 6);
+    expect(diafragmaRect(600, 400, 500).errores).toHaveLength(1);
+    expect(diafragmaRect(null, 400, 100).C).toBeNull();
   });
 });
