@@ -96,7 +96,7 @@ function anilloSec(sc: Extract<Pieza, { k: 'loft' }>['s1'], k = 16): [number, nu
 }
 /** Cordón (rizado) anular de ancho w y perfil semicircular, con eje en Y. */
 function cordon(r: number, w: number, color: string): THREE.Object3D {
-  const pts: THREE.Vector2[] = []; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; pts.push(new THREE.Vector2(r + w / 2 * Math.cos(t), w / 2 * Math.sin(t))); }
+  const h = Math.max(3, Math.min(6, r * 0.04)), pts = [new THREE.Vector2(r - 0.5, -w / 2), new THREE.Vector2(r + h, -w / 2), new THREE.Vector2(r + h, w / 2), new THREE.Vector2(r - 0.5, w / 2)];
   const geo = new THREE.LatheGeometry(pts, 64), g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat(color, true)), borde(geo)); return g;
 }
 /** Transición (loft) entre dos secciones a lo largo del eje X, con tramos rectos en ambos extremos. */
@@ -174,6 +174,12 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
   g.add(new THREE.Mesh(geo, mat(p.color2, true)), borde(geo));
   // ejes de referencia (trazos)
   const eje = (a: THREE.Vector3, b: THREE.Vector3) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 12, gapSize: 8 })); l.computeLineDistances(); return l; };
+  if (p.a) {
+    const ext = p.tipo === 'ccr' ? stub : 0, tope = (r: number, pos: THREE.Vector3, dir: THREE.Vector3) => { const c = cordon(r, 10, p.color); c.position.copy(pos); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(c); };
+    const X = new THREE.Vector3(1, 0, 0);
+    tope(r1, new THREE.Vector3(-Lm / 2 - ext + p.a + 5, 0, 0), X); tope(r2, new THREE.Vector3(Lm / 2 + ext - p.a - 5, 0, 0), X);
+    tope(p.D3 / 2, d.clone().multiplyScalar(Lb - p.a - 5), d);
+  }
   g.add(eje(new THREE.Vector3(-Lm / 2 - (p.tipo === 'ccr' ? stub : 0), 0, 0), new THREE.Vector3(Lm / 2 + (p.tipo === 'ccr' ? stub : 0), 0, 0)), eje(new THREE.Vector3(0, 0, 0), d.clone().multiplyScalar(Lb)));
   return g;
 }
@@ -234,11 +240,12 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, m), borde(geo));
   }
-  const Lt = p.D * 1.5;
+  const Lt = p.a ?? p.D * 1.5;
   [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d]) => {
     const cil = new THREE.CylinderGeometry(p.D / 2, p.D / 2, Lt, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
     me.position.copy(o).addScaledVector(d, Lt / 2); me.quaternion.setFromUnitVectors(Y, d);
     const l = borde(cil); l.position.copy(me.position); l.quaternion.copy(me.quaternion); g.add(me, l);
+    if (p.a) { const c = cordon(p.D / 2, 10, p.color); c.position.copy(o).addScaledVector(d, -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
   });
   return g;
 }

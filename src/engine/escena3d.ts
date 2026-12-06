@@ -10,12 +10,12 @@ export type Pieza =
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
-  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; color2: string }
+  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; color2: string }
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
-  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; color: string };
+  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
 const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
@@ -206,18 +206,18 @@ export function escenaCodoAcero(p: { De: number; e: number; R: number }): Escena
 const GALV = '#b8c4d0';
 /** Conductos circulares no estancos (hojas 4A–4E). */
 export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { tipo: 'reduccion'; dn1: number; dn2: number; L: number; a1: number; a2: number; excentrica: boolean }
-  | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number }): Escena {
+  | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number; a?: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number; a?: number }): Escena {
   if (p.tipo === 'helicoidal') return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo', d: p.dn + 2 * p.e, pared: p.e, largo: Math.max(500, p.dn * 4), z: 0, paso: Math.min(200, Math.max(60, p.dn * 0.55)), color: GALV }], nota: 'Conducto espirotubo (det. 4A-1) con el rizado helicoidal.' };
   if (p.tipo === 'reduccion') {
     const c = (p.dn1 - p.dn2) / 2;
     return { piezas: [{ k: 'loft', nombre: 'Reducción', s1: { t: 'circ', d: p.dn1, cy: 0 }, s2: { t: 'circ', d: p.dn2, cy: p.excentrica ? -c : 0 }, L: p.L, stub: p.a1 + 10, stub2: p.a2 + 10, cordones: true, color: GALV }], nota: `Det. 4B-${p.excentrica ? 2 : 1}: tramo recto a + cordón de 10 mm en ØDN1, cono de longitud L, cordón de 10 mm + tramo recto a en ØDN2${p.excentrica ? ' (generatriz superior recta)' : ''}.` };
   }
   if (p.tipo === 'acoplamiento') { const a = p.a, Lc = 2 * a + 10, ext = 150, e = 1; return { piezas: [
-    { k: 'tubo', nombre: 'Acoplamiento', forma: { t: 'circ', d: p.dn + 2 * e }, pared: e, largo: Lc, z: 0, color: JUNTA },
-    { k: 'cordon', nombre: 'Cordón central', d: p.dn + 2 * e, z: 0, ancho: 10, color: JUNTA },
+    { k: 'tubo', nombre: 'Acoplamiento', forma: { t: 'circ', d: p.dn + 2 * e }, pared: e, largo: Lc, z: 0, color: PIEZA },
+    { k: 'cordon', nombre: 'Cordón central', d: p.dn + 2 * e, z: 0, ancho: 10, color: PIEZA },
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: -(5 + (ext + a) / 2), color: GALV },
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: 5 + (ext + a) / 2, color: GALV },
   ], nota: 'Det. 4C-1: acoplamiento de longitud a + 10 + a con cordón central de 10 mm; cada conducto entra «a» mm hasta el cordón.' }; }
-  if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
-  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: Math.max(p.L2 * 2.2, p.dn1 * 2.5), A1: 0, B1: 0, D3: p.dn3, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
+  if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: Math.max(p.L2 * 2.2, p.dn1 * 2.5), A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
 }
