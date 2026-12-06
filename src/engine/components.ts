@@ -849,3 +849,25 @@ export function bellmouthRectangular(A: number, B: number) {
   const DNeq = (1.3 * Math.pow(A * B, 0.625)) / Math.pow(A + B, 0.25), R = BELL_R_D * DNeq, C = A + 2 * R, D = B + 2 * R, m = mallaRectangular(C, D)!;
   return { DNeq, R, C, D, E: m.E, F: m.F, nM: m.nM, nN: m.nN, n: m.n };
 }
+
+/** Difusores no comerciales de 2, 3 y 4 salidas (hoja 12A, tabla 12A-1): dimensión nominal → C–D, E–F y G–H (mm). */
+export const DIFUSOR_NOM = [150, 225, 300, 375, 450, 525, 600];
+const DIF_TAB: Record<number, { CD: number; EF: number; GH: number }> = { 150: { CD: 150, EF: 225, GH: 294 }, 225: { CD: 225, EF: 300, GH: 369 }, 300: { CD: 300, EF: 375, GH: 444 }, 375: { CD: 375, EF: 450, GH: 519 }, 450: { CD: 450, EF: 525, GH: 594 }, 525: { CD: 525, EF: 600, GH: 669 }, 600: { CD: 600, EF: 675, GH: 744 } };
+export const DIF_RELACION_MAX = 3.5, DIF_VEL_MAX = 2, DIF_HOLGURA = 25, DIF_EXTREMO = 100;
+/** A×B = conducto NWT. Comprobaciones: A ≤ 3,5·B; velocidad en el conducto < 2 m/s (Q en m³/h, opcional); A ≥ D + 2·25 (holgura mínima de 25 mm a cada lado del cuello D). */
+export function difusorNoComercial(nom: number, A: number, B: number, Q?: number | null) {
+  const t = DIF_TAB[nom]; if (!t || !(A > 0) || !(B > 0)) return null;
+  const rel = A / B, v = Q != null && Q > 0 ? Q / 3600 / (A * B / 1e6) : null;
+  return { ...t, rel, v, okRel: rel <= DIF_RELACION_MAX, okVel: v == null ? null : v < DIF_VEL_MAX, okHolg: A >= t.CD + 2 * DIF_HOLGURA, largoMin: t.CD + 2 * DIF_EXTREMO };
+}
+/** Tabla 12D-1: materiales de los terminales no comerciales con rejilla o difusor (hoja 12D). */
+export const MAT_12D: { id: number; copic: string; desc: string; nota?: string }[] = [
+  { id: 1, copic: 'Catálogo', desc: 'Difusor de aluminio, serie 50 QF «Koolair» o similar', nota: '1' },
+  { id: 2, copic: '21154207', desc: 'Remache pop cerrado 4×8, aluminio', nota: '2' },
+  { id: 2, copic: '21151301', desc: 'Remache pop cerrado 4×8, acero galvanizado', nota: '2' },
+  { id: 3, copic: '18452205', desc: 'Sellador EC-750 «N» de «3M»' },
+  { id: 4, copic: '18173132', desc: 'Cinta adhesiva Tesaband-835, 38 mm' },
+  { id: 5, copic: '11614803', desc: 'Chapa de acero galvanizado S275JR (aluminio 5754-H111: ver tabla 1A-2)' },
+  { id: 6, copic: 'Catálogo', desc: 'Rejilla de impulsión con aletas regulables, aluminio, serie 20SH/DH «Koolair» o similar' },
+  { id: 7, copic: 'Catálogo', desc: 'Rejilla de ventilación (retorno), aluminio, serie 22-S «Koolair» o similar' },
+];

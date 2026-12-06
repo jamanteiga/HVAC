@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -299,4 +299,18 @@ describe('terminales bellmouth (hoja 10)', () => {
     expect(chapa1A1(150, false)).toEqual({ copic: '11613201', e: 1 }); expect(chapa1A1(500, false)).toEqual({ copic: '11613202', e: 1.5 });
     expect(chapa1A1(200, true)).toEqual({ copic: '11613204', e: 2.5 }); expect(chapa1A1(800, true)).toEqual({ copic: '11613205', e: 3 });
   });
+});
+
+describe('difusores no comerciales (hoja 12A)', () => {
+  it('tabla 12A-1: E–F = nom + 75, G–H = nom + 144', () => {
+    DIFUSOR_NOM.forEach(n => { const r = difusorNoComercial(n, 1000, 300)!; expect(r.CD).toBe(n); expect(r.EF).toBe(n + 75); expect(r.GH).toBe(n + 144); });
+    expect(difusorNoComercial(100, 500, 300)).toBeNull();
+  });
+  it('comprobaciones de relación, velocidad y holgura', () => {
+    const r = difusorNoComercial(300, 600, 200, 1800)!;
+    expect(r.rel).toBe(3); expect(r.okRel).toBe(true); expect(r.v).toBeCloseTo(1800 / 3600 / 0.12, 9); expect(r.okVel).toBe(false); expect(r.okHolg).toBe(true);
+    expect(difusorNoComercial(300, 340, 100)!.okHolg).toBe(false); expect(difusorNoComercial(300, 800, 200)!.okRel).toBe(false);
+    expect(difusorNoComercial(300, 600, 200)!.okVel).toBeNull();
+  });
+  it('materiales 12D', () => { expect(MAT_12D.length).toBe(8); });
 });

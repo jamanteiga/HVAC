@@ -14,7 +14,7 @@ export type Pieza =
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
-  | { k: 'secciones'; nombre: string; secs: { s: SecT; z: number }[]; color: string }
+  | { k: 'secciones'; nombre: string; secs: { s: SecT; z: number }[]; eje?: 'x'; color: string }
   | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
@@ -390,3 +390,15 @@ export function escenaBellRect(p: { A: number; B: number; C: number; D: number; 
     { k: 'placa', nombre: 'Malla', forma: ext, agujeros: ag, t: 4, z: -2, color: DUCTO },
   ], nota: 'Terminal bellmouth rectangular (hoja 10B): cuello A × B, embocadura acampanada de radio R hasta C × D = (A + 2R) × (B + 2R) y pestaña de 30 mm con taladros Ø7 (regla de la hoja 6P) y malla rectangular (hoja 8B). Longitud del cuello esquemática.' };
 }
+
+/** Difusor no comercial de 2, 3 y 4 salidas (hoja 12A): conducto NWT A×B horizontal (eje X) y, bajo él, cuello C×D, tronco de pirámide hasta E×F y marco G×H. */
+export function escenaDifusor(p: { N: number; EF: number; GH: number; A: number; B: number }): Escena {
+  const L = p.N + 2 * 100, neck = 40, cono = 40, ALU = '#c9d1d9';
+  return { piezas: [
+    { k: 'secciones', nombre: 'Conducto NWT', secs: [{ s: { t: 'rect', w: p.A, h: p.B, cy: -p.B / 2 }, z: -L / 2 }, { s: { t: 'rect', w: p.A, h: p.B, cy: -p.B / 2 }, z: L / 2 }], eje: 'x', color: TRAMO3 },
+    { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: p.N }, pared: 1.5, largo: neck, z: neck / 2, color: GALV },
+    { k: 'tronco', nombre: 'Difusor', s1: { t: 'rect', w: p.N, h: p.N, cy: 0 }, s2: { t: 'rect', w: p.EF, h: p.EF, cy: 0 }, z1: neck, z2: neck + cono, color: ALU },
+    { k: 'placa', nombre: 'Marco G×H', forma: { t: 'rect', w: p.GH, h: p.GH }, hueco: { t: 'rect', w: p.EF, h: p.EF }, t: 2, z: neck + cono + 1, color: ALU },
+  ], nota: 'Difusor no comercial de 2, 3 y 4 salidas (hoja 12A): conducto NWT A × B (dibujado detrás del difusor) con ≥ 100 mm de conducto a cada lado del cuello C, cuello C × D (= dimensión nominal), tronco de pirámide hasta E × F y marco G × H. Esquemático: sin aletas ni cierre de salidas; el conducto se dibuja sin la abertura del cuello.' };
+}
+const TRAMO3 = '#8fb4d9';
