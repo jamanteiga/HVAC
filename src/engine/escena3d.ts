@@ -15,7 +15,7 @@ export type Pieza =
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
-  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; color: string };
+  | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
 const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
@@ -233,7 +233,11 @@ export function escenaDeriv90Ais(p: { D1: number; D3: number; L: number; H: numb
 }
 /** Codo aislado (hojas 4J y 4K): radio a eje = Ød, extremo de entrada con el diámetro exterior ØD. */
 export function escenaCodoAislado(p: { ang: number; d: number; D: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: `Codo aislado ${p.ang}°`, D: p.d, D0: p.D, R: p.d, Z: p.ang, n: p.ang >= 90 ? 5 : p.ang > 30 ? 4 : 3, a: 30, tope: true, color: GALV }], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød; el extremo de entrada tiene el diámetro exterior ØD.` };
+  const n = p.ang >= 90 ? 5 : p.ang > 30 ? 4 : 3;
+  return { piezas: [
+    { k: 'gajos', nombre: `Envolvente aislada ØD (codo ${p.ang}°)`, D: p.D, R: p.d, Z: p.ang, n, a: 0, tope: true, cierre: p.d, color: GALV },
+    { k: 'gajos', nombre: `Conducto interior Ød (codo ${p.ang}°)`, D: p.d, R: p.d, Z: p.ang, n, a: 30, color: DUCTO },
+  ], nota: `Codo aislado de ${p.ang}° con radio a eje rm = Ød: el diámetro exterior ØD (parte aislada) y el interior Ød se mantienen en todo el codo; en cada extremo hay un tope de 10 mm y 30 mm de parte recta Ød.` };
 }
 
 /** Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, topes separados L y 30 mm de parte recta tras cada tope. */
