@@ -24,7 +24,7 @@ import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [abiertos, setAbiertos] = useState<string[]>([]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
@@ -63,7 +63,7 @@ export default function App() {
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
-            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || abiertos.includes(x.padre) || m === x.num) && <Tab key={x.sub} value={x.num} onClick={x.conHijos ? () => setAbiertos(a => (a.includes(x.num) ? a.filter(n => n !== x.num) : [...a, x.num])) : undefined} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (abiertos.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
+            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || m === x.padre || m.startsWith(x.padre + '.')) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (m === x.num || m.startsWith(x.num + '.') ? ' ▾' : ' ▸') : ''}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
@@ -86,7 +86,7 @@ export default function App() {
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); if (SECCIONES.some(x => x.num === n && x.conHijos)) setAbiertos(a => (a.includes(n) ? a : [...a, n])); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
+          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
         </main>
       </div>
     </FluentProvider>

@@ -8,6 +8,7 @@ export interface Agujero { x: number; y: number; d: number }
 export type Pieza =
   | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string }
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
+  | { k: 'cil'; nombre: string; d: number; largo: number; eje: 'x' | 'y' | 'z'; c: [number, number, number]; tapas?: boolean; di?: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
   | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; H?: number; color2: string }
@@ -84,13 +85,14 @@ export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'
   ], nota: 'Compensación de longitud L centrada en la estructura (mitad a cada lado); conducto con radio interior R y exterior R + Thk; corte E×F con radio R1.' };
 }
 
-/** Junta pasamuros: dos tramos de conducto unidos por un manguito/junta de 100 mm. */
+/** Junta para brida circular (hoja 6B, «flanged joint assy»): conducto WT/NWT con brida plana, collarín de ≥ 35 mm y conducto NWT fabricado con el extremo acampanado. */
 export function escenaJuntaCirc(dn: number): Escena {
-  const De = dn - 2, Di = dn + 2;
+  const De = dn - 2, Di = dn + 2, col = 35, t = 5;
   return { piezas: [
-    { k: 'tubo', nombre: 'Conducto (ØDe)', forma: { t: 'circ', d: De }, pared: 1, largo: 300, z: 0, color: DUCTO },
-    { k: 'tubo', nombre: 'Junta (ØDi)', forma: { t: 'circ', d: Di + 6 }, pared: 3, largo: 100, z: 0, color: JUNTA },
-  ], nota: 'Esquema de la junta: conducto ØDe = ØDN − 2 y manguito de ØDi = ØDN + 2 (100 mm).' };
+    { k: 'tubo', nombre: 'Conducto WT / NWT (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 150, z: -col - t - 75, color: DUCTO },
+    { k: 'placa', nombre: 'Brida plana', forma: { t: 'circ', d: dn + 70 }, hueco: { t: 'circ', d: De }, t, z: -col - t / 2, color: ACERO },
+    { k: 'loft', nombre: 'Collarín y conducto NWT acampanado', s1: { t: 'circ', d: Di, cy: 0 }, s2: { t: 'circ', d: Math.round(dn * 1.43), cy: 0 }, L: Math.round(dn * 0.83), stub: col, stub2: 60, color: DUCTO },
+  ], nota: 'Junta para brida circular (det. «flanged joint assy»): conducto ØDN con brida plana, collarín de 35 mm (mín.) de ØDi = ØDN + 2 y conducto NWT fabricado que se acampana a continuación. Las proporciones del acampanado están tomadas del dibujo (sin cotas); ØDe = ØDN − 2 es el paso de la brida.' };
 }
 export function escenaJuntaRect(G: number, H: number, J: number, K: number): Escena {
   return { piezas: [
@@ -203,16 +205,16 @@ export function escenaTuboAcero(p: { De: number; e: number }): Escena {
   return { piezas: [{ k: 'tubo', nombre: 'Tubo de acero', forma: { t: 'circ', d: p.De }, pared: p.e, largo: Math.max(300, p.De * 1.5), z: 0, color: ACERO }], nota: 'Tubo de acero ASTM A-106 Gr. B / barra hueca ST-52 (sección en ØDe y espesor e).' };
 }
 export function escenaCodoAcero(p: { De: number; e: number; R: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: 'Codo de acero 90°', D: p.De, R: p.R, Z: 90, n: 10, color: ACERO }], nota: 'Codo de 90° para soldar a tope (superficie exterior, sin espesor); radio R a la línea media.' };
+  return { piezas: [{ k: 'gajos', nombre: 'Codo de acero 90°', D: p.De, R: p.R, Z: 90, n: 10, a: 30, color: ACERO }], nota: 'Codo de 90° para soldar a tope (superficie exterior, sin espesor); radio R a la línea media, con 30 mm de tramo recto en cada extremo.' };
 }
 
 const GALV = '#b8c4d0';
 /** Conductos circulares no estancos (hojas 4A–4E). */
-export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { tipo: 'reduccion'; dn1: number; dn2: number; L: number; a1: number; a2: number; excentrica: boolean }
+export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { tipo: 'reduccion'; dn1: number; dn2: number; L: number; a1: number; a2: number; excentrica: boolean; ex?: number }
   | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number; a?: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number; a?: number }): Escena {
   if (p.tipo === 'helicoidal') return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo', d: p.dn + 2 * p.e, pared: p.e, largo: Math.max(500, p.dn * 4), z: 0, paso: Math.min(200, Math.max(60, p.dn * 0.55)), color: GALV }], nota: 'Conducto espirotubo (det. 4A-1) con el rizado helicoidal.' };
   if (p.tipo === 'reduccion') {
-    const c = (p.dn1 - p.dn2) / 2;
+    const c = p.ex ?? (p.dn1 - p.dn2) / 2;
     return { piezas: [{ k: 'loft', nombre: 'Reducción', s1: { t: 'circ', d: p.dn1, cy: 0 }, s2: { t: 'circ', d: p.dn2, cy: p.excentrica ? -c : 0 }, L: p.L, stub: p.a1 + 10, stub2: p.a2 + 10, cordones: true, color: GALV }], nota: `Det. 4B-${p.excentrica ? 2 : 1}: tramo recto a + cordón de 10 mm en ØDN1, cono de longitud L, cordón de 10 mm + tramo recto a en ØDN2${p.excentrica ? ' (generatriz superior recta)' : ''}.` };
   }
   if (p.tipo === 'acoplamiento') { const a = p.a, Lc = 2 * a + 10, ext = 150, e = 1; return { piezas: [
@@ -283,9 +285,12 @@ export function escenaTaponHembra(p: { D: number }): Escena {
   ], nota: 'Tapón hembra aislado (hoja 4R): manguito de diámetro exterior ØD con 30 mm de parte recta entre el borde y el tope, cerrado por un extremo. Longitud esquemática.' };
 }
 
-/** Conducto espirotubo con aislamiento (hojas 4S y 4T): tubo de diámetro exterior ØD y longitud L con el rizado helicoidal. */
-export function escenaEspiroAis(p: { D: number; L: number }): Escena {
-  return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo aislado', d: p.D, pared: 1, largo: p.L, z: 0, paso: Math.min(200, Math.max(60, p.D * 0.55)), color: GALV }], nota: 'Conducto espirotubo con aislamiento (hojas 4S y 4T): diámetro exterior ØD y longitud L, con el rizado helicoidal.' };
+/** Conducto espirotubo con aislamiento (hojas 4S y 4T): conducto Ød con el rizado helicoidal y aislamiento ØD (de Ød a ØD, en contacto con él) de longitud L. */
+export function escenaEspiroAis(p: { d: number; D: number; L: number }): Escena {
+  return { piezas: [
+    { k: 'espiral', nombre: 'Conducto espirotubo Ød', d: p.d, pared: 1, largo: p.L, z: 0, paso: Math.min(200, Math.max(60, p.d * 0.55)), color: GALV },
+    { k: 'tubo', nombre: 'Aislamiento (ØD)', forma: { t: 'circ', d: p.D }, pared: (p.D - p.d) / 2, largo: p.L, z: 0, color: '#d9d2b8' },
+  ], nota: 'Conducto espirotubo con aislamiento (hojas 4S y 4T): conducto Ød con el rizado helicoidal y aislamiento exterior ØD en contacto con él, de longitud L.' };
 }
 
 /** Ducto estanco al agua (hoja 4U): tubo de acero ØD con espesor e y longitud L. */
@@ -426,16 +431,31 @@ export function escenaKoolair(p: { D: number; L: number; H: number; A: number })
   ], nota: 'Rejilla de extracción Koolair 21SVC (hoja 12E) sobre conducto circular: marco L × H de espesor A y lamas, esquemático. El conducto se dibuja sin el recorte (L − 5) × (H − 5) y la rejilla sobre la generatriz superior.' };
 }
 
-/** Damper (hojas 20F–20I): manguito Ød de longitud L con extremos de cordón y lámina interior (esquemático). Con regAis, envolvente aislada ØD. */
+/** Damper (hojas 20F–20K): cuerpo Ød de longitud L entre cordones, con un manguito ondulado de 30 mm a cada lado; los de regulación y estanco llevan la carcasa del mando arriba
+ *  (cilindro con brida) y un casquillo abajo. Con envolvente (D), el aislamiento ØD rodea el cuerpo (de Ød a ØD, en contacto con él) en toda la longitud L; los manguitos asoman por los extremos. */
 export function escenaDamper(p: { d: number; L: number; D?: number | null; tipo: 'reg' | 'est' | 'anti' | 'regAis' | 'estAis' | 'antiAis' }): Escena {
+  const { d, L } = p, a = 30, anti = p.tipo === 'anti' || p.tipo === 'antiAis', yTope = p.D ? p.D / 2 : d / 2;
   const piezas: Pieza[] = [
-    { k: 'tubo', nombre: 'Cuerpo del damper', forma: { t: 'circ', d: p.d }, pared: 1, largo: p.L, z: 0, color: GALV },
-    { k: 'cordon', nombre: 'Cordón de unión (extremo 1)', d: p.d, z: -p.L / 2 + 8, ancho: 8, color: GALV },
-    { k: 'cordon', nombre: 'Cordón de unión (extremo 2)', d: p.d, z: p.L / 2 - 8, ancho: 8, color: GALV },
-    { k: 'placa', nombre: p.tipo === 'anti' || p.tipo === 'antiAis' ? 'Lámina antirretorno' : 'Lámina del damper', forma: { t: 'circ', d: p.d - 4 }, t: 1.5, z: 0, color: '#8896a4' },
+    { k: 'tubo', nombre: 'Cuerpo del damper', forma: { t: 'circ', d }, pared: 1, largo: L, z: 0, color: GALV },
+    { k: 'espiral', nombre: 'Manguito de conducto (extremo 1)', d, pared: 1, largo: a, z: -L / 2 - a / 2, paso: 10, color: GALV },
+    { k: 'espiral', nombre: 'Manguito de conducto (extremo 2)', d, pared: 1, largo: a, z: L / 2 + a / 2, paso: 10, color: GALV },
+    { k: 'cordon', nombre: 'Cordón de unión (extremo 1)', d: d + 4, z: -L / 2, ancho: 8, color: GALV },
+    { k: 'cordon', nombre: 'Cordón de unión (extremo 2)', d: d + 4, z: L / 2, ancho: 8, color: GALV },
+    { k: 'placa', nombre: anti ? 'Lámina antirretorno' : 'Lámina del damper', forma: { t: 'circ', d: d - 4 }, t: 1.5, z: 0, color: '#8896a4' },
   ];
-  if (p.D) piezas.push({ k: 'tubo', nombre: 'Envolvente aislada', forma: { t: 'circ', d: p.D }, pared: 1, largo: p.L, z: 0, color: '#d9d2b8' });
-  return { piezas, nota: 'Damper (hojas 20F–20I): cuerpo cilíndrico de diámetro Ød y longitud L, con lámina interior. El mando y la carcasa lateral del dibujo no están modelados.' };
+  if (p.D) piezas.push({ k: 'tubo', nombre: 'Aislamiento (ØD)', forma: { t: 'circ', d: p.D }, pared: (p.D - d) / 2, largo: L, z: 0, color: '#d9d2b8' });
+  if (!anti) {
+    const y0 = d / 2 - 2, y1 = p.D ? p.D / 2 + 0.2 * d : d / 2 + 0.43 * d;
+    piezas.push({ k: 'cil', nombre: 'Carcasa del mando', d: 0.67 * d, largo: y1 - y0, eje: 'y', c: [0, (y0 + y1) / 2, 0], color: GALV },
+      { k: 'cil', nombre: 'Brida de la carcasa', d: 0.85 * d, largo: 4, eje: 'y', c: [0, y1 - 2, 0], tapas: true, color: ACERO });
+  }
+  piezas.push({ k: 'cil', nombre: 'Casquillo del eje', d: 0.3 * d, largo: 0.14 * d, eje: 'y', c: [0, -(yTope + 0.07 * d - 1), 0], tapas: true, color: ACERO });
+  return { piezas, nota: `Damper (hojas 20F–20K): cuerpo de diámetro Ød y longitud L entre cordones, con manguitos ondulados de ${a} mm a cada lado${p.D ? ' y aislamiento ØD en contacto con el cuerpo' : ''}${anti ? '' : ', carcasa del mando con brida (arriba)'} y casquillo del eje (abajo). Las proporciones del mando son aproximadas (tomadas del dibujo, sin cotas).` };
+}
+
+/** Diafragma regulador rectangular (hoja 20B-2): placa A × B con abertura C × D centrada. */
+export function escenaDiafragma(p: { A: number; B: number; C: number; D: number }): Escena {
+  return { piezas: [{ k: 'placa', nombre: 'Diafragma', forma: { t: 'rect', w: p.A, h: p.B }, hueco: { t: 'rect', w: p.C, h: p.D }, t: 3, z: 0, color: ACERO }], nota: 'Diafragma rectangular (hoja 20B): placa A × B (brida del conducto) con la abertura C × D centrada, con A/B = C/D.' };
 }
 
 /** Difusor PKA (hoja 22B): marco A×A con cuello ØDN y altura 70 mm. */
@@ -453,6 +473,23 @@ export function escenaGS23(p: { dn: number; A: number; B: number }): Escena {
     { k: 'tubo', nombre: 'Caja B×B', forma: { t: 'rect', w: p.B, h: p.B }, pared: 1, largo: 95, z: 48.5, color: '#9aa7b4' },
     { k: 'tubo', nombre: 'Cuello DN', forma: { t: 'circ', d: p.dn }, pared: 1, largo: 60, z: 125, color: '#8fb4d9' },
   ], nota: 'Rejilla de retorno GS23-V (hoja 22C): marco A×A (10 mm sobre el falso techo), caja B×B de 95 mm y cuello DN. Esquemático.' };
+}
+
+/** Válvula de mariposa con codo soldado (hoja 24A-2): codo de 90° ØExt (radio R) con un tramo vertical que atraviesa la cubierta hasta su brida y, por el otro extremo, un tramo corto hasta la válvula (brida – cuerpo – contrabrida) y el conducto. */
+export function escenaCodoValvula(p: { ext: number; e: number; R: number }): Escena {
+  const { ext, R } = p, L1 = 220, sp = 60, fl = 12, fo = Math.round(ext * 1.9), cuerpo = 50;
+  const xv = -sp; // posición de la cara de la brida de la válvula
+  return { piezas: [
+    { k: 'gajos', nombre: 'Codo de acero 90° soldado', D: ext, R, Z: 90, n: 10, a: 0, color: ACERO },
+    { k: 'cil', nombre: 'Tramo hasta la cubierta', d: ext, di: ext - 2 * p.e, largo: L1, eje: 'z', c: [R, 0, -L1 / 2], color: ACERO },
+    { k: 'cil', nombre: 'Brida superior', d: ext + 90, di: ext - 2 * p.e, largo: 10, eje: 'z', c: [R, 0, -L1 - 5], color: PIEZA },
+    { k: 'cil', nombre: 'Cubierta o mamparo', d: ext * 3.2, di: ext + 2, largo: 6, eje: 'z', c: [R, 0, -L1 * 0.62], color: ESTRUCTURA },
+    { k: 'cil', nombre: 'Tramo hasta la válvula', d: ext, di: ext - 2 * p.e, largo: sp, eje: 'x', c: [-sp / 2, 0, R], color: ACERO },
+    { k: 'cil', nombre: 'Brida de la válvula', d: fo, di: ext - 2 * p.e, largo: fl, eje: 'x', c: [xv - fl / 2, 0, R], color: PIEZA },
+    { k: 'cil', nombre: 'Cuerpo de la válvula', d: Math.round(ext * 1.25), di: ext - 2 * p.e, largo: cuerpo, eje: 'x', c: [xv - fl - cuerpo / 2, 0, R], color: ACERO },
+    { k: 'cil', nombre: 'Contrabrida', d: fo, di: ext - 2 * p.e, largo: fl, eje: 'x', c: [xv - fl - cuerpo - fl / 2, 0, R], color: PIEZA },
+    { k: 'cil', nombre: 'Conducto', d: ext, di: ext - 2 * p.e, largo: 150, eje: 'x', c: [xv - 2 * fl - cuerpo - 75, 0, R], color: DUCTO },
+  ], nota: 'Válvula de mariposa con codo soldado (det. 24A-2): codo de 90° ØExt con radio R (tabla 24C-2); tramo recto hasta la cubierta con su brida y, por el otro extremo, spool corto hasta la válvula. Longitudes de los tramos y cuerpo de la válvula esquemáticos (el dibujo no tiene cotas).' };
 }
 
 /** Válvula de mariposa (hojas 24A/24B): brida y contrabrida de espesor e (taladros n × Ød en ØD1, exterior ØD2) separadas la anchura C del cuerpo. */

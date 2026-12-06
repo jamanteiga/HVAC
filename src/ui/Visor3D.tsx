@@ -46,6 +46,16 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     const R = p.d / 2, n = Math.max(40, Math.round(p.largo / p.paso * 48)), pts: THREE.Vector3[] = [];
     for (let i = 0; i <= n; i++) { const t = i / n, th = 2 * Math.PI * (t * p.largo) / p.paso; pts.push(new THREE.Vector3(R * Math.cos(th), R * Math.sin(th), p.z - p.largo / 2 + t * p.largo)); }
     const tubo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 2, 8, false); g.add(new THREE.Mesh(tubo, mat(p.color, true)));
+  } else if (p.k === 'cil') {
+    const geo = p.di ? extrusion(shapeDe({ t: 'circ', d: p.d }), [hueco({ t: 'circ', d: p.di })], p.largo) : new THREE.CylinderGeometry(p.d / 2, p.d / 2, p.largo, 48, 1, !p.tapas);
+    if (p.di) geo.translate(0, 0, -p.largo / 2); // extrusión a lo largo de Z, centrada
+    const me = new THREE.Mesh(geo, mat(p.color, true)), l = borde(geo);
+    [me, l].forEach(o => {
+      if (p.di) { if (p.eje === 'x') o.rotation.y = Math.PI / 2; else if (p.eje === 'y') o.rotation.x = -Math.PI / 2; }
+      else if (p.eje === 'z') o.rotation.x = Math.PI / 2; else if (p.eje === 'x') o.rotation.z = Math.PI / 2;
+      o.position.set(...p.c);
+    });
+    g.add(me, l);
   } else if (p.k === 'cordon') {
     const c = cordon(p.d / 2, p.ancho, p.color); c.rotation.x = Math.PI / 2; c.position.z = p.z; g.add(c);
   } else if (p.k === 'codoRect') {

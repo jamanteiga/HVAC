@@ -7,7 +7,7 @@ import { useConj } from './conjM6';
 import * as ENG from '../engine/components';
 import { plenumMBB, TERM_ILKNF, TERM_ILRNU, TERM_ESNU } from '../engine/components';
 import { SECCIONES, type SubM6 } from './seccionesM6';
-import { C, CODOS_DET, T, TituloCtx, cell, cellT, field, fmt, pn } from './m6common';
+import { UnaPagina, C, CODOS_DET, T, TituloCtx, cell, cellT, field, fmt, pn } from './m6common';
 export { SECCIONES };
 export type { SubM6 };
 
@@ -82,6 +82,9 @@ const IMG_PORTADA: Record<string, string> = {
 
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
+  transCirc: 'trans-circ',
+  transCircRect: 'trans-circrect',
+  transRect: 'trans-rect',
   acoplamiento: 'nwt-acopl',
   acopHembra: 'acophembra',
   acopMacho: 'acopmacho',
@@ -235,6 +238,7 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
 const Portada6 = ({ ir }: { ir?: (num: string) => void }) => <Tiles items={SECCIONES.filter(x => x.nivel === 0)} ir={ir} />;
 
 
+const UNA = new Set<SubM6>(SECCIONES.filter(x => x.padre && /^6\.(7|11|14|17|19)$/.test(x.padre) || x.num === '6.8.1').map(x => x.sub));
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const favs = useFavM6(); const esFav = favs.fav.includes(sub);
   useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -257,6 +261,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       </Card>
       {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
+      <UnaPagina activo={UNA.has(sub)}>
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
@@ -316,7 +321,9 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'conjunto' && <div style={{ maxWidth: 1000 }}><ConjuntoMasas /></div>}
       {sub === 'notasGen' && <div style={{ maxWidth: 1000 }}><NotasGenerales /><ComprobadorNotas /></div>}
       {sub === 'derivGen' && <div style={{ maxWidth: 1000 }}><Derivaciones /></div>}
-      {sub === 'transiciones' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><TransicionCircular /><TransicionRectangular /><TransicionCircRect /></div>}
+      {sub === 'transCirc' && <div style={{ maxWidth: 1000 }}><TransicionCircular /></div>}
+      {sub === 'transCircRect' && <div style={{ maxWidth: 1000 }}><TransicionCircRect /></div>}
+      {sub === 'transRect' && <div style={{ maxWidth: 1000 }}><TransicionRectangular /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'pT1' && <div style={{ maxWidth: 1000 }}><PenetracionTipo1 /></div>}
@@ -339,6 +346,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
           <BridaRectangularMallas t6 />
         </div>
       )}
+      </UnaPagina>
       </Suspense>
     </div>
     </TituloCtx.Provider>

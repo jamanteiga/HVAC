@@ -172,3 +172,51 @@ export function useFormTr() {
   </>;
   return { g, f1, inp, pos, avisos, resTrans };
 }
+
+// ---- Fichas que deben caber en una sola pantalla (sin scroll vertical) ----
+const CSS_UNA = `@media screen{
+table.una-cols{display:block;width:100%}
+table.una-cols>thead,table.una-cols>thead>tr,table.una-cols>thead th{display:block;width:100%;box-sizing:border-box}
+table.una-cols>tbody{display:flex;flex-flow:column wrap;align-content:flex-start;height:var(--una-h);column-gap:8px;--pw:calc(var(--una-h)*var(--pf,.66) + 16px)}
+table.una-cols>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) 150px 50px;width:calc((100% - var(--pw) - 16px)/2);box-sizing:border-box}
+table.una-cols>tbody>tr>td[colspan]{grid-column:1/-1}
+table.una-cols>tbody>tr>td>input,table.una-cols>tbody>tr>td>select{width:130px!important}
+table.una-cols>tbody>tr>td:nth-child(2){width:auto!important}
+table.una-cols>tbody>tr>td:nth-child(3){width:auto!important}
+table.una-cols>tbody>tr:has(img){grid-template-columns:minmax(0,1fr);width:var(--pw)}
+table.una-cols>tbody>tr:has(img)>td>div{display:flex!important;flex-wrap:wrap}
+table.una-cols>tbody>tr:has(img)>td>div>*{width:calc(100% / var(--pn,1) - 8px)!important;max-width:none!important;flex:none!important}
+.m6-una>div{max-width:none!important}
+}
+@media print{.m6-una>div{zoom:1!important}table.una-cols{display:table}}`;
+/** Ajusta la ficha al alto de la ventana: si no cabe en una columna la reparte en dos y, si aún no cabe, reduce el zoom (mínimo 0,55). */
+export function UnaPagina({ activo, children }: { activo: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!activo) return;
+    const root = ref.current!; let raf = 0;
+    const scroller = (() => { let p = root.parentElement; while (p) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; p = p.parentElement; } return document.documentElement; })();
+    const fit = () => {
+      const box = root.querySelector(':scope > div') as HTMLElement | null, tb = root.querySelector('table'), body = tb?.tBodies[0];
+      if (!box || !tb || !body) return;
+      tb.classList.remove('una-cols'); box.style.zoom = '1'; body.style.removeProperty('--una-h');
+      if (window.innerWidth < 1100) return;
+      const top = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      const avail = scroller.clientHeight - top - 10;
+      if (box.getBoundingClientRect().height <= avail) return; // ya cabe
+      tb.classList.add('una-cols'); body.style.setProperty('--una-h', 'auto');
+      const extra = Math.max(0, box.getBoundingClientRect().height - body.getBoundingClientRect().height);
+      const cabe = () => body.scrollWidth <= body.clientWidth + 2 && body.scrollHeight <= body.clientHeight + 2;
+      let ok = false;
+      for (let z = 1; z >= 0.55 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
+        box.style.zoom = String(z); body.style.setProperty('--una-h', `${Math.max(150, avail / z - extra)}px`);
+        for (const [n, f0, f1] of [[1, 0.66, 0.35], [2, 1.0, 0.6]]) for (let f = f0; f >= f1 && !ok; f -= 0.06) { body.style.setProperty('--pn', String(n)); body.style.setProperty('--pf', String(f)); ok = cabe(); }
+      }
+    };
+    const plan = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+    const mo = new MutationObserver(plan); mo.observe(root, { childList: true, subtree: true, characterData: true });
+    root.addEventListener('load', plan, true); window.addEventListener('resize', plan); plan();
+    return () => { cancelAnimationFrame(raf); mo.disconnect(); root.removeEventListener('load', plan, true); window.removeEventListener('resize', plan); };
+  }, [activo]);
+  return <div ref={ref} className={activo ? 'm6-una' : undefined}>{activo && <style>{CSS_UNA}</style>}{children}</div>;
+}

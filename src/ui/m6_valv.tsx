@@ -3,7 +3,7 @@ import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
 import { VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
-import { escenaValvula } from '../engine/escena3d';
+import { escenaValvula, escenaCodoValvula } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, fmt, fotoImg, fotoJ, nd, notaJ, selDN, selJ, tablaMat } from './m6common';
 
 // ---- Válvulas de mariposa (hojas 24A–24D) ----
@@ -57,6 +57,7 @@ export function CodoValvula() {
           <Row label="R · radio" color={C.out} unit="mm" bold>{fmt(k[3], 1)}</Row>
           <Row label="④ COPIC del codo de 90° de radio corto (ANSI B16.28, ASTM A234)" color={C.out} unit="" bold>{k[4]}</Row>
           {notaJ('El detalle 24A-2 se usa como alternativa al 24A-1 para válvulas de hasta ND150. (1) El codo será de chapa de acero de 6 mm fabricada cuando el diámetro exterior no figure en la tabla (en el plano se cita «tabla 24D-2»; se entiende la 24C-2). Penetración de acero y cubierta o mamparo según hoja 3A.')}
+          <Fila3D id="vmc" escena={escenaCodoValvula({ ext: k[1], e: k[2], R: k[3] })} />
         </tbody>
       </table>
     </Card>

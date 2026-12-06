@@ -34,8 +34,9 @@ export function NwtHelicoidal() {
 
 
 export function NwtReduccion() {
-  const [d1, setD1] = usePS('nwr.d1', '200'), [d2, setD2] = usePS('nwr.d2', '125'), [exc, setExc] = usePS<'conc' | 'exc'>('nwr.exc', 'conc');
+  const [d1, setD1] = usePS('nwr.d1', '200'), [d2, setD2] = usePS('nwr.d2', '125'), [exc, setExc] = usePS<'conc' | 'exc'>('nwr.exc', 'conc'), [xs, setXs] = usePS('nwr.x', '');
   const r = reduccionNWT(Number(d1), Number(d2));
+  const xMax = r.ok ? (Number(d1) - Number(d2)) / 2 : 0, xv = xs.trim() === '' ? xMax : parseNum(xs), xMal = r.ok && xv != null && (xv < 0 || xv > xMax + 1e-9);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -46,6 +47,8 @@ export function NwtReduccion() {
           <Row label="Tipo de reducción" color={C.in} unit=""><select value={exc} onChange={e => setExc(e.target.value as any)} style={selJ}><option value="conc">Concéntrica (2)</option><option value="exc">Excéntrica (3)</option></select></Row>
           <Row label="ØDN1 · diámetro mayor" color={C.in} unit="mm">{selDN(d1, setD1, NWT_DN)}</Row>
           <Row label="ØDN2 · diámetro menor" color={C.in} unit="mm">{selDN(d2, setD2, NWT_DN)}</Row>
+          {exc === 'exc' && <Row label={`x · excentricidad: desplazamiento del eje de ØDN2 respecto al de ØDN1 (vacío = máxima, ${fmt(xMax, 1)} mm, con una generatriz recta)`} color={C.in} unit="mm"><input data-testid="nwr-x" value={xs} placeholder={fmt(xMax, 1)} onChange={e => setXs(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right', color: xMal ? '#b00020' : '#111', fontWeight: xMal ? 700 : 400 }} /></Row>}
+          {exc === 'exc' && xMal && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ La excentricidad debe estar entre 0 y {fmt(xMax, 1)} mm (más allá, la reducción sobresale por el lado recto).</td></tr>}
           {!r.ok && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ Debe cumplirse ØDN1 &gt; ØDN2.</td></tr>}
           <Row label="L = (ØDN1 − ØDN2) · 2" color={C.out} unit="mm" bold>{r.L != null ? fmt(r.L, 0) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2, ØDN1)" color={C.out} unit="mm" bold>{r.e1 != null ? fmt(r.e1, 1) : ''}</Row>
@@ -53,7 +56,7 @@ export function NwtReduccion() {
           <Row label="Longitud total = a + 10 + L + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
           <Row label={exc === 'conc' ? '② COPIC · reducción de conducto de ventilación, galvanizada' : '③ COPIC · reducción excéntrica de conducto de ventilación, galvanizada'} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ(NWT_NOTA)}
-          <Fila3D id="nwr" escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc' }) : null} />
+          <Fila3D id="nwr" escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc', ex: exc === 'exc' && xv != null && !xMal ? xv : undefined }) : null} />
         </tbody>
       </table>
     </Card>
@@ -263,7 +266,7 @@ export function EspiroAislado({ ac = false }: { ac?: boolean }) {
           <Row label="m · masa para la longitud L = M · L / 3000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
           {notaJ((ac ? 'Conducto espirotubo con aislamiento acústico (tabla 4T-1), longitud máxima 3000 mm. ' : 'Conducto espirotubo aislado (tabla 4S-1), longitud máxima 3000 mm. ') + 'La masa de la tabla corresponde al tramo de 3000 mm y se prorratea con la longitud. Diámetros según tabla 4A-2.')}
-          <Fila3D id={ac ? 'esc' : 'esa'} escena={r && r.ok ? escenaEspiroAis({ D: r.D, L: Lv! }) : null} />
+          <Fila3D id={ac ? 'esc' : 'esa'} escena={r && r.ok ? escenaEspiroAis({ d, D: r.D, L: Lv! }) : null} />
         </tbody>
       </table>
     </Card>
