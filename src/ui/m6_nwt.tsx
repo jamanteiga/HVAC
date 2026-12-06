@@ -24,7 +24,7 @@ export function NwtHelicoidal() {
           <Row label="① COPIC · Spyroduct helicoidal NWT galvanizado" color={C.out} unit="" bold>{h.copic}</Row>
           <Row label="ØDe = ØDi + 2e · diámetro exterior" color={C.mid} unit="mm">{fmt(d + 2 * h.e, 1)}</Row>
           {notaJ('Espesor según tabla 4A-2: 0,5 mm hasta ØDN 200 y 0,8 mm desde ØDN 224. Aplicable a tramos finales de conducto que no atraviesan cubiertas ni mamparos. ' + NWT_NOTA)}
-          <Fila3D id="nwh" escena={escenaNWT({ tipo: 'helicoidal', dn: d, e: h.e })} />
+          <Fila3D id="nwh" inv3d={{ kind: 'tube', D: d, L: 3000 }} escena={escenaNWT({ tipo: 'helicoidal', dn: d, e: h.e })} />
         </tbody>
       </table>
     </Card>
@@ -56,7 +56,7 @@ export function NwtReduccion() {
           <Row label="Longitud total = a + 10 + L + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
           <Row label={exc === 'conc' ? '② COPIC · reducción de conducto de ventilación, galvanizada' : '③ COPIC · reducción excéntrica de conducto de ventilación, galvanizada'} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ(NWT_NOTA)}
-          <Fila3D id="nwr" escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc', ex: exc === 'exc' && xv != null && !xMal ? xv : undefined }) : null} />
+          <Fila3D id="nwr" inv3d={r.ok ? { kind: exc === 'exc' ? 'reducerNwtEcc' : 'reducerNwt', D: Number(d1), D2: Number(d2) } : null} escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc', ex: exc === 'exc' && xv != null && !xMal ? xv : undefined }) : null} />
         </tbody>
       </table>
     </Card>
@@ -80,7 +80,7 @@ export function NwtAcoplamiento() {
           <Row label="Longitud total = a + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
           <Row label="④ COPIC · acoplamiento para conducto de ventilación, galvanizado" color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ(NWT_NOTA)}
-          <Fila3D id="nwa" escena={r.a != null ? escenaNWT({ tipo: 'acoplamiento', dn: d, a: r.a }) : null} />
+          <Fila3D id="nwa" inv3d={{ kind: 'nippleNwt', D: d }} escena={r.a != null ? escenaNWT({ tipo: 'acoplamiento', dn: d, a: r.a }) : null} />
         </tbody>
       </table>
     </Card>
@@ -104,7 +104,7 @@ export function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
           <Row label="a · tramo recto (embocadura)" color={C.out} unit="mm" bold>{r.R != null ? '30' : ''}</Row>
           <Row label={`${c.num} COPIC · codo de ${c.ang}°${c.ang === 90 ? (c.largo ? ' de radio largo' : ' de radio corto') : ''}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ((c.ang === 90 && !c.largo ? '(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' : '') + NWT_NOTA)}
-          <Fila3D id={'nwc' + c.det} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R, a: 30 }) : null} />
+          <Fila3D id={'nwc' + c.det} inv3d={{ kind: 'elbowNwt', D: d, angle: c.ang, rd: c.largo ? 1.5 : 1 }} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R, a: 30 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -134,7 +134,7 @@ export function NwtDerivacion({ conica }: { conica: boolean }) {
           <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
           <Row label={`${conica ? '⑬' : '⑪'} COPIC · ${conica ? 'derivación cónica' : 'derivación'} a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de «Reducciones para ducto circular no estanco», en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
-          <Fila3D id={k} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2!, a: 30 }) : null} />
+          <Fila3D id={k} inv3d={r.ok && okRed ? (conica ? { kind: 'branchNwtCone', D: Number(d1), D2: Number(d2), D3: Number(d3) } : { kind: 'branchNwt', D: Number(d1), D3: Number(d3) }) : null} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2!, a: 30 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -159,7 +159,7 @@ export function Deriv90Comercial() {
           <Row label="H · altura de la derivación desde el eje" color={C.out} unit="mm" bold>{r ? String(r.H) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Derivación comercial de 90° (T) para ductos circulares sin aislar. Valores según tabla 4H-1. Parte recta tras cada tope: 30 mm.')}
-          <Fila3D id="d90" escena={r ? escenaDeriv90({ d1, d3, L: r.L, H: r.H }) : null} />
+          <Fila3D id="d90" inv3d={r ? { kind: 'tee90Nwt', D: d1, D3: d3 } : null} escena={r ? escenaDeriv90({ d1, d3, L: r.L, H: r.H }) : null} />
         </tbody>
       </table>
     </Card>
@@ -186,7 +186,7 @@ export function Deriv90Aislada() {
           <Row label="H · altura de la derivación desde el eje" color={C.out} unit="mm" bold>{r ? String(r.H) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Derivación comercial de 90° (T) para ductos circulares aislados. Valores según tabla 4I-1. Parte recta tras cada tope: 30 mm.')}
-          <Fila3D id="d90a" escena={r ? escenaDeriv90Ais({ D1: r.D1, D3: r.D3, L: r.L, H: r.H }) : null} />
+          <Fila3D id="d90a" inv3d={r ? { kind: 'tee90NwtIns', D: d1, D3: d3 } : null} escena={r ? escenaDeriv90Ais({ D1: r.D1, D3: r.D3, L: r.L, H: r.H }) : null} />
         </tbody>
       </table>
     </Card>
@@ -213,7 +213,7 @@ export function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.mid} unit="">{r ? r.copic : ''}</Row>
           {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + TABLA_CAIS[ang] + '. Aislamiento ØD en toda la pieza, con 30 mm de parte recta hasta el tope.')}
-          <Fila3D id={'cai' + ang} escena={r ? escenaCodoAislado({ ang, d, D: r.D }) : null} />
+          <Fila3D id={'cai' + ang} inv3d={r ? { kind: 'elbowIns', D: d, angle: ang } : null} escena={r ? escenaCodoAislado({ ang, d, D: r.D }) : null} />
         </tbody>
       </table>
     </Card>
@@ -239,7 +239,7 @@ export function CodoSoldable({ ang }: { ang: 45 | 90 }) {
           <Row label={`M calc. · masa teórica del codo de ${ang}° (acero 7850 kg/m³, R = a)`} color={C.mid} unit="kg">{r ? fmt(r.mCalc, 2) : ''}</Row>
           <Row label="COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
           {notaJ('Espesores según tabla 4U-2 y diámetros exteriores según tabla 4A-2 / 4U-2. La masa M es la impresa en la tabla ' + tab + '; la fila «M calc.» permite contrastarla.' + (ang === 90 ? ' Atención: en la tabla 4V-2 las masas de Ød 100 a 175 (8,76 · 9,9 · 13,5 · 18,1) coinciden con las masas por metro de la tabla 4U-2 y no con la masa teórica de un codo; revisar el plano.' : ' Atención: las masas de la tabla 4W-2 coinciden con la masa teórica de un codo de 90° con el mismo radio a, no con la de uno de 45°; revisar el plano.'))}
-          <Fila3D id={'csd' + ang} escena={r ? escenaCodoSoldable({ ang, D: r.D, a: r.a }) : null} />
+          <Fila3D id={'csd' + ang} inv3d={r ? { kind: ang === 90 ? 'elbowBW90' : 'elbowBW45', D: d } : null} escena={r ? escenaCodoSoldable({ ang, D: r.D, a: r.a }) : null} />
         </tbody>
       </table>
     </Card>
@@ -266,7 +266,7 @@ export function EspiroAislado({ ac = false }: { ac?: boolean }) {
           <Row label="m · masa para la longitud L = M · L / 3000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
           {notaJ((ac ? 'Conducto espirotubo con aislamiento acústico (tabla 4T-1), longitud máxima 3000 mm. ' : 'Conducto espirotubo aislado (tabla 4S-1), longitud máxima 3000 mm. ') + 'La masa de la tabla corresponde al tramo de 3000 mm y se prorratea con la longitud. Diámetros según tabla 4A-2.')}
-          <Fila3D id={ac ? 'esc' : 'esa'} escena={r && r.ok ? escenaEspiroAis({ d, D: r.D, L: Lv! }) : null} />
+          <Fila3D id={ac ? 'esc' : 'esa'} inv3d={r && r.ok && Lv ? { kind: ac ? 'tubeAcu' : 'tubeIns', D: d, L: Lv } : null} escena={r && r.ok ? escenaEspiroAis({ d, D: r.D, L: Lv! }) : null} />
         </tbody>
       </table>
     </Card>
@@ -293,7 +293,7 @@ export function DuctoEstanco() {
           <Row label="m · masa para la longitud L = M · L / 1000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
           <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
           {notaJ('Ducto estanco al agua de acero. Diámetros, espesores y masas según tabla 4U-2 (la masa M se da por metro de ducto).')}
-          <Fila3D id="est" escena={r && Lv != null && Lv > 0 ? escenaDuctoEstanco({ D: r.D, e: r.e, L: Lv }) : null} />
+          <Fila3D id="est" inv3d={r && Lv != null && Lv > 0 ? { kind: 'tubeTight', D: d, L: Lv } : null} escena={r && Lv != null && Lv > 0 ? escenaDuctoEstanco({ D: r.D, e: r.e, L: Lv }) : null} />
         </tbody>
       </table>
     </Card>
@@ -317,7 +317,7 @@ export function TaponMacho() {
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Tapón macho para ductos aislados. Valores según tabla 4Q-1.')}
-          <Fila3D id="tpm" escena={r ? escenaTaponMacho({ d, D: r.D, L: r.L }) : null} />
+          <Fila3D id="tpm" inv3d={r ? { kind: 'capInsM', D: d } : null} escena={r ? escenaTaponMacho({ d, D: r.D, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
@@ -340,7 +340,7 @@ export function TaponHembra() {
           <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Tapón hembra para ductos aislados. Valores según tabla 4R-1. Parte recta: 30 mm.')}
-          <Fila3D id="tph" escena={r ? escenaTaponHembra({ d, D: r.D }) : null} />
+          <Fila3D id="tph" inv3d={r ? { kind: 'capIns', D: d } : null} escena={r ? escenaTaponHembra({ d, D: r.D }) : null} />
         </tbody>
       </table>
     </Card>
@@ -364,7 +364,7 @@ export function AcoplamientoHembra() {
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Acoplamiento hembra para ductos aislados. Valores según tabla 4P-1.')}
-          <Fila3D id="ach" escena={r ? escenaAcopHembra({ d, D1: r.D1, L: r.L }) : null} />
+          <Fila3D id="ach" inv3d={r ? { kind: 'couplingInsF', D: d } : null} escena={r ? escenaAcopHembra({ d, D1: r.D1, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>
@@ -387,7 +387,7 @@ export function AcoplamientoMacho() {
           <Row label="ØD1 · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D1) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Acoplamiento macho para ductos aislados. Valores según tabla 4O-1.')}
-          <Fila3D id="acm" escena={r ? escenaAcopMacho({ d, D1: r.D1 }) : null} />
+          <Fila3D id="acm" inv3d={r ? { kind: 'couplingInsM', D: d } : null} escena={r ? escenaAcopMacho({ d, D1: r.D1 }) : null} />
         </tbody>
       </table>
     </Card>
@@ -413,7 +413,7 @@ export function ReduccionHH() {
           <Row label="L · distancia entre topes" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
           {notaJ('Reducción hembra-hembra para ductos aislados. Valores según tabla 4Ñ-1. Parte recta tras cada tope: 30 mm.')}
-          <Fila3D id="rhh" escena={r ? escenaReduccionHH({ d1, d2, D1: r.D1, D2: r.D2, L: r.L }) : null} />
+          <Fila3D id="rhh" inv3d={r ? { kind: 'reducerIns', D: d1, D2: d2 } : null} escena={r ? escenaReduccionHH({ d1, d2, D1: r.D1, D2: r.D2, L: r.L }) : null} />
         </tbody>
       </table>
     </Card>

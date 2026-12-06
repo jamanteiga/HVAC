@@ -1336,4 +1336,9 @@ export const DIC: [string, string, string][] = [
   ["Backup guardado: {*}", "Copia de seguridade gardada: {*}", "Backup saved: {*}"],
   ["Restaurado: {*}", "Restaurado: {*}", "Restored: {*}"],
   ["¿Restaurar «{*}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).", "Restaurar «{*}»? Substituiranse TODOS os datos actuais (módulos 0 a 8).", "Restore \"{*}\"? ALL current data (modules 0 to 8) will be replaced."],
+  ["Exportar a INV3D", "Exportar a INV3D", "Export to INV3D"],
+  ["Enviado a INV3D ✓", "Enviado a INV3D ✓", "Sent to INV3D ✓"],
+  ["Abriendo INV3D…", "Abrindo INV3D…", "Opening INV3D…"],
+  ["Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.", "Crea o compoñente en INV3D como peza paramétrica (coas súas bocas para unilo nun ensamblaxe). Se INV3D está aberto noutra lapela insírese no documento activo; se non, ábrese.", "Creates the component in INV3D as a parametric part (with its ports to connect it in an assembly). If INV3D is open in another tab it is inserted into the active document; otherwise INV3D opens."],
+  ["Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.", "Crea o compoñente en INV3D como peza (xeometría desta ficha). Se INV3D está aberto noutra lapela insírese no documento activo; se non, ábrese.", "Creates the component in INV3D as a part (geometry of this sheet). If INV3D is open in another tab it is inserted into the active document; otherwise INV3D opens."],
 ];

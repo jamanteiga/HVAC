@@ -48,13 +48,28 @@ export const imgBasis3 = (g: boolean) => (g ? 'calc(38% - 4px)' : 'calc(44% - 4p
 export const Visor3D = lazyRetry(() => import('./Visor3D').then(m => ({ default: m.Visor3D })));
 
 /** Fila con checkbox «Ver 3D» al final de cada tabla; el visor three.js se carga solo al activarlo. */
-export function Fila3D({ escena, id }: { escena: Escena | null; id: string }) {
+export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: string; /** especificación del generador de INV3D (pieza paramétrica); sin ella se envía la geometría */ inv3d?: Record<string, unknown> | null }) {
   const [abierto, setAbierto] = useState(false);
+  const titulo = useContext(TituloCtx);
+  const [env, setEnv] = useState('');
+  const fila = useRef<HTMLTableRowElement>(null);
+  const exportar = async () => {
+    const tabla = fila.current?.closest('table');
+    const tit = (tabla?.querySelector('thead th')?.textContent ?? titulo ?? id).trim();
+    // COPIC de la ficha (fila «… COPIC …» con un código de 8 caracteres)
+    let copic: string | undefined;
+    tabla?.querySelectorAll('tr').forEach((tr) => { const t = tr.textContent ?? ''; if (!copic && /COPIC/.test(t)) { const m = /\b(\d{5}[0-9A-Z]{3})\b/.exec(tr.lastElementChild?.textContent ?? ''); if (m) copic = m[1]; } });
+    const { enviarAInv3d } = await import('../io/inv3d');
+    const r = await enviarAInv3d({ titulo: tit, copic, escena: escena ?? undefined, spiro: inv3d ?? undefined });
+    setEnv(r === 'tab' ? 'Enviado a INV3D ✓' : 'Abriendo INV3D…'); setTimeout(() => setEnv(''), 3500);
+  };
   const clave = escena ? JSON.stringify(escena) : '';
   const esc = useMemo(() => (escena ? (JSON.parse(clave) as Escena) : null), [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <tr><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
+    <tr ref={fila}><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
+      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
+      {env && <span style={{ marginLeft: 8, color: '#107c10', fontWeight: 600 }}>{env}</span>}
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
         <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>
           <DialogBody>
