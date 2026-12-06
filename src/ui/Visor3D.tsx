@@ -245,10 +245,15 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
   }
   const Lt = p.a ?? p.D * 1.5;
   [[poli[0], dirs[0].clone().negate()], [poli[n], dirs[n - 1]]].forEach(([o, d], ie) => {
-    const Dx = ie === 0 && p.D0 ? p.D0 : p.D, cil = new THREE.CylinderGeometry(Dx / 2, Dx / 2, Lt, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
-    me.position.copy(o).addScaledVector(d, Lt / 2); me.quaternion.setFromUnitVectors(Y, d);
+    const zoc = ie === 0 && !!p.D0 && p.D0 !== p.D, Dx = zoc ? p.D0! : p.D, Ls = Lt + (zoc && p.tope ? 10 : 0);
+    const cil = new THREE.CylinderGeometry(Dx / 2, Dx / 2, Ls, 48, 1, true), me = new THREE.Mesh(cil, mat(TRAMO, true));
+    me.position.copy(o).addScaledVector(d, Ls / 2); me.quaternion.setFromUnitVectors(Y, d);
     const l = borde(cil); l.position.copy(me.position); l.quaternion.copy(me.quaternion); g.add(me, l);
-    if (p.tope) { const c = cordon(Dx / 2, 10, p.color); c.position.copy(o).addScaledVector(d, -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
+    if (zoc) { // escalón entre el cuerpo (Ø) y el casquillo (ØD): cierra el hueco anular
+      const rg = new THREE.RingGeometry(Math.min(p.D, Dx) / 2, Math.max(p.D, Dx) / 2, 64), anillo = new THREE.Mesh(rg, mat(p.color, true));
+      anillo.position.copy(o); anillo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); g.add(anillo);
+    }
+    if (p.tope) { const c = cordon(Dx / 2, 10, p.color); c.position.copy(o).addScaledVector(d, zoc ? 5 : -5); c.quaternion.setFromUnitVectors(Y, d); g.add(c); }
   });
   return g;
 }
