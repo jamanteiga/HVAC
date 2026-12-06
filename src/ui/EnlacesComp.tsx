@@ -5,13 +5,46 @@ import { SECCIONES } from './seccionesM6';
 import type { SubM6 } from './seccionesM6';
 import { useNav } from '../nav';
 import { notasConducto, ESPIRO_DIAMETROS, DAMPER_DN, ACOP_MACHO_DN, ACOP_HEMBRA_DN, JUNTA_DN, VALVULA_ND, DIF_PKA_DN, PLENUM_DN1 } from '../engine/components';
-import { esCirc } from '../engine/ducts';
+import { esCirc, calcDuct } from '../engine/ducts';
 import type { DuctRow } from '../engine/types';
 
 /** Componentes del módulo 6 aplicables al conducto seleccionado (según su forma y su diámetro, si está en la serie de la tabla). */
+/** ¿Encaja algún elemento comercial en el final del tramo? Si no, alternativas: Ø comercial más próximo (con su velocidad) o elemento personalizado. */
+function Ajuste({ r, cat, diseno }: { r: DuctRow; cat: ReturnType<typeof catalogoTerminales>; diseno: any }) {
+  const update = useStore(s => s.update); const ir = useNav(x => x.setModule);
+  const final = useStore(s => !s.project.ducts.some(x => x.padre === r.uid || x.continuaDe === r.uid));
+  const circ = esCirc(r); const d = r.fDiam;
+  if (!final && !r.terminal) return null; // un tramo intermedio no termina en ningún elemento
+  const vel = (dd: number) => { const c = calcDuct({ ...r, fDiam: dd }, diseno); return { v: c.velForan, t: c.velTeor, alta: c.state === 'high' }; };
+  const fmtV = (x: { v: number | null; t: number; alta: boolean }) => (x.v == null ? '' : `${x.v.toFixed(1).replace('.', ',')} m/s${x.alta ? ' ⚠' : ''}`);
+  const comerciales = cat.filter(x => x.comercial && x.cuello.d);
+  const dns = [...new Set(comerciales.map(x => x.cuello.d!))].sort((a, b) => a - b);
+  const aPersonalizado = () => update('ducts', r.uid, { terminal: 'manual', termCuello: circ ? { d, a: null, b: null } : { a: r.fAlto, b: r.fAncho, d: null } });
+  const noCom = SECCIONES.find(x => x.sub === 'terminales');
+  const personalizado = <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 3 }}><Button size="small" data-testid="a-personalizado" onClick={aPersonalizado}>Insertar elemento personalizado (no comercial)</Button>{noCom && <Button size="small" appearance="subtle" onClick={() => ir(noCom.num)}>{`Ver ${noCom.num} ${noCom.titulo}`}</Button>}</div>;
+  if (!circ) return <div style={{ marginTop: 4 }}><Text size={200} style={{ color: '#b45309', display: 'block' }}>Los elementos comerciales (GS23-V, PKA, MBB, dampers, válvulas) tienen cuello circular: con un conducto rectangular hace falta una transición a circular o un elemento personalizado.</Text>{r.terminal !== 'manual' && personalizado}</div>;
+  if (!d) return null;
+  const encajan = comerciales.filter(x => x.cuello.d === d);
+  if (encajan.length) {
+    const v = vel(d);
+    return <div style={{ marginTop: 4 }}><Text size={200} style={{ display: 'block', color: 'var(--subtle)' }}>Encajan en Ø{d} ({fmtV(v)}):</Text>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>{encajan.map(x => <Button key={x.id} size="small" appearance={r.terminal === x.id ? 'primary' : 'outline'} onClick={() => update('ducts', r.uid, { terminal: x.id })}>{x.nombre}</Button>)}</div></div>;
+  }
+  const menor = [...dns].reverse().find(x => x < d), mayor = dns.find(x => x > d);
+  return <div style={{ marginTop: 4 }} data-testid="sin-comercial">
+    <Text size={200} style={{ color: '#b91c1c', display: 'block', fontWeight: 600 }}>Ningún elemento comercial encaja en Ø{d} (series comerciales: {dns.join(', ')}).</Text>
+    <Text size={200} style={{ display: 'block', color: 'var(--subtle)' }}>Ajusta el Ø del tramo a uno comercial (revisa la velocidad) o inserta un elemento personalizado:</Text>
+    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 3 }}>
+      {menor && <Button size="small" onClick={() => update('ducts', r.uid, { fDiam: menor })}>{`Ø${menor} · ${fmtV(vel(menor))}`}</Button>}
+      {mayor && <Button size="small" onClick={() => update('ducts', r.uid, { fDiam: mayor })}>{`Ø${mayor} · ${fmtV(vel(mayor))}`}</Button>}
+    </div>
+    {r.terminal !== 'manual' && personalizado}
+  </div>;
+}
+
 /** Terminal al final del tramo: comprueba que las medidas del conducto encajan en su cuello y, si no, propone la transición. */
 function TerminalFinal({ r }: { r: DuctRow }) {
-  const grilles = useStore(s => s.project.grilles); const update = useStore(s => s.update); const ir = useNav(x => x.setModule);
+  const grilles = useStore(s => s.project.grilles); const diseno = useStore(s => s.project.design); const update = useStore(s => s.update); const ir = useNav(x => x.setModule);
   const cat = catalogoTerminales(grilles); const ct = cuelloDe(r, cat); const con = ct ? concordancia(r, ct.cuello, !!ct.op.comercial) : null;
   const man = r.termCuello ?? {}; const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
   const color = con?.estado === 'ok' ? '#15803d' : con?.estado === 'transicion' || con?.estado === 'prioridad' ? '#b45309' : '#6b7280';
@@ -26,6 +59,7 @@ function TerminalFinal({ r }: { r: DuctRow }) {
         <Input size="small" style={{ width: 70 }} placeholder="Alto" defaultValue={man.a ? String(man.a) : ''} onBlur={e => update('ducts', r.uid, { termCuello: { ...man, a: num(e.target.value), d: null } })} />×
         <Input size="small" style={{ width: 70 }} placeholder="Ancho" defaultValue={man.b ? String(man.b) : ''} onBlur={e => update('ducts', r.uid, { termCuello: { ...man, b: num(e.target.value), d: null } })} /><Text size={200}>o</Text>
         <Input size="small" style={{ width: 70 }} placeholder="Ø" defaultValue={man.d ? String(man.d) : ''} onBlur={e => update('ducts', r.uid, { termCuello: { ...man, d: num(e.target.value), a: null, b: null } })} /><Text size={200}>mm</Text></div>}
+      <Ajuste r={r} cat={cat} diseno={diseno} />
       {con && <div style={{ marginTop: 4 }}>
         <Text size={200} style={{ color, fontWeight: 600, display: 'block' }} data-testid="terminal-estado">{con.estado === 'ok' ? '✔ ' : con.estado === 'falta' ? '' : '⚠ '}{con.texto}</Text>
         {con.areaRel != null && con.estado === 'transicion' && <Text size={200} style={{ display: 'block', color: 'var(--subtle)' }}>Sección del cuello / sección del tramo = {con.areaRel.toFixed(2)}{con.areaRel < 0.5 || con.areaRel > 2 ? ' (cambio fuerte: conviene una transición larga)' : ''}.</Text>}
