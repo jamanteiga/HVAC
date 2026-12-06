@@ -154,7 +154,7 @@ const IMG_HIJO: Record<string, string> = {
   vmMat: 'vm24a3',
 };
 
-const AvisoResp = () => <Text weight="bold" size={400} data-testid="aviso-resp" style={{ color: '#d00000', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>;
+const AvisoResp = () => <Text weight="bold" size={400} data-testid="aviso-resp" style={{ color: 'var(--err)', textTransform: 'uppercase' }}>Usar bajo su responsabilidad</Text>;
 
 function ConjuntoMasas() {
   const { items, set, del, clear } = useConj();

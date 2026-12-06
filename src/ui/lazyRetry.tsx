@@ -8,7 +8,7 @@ export function lazyRetry<T extends ComponentType<any>>(factory: () => Promise<{
     catch {
       let ya = false; try { ya = sessionStorage.getItem('hvac-recarga') === '1'; if (!ya) sessionStorage.setItem('hvac-recarga', '1'); } catch { ya = true; }
       if (!ya) { location.reload(); return new Promise<never>(() => {}); }
-      const Aviso = (() => <div style={{ padding: 12, color: '#b00020', fontWeight: 600 }}>No se pudo cargar esta parte. Pulsa Ctrl+F5 para recargar la página.</div>) as unknown as T;
+      const Aviso = (() => <div style={{ padding: 12, color: 'var(--err)', fontWeight: 600 }}>No se pudo cargar esta parte. Pulsa Ctrl+F5 para recargar la página.</div>) as unknown as T;
       return { default: Aviso };
     }
   });

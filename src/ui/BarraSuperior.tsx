@@ -17,7 +17,7 @@ export function BarraSuperior() {
   const errores = lista.filter(i => i.gravedad === 'error').length, avisos = lista.length - errores;
   const sinArchivo = project !== fileRef && (fileRef != null || project.ducts.length + project.grilles.length + project.losses.length > 0 || !!project.design.nombre);
   const ir = (i: (typeof lista)[number]) => { setOpen(false); goto('2', i.modulo === 'ductos' ? 'ducts' : 'grilles'); setSelected(i.modulo === 'ductos' ? 'ducts' : 'grilles', i.uid); };
-  const color = errores ? '#c50f1f' : avisos ? '#b36b00' : '#107c10';
+  const color = errores ? 'var(--err)' : avisos ? 'var(--warn)' : 'var(--ok)';
   return (
     <>
       <Tooltip content="Deshacer (Ctrl+Z)" relationship="label"><Button size="small" appearance="subtle" icon={<ArrowUndo24Regular />} disabled={!canUndo} onClick={undo} /></Tooltip>
@@ -26,7 +26,7 @@ export function BarraSuperior() {
         ✓ Autoguardado{autoAt ? ` ${hora(autoAt)}` : ''}
       </Text>
       {sinArchivo
-        ? <Text size={200} style={{ color: '#b36b00', fontWeight: 600 }} title="Hay cambios que no están en ningún archivo. Pulsa «Backup (.json)» para guardarlos.">● Sin copia en archivo</Text>
+        ? <Text size={200} style={{ color: 'var(--warn)', fontWeight: 600 }} title="Hay cambios que no están en ningún archivo. Pulsa «Backup (.json)» para guardarlos.">● Sin copia en archivo</Text>
         : fileAt ? <Text size={200} style={{ color: 'var(--subtle)' }}>Copia en archivo {hora(fileAt)}</Text> : null}
       <Button size="small" appearance="outline" style={{ color, borderColor: color }} onClick={() => setOpen(true)} title="Informe de incumplimientos del proyecto">
         {lista.length === 0 ? '✓ Sin incumplimientos' : `⚠ ${errores ? `${errores} incumpl.` : ''}${errores && avisos ? ' · ' : ''}${avisos ? `${avisos} aviso${avisos > 1 ? 's' : ''}` : ''}`}
@@ -42,7 +42,7 @@ export function BarraSuperior() {
                   <thead><tr>{['', 'Módulo', 'Ref.', 'Nº línea / ID', 'Detalle'].map(h => <th key={h} style={{ textAlign: 'left', padding: '4px 8px', background: 'var(--hdr)', borderBottom: '1px solid var(--border)' }}>{h}</th>)}</tr></thead>
                   <tbody>{[...lista].sort((a, b) => (a.gravedad === b.gravedad ? 0 : a.gravedad === 'error' ? -1 : 1)).map((i, k) => (
                     <tr key={k} onClick={() => ir(i)} style={{ cursor: 'pointer' }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.15)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                      <td style={{ padding: '4px 8px', color: i.gravedad === 'error' ? '#c50f1f' : '#b36b00', fontWeight: 700 }}>{i.gravedad === 'error' ? '✖' : '⚠'}</td>
+                      <td style={{ padding: '4px 8px', color: i.gravedad === 'error' ? 'var(--err)' : 'var(--warn)', fontWeight: 700 }}>{i.gravedad === 'error' ? '✖' : '⚠'}</td>
                       <td style={{ padding: '4px 8px' }}>{i.modulo === 'ductos' ? 'Conductos' : 'Rejillas'}</td>
                       <td style={{ padding: '4px 8px' }}>{i.ref}</td><td style={{ padding: '4px 8px' }}>{i.linea}</td>
                       <td style={{ padding: '4px 8px' }}>{i.mensaje}</td></tr>))}</tbody>

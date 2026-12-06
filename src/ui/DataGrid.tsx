@@ -109,7 +109,7 @@ export function DataGrid(p: Props) {
         <input value={q} onChange={e => { setQ(e.target.value); setHit(null); last.current = { q: '', i: -1 }; }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); buscar(e.shiftKey); } }} placeholder="Buscar en la tabla…" title="Enter: siguiente coincidencia · Mayús+Enter: anterior · * = cualquier texto · ? = un carácter"
           style={{ width: 150, height: 26, padding: '0 6px', border: '1px solid var(--border, #bbb)', borderRadius: 4, background: 'var(--surface, #fff)', color: 'inherit', fontSize: 13 }} />
         <ToolbarButton onClick={() => buscar()} disabled={!q.trim()}>Buscar</ToolbarButton>
-        {hit && <span style={{ fontSize: 12, color: hit.n ? 'var(--subtle)' : '#c50f1f' }}>{hit.n ? `${hit.n}/${hit.de}` : 'Sin resultados'}</span>}
+        {hit && <span style={{ fontSize: 12, color: hit.n ? 'var(--subtle)' : 'var(--err)' }}>{hit.n ? `${hit.n}/${hit.de}` : 'Sin resultados'}</span>}
         <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--subtle)', paddingRight: 8 }}>{p.message ?? `${p.rows.length} filas`}</span>
       </Toolbar>
       <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>

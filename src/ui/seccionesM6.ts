@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Árbol de apartados del módulo 6 (menú). Archivo ligero: el menú lo necesita sin cargar el módulo completo.
 export type SubM6 = 'portada' | 'seriesDN' | 'conjunto' | 'notasGen' | 'plenumMBB' | 'difPKA' | 'rejGS23' | 'montaje22d' | 'valvulas' | 'vmValvula' | 'vmCodo' | 'vmMat' | 'dampers' | 'dmpReg' | 'dmpEst' | 'dmpAnti' | 'dmpRegAis' | 'dmpEstAis' | 'dmpAntiAis' | 'dmpMontaje' | 'diafragma' | 'derivGen' | 'difusores' | 'difus234' | 'matNoCom' | 'koolair' | 'rejSum' | 'rejExt' | 'terminales' | 'bellCirc' | 'bellRect' | 'termCirc' | 'termRect' | 'termIlknf' | 'termIlrnu' | 'termEsnu' | 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones' | 'transCirc' | 'transCircRect' | 'transRect';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
@@ -45,5 +46,5 @@ const aRegex = (p: string) => new RegExp(p.replace(/[.+^${}()|[\]\\]/g, '\\$&').
 /** Apartados cuyo número, título o claves contienen todas las palabras escritas (admite * y ? como en Windows). */
 export function buscarSecciones(q: string) {
   const w = quita(q).split(/\s+/).filter(p => p.replace(/\*/g, '') !== '').map(aRegex); if (!w.length) return [];
-  return SECCIONES.filter(x => { const t = quita(`${x.num} ${x.titulo} ${CLAVES[x.sub] ?? ''}`); return w.every(r => r.test(t)); });
+  return SECCIONES.filter(x => { const t = quita(`${x.num} ${x.titulo} ${tr(x.titulo)} ${CLAVES[x.sub] ?? ''}`); return w.every(r => r.test(t)); });
 }

@@ -20,13 +20,14 @@ const Module8 = lazyRetry(() => import('./ui/Module8').then(m => ({ default: m.M
 const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.Module9 })));
 import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
+import { LANGS, Lang, tr, useLang } from './i18n';
 
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
   const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
-  const { theme, setTheme } = useUi(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const { theme, setTheme } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
   const arrastrarNav = (e: React.MouseEvent) => {
@@ -69,9 +70,13 @@ export default function App() {
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
           </TabList>
           <div style={{ marginTop: 'auto', padding: '0 8px' }}>
-            <Text size={200} style={{ color: 'var(--subtle)' }}>Fondo</Text>
-            <Dropdown style={{ width: '100%', minWidth: 0 }} value={PALETTES[theme].name} selectedOptions={[theme]} onOptionSelect={(_, o) => setTheme(o.optionValue as ThemeId)}>
+            <Text size={200} style={{ color: 'var(--subtle)' }}>Visualización</Text>
+            <Dropdown style={{ width: '100%', minWidth: 0 }} value={tr(PALETTES[theme].name, lang)} selectedOptions={[theme]} onOptionSelect={(_, o) => setTheme(o.optionValue as ThemeId)} data-testid="sel-tema">
               {(Object.keys(PALETTES) as ThemeId[]).map(k => <Option key={k} value={k}>{PALETTES[k].name}</Option>)}
+            </Dropdown>
+            <Text size={200} style={{ color: 'var(--subtle)', display: 'block', marginTop: 8 }}>Idioma</Text>
+            <Dropdown style={{ width: '100%', minWidth: 0 }} value={LANGS.find(x => x.id === lang)!.name} selectedOptions={[lang]} onOptionSelect={(_, o) => setLang(o.optionValue as Lang)} data-testid="sel-idioma">
+              {LANGS.map(k => <Option key={k.id} value={k.id}>{k.name}</Option>)}
             </Dropdown>
           </div>
         </nav>
@@ -81,9 +86,9 @@ export default function App() {
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
               <BarraSuperior />
-              {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : '#c50f1f' }}>{bmsg.t}</Text>}
-              <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, `Backup guardado: ${n}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
-              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`)) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, `Restaurado: ${r.name}`); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
+              {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
+              <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
+              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
             </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
