@@ -10,8 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
-import { codoSoldable, CODO_SOLD_DN, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
-import { escenaCodoSoldable, escenaMallaCircular } from '../engine/escena3d';
+import { mallaRectangular, mallaRectangularDesdeEF, codoSoldable, CODO_SOLD_DN, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
+import { escenaMallaRect, escenaCodoSoldable, escenaMallaCircular } from '../engine/escena3d';
 import { espiroAislado, ESPIRO_AIS_DN, ESPIRO_AIS_L_MIN, ESPIRO_AIS_L_MAX, espiroAcustico, ESPIRO_AC_DN, ductoEstanco, DUCTO_ESTANCO_DN } from '../engine/components';
 import { escenaEspiroAis, escenaDuctoEstanco } from '../engine/escena3d';
 import { taponMacho, taponHembra, TAPON_MACHO_DN, TAPON_HEMBRA_DN } from '../engine/components';
@@ -709,7 +709,7 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamientos' | 'mallas' | 'mallaCirc' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamientos' | 'mallas' | 'mallaCirc' | 'mallaRect' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
@@ -719,7 +719,7 @@ const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string 
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }] },
-  { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }] },
+  { sub: 'juntas', titulo: 'Juntas' }, { sub: 'pasamuros', titulo: 'Juntas pasamuros' }, { sub: 'mallas', titulo: 'Mallas metálicas', hijos: [{ sub: 'mallaCirc', titulo: 'Malla metálica circular no comercial' }, { sub: 'mallaRect', titulo: 'Malla metálica rectangular no comercial' }] },
   { sub: 'penetraciones', titulo: 'Penetraciones', hijos: [
     { sub: 'pCod', titulo: 'Codos de acero para compensaciones' }, { sub: 'pT1', titulo: 'Penetraciones tipo 1' }, { sub: 'pT2', titulo: 'Penetraciones tipo 2' },
     { sub: 'pT3', titulo: 'Penetraciones tipo 3' }, { sub: 'pT45', titulo: 'Penetraciones tipo 4 y 5' }, { sub: 'pTub', titulo: 'Tubo de acero para compensaciones' }] },
@@ -1318,6 +1318,44 @@ function MallaCircular() {
   );
 }
 
+function MallaRectangular() {
+  const [modo, setModo] = usePS<'cd' | 'ef'>('mlr.modo', 'cd'), [xs, setX] = usePS('mlr.x', '300'), [ys, setY] = usePS('mlr.y', '200'), [amb, setAmb] = usePS<'int' | 'ext'>('mlr.amb', 'int');
+  const x = parseNum(xs), y = parseNum(ys);
+  const cd = modo === 'cd' && x != null && y != null ? { C: x, D: y } : modo === 'ef' && x != null && y != null && x > 60 && y > 60 ? { C: x - 60, D: y - 60 } : null;
+  const r = cd ? mallaRectangular(cd.C, cd.D) : null, mat = amb === 'int' ? MALLA_MAT_INT : MALLA_MAT_EXT;
+  const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
+  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MALLA METÁLICA RECTANGULAR NO COMERCIAL (DET. 8B Y 8C-2)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS.mallarect} alt="Malla metálica rectangular no comercial (det. 8B)" style={{ flex: '0 1 36%' }} v={{ C: cd ? String(cd.C) : null, D: cd ? String(cd.D) : null, n: r ? String(r.n) : null }} />)}
+          <Row label="Dato de entrada" color={C.in} unit=""><select value={modo} onChange={e => setModo(e.target.value as 'cd' | 'ef')} style={selJ}><option value="cd">C × D (hueco), según hojas 8C, 8D y 9B</option><option value="ef">E × F (exterior de brida y malla, det. 8B-1)</option></select></Row>
+          <Row label={modo === 'cd' ? 'C · dimensión horizontal del hueco' : 'E · dimensión exterior horizontal'} color={C.in} unit="mm">{inp(xs, setX)}</Row>
+          <Row label={modo === 'cd' ? 'D · dimensión vertical del hueco' : 'F · dimensión exterior vertical'} color={C.in} unit="mm">{inp(ys, setY)}</Row>
+          <Row label="Ambiente" color={C.in} unit=""><select value={amb} onChange={e => setAmb(e.target.value as 'int' | 'ext')} style={selJ}><option value="int">Espacios interiores (tabla 8A-1)</option><option value="ext">Exterior o húmedo (tabla 8A-2)</option></select></Row>
+          <Row label="C × D · hueco (C×D = (E − 60) × (F − 60))" color={C.mid} unit="mm">{cd ? `${fmt(cd.C, 1)} × ${fmt(cd.D, 1)}` : ''}</Row>
+          <Row label="E × F · exterior del marco y la malla (= (C + 60) × (D + 60))" color={C.out} unit="mm" bold>{r ? `${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}</Row>
+          <Row label="Rectángulo de taladros (C + 30) × (D + 30)" color={C.mid} unit="mm">{r ? `${fmt(r.M, 1)} × ${fmt(r.N, 1)}` : ''}</Row>
+          <Row label="Taladros por lado (horizontal · vertical)" color={C.mid} unit="">{r ? `${r.nM} · ${r.nN}` : ''}</Row>
+          <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
+          <tr><td colSpan={3} style={{ padding: 0 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>{['ID', 'COPIC', amb === 'int' ? 'MATERIAL PARA ESPACIOS INTERIORES (TABLA 8A-1)' : 'MATERIAL PARA EXTERIOR O ESPACIOS HÚMEDOS (TABLA 8A-2)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{mat.map(m => <tr key={m.id}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}</td><td style={cell}>{m.desc}{m.nota ? ` (${m.nota})` : ''}</td></tr>)}</tbody>
+            </table>
+          </td></tr>
+          {notaJ('Notas: 1.– Para el montaje, ver hojas 8C, 8D y 8E. 2.– Para los materiales, ver tablas 8A-1 u 8A-2. (1) Donde se requiera, «n» y el diámetro de los taladros serán conformes a la plantilla del equipo. Marco en U de 30 mm de ala, chapa de 1,5 mm y malla de 4 mm; esquinas R15. El taladrado remite a la hoja 6Q; aquí se aplica la regla de la hoja 6P (taladros extremos a 15 mm del borde y cada 120 mm), pendiente de confirmar.')}
+          <Fila3D id="mlr" escena={r && cd ? escenaMallaRect(cd) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function CodoSoldable({ ang }: { ang: 45 | 90 }) {
   const [ds, setD] = usePS('csd' + ang + '.d', '100'), d = Number(ds), r = codoSoldable(ang, d), tab = ang === 90 ? '4V-2' : '4W-2';
   return (
@@ -1556,6 +1594,7 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'mallaRect' && <div style={{ maxWidth: 1000 }}><MallaRectangular /></div>}
       {sub === 'mallaCirc' && <div style={{ maxWidth: 1000 }}><MallaCircular /></div>}
       {sub === 'cSold45' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={45} /></div>}
       {sub === 'cSold90' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={90} /></div>}

@@ -794,3 +794,13 @@ export const MALLA_MAT_EXT: MatMalla[] = [
   { id: 3, copic: '', desc: 'Tornillo de cabeza ranurada, acero inoxidable M6×20 DIN 84 AISI-316', nota: 2 },
   { id: 4, copic: '', desc: 'Tuerca hexagonal de acero inoxidable M6 DIN 934 AISI-316', nota: 2 },
 ];
+
+/** Malla metálica rectangular no comercial (hojas 8B y 8C): C×D = hueco; E×F = (C+60)×(D+60) exterior del marco y la malla (8C: C×D = (E−60)×(F−60)).
+ *  Taladros Ø7 a 15 mm del borde exterior, es decir sobre el rectángulo (C+30)×(D+30); disposición según la regla de la hoja 6P (posicionesLado4). */
+export function mallaRectangular(C: number, D: number) {
+  if (!(C > 0) || !(D > 0)) return null;
+  const M = C + 30, N = D + 30, nM = posicionesLado4(M).length, nN = posicionesLado4(N).length;
+  return { E: C + 60, F: D + 60, M, N, nM, nN, n: 2 * (nM + nN) - 4 };
+}
+/** Desde las dimensiones exteriores E×F del marco y la malla (8C-1): C = E − 60, D = F − 60. */
+export function mallaRectangularDesdeEF(E: number, F: number) { return E > 60 && F > 60 ? mallaRectangular(E - 60, F - 60) : null; }

@@ -304,3 +304,14 @@ export function escenaMallaCircular(p: { A: number; n: number }): Escena {
     { k: 'placa', nombre: 'Malla 30×30×2', forma: { t: 'circ', d: De }, agujeros: ag, t: 4, z: 0, color: DUCTO },
   ], nota: 'Malla metálica circular no comercial (hoja 8A): marco en U de chapa de 1,5 mm con 30 mm de ala y malla de 4 mm de espesor, representada como lámina maciza. n taladros Ø7 en el círculo ØA + 30.' };
 }
+
+/** Malla metálica rectangular no comercial (hoja 8B): marco en U de chapa de 1,5 mm (30 mm de ala, esquinas R15) alrededor de una malla de 4 mm; taladros Ø7 a 15 mm del borde. */
+export function escenaMallaRect(p: { C: number; D: number }): Escena {
+  const w = p.C + 60, h = p.D + 60, ag = agujerosRect(p.C + 30, p.D + 30, 7, posicionesLado4), hueco: Forma = { t: 'rect', w: p.C, h: p.D };
+  const ext: Forma = { t: 'rect', w, h, r: 15 };
+  return { piezas: [
+    { k: 'placa', nombre: 'Marco (cara 1)', forma: ext, hueco, agujeros: ag, t: 1.5, z: 2.75, color: GALV },
+    { k: 'placa', nombre: 'Marco (cara 2)', forma: ext, hueco, agujeros: ag, t: 1.5, z: -2.75, color: GALV },
+    { k: 'placa', nombre: 'Malla 30×30×2', forma: ext, agujeros: ag, t: 4, z: 0, color: DUCTO },
+  ], nota: 'Malla metálica rectangular no comercial (hoja 8B): marco en U de chapa de 1,5 mm con 30 mm de ala y malla de 4 mm, representada como lámina maciza. Taladros Ø7 a 15 mm del borde exterior.' };
+}

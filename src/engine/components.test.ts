@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -237,5 +237,19 @@ describe('malla metálica circular no comercial (8A)', () => {
     expect(mallaCircular(470)!.n).toBe(11);  // 500·π/150 = 10,47 → 11
     expect(mallaCircular(1000)!.n).toBe(22); // 21,57 → 22
     expect(mallaCircular(0)).toBeNull();
+  });
+});
+
+describe('malla metálica rectangular no comercial (8B)', () => {
+  it('E×F = (C+60)×(D+60) y taladros en el rectángulo (C+30)×(D+30)', () => {
+    const r = mallaRectangular(300, 200)!;
+    expect(r).toMatchObject({ E: 360, F: 260, M: 330, N: 230 });
+    expect(r.n).toBe(2 * (r.nM + r.nN) - 4);
+    expect(r.nM).toBe(posicionesLado4(330).length);
+    expect(mallaRectangular(0, 100)).toBeNull();
+  });
+  it('desde E×F: C×D = (E−60)×(F−60)', () => {
+    expect(mallaRectangularDesdeEF(360, 260)).toEqual(mallaRectangular(300, 200));
+    expect(mallaRectangularDesdeEF(60, 260)).toBeNull();
   });
 });
