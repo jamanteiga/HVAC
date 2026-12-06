@@ -12,14 +12,14 @@ import type { DuctRow } from '../engine/types';
 /** Terminal al final del tramo: comprueba que las medidas del conducto encajan en su cuello y, si no, propone la transición. */
 function TerminalFinal({ r }: { r: DuctRow }) {
   const grilles = useStore(s => s.project.grilles); const update = useStore(s => s.update); const ir = useNav(x => x.setModule);
-  const cat = catalogoTerminales(grilles); const ct = cuelloDe(r, cat); const con = ct ? concordancia(r, ct.cuello) : null;
+  const cat = catalogoTerminales(grilles); const ct = cuelloDe(r, cat); const con = ct ? concordancia(r, ct.cuello, !!ct.op.comercial) : null;
   const man = r.termCuello ?? {}; const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
-  const color = con?.estado === 'ok' ? '#15803d' : con?.estado === 'transicion' ? '#b45309' : '#6b7280';
+  const color = con?.estado === 'ok' ? '#15803d' : con?.estado === 'transicion' || con?.estado === 'prioridad' ? '#b45309' : '#6b7280';
   const sec = con?.sub ? SECCIONES.find(x => x.sub === con.sub) : null; const ficha = ct?.op.sub ? SECCIONES.find(x => x.sub === ct.op.sub) : null;
   return (
     <div style={{ margin: '4px 0 8px' }} data-testid="terminal-final">
       <Text size={200} style={{ color: 'var(--subtle)' }}>Terminal al final de este tramo:</Text>
-      <Dropdown size="small" style={{ width: '100%', minWidth: 0, marginTop: 3 }} placeholder="Ninguno" value={ct?.op.nombre ?? ''} selectedOptions={r.terminal ? [r.terminal] : []} onOptionSelect={(_, o) => update('ducts', r.uid, { terminal: o.optionValue || undefined })}>
+      <Dropdown size="small" style={{ width: '100%', minWidth: 0, marginTop: 3 }} placeholder="Ninguno" value={ct?.op.nombre ?? ''} selectedOptions={r.terminal ? [r.terminal] : []} onOptionSelect={(_, o) => { const op = cat.find(x => x.id === o.optionValue); const patch: Partial<DuctRow> = { terminal: o.optionValue || undefined }; if (op?.comercial && esCirc(r) && op.cuello.d && r.fDiam !== op.cuello.d) patch.fDiam = op.cuello.d; update('ducts', r.uid, patch); }}>
         <Option value="">Ninguno</Option>{cat.map(o => <Option key={o.id} value={o.id}>{o.nombre}</Option>)}
       </Dropdown>
       {r.terminal === 'manual' && <div style={{ display: 'flex', gap: 4, marginTop: 4, alignItems: 'center' }}>
@@ -27,10 +27,12 @@ function TerminalFinal({ r }: { r: DuctRow }) {
         <Input size="small" style={{ width: 70 }} placeholder="Ancho" defaultValue={man.b ? String(man.b) : ''} onBlur={e => update('ducts', r.uid, { termCuello: { ...man, b: num(e.target.value), d: null } })} /><Text size={200}>o</Text>
         <Input size="small" style={{ width: 70 }} placeholder="Ø" defaultValue={man.d ? String(man.d) : ''} onBlur={e => update('ducts', r.uid, { termCuello: { ...man, d: num(e.target.value), a: null, b: null } })} /><Text size={200}>mm</Text></div>}
       {con && <div style={{ marginTop: 4 }}>
-        <Text size={200} style={{ color, fontWeight: 600, display: 'block' }} data-testid="terminal-estado">{con.estado === 'ok' ? '✔ ' : con.estado === 'transicion' ? '⚠ ' : ''}{con.texto}</Text>
+        <Text size={200} style={{ color, fontWeight: 600, display: 'block' }} data-testid="terminal-estado">{con.estado === 'ok' ? '✔ ' : con.estado === 'falta' ? '' : '⚠ '}{con.texto}</Text>
         {con.areaRel != null && con.estado === 'transicion' && <Text size={200} style={{ display: 'block', color: 'var(--subtle)' }}>Sección del cuello / sección del tramo = {con.areaRel.toFixed(2)}{con.areaRel < 0.5 || con.areaRel > 2 ? ' (cambio fuerte: conviene una transición larga)' : ''}.</Text>}
         <div style={{ display: 'flex', gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
+          {con.aplicarD != null && <Button size="small" appearance="primary" data-testid="aplicar-d" onClick={() => update('ducts', r.uid, { fDiam: con.aplicarD })}>{`Aplicar Ø${con.aplicarD} al tramo`}</Button>}
           {sec && con.estado === 'transicion' && <Button size="small" onClick={() => ir(sec.num)}>{`Ver ${sec.num} ${sec.titulo}`}</Button>}
+          {con.estado === 'prioridad' && <Button size="small" onClick={() => ir(SECCIONES.find(x => x.sub === 'reducciones')!.num)}>Si prefieres mantener el Ø: reducción</Button>}
           {ficha && <Button size="small" appearance="subtle" onClick={() => ir(ficha.num)}>{`Ficha ${ficha.num}`}</Button>}
         </div>
       </div>}

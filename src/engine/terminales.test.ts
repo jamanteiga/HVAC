@@ -16,6 +16,13 @@ describe('concordancia ducto–terminal', () => {
     expect(concordancia(duct({ forma: 'Circular', fDiam: 200 }), { d: 200 }).estado).toBe('ok');
     expect(concordancia(duct({ forma: 'Circular', fDiam: 200 }), { d: 160 }).sub).toBe('reducciones');
   });
+  it('elemento comercial circular: su Ø manda sobre el del tramo', () => {
+    const c = concordancia(duct({ forma: 'Circular', fDiam: 210 }), { d: 200 }, true);
+    expect(c.estado).toBe('prioridad'); expect(c.aplicarD).toBe(200);
+    expect(concordancia(duct({ forma: 'Circular', fDiam: 200 }), { d: 200 }, true).estado).toBe('ok');
+    expect(concordancia(duct({ forma: 'Circular', fDiam: 210 }), { d: 200 }, false).estado).toBe('transicion'); // no comercial: solo reducción
+  });
+  it('catálogo con dampers y válvulas', () => { const c = catalogoTerminales([]); expect(c.some(x => x.id.startsWith('DMP:') && x.comercial)).toBe(true); expect(c.some(x => x.id.startsWith('VM:'))).toBe(true); });
   it('sin medidas avisa', () => {
     expect(concordancia(duct({}), { a: 1, b: 1 }).estado).toBe('falta');
     expect(concordancia(duct({ fAlto: 1, fAncho: 1 }), {}).estado).toBe('falta');
