@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from 'react';
 import { escenaBridaCircular, escenaBridaRect, escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaCodoRect, escenaGajos } from '../engine/escena3d';
 import type { Escena } from '../engine/escena3d';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN } from '../engine/components';
+import { codoSoldable, CODO_SOLD_DN } from '../engine/components';
+import { escenaCodoSoldable } from '../engine/escena3d';
 import { espiroAislado, ESPIRO_AIS_DN, ESPIRO_AIS_L_MIN, ESPIRO_AIS_L_MAX, espiroAcustico, ESPIRO_AC_DN, ductoEstanco, DUCTO_ESTANCO_DN } from '../engine/components';
 import { escenaEspiroAis, escenaDuctoEstanco } from '../engine/escena3d';
 import { taponMacho, taponHembra, TAPON_MACHO_DN, TAPON_HEMBRA_DN } from '../engine/components';
@@ -707,13 +709,13 @@ function CodoAcero() {
   );
 }
 
-export type SubM6 = 'acoplamientos' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
+export type SubM6 = 'acoplamientos' | 'cSold45' | 'cSold90' | 'espiroAis' | 'espiroAc' | 'estanco' | 'tapones' | 'taponM' | 'taponH' | 'acopMacho' | 'acopHembra' | 'acoplamiento' | 'bridas' | 'codos' | 'cRect' | 'cGajos' | 'cDoble' | 'ce0' | 'ce1' | 'ce2' | 'ce3' | 'ce4' | 'ce5' | 'conductos' | 'espirotubo' | 'derivCon' | 'derivaciones' | 'deriv45' | 'deriv90' | 'deriv90a' | 'cAis15' | 'cAis30' | 'cAis45' | 'cAis60' | 'cAis90' | 'juntas' | 'pasamuros' | 'penetraciones' | 'pCod' | 'pT1' | 'pT2' | 'pT3' | 'pT45' | 'pTub' | 'reducciones' | 'redHH' | 'reduccionesP' | 'transiciones';
 /** Apartados del módulo 6 (por orden alfabético; los hijos van dentro de su apartado). */
 const ARBOL: { sub: SubM6; titulo: string; hijos?: { sub: SubM6; titulo: string }[] }[] = [
   { sub: 'acoplamientos', titulo: 'Acoplamientos', hijos: [{ sub: 'acoplamiento', titulo: 'Acoplamiento para espirotubo' }, { sub: 'acopHembra', titulo: 'Acoplamiento hembra con aislamiento' }, { sub: 'acopMacho', titulo: 'Acoplamiento macho aislado' }] }, { sub: 'bridas', titulo: 'Bridas para ductos' },
   { sub: 'codos', titulo: 'Codos', hijos: [
-    { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' },
-    { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
+    { sub: 'cAis15', titulo: 'Codo aislado de 15°' }, { sub: 'cAis30', titulo: 'Codo aislado de 30°' }, { sub: 'cAis45', titulo: 'Codo aislado de 45°' }, { sub: 'cAis60', titulo: 'Codo aislado de 60°' }, { sub: 'cAis90', titulo: 'Codo aislado de 90°' }, { sub: 'cGajos', titulo: 'Codo circular por segmentos (gajos)' }, { sub: 'ce0', titulo: 'Codo de 15° para espirotubo (4D-1)' }, { sub: 'ce1', titulo: 'Codo de 30° para espirotubo (4D-2)' }, { sub: 'ce2', titulo: 'Codo de 45° para espirotubo (4D-3)' }, { sub: 'cSold45', titulo: 'Codo de 45° de radio corto soldable' },
+    { sub: 'ce3', titulo: 'Codo de 60° para espirotubo (4D-4)' }, { sub: 'ce4', titulo: 'Codo de 90° radio corto para espirotubo (4D-5)' }, { sub: 'cSold90', titulo: 'Codo de 90° de radio corto soldable' }, { sub: 'ce5', titulo: 'Codo de 90° radio largo para espirotubo (4D-6)' },
     { sub: 'cDoble', titulo: 'Codo reducción de dos radios (doble radio)' }, { sub: 'cRect', titulo: 'Codos rectangulares' }] },
   { sub: 'conductos', titulo: 'Conductos', hijos: [{ sub: 'espirotubo', titulo: 'Conducto espirotubo' }, { sub: 'espiroAis', titulo: 'Conducto espirotubo aislado' }, { sub: 'espiroAc', titulo: 'Conducto espirotubo con aislamiento acústico' }, { sub: 'estanco', titulo: 'Conducto estanco al agua' }] },
   { sub: 'derivaciones', titulo: 'Derivaciones', hijos: [{ sub: 'deriv45', titulo: 'Derivaciones a 45° para espirotubo' }, { sub: 'derivCon', titulo: 'Derivación cónica' }, { sub: 'deriv90a', titulo: 'Derivaciones comerciales de 90° para ductos circulares aislados' }, { sub: 'deriv90', titulo: 'Derivaciones comerciales de 90° para ductos circulares sin aislar' }] },
@@ -1283,6 +1285,31 @@ function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
   );
 }
 
+function CodoSoldable({ ang }: { ang: 45 | 90 }) {
+  const [ds, setD] = usePS('csd' + ang + '.d', '100'), d = Number(ds), r = codoSoldable(ang, d), tab = ang === 90 ? '4V-2' : '4W-2';
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{`CODO DE ${ang}° DE RADIO CORTO SOLDABLE (TABLA ${tab})`}</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS[ang === 90 ? 'csold90' : 'csold45']} alt={`Codo soldable de ${ang}°`} style={{ flex: '0 1 ' + (ang === 90 ? '36%' : '30%') }} v={{ e: r ? String(r.e) : null, a: r ? String(r.a) : null, D: r ? String(r.D) : null }} />)}
+          <Row label="Ød · diámetro nominal" color={C.in} unit="mm">{selDN(ds, setD, CODO_SOLD_DN)}</Row>
+          <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? fmt(r.D, 1) : ''}</Row>
+          <Row label="e · espesor del conducto" color={C.out} unit="mm" bold>{r ? fmt(r.e, 1) : ''}</Row>
+          <Row label="a · radio a la línea media" color={C.out} unit="mm" bold>{r ? String(r.a) : ''}</Row>
+          <Row label={`M · masa (tabla ${tab})`} color={C.out} unit="kg" bold>{r ? fmt(r.M, 2) : ''}</Row>
+          <Row label={`M calc. · masa teórica del codo de ${ang}° (acero 7850 kg/m³, R = a)`} color={C.mid} unit="kg">{r ? fmt(r.mCalc, 2) : ''}</Row>
+          <Row label="COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          {notaJ('Espesores según tabla 4U-2 y diámetros exteriores según tabla 4A-2 / 4U-2. La masa M es la impresa en la tabla ' + tab + '; la fila «M calc.» permite contrastarla.' + (ang === 90 ? ' Atención: en la tabla 4V-2 las masas de Ød 100 a 175 (8,76 · 9,9 · 13,5 · 18,1) coinciden con las masas por metro de la tabla 4U-2 y no con la masa teórica de un codo; revisar el plano.' : ' Atención: las masas de la tabla 4W-2 coinciden con la masa teórica de un codo de 90° con el mismo radio a, no con la de uno de 45°; revisar el plano.'))}
+          <Fila3D id={'csd' + ang} escena={r ? escenaCodoSoldable({ ang, D: r.D, a: r.a }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
+
 function EspiroAislado({ ac = false }: { ac?: boolean }) {
   const [ds, setD] = usePS(ac ? 'esc.d' : 'esa.d', '125'), [ls, setL] = usePS(ac ? 'esc.l' : 'esa.l', '3000');
   const d = Number(ds), Lv = parseNum(ls), r = (ac ? espiroAcustico : espiroAislado)(d, Lv), mal = Lv != null && r != null && !r.ok;
@@ -1496,6 +1523,8 @@ export function Module6({ sub }: { sub: SubM6 }) {
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
       {sub === 'espirotubo' && <div style={{ maxWidth: 1000 }}><NwtHelicoidal /></div>}
+      {sub === 'cSold45' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={45} /></div>}
+      {sub === 'cSold90' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={90} /></div>}
       {sub === 'espiroAc' && <div style={{ maxWidth: 1000 }}><EspiroAislado ac /></div>}
       {sub === 'estanco' && <div style={{ maxWidth: 1000 }}><DuctoEstanco /></div>}
       {sub === 'espiroAis' && <div style={{ maxWidth: 1000 }}><EspiroAislado /></div>}

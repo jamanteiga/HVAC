@@ -751,3 +751,22 @@ export function ductoEstanco(d: number, L: number | null) {
   if (!r) return null;
   return { D: r[1], M: r[2], e: r[3], copic: r[4], m: L != null && L > 0 ? (r[2] * L) / 1000 : null };
 }
+
+/** Codos soldables de radio corto (tablas 4V-2 y 4W-2): [Ød nominal, ØD, e, a, M90, COPIC90, M45, COPIC45]; a = radio a la línea media. */
+export const CODO_SOLD: [number, number, number, number, number, string, number, string][] = [
+  [80, 88.9, 3.2, 114, 1.22, '24206066', 1.22, '24221R46'],
+  [100, 114.3, 3.6, 152, 8.76, '24206063', 2.36, '24221R43'],
+  [125, 139.7, 4, 190, 9.9, '24206061', 4.01, '24221R41'],
+  [150, 168.3, 4.5, 229, 13.5, '24206059', 6.53, '24221R39'],
+  [175, 193.7, 5.6, 270, 18.1, '24206058', 11, '24221R38'],
+];
+export const CODO_SOLD_DN = CODO_SOLD.map(r => r[0]);
+/** Masa teórica del codo de acero (7850 kg/m³): π(ØD−e)·e·ρ·R·θ. */
+export function codoSoldableMasaCalc(ang: number, D: number, e: number, a: number) {
+  return Math.PI * (D - e) * e * 7850e-9 * (a * ang * Math.PI / 180) / 1;
+}
+export function codoSoldable(ang: 45 | 90, d: number) {
+  const r = CODO_SOLD.find(x => x[0] === d);
+  if (!r) return null;
+  return { D: r[1], e: r[2], a: r[3], M: ang === 90 ? r[4] : r[6], copic: ang === 90 ? r[5] : r[7], mCalc: codoSoldableMasaCalc(ang, r[1], r[2], r[3]) };
+}

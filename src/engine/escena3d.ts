@@ -289,3 +289,8 @@ export function escenaEspiroAis(p: { D: number; L: number }): Escena {
 export function escenaDuctoEstanco(p: { D: number; e: number; L: number }): Escena {
   return { piezas: [{ k: 'tubo', nombre: 'Ducto estanco al agua', forma: { t: 'circ', d: p.D }, pared: p.e, largo: p.L, z: 0, color: ACERO }], nota: 'Ducto estanco al agua (hoja 4U): tubo de acero de diámetro exterior ØD y espesor e.' };
 }
+
+/** Codo soldable de radio corto (hojas 4V/4W): codo de acero ØD con radio a la línea media R = a, sin espesor. */
+export function escenaCodoSoldable(p: { ang: 45 | 90; D: number; a: number }): Escena {
+  return { piezas: [{ k: 'gajos', nombre: `Codo soldable de ${p.ang}°`, D: p.D, R: p.a, Z: p.ang, n: p.ang === 90 ? 10 : 6, a: 0, color: ACERO }], nota: `Codo de acero soldable de ${p.ang}°, radio a la línea media R = a (superficie exterior, sin espesor).` };
+}

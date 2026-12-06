@@ -77,6 +77,8 @@ export const COTAS: Record<string, CotasCfg> = {
   espiroais: { src: './img/espiroais.png', w: 1113, h: 483, fs: 2.1, etq: [{ k: 'L', x: 510, y: 20, t: v => `L = ${v ?? ''} mm` }, { k: 'd', l: 'Ød', x: 1035, y: 205, rot: true }, { k: 'D', l: 'ØD', x: 1076, y: 205, rot: true }] },
   espiroac: { src: './img/espiroac.png', w: 698, h: 307, fs: 2.5, etq: [{ k: 'L', x: 318, y: 13, t: v => `L = ${v ?? ''} mm` }, { k: 'd', l: 'Ød', x: 643, y: 128, rot: true }, { k: 'D', l: 'ØD', x: 680, y: 128, rot: true }] },
   estanco: { src: './img/estanco.png', w: 315, h: 340, fs: 5, etq: [{ k: 'D', x: 152, y: 22, t: v => `ØD = ${v ?? ''}` }, { k: 'e', x: 112, y: 217, t: v => `e = ${v ?? ''}` }] },
+  csold90: { src: './img/csold90.png', w: 633, h: 596, fs: 3, etq: [{ k: 'e', x: 92, y: 535, t: v => `e = ${v ?? ''}` }, { k: 'a', x: 358, y: 518, t: v => `a = ${v ?? ''}` }, { k: 'D', x: 288, y: 558, t: v => `ØD = ${v ?? ''}` }] },
+  csold45: { src: './img/csold45.png', w: 299, h: 289, fs: 6, etq: [{ k: 'e', x: 33, y: 246, t: v => `e = ${v ?? ''}` }, { k: 'a', x: 200, y: 240, t: v => `a = ${v ?? ''}` }, { k: 'D', x: 155, y: 263, t: v => `ØD = ${v ?? ''}` }] },
   redhh: { src: './img/redhh.png', w: 599, h: 392, fs: 3.2, etq: [{ k: 'L', x: 298, y: 32 }, { k: 'D1', l: 'ØD1', x: 28, y: 235, rot: true }, { k: 'd1', l: 'Ød1', x: 103, y: 235, rot: true }, { k: 'd2', l: 'Ød2', x: 437, y: 235, rot: true }, { k: 'D2', l: 'ØD2', x: 543, y: 235, rot: true }] },
   'junta-circ': { src: './img/junta-pasamuros-circ.png', w: 668, h: 402, fs: 3.2, etq: [{ k: 'DN', l: 'ØDN', x: 55, y: 232, rot: true }] },
 };

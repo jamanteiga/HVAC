@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -214,5 +214,17 @@ describe('espirotubo acústico (4T-1) y ducto estanco al agua (4U-2)', () => {
     expect(ductoEstanco(150, 2000)!.m).toBeCloseTo(36.2, 6);
     expect(ductoEstanco(200, 1000)).toBeNull();
     for (const [, D, M, e] of DUCTO_ESTANCO) expect(Math.abs(Math.PI * (D - e) * e * 7850e-6 - M) / M).toBeLessThan(0.03);
+  });
+});
+
+describe('codos soldables de radio corto (4V-2, 4W-2)', () => {
+  it('datos de tabla', () => {
+    expect(codoSoldable(90, 80)).toMatchObject({ D: 88.9, e: 3.2, a: 114, M: 1.22, copic: '24206066' });
+    expect(codoSoldable(45, 175)).toMatchObject({ D: 193.7, e: 5.6, a: 270, M: 11, copic: '24221R38' });
+    expect(codoSoldable(45, 100)!.M).toBe(2.36);
+    expect(codoSoldable(90, 90)).toBeNull();
+  });
+  it('masa teórica del codo de 90° (R = a) = valores de la tabla 4W-2', () => {
+    for (const [d, , , , , , M45] of CODO_SOLD) { const c = codoSoldable(90, d)!; expect(Math.abs(c.mCalc - M45) / M45).toBeLessThan(0.03); }
   });
 });
