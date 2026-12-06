@@ -140,7 +140,9 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
   const wBr = rectBr ? p.A1 : p.D3, anchoBr = rectBr ? p.B1 : p.D3, mx = Math.max(wBr, anchoBr);
   const x0 = altoP / 2 / Math.tan(rad), abertura = wBr / sX;
   // conducto principal
-  const stub = Math.max(altoP, anchoP) * 0.75, Lm = p.tipo === 'ccr' ? p.L : 2 * (x0 + abertura / 2) + 1.5 * Math.max(altoP, anchoP);
+  // Det. 4E-2 (cc con «a»): L = distancia entre topes del principal; el eje de la derivación corta la generatriz superior en el punto medio de L (L2/2 a cada lado)
+  const det = p.tipo === 'cc' && !!p.a, ox = det ? -altoP / 2 / Math.tan(rad) : 0;
+  const stub = Math.max(altoP, anchoP) * 0.75, Lm = p.tipo === 'ccr' ? p.L : det ? p.L + 2 * p.a! : 2 * (x0 + abertura / 2) + 1.5 * Math.max(altoP, anchoP);
   const r1 = p.D1 / 2, r2 = p.tipo === 'ccr' ? p.D2 / 2 : r1;
   const radioEn = (x: number) => (p.tipo === 'ccr' ? r1 + (r2 - r1) * Math.min(1, Math.max(0, (x + Lm / 2) / Lm)) : r1);
   const mP = mat(p.color, true);
@@ -171,7 +173,7 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
   const pos: number[] = [], idx: number[] = [], m = cs.length;
   cs.forEach((c, i) => { const A = c.clone().addScaledVector(d, ts[i]), B = c.clone().addScaledVector(d, Lb); pos.push(A.x, A.y, A.z, B.x, B.y, B.z); });
   for (let i = 0; i < m; i++) { const a0 = 2 * i, b0 = 2 * ((i + 1) % m); idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.translate(ox, 0, 0);
   g.add(new THREE.Mesh(geo, mat(p.color2, true)), borde(geo));
   // ejes de referencia (trazos)
   const eje = (a: THREE.Vector3, b: THREE.Vector3) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineDashedMaterial({ color: 0x555555, dashSize: 12, gapSize: 8 })); l.computeLineDistances(); return l; };
@@ -179,9 +181,9 @@ function derivacion3d(p: Extract<Pieza, { k: 'deriv' }>): THREE.Object3D {
     const ext = p.tipo === 'ccr' ? stub : 0, tope = (r: number, pos: THREE.Vector3, dir: THREE.Vector3) => { const c = cordon(r, 10, p.color); c.position.copy(pos); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(c); };
     const X = new THREE.Vector3(1, 0, 0);
     tope(r1, new THREE.Vector3(-Lm / 2 - ext + p.a + 5, 0, 0), X); tope(r2, new THREE.Vector3(Lm / 2 + ext - p.a - 5, 0, 0), X);
-    tope(p.D3 / 2, d.clone().multiplyScalar(Lb - p.a - 5), d);
+    tope(p.D3 / 2, d.clone().multiplyScalar(Lb - p.a - 5).add(new THREE.Vector3(ox, 0, 0)), d);
   }
-  g.add(eje(new THREE.Vector3(-Lm / 2 - (p.tipo === 'ccr' ? stub : 0), 0, 0), new THREE.Vector3(Lm / 2 + (p.tipo === 'ccr' ? stub : 0), 0, 0)), eje(new THREE.Vector3(0, 0, 0), d.clone().multiplyScalar(Lb)));
+  g.add(eje(new THREE.Vector3(-Lm / 2 - (p.tipo === 'ccr' ? stub : 0), 0, 0), new THREE.Vector3(Lm / 2 + (p.tipo === 'ccr' ? stub : 0), 0, 0)), eje(new THREE.Vector3(ox, 0, 0), d.clone().multiplyScalar(Lb).add(new THREE.Vector3(ox, 0, 0))));
   return g;
 }
 

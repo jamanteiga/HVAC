@@ -219,5 +219,5 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: 5 + (ext + a) / 2, color: GALV },
   ], nota: 'Det. 4C-1: acoplamiento de longitud a + 10 + a con cordón central de 10 mm; cada conducto entra «a» mm hasta el cordón.' }; }
   if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
-  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: Math.max(p.L2 * 2.2, p.dn1 * 2.5), A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: p.recta ? p.L2 : Math.max(p.L2 * 2.2, p.dn1 * 2.5), A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
 }
