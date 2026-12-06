@@ -522,8 +522,9 @@ export function reduccionNWT(dn1: number, dn2: number) {
   const L = ok ? (dn1 - dn2) * 2 : null;
   return { ok, L, e1: v1?.e ?? null, a1: v1?.a ?? null, e2: v2?.e ?? null, a2: v2?.a ?? null, total: ok ? v1!.a + 10 + L! + 10 + v2!.a : null };
 }
-/** Acoplamiento (hoja 4C): longitud total 2a + 10. */
-export const acoplamientoNWT = (dn: number) => { const v = nwtValores(dn); return { e: v?.e ?? null, a: v?.a ?? null, total: v ? 2 * v.a + 10 : null }; };
+/** Acoplamiento (hoja 4C): tramo recto a = 30 mm en todos los diámetros; longitud total 2a + 10. */
+export const ACOPLAMIENTO_A = 30;
+export const acoplamientoNWT = (dn: number) => { const v = nwtValores(dn); return { e: v?.e ?? null, a: v ? ACOPLAMIENTO_A : null, total: v ? 2 * ACOPLAMIENTO_A + 10 : null }; };
 export const CODO_NWT_ANGULOS = [15, 30, 45, 60, 90] as const;
 /** Codos (hoja 4D): R = ØDN1 (corto), R1 = 1,5·ØDN1 (90° largo). */
 export function codoNWT(dn: number, ang: number, largo: boolean) {

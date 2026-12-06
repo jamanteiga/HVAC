@@ -783,7 +783,7 @@ function NwtAcoplamiento() {
           {fotoJ(<FotoCotas cfg={COTAS['nwt-acopl']} alt="Acoplamiento para ducto circular" style={{ flex: '0 1 62%' }} v={{ DN1: cn(d), a: r.a != null ? String(r.a) : null }} />)}
           <Row label="ØDN1" color={C.in} unit="mm">{selDN(dn, setDn, NWT_DN)}</Row>
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
-          <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
+          <Row label="a · tramo recto (embocadura)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
           <Row label="Longitud total = a + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
           <Row label="④ COPIC · acoplamiento para conducto de ventilación, galvanizado" color={C.mid} unit="">Catálogo COPIC</Row>
           {notaJ(NWT_NOTA)}
