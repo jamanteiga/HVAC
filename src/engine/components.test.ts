@@ -430,3 +430,12 @@ describe('AVR: velocidad y selección', () => {
     expect(avrParaCaudal(300)).toBe('AVR-R 400'); expect(avrParaCaudal(1000)).toBeNull();
   });
 });
+
+describe('terminal con rejilla rectangular', () => {
+  it('nominal 300 × 100: cuello 292 × 92 (D × C), marco 328 × 128; sin nom2 queda cuadrada', () => {
+    const r = terminalRejilla('ext', 300, 370, 150, 600, 100)!;
+    expect([r.CD, r.C, r.EF, r.E]).toEqual([292, 92, 328, 128]);
+    expect(r.vCuello).toBeCloseTo((600 / 3600) / (0.292 * 0.092), 4);
+    expect(terminalRejilla('ext', 300, 370, 150, null)).toMatchObject({ CD: 292, C: 292, EF: 328, E: 328 });
+  });
+});

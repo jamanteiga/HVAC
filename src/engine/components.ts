@@ -860,17 +860,19 @@ export function difusorNoComercial(nom: number, A: number, B: number, Q?: number
   return { ...t, ...comprobacionesDifusor(t.CD, A, B, Q, DIF_EXTREMO) };
 }
 /** Comprobaciones comunes (hojas 12A–12C): relación de aspecto, holgura de 25 mm, velocidad en el cuello C×D (Q en m³/h) y en el conducto, y longitud mínima del conducto. */
-function comprobacionesDifusor(CD: number, A: number, B: number, Q: number | null | undefined, extremo: number) {
-  const rel = A / B, q = Q != null && Q > 0 ? Q / 3600 : null, v = q != null ? q / (A * B / 1e6) : null, vCuello = q != null ? q / (CD * CD / 1e6) : null;
-  return { rel, v, vCuello, okRel: rel <= DIF_RELACION_MAX, okVel: vCuello == null ? null : vCuello < DIF_VEL_MAX, okHolg: A >= CD + 2 * DIF_HOLGURA, largoMin: CD + 2 * extremo };
+function comprobacionesDifusor(CD: number, A: number, B: number, Q: number | null | undefined, extremo: number, C = CD) {
+  const rel = A / B, q = Q != null && Q > 0 ? Q / 3600 : null, v = q != null ? q / (A * B / 1e6) : null, vCuello = q != null ? q / (CD * C / 1e6) : null;
+  return { rel, v, vCuello, okRel: rel <= DIF_RELACION_MAX, okVel: vCuello == null ? null : vCuello < DIF_VEL_MAX, okHolg: A >= CD + 2 * DIF_HOLGURA, largoMin: C + 2 * extremo };
 }
 /** Terminales con rejilla no comerciales (hojas 12B, impulsión, y 12C, extracción; tablas 12B-1 y 12C-1): C–D = nominal − 8; E–F = nominal + 28. */
 export const REJ_SUM_NOM = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 750, 900, 1000, 1100, 1200];
 export const REJ_EXT_NOM = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000, 1100, 1250, 1350, 1650];
-export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: number, Q?: number | null) {
-  if (!(tipo === 'sum' ? REJ_SUM_NOM : REJ_EXT_NOM).includes(nom) || !(A > 0) || !(B > 0)) return null;
-  const CD = nom - 8;
-  return { CD, EF: nom + 28, ...comprobacionesDifusor(CD, A, B, Q, tipo === 'sum' ? 100 : 25) };
+/** nom = dimensión nominal a lo ancho (D y F); nom2 = dimensión nominal a lo largo del conducto (C y E; por defecto = nom, rejilla cuadrada). */
+export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: number, Q?: number | null, nom2: number = nom) {
+  const lista = tipo === 'sum' ? REJ_SUM_NOM : REJ_EXT_NOM;
+  if (!lista.includes(nom) || !lista.includes(nom2) || !(A > 0) || !(B > 0)) return null;
+  const CD = nom - 8, C = nom2 - 8;
+  return { CD, C, EF: nom + 28, E: nom2 + 28, ...comprobacionesDifusor(CD, A, B, Q, tipo === 'sum' ? 100 : 25, C) };
 }
 /** Tabla 12D-1: materiales de los terminales no comerciales con rejilla o difusor (hoja 12D). */
 export const MAT_12D: { id: number; copic: string; desc: string; nota?: string }[] = [

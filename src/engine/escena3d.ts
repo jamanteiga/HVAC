@@ -424,14 +424,14 @@ export function escenaDifusor(p: { N: number; EF: number; GH: number; A: number;
 const TRAMO3 = '#8fb4d9';
 
 /** Terminal con rejilla no comercial (hojas 12B y 12C): conducto NWT A×B (eje X), cuello C×D y marco de rejilla E×F con panel perforado. */
-export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number }): Escena {
-  const L = p.N + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, g = 10, d = (w / g) * 0.55;
-  const ag = Array.from({ length: g * g }, (_, i) => ({ x: ((i % g) - (g - 1) / 2) * (w / g), y: (Math.floor(i / g) - (g - 1) / 2) * (w / g), d }));
+export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number; C?: number; E?: number }): Escena {
+  const C = p.C ?? p.N, E = p.E ?? p.EF, L = C + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, h = E - 24, g = 10, gy = Math.max(2, Math.round(g * h / w)), d = (Math.min(w / g, h / gy)) * 0.55;
+  const ag = Array.from({ length: g * gy }, (_, i) => ({ x: ((i % g) - (g - 1) / 2) * (w / g), y: (Math.floor(i / g) - (gy - 1) / 2) * (h / gy), d }));
   return { piezas: [
     { k: 'secciones', nombre: 'Conducto NWT', secs: [{ s: { t: 'rect', w: p.A, h: p.B, cy }, z: -L / 2 }, { s: { t: 'rect', w: p.A, h: p.B, cy }, z: L / 2 }], eje: 'x', color: TRAMO3 },
-    { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: p.N }, pared: 1.5, largo: neck, z: neck / 2, color: GALV },
-    { k: 'placa', nombre: 'Marco E×F', forma: { t: 'rect', w: p.EF, h: p.EF }, hueco: { t: 'rect', w, h: w }, t: 3, z: neck + 1.5, color: ALU },
-    { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h: w }, agujeros: ag, t: 1.5, z: neck + 1.5, color: ALU },
+    { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: C }, pared: 1.5, largo: neck, z: neck / 2, color: GALV },
+    { k: 'placa', nombre: 'Marco E×F', forma: { t: 'rect', w: p.EF, h: E }, hueco: { t: 'rect', w, h }, t: 3, z: neck + 1.5, color: ALU },
+    { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h }, agujeros: ag, t: 1.5, z: neck + 1.5, color: ALU },
   ], nota: 'Terminal con rejilla no comercial (hojas 12B/12C): conducto NWT A × B (dibujado detrás), cuello C × D, marco E × F y rejilla de aletas, representada como panel perforado. Esquemático.' };
 }
 

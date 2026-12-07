@@ -275,13 +275,13 @@ export function Difusor234() {
 
 export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
   const sum = tipo === 'sum', pre = sum ? 'rjs' : 'rje', noms = sum ? REJ_SUM_NOM : REJ_EXT_NOM, hoja = sum ? '12B' : '12C', tab = sum ? '12B-1' : '12C-1', item = sum ? 6 : 7;
-  const [nom, setNom] = usePS(pre + '.n', '300'), [as, setA] = usePS(pre + '.a', '600'), [bs, setB] = usePS(pre + '.b', '250'), [qs, setQ] = usePS(pre + '.q', '');
-  const A = parseNum(as), B = parseNum(bs), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0];
-  const r = A != null && B != null ? terminalRejilla(tipo, N, A, B, Q) : null;
+  const [nom, setNom] = usePS(pre + '.n', '300'), [nom2s, setNom2] = usePS(pre + '.n2', ''), [as, setA] = usePS(pre + '.a', '600'), [bs, setB] = usePS(pre + '.b', '250'), [qs, setQ] = usePS(pre + '.q', '');
+  const A = parseNum(as), B = parseNum(bs), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
+  const r = A != null && B != null ? terminalRejilla(tipo, N, A, B, Q, N2) : null;
   const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
-  const v = { A: A != null ? String(A) : null, D: r ? String(r.CD) : null, C: r ? String(r.CD) : null, F: r ? String(r.EF) : null, E: r ? String(r.EF) : null };
+  const v = { A: A != null ? String(A) : null, D: r ? String(r.CD) : null, C: r ? String(r.C) : null, F: r ? String(r.EF) : null, E: r ? String(r.E) : null };
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -290,12 +290,13 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
         <tbody>
           {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b1' : 'rej12c1']} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '0 1 50%' }} v={v} />)}
           {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b2' : 'rej12c2']} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '0 1 50%' }} v={v} />)}
-          <Row label={`Dimensión nominal (tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label={`Dimensión nominal a lo ancho, lado D y F (tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label="Dimensión nominal a lo largo del conducto, lado C y E (vacío = igual: rejilla cuadrada)" color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
           <Row label="B · altura del conducto NWT" color={C.in} unit="mm">{inp(bs, setB)}</Row>
           <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
-          <Row label="C – D · cuello (= nominal − 8)" color={C.out} unit="mm" bold>{r ? `${r.CD} × ${r.CD}` : ''}</Row>
-          <Row label="E – F · marco de la rejilla (= nominal + 28)" color={C.out} unit="mm" bold>{r ? `${r.EF} × ${r.EF}` : ''}</Row>
+          <Row label="C – D · cuello (= nominal − 8)" color={C.out} unit="mm" bold>{r ? `${r.C} × ${r.CD}` : ''}</Row>
+          <Row label="E – F · marco de la rejilla (= nominal + 28)" color={C.out} unit="mm" bold>{r ? `${r.E} × ${r.EF}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="Holgura mínima de 25 mm a cada lado del cuello (A ≥ D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
@@ -309,7 +310,7 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
           </td></tr>
           <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
           {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: se han tomado cuadrados.`)}
-          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, A, B, extremo: sum ? 100 : 25 }) : null} />
+          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, C: r.C, E: r.E, A, B, extremo: sum ? 100 : 25 }) : null} />
         </tbody>
       </table>
     </Card>
