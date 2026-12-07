@@ -1,5 +1,11 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Taladros M", "Furados M", "Drills M"],
+  ["Taladros N", "Furados N", "Drills N"],
+  ["Taladros T", "Furados T", "Drills T"],
+  ["B × C (mm)", "B × C (mm)", "B × C (mm)"],
+  ["M × N (mm)", "M × N (mm)", "M × N (mm)"],
+  ["D × E (mm)", "D × E (mm)", "D × E (mm)"],
   ["Ventilación naval", "Ventilación naval", "Naval ventilation"],
   ["Datos importantes", "Datos importantes", "Key data"],
   ["Datos de diseño", "Datos de deseño", "Design data"],

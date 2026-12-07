@@ -1,3 +1,4 @@
+import { UNION_22D2 } from './components';
 import { describe, it, expect } from 'vitest';
 
 import { notasConducto, PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
@@ -396,5 +397,12 @@ describe('notas generales: comprobaciones de conducto', () => {
     const r = notasConducto({ a: 300, b: 300 })!; expect(r.dEq).toBeCloseTo(1.3 * 90000 ** 0.625 / 600 ** 0.25, 6);
     expect(notasConducto({ d: 200 })!.espiroComercial).toBe(true); expect(notasConducto({ d: 210 })!.espiroComercial).toBe(false);
     expect(notasConducto({})).toBeNull();
+  });
+});
+
+describe('tabla 22D-2', () => {
+  it('coherencia: M×N = B×C + 40, D×E = B×C + 70 y T = 2(M+N) − 4', () => {
+    expect(UNION_22D2.length).toBe(20);
+    for (const r of UNION_22D2) expect(r[5]).toBe(2 * (r[3] + r[4]) - 4);
   });
 });

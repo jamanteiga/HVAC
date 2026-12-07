@@ -2,7 +2,7 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23 } from '../engine/components';
+import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23, UNION_22D2 } from '../engine/components';
 import { escenaPKA, escenaGS23, escenaPlenumMBB } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
 
@@ -97,7 +97,7 @@ export function MontajePlenums() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MONTAJE DE PLENUMS, DIFUSORES Y REJILLAS COMERCIALES (DET. 22D-1 Y 22D-2, TABLA 22D-1)</th></tr></thead>
         <tbody>
           {fotoJ(<>{fotoImg('dif22d1', 'Det. 22D-1: plenum MBB con difusor PKA', '52%')}{fotoImg('dif22d2', 'Det. 22D-2: rejilla de retorno GS23-V', '40%')}</>)}
-          <tr><td colSpan={3} style={{ ...cell, fontSize: 13, background: '#fff3cd', color: '#6b4e00', fontWeight: 600 }}>Tabla 22D-2 (unión rectangular B×C, M×N, D×E y nº de taladros según ØDN): pendiente de datos.</td></tr>
+          {tablaMat(['ØDN', 'B × C (mm)', 'M × N (mm)', 'D × E (mm)', 'Taladros M', 'Taladros N', 'Taladros T', 'COPIC'], UNION_22D2.map(r => [r[0], `${r[1]} × ${r[2]}`, `${r[1] + 40} × ${r[2] + 40}`, `${r[1] + 70} × ${r[2] + 70}`, r[3], r[4], r[5], r[6]]))}
           {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, 'ver tabla 2D-2', 'Remache pop cerrado Ø4,8 (1)'], [2, '18452205', 'Sellador EC-750 de «3M»'], [3, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
           {notaJ('Notas: 1.– El valor «H» será de 80 mm salvo indicación en contrario; puede estar entre 60 y 110 mm según la altura final requerida para el difusor, ajustándola moviendo el cuello hacia el interior o el exterior (ver det. 22A-1). 3.– En espacios con falso techo, los difusores y rejillas se colocarán según la disposición de los paneles. 4.– En espacios sin falso techo, la altura de la rejilla o del difusor será la requerida en el local. 5.– Plenum «MBB»: hoja 22A. 6.– Difusor «PKA»: hoja 22B. 7.– Rejilla «GS23-V»: hoja 22C. (1) Remaches a 40 mm como máximo entre centros.')}
         </tbody>

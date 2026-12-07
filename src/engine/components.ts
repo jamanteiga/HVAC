@@ -968,6 +968,30 @@ export const REJ_GS23: [number, number, number, number, string][] = [[350, 160, 
 export const REJ_GS23_TAM = REJ_GS23.map(r => r[0]);
 export function rejillaGS23(tam: number) { const r = REJ_GS23.find(x => x[0] === tam); return r ? { dn1: r[1], A: r[2], B: r[3], copic: r[4] } : null; }
 
+/** Tabla 22D-2 (unión rectangular del plenum/difusor): [ØDN, B, C, nº taladros M, N, T, COPIC]. M×N = (B+40)×(C+40) y D×E = (B+70)×(C+70). */
+export const UNION_22D2: [number, number, number, number, number, number, string][] = [
+  [300, 362, 237, 8, 6, 24, 'K2244109'],
+  [315, 512, 187, 10, 5, 26, 'K2244110'],
+  [315, 437, 212, 9, 5, 24, 'K2244111'],
+  [315, 387, 237, 8, 6, 24, 'K2244112'],
+  [355, 587, 212, 11, 5, 28, 'K2244113'],
+  [355, 512, 237, 10, 6, 28, 'K2244114'],
+  [355, 412, 287, 9, 7, 28, 'K2244115'],
+  [400, 662, 237, 13, 6, 34, 'K2244116'],
+  [400, 587, 262, 11, 6, 30, 'K2244117'],
+  [400, 512, 287, 10, 7, 30, 'K2244118'],
+  [450, 737, 262, 14, 6, 36, 'K2244119'],
+  [450, 662, 287, 13, 7, 36, 'K2244120'],
+  [450, 612, 312, 12, 7, 34, 'K2244121'],
+  [500, 837, 287, 16, 6, 40, 'K2244122'],
+  [500, 687, 337, 13, 7, 36, 'K2244123'],
+  [560, 962, 312, 18, 7, 46, 'K2244124'],
+  [560, 787, 362, 15, 8, 42, 'K2244125'],
+  [600, 1012, 337, 19, 7, 48, 'K2244126'],
+  [600, 787, 412, 15, 9, 44, 'K2244127'],
+  [630, 1137, 337, 21, 7, 52, 'K2244128'],
+];
+
 // ---- Válvulas de mariposa (hojas 24A–24D) ----
 /** Tabla 24B-1: [ND, ØD1, ØD2, Ød, S°, e acero, e aluminio, C, X, Da, Db, n]. */
 export const VALVULA_MAR: [number, number, number, number, number, number, number, number, number, number, number, number][] = [
