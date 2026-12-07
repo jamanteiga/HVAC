@@ -2,7 +2,7 @@ import React from 'react';
 import { useContext } from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
-import { penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, remache, penetracionTipo1, penetracionTipo3, penetracionTipo45, tuboCompensacion, CODOS_ACERO, CODOS_ACERO_DN, TUBO_DN, PEN1_L } from '../engine/components';
+import { ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, ESPIRO_AIS, ESPIRO_AIS_DN, penetracionTipo2, PEN_THK, PEN_E1, PEN_L_MIN, PenTipo, JUNTA_DN, JUNTA_ESPIRO, ABRAZADERA, juntaCircular, juntaRectangular, remache, penetracionTipo1, penetracionTipo3, penetracionTipo45, tuboCompensacion, CODOS_ACERO, CODOS_ACERO_DN, TUBO_DN, PEN1_L } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero } from '../engine/escena3d';
@@ -97,17 +97,34 @@ export const pSel = (v: string, set: (s: string) => void, vals: number[], vacio 
 export const avisoC = <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Corrige C y D.</td></tr>;
 
 /** Filas comunes: tipo de conducto, C y D interiores y espesor Thk. */
+export type TipoDucto = PenTipo | 'espiro' | 'espiroAis';
 export function useDuctoPen(k: string, ovalOk = true) {
-  const [tipo, setTipo] = usePS<PenTipo>(k + '.tipo', 'rectangular'), [c, setC] = usePS(k + '.c', ''), [d, setD] = usePS(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
-  const circ = tipo === 'circular', cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null;
-  const cOk = cc != null && cc > 0 ? cc : null, dOk = circ || dd == null || dd <= 0 ? null : dd, mal = !circ && cOk != null && dOk != null && cOk < dOk;
+  const [sel, setTipo] = usePS<TipoDucto>(k + '.tipo', 'rectangular'), [c, setC] = usePS(k + '.c', ''), [d, setD] = usePS(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
+  const esp = sel === 'espiro' || sel === 'espiroAis', tipo: PenTipo = esp ? 'circular' : sel, circ = tipo === 'circular';
+  const cc = parseNum(c), dd = parseNum(d);
+  // Espirotubo: el diámetro se elige de la tabla (4A-2 sin aislamiento, 4S-1 con aislamiento).
+  const dnE = esp && c !== '' ? Number(c) : null;
+  const filaAis = sel === 'espiroAis' && dnE != null ? ESPIRO_AIS.find(r => r[0] === dnE) ?? null : null;
+  const dnOkSin = sel === 'espiro' && dnE != null && ESPIRO_DIAMETROS.includes(dnE) ? dnE : null;
+  const eEsp = dnOkSin != null ? espesorEspiro(dnOkSin) : null;
+  const tt = sel === 'espiro' ? eEsp : sel === 'espiroAis' ? (filaAis ? 0 : null) : thk ? Number(thk) : null;
+  const cOk = sel === 'espiro' ? dnOkSin : sel === 'espiroAis' ? (filaAis ? filaAis[1] : null) : cc != null && cc > 0 ? cc : null;
+  const dOk = circ || dd == null || dd <= 0 ? null : dd, mal = !circ && cOk != null && dOk != null && cOk < dOk;
+  const opt = (v: string, t: string) => <option value={v} style={{ color: '#111' }}>{t}</option>;
   const filas = (<>
-    <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option>{ovalOk && <option value="oval" style={{ color: '#111' }}>Oval</option>}<option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
-    <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>
-    <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>
-    <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>
+    <Row label="Tipo de conducto" color={C.in} unit=""><select value={sel} onChange={x => { setTipo(x.target.value as TipoDucto); setC(''); }} style={field}>{opt('rectangular', 'Rectangular')}{ovalOk && opt('oval', 'Oval')}{opt('circular', 'Circular')}{opt('espiro', 'Espirotubo sin aislamiento')}{opt('espiroAis', 'Espirotubo con aislamiento')}</select></Row>
+    {sel === 'espiro' && <Row label="Ød nominal del espirotubo, interior (tabla 4A-2)" color={C.in} unit="mm">{pSel(c, setC, ESPIRO_DIAMETROS)}</Row>}
+    {sel === 'espiroAis' && <Row label="Ød nominal del espirotubo aislado (tabla 4S-1)" color={C.in} unit="mm">{pSel(c, setC, ESPIRO_AIS_DN)}</Row>}
+    {!esp && <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>}
+    {!esp && <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>}
+    {!esp && <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
+    {sel === 'espiro' && <Row label="e · espesor del espirotubo (0,5 hasta Ø200; 0,8 por encima)" color={C.mid} unit="mm">{eEsp != null ? f1(eEsp) : ''}</Row>}
+    {sel === 'espiro' && <Row label="COPIC (tabla 4A-2)" color={C.mid} unit="">{dnOkSin != null ? ESPIRO_COPIC[dnOkSin] : ''}</Row>}
+    {sel === 'espiroAis' && <Row label="ØD · diámetro exterior con aislamiento (tabla 4S-1)" color={C.mid} unit="mm">{filaAis ? String(filaAis[1]) : ''}</Row>}
+    {sel === 'espiroAis' && <Row label="M · masa (kg, para L = 3000 mm) · COPIC (tabla 4S-1)" color={C.mid} unit="">{filaAis ? `${fmt(filaAis[2], 1)} · ${filaAis[3]}` : ''}</Row>}
   </>);
-  return { tipo, circ, c: cOk, d: dOk, thk: tt, mal, filas };
+  const etiquetaD1 = sel === 'espiroAis' ? 'ØD1 = diámetro exterior del espirotubo aislado (tabla 4S-1)' : sel === 'espiro' ? 'ØD1 = diámetro exterior del conducto = Ød + 2·e' : 'ØD1 = diámetro exterior del conducto = C + 2·Thk';
+  return { tipo, circ, c: cOk, d: dOk, thk: tt, mal, filas, esp, etiquetaD1 };
 }
 
 export const NOTA_PEN = (t: React.ReactNode) => <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>{t}</td></tr>;
@@ -132,7 +149,7 @@ export function PenetracionTipo1() {
           <Row label="GAP · holgura (según instalación)" color={C.in} unit="mm">{pInp(gap, setGap)}</Row>
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{pSel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor del aro (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{pSel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
-          <Row label={circ ? 'ØD1 = diámetro exterior del conducto = C + 2·Thk' : 'A × B = dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          <Row label={circ ? du.etiquetaD1 : 'A × B = dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
           {!circ && <Row label="C × D = (A + GAP) × (B + GAP)" color={C.mid} unit="mm">{r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>}
           <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={{ color: r.eCorregido ? '#b00020' : undefined }}>{f1(r.e)}</span></Row>
           <Row label="R · radio interior, solo rectangular (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{rect ? f1(r.R, 0) : nd}</Row>
