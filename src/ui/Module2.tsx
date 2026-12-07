@@ -133,7 +133,13 @@ function Ducts() {
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
-  const orden = ordenArbol(p.ducts);
+  const [cerr, setCerr] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('hvac.arbolCerr') ?? '[]')); } catch { return new Set(); } });
+  const guardaCerr = (n: Set<string>) => { setCerr(n); try { localStorage.setItem('hvac.arbolCerr', JSON.stringify([...n])); } catch { /* */ } };
+  const conHijos = useMemo(() => new Set(p.ducts.flatMap(r => [r.padre, r.continuaDe]).filter((x): x is string => !!x)), [p.ducts]);
+  const ocultas = useMemo(() => { const o = new Set<string>(); cerr.forEach(u => { if (conHijos.has(u)) descendientes(p.ducts, u).forEach(d => o.add(d)); }); return o; }, [cerr, conHijos, p.ducts]);
+  useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
+  const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
+  const orden = ordenArbol(p.ducts).filter(r => !ocultas.has(r.uid));
   const anchoMin = 394 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
   const anchoArbol = anchoUsr ?? anchoMin;
@@ -153,6 +159,7 @@ function Ducts() {
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
           <Button size="small" disabled={!sel} onClick={() => ramal()} title="Ramal de la línea seleccionada">+ Ramal</Button>
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
+          <Button size="small" disabled={!conHijos.size} title="Expandir o contraer todos los nodos con ramales" onClick={() => guardaCerr(cerr.size ? new Set() : new Set(conHijos))}>{cerr.size ? 'Expandir todo' : 'Contraer todo'}</Button>
           <Button size="small" disabled={!sel} onClick={() => bifurcar()} title="Bifurca la línea seleccionada: crea su continuación (3B → 3BC) y dos ramales que se reparten su caudal">+ Bifurcar</Button>
         </div>
         {sel && <EnlacesComp r={sel} />}
@@ -164,6 +171,10 @@ function Ducts() {
             onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona); setArr(null); setDz(null); }}
             style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
+            {conHijos.has(r.uid)
+              ? <span role="button" aria-label={cerr.has(r.uid) ? 'Expandir' : 'Contraer'} title={cerr.has(r.uid) ? 'Expandir ramales (también en la tabla)' : 'Contraer ramales (también en la tabla)'} onClick={e => { e.stopPropagation(); alternar(r.uid); }}
+                style={{ width: 14, height: 14, lineHeight: '12px', textAlign: 'center', border: '1px solid #888', borderRadius: 2, fontSize: 12, cursor: 'pointer', flex: '0 0 auto', userSelect: 'none' }}>{cerr.has(r.uid) ? '+' : '−'}</span>
+              : <span style={{ width: 14, flex: '0 0 auto' }} />}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
               style={{ width: 98, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
@@ -183,12 +194,12 @@ function Ducts() {
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
         <div style={{ flex: 1, minHeight: 0 }}>
-        <DataGrid fit zebra onReady={a => { gridApi.current = a; }} rows={rows} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid fit zebra onReady={a => { gridApi.current = a; }} rows={rows.filter(r => !ocultas.has(r.uid))} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
             <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama${avisosAspecto.length ? ` · ${avisosAspecto.length} con relación de aspecto > 3,5:1` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
-          message={msg || `${rows.length} filas · ID renumerado automáticamente`}
+          message={msg || `${rows.length - ocultas.size} filas${ocultas.size ? ` (${ocultas.size} ocultas por nodos contraídos)` : ''} · ID renumerado automáticamente`}
           onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
       </div>
