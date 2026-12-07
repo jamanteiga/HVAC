@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DuctRow, GrilleRow, LossRow, Project, DesignData } from './engine/types';
+import { DuctRow, GrilleRow, LossRow, Project, DesignData, CambioLinea, CAMPOS_TRAZA } from './engine/types';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, uid } from './engine/defaults';
 import { renumber } from './engine/ducts';
 import { renumberG } from './engine/grilles';
@@ -31,6 +31,18 @@ interface S {
   setTables: (p: Partial<Pick<Project, 'accessories' | 'materials' | 'ovalSizes' | 'circSizes'>>) => void;
 }
 
+/** Historial de cambios por línea: solo campos relevantes, con autor (ingeniero del proyecto) y fecha; máx. 60 entradas. */
+export function conTraza(r: any, patch: Record<string, unknown>, autor: string): CambioLinea[] | undefined {
+  const t = Date.now(), nuevos: CambioLinea[] = [];
+  for (const k of Object.keys(CAMPOS_TRAZA)) {
+    if (!(k in patch)) continue;
+    const a = patch[k] ?? '', b = r[k] ?? '';
+    if (String(a) === String(b)) continue;
+    nuevos.push({ t, autor: autor || '—', campo: CAMPOS_TRAZA[k], de: String(b), a: String(a) });
+  }
+  return nuevos.length ? [...(r.hist ?? []), ...nuevos].slice(-60) : r.hist;
+}
+
 const KEY = 'hvac.current';
 const load = (): Project => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch { /* */ } return newProject(); };
 
@@ -41,7 +53,7 @@ export const useStore = create<S>((set) => ({
   setDesign: p => set(s => ({ project: { ...s.project, design: { ...s.project.design, ...p }, updatedAt: Date.now() } })),
   setProject: p => set({ project: p }),
   reset: () => set({ project: newProject() }),
-  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: (s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...patch } : r), updatedAt: Date.now() } })),
+  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: (s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r), updatedAt: Date.now() } })),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {

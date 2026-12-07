@@ -13,3 +13,13 @@ it('importa las tres hojas con conversión de unidades', async () => {
   const gr = importGrilles(wb2).rows[0]; expect(gr.caudal).toBeCloseTo(1699, 0); expect(gr.area).toBeCloseTo(0.929, 3); expect(gr.velReq).toBeCloseTo(2.54, 2);
   const lo = importLosses(wb2).rows[0]; expect(lo.caudal).toBe(1800); expect(lo.diam).toBe(300); expect(lo.longitud).toBe(2000); expect(lo.material).toBe('Aluminio');
 });
+
+it('avisa de las filas que no entiende en vez de ignorarlas', async () => {
+  const wb = new ExcelJS.Workbook();
+  const h = wb.addWorksheet('HVAC RESUMEN'); h.addRow(['ID']);
+  const ok = new Array(24).fill(null); ok[0] = 1; ok[2] = 3; h.addRow(ok);
+  const mala = new Array(24).fill(null); mala[3] = 'nota suelta del astillero'; h.addRow(mala);
+  const wb2 = new ExcelJS.Workbook(); await wb2.xlsx.load(await wb.xlsx.writeBuffer() as any);
+  const r = importDucts(wb2);
+  expect(r.rows.length).toBe(1); expect(r.omitidas?.length).toBe(1); expect(r.omitidas![0].fila).toBe(3); expect(r.omitidas![0].motivo).toMatch(/nota suelta/);
+});

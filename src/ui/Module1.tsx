@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { ColDef } from 'ag-grid-community';
 import { DataGrid, numCol } from './DataGrid';
 import { defaultLocales, normDatosImportantes } from '../engine/defaults';
+import { leerPlantillas, guardarPlantilla, borrarPlantilla, aplicarPlantilla, Plantilla } from '../engine/plantillas';
 import { saveToFile, openFromFile, hasFileSystem, currentFileName } from '../io/file';
 
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 };
@@ -17,6 +18,7 @@ export function Module1() {
   const p = useStore(s => s.project); const set = useStore(s => s.setDesign); const d = p.design;
   const setProject = useStore(s => s.setProject); const [fmsg, setFmsg] = useState<{ t: 'success' | 'error' | 'info'; m: string } | null>(null);
   const run = async (fn: () => Promise<string | null>) => { try { const m = await fn(); if (m) setFmsg({ t: 'success', m }); } catch (e: any) { setFmsg({ t: 'error', m: e.message || String(e) }); } };
+  const [plant, setPlant] = useState<Plantilla[]>(leerPlantillas); const [pSel, setPSel] = useState(''); const [pNom, setPNom] = useState('');
   const locales = d.locales ?? defaultLocales(); const [lsel, setLsel] = useState<string | null>(null);
   const lrows = locales.map((l, i) => ({ ...l, uid: String(i) }));
   const lcols: ColDef[] = [{ field: 'name', headerName: 'Local / zona', flex: 1, minWidth: 200, editable: true }, numCol('vTarget', 'v objetivo (m/s)', { d: 1, width: 130 }), numCol('vMin', 'v mín. (m/s)', { d: 1, width: 115 }), numCol('vMax', 'v máx. (m/s)', { d: 1, width: 115 }),
@@ -43,6 +45,17 @@ export function Module1() {
           </div>
           <Text size={200} style={{ color: 'var(--subtle)' }}>{hasFileSystem() ? '«Guardar» sobrescribe el fichero abierto (la primera vez pregunta dónde). ' : 'Guardar descarga el .json a la carpeta de descargas; guárdalo donde quieras. '}Además, los cambios se guardan solos en este navegador.</Text>
           {fmsg && <MessageBar intent={fmsg.t}><MessageBarBody>{fmsg.m}</MessageBarBody></MessageBar>}
+        </Card>
+        <Card><Title3>Plantillas de criterios</Title3>
+          <Text size={200} style={{ color: 'var(--subtle)' }}>Guarda los criterios de este proyecto (tipo de buque, condiciones, velocidades, parámetros de dimensionado, locales y datos importantes) para cargarlos en otro. No se guardan nombre, código, cliente, ingeniero ni fecha. Se almacenan en este navegador.</Text>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            <Field label="Guardar como plantilla"><Input value={pNom} placeholder="p. ej. Fragata – criterios 5.4.0.1" onChange={(_, v) => setPNom(v.value)} /></Field>
+            <Button disabled={!pNom.trim()} onClick={() => { if (plant.some(x => x.nombre.toLowerCase() === pNom.trim().toLowerCase()) && !confirm(`Ya existe «${pNom.trim()}». ¿Sobrescribirla?`)) return; setPlant(guardarPlantilla(pNom, d)); setPSel(pNom.trim()); setPNom(''); setFmsg({ t: 'success', m: 'Plantilla guardada' }); }}>Guardar</Button></div>
+          {plant.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            <Field label="Plantillas guardadas"><Dropdown value={pSel} selectedOptions={[pSel]} onOptionSelect={(_, o) => setPSel(o.optionValue as string)} placeholder="Elegir…">
+              {plant.map(t => <Option key={t.nombre} value={t.nombre}>{t.nombre}</Option>)}</Dropdown></Field>
+            <Button appearance="primary" disabled={!pSel} onClick={() => { const t = plant.find(x => x.nombre === pSel); if (t && confirm(`Se sustituirán los criterios actuales por los de «${t.nombre}». ¿Continuar?`)) { set(aplicarPlantilla(t)); setFmsg({ t: 'success', m: `Plantilla «${t.nombre}» aplicada` }); } }}>Cargar en este proyecto</Button>
+            <Button disabled={!pSel} onClick={() => { if (confirm(`¿Borrar la plantilla «${pSel}»?`)) { setPlant(borrarPlantilla(pSel)); setPSel(''); } }}>Borrar</Button></div>}
         </Card>
         <Card><Title3>Proyecto</Title3>
           <div style={grid}>{T('nombre', 'Nombre')}{T('codigo', 'Código')}{T('cliente', 'Cliente')}{T('ingeniero', 'Ingeniero')}{T('fecha', 'Fecha', 'date')}

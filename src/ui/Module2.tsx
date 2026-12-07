@@ -15,8 +15,9 @@ import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLine
 import { calcGrille } from '../engine/grilles';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 import { calcLosses } from '../engine/losses';
-import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
+import { ELEMENT_TYPES, Shape, DuctRow, ESTADOS_LINEA } from '../engine/types';
 import { DUCT_TYPE_TABLE, defaultLocales } from '../engine/defaults';
+import type { ImportResult } from '../io/importExcel';
 import { importDucts, importDuctosExportados, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
 import { sizeDuct, Method } from '../engine/sizing';
 
@@ -42,7 +43,7 @@ const ANCHOS: Record<string, number> = { id: 36, bloque: 64, sistema: 64, Nivel:
 /* ---------------- Conductos ---------------- */
 function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject } = useStore();
-  const d = p.design; const [msg, setMsg] = useState(''); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
+  const d = p.design; const [msg, setMsg] = useState(''); const [imp, setImp] = useState<ImportResult<any> | null>(null); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
   const cat = useMemo(() => catalogoTerminales(p.grilles), [p.grilles]);
   const rows = useMemo(() => p.ducts.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello, !!ct.op.comercial) } : null }; }), [p.ducts, d, niveles, cat]);
@@ -59,6 +60,8 @@ function Ducts() {
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: ESPIRO_DIAMETROS } } : undefined }),
+    { field: 'estado', headerName: 'Estado', width: 105, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ESTADOS_LINEA.map(e => e[1]) }, valueGetter: (x: any) => ESTADOS_LINEA.find(e => e[0] === (x.data?.estado ?? 'pendiente'))![1], headerTooltip: 'Estado de la línea frente al astillero: pendiente / enviado / aprobado. Los cambios quedan en el historial de la línea (Editar).' },
+    { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     { headerName: 'Terminal', width: 150, minWidth: 80, editable: false, valueGetter: (x: any) => (x.data?._t ? `${x.data._t.con.estado === 'ok' ? '✔' : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '⚠' : '·'} ${x.data._t.nombre}` : ''), tooltipValueGetter: (x: any) => x.data?._t?.con.texto, cellStyle: (x: any) => paint(x.data?._t ? (x.data._t.con.estado === 'ok' ? COLORS.green : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '#fde68a' : undefined) : undefined, false), headerTooltip: 'Terminal al final del tramo (se elige en el árbol de la izquierda) y si sus medidas encajan' },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
@@ -126,6 +129,7 @@ function Ducts() {
   const cambiar = (id: string, f: string, v: any) => {
     if (f === 'forma') { update('ducts', id, v === 'Circular' || v === 'Circular-espiro' ? { forma: v, fAlto: null, fAncho: null } : { forma: v, fDiam: null }); return; }
     if (f === 'eCaudal') { setCaudal(id, v === '' || v == null ? null : Number(v)); return; }
+    if (f === 'estado') { update('ducts', id, { estado: ESTADOS_LINEA.find(e => e[1] === v || e[0] === v)?.[0] ?? 'pendiente' }); return; }
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
@@ -142,6 +146,7 @@ function Ducts() {
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ display: 'flex', gap: 0, height: '100%' }}>
+      <AvisosImport r={imp} onClose={() => setImp(null)} />
       <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
@@ -184,7 +189,7 @@ function Ducts() {
           extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
             <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama${avisosAspecto.length ? ` · ${avisosAspecto.length} con relación de aspecto > 3,5:1` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `${rows.length} filas · ID renumerado automáticamente`}
-          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />
+          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
       </div>
       {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
@@ -198,6 +203,16 @@ function Ducts() {
         onSave={patch => { if ((patch.padre ?? null) !== (r.padre ?? null)) { const pp = p.ducts.find(x => x.uid === patch.padre); patch = { ...patch, codigo: nuevaLinea(p.ducts, pp ? (niveles.get(pp.uid) ?? 1) + 1 : 1) }; } update('ducts', r.uid, patch); setDlg(null); }} />; })()}
     </div>
   );
+}
+
+/** Panel con lo que la importación no ha entendido (filas omitidas y avisos), en vez de ignorarlo en silencio. */
+function AvisosImport({ r, onClose }: { r: ImportResult<any> | null; onClose: () => void }) {
+  const om = r?.omitidas ?? [], av = r?.avisos ?? []; if (!om.length && !av.length) return null;
+  return <div style={{ position: 'fixed', right: 16, bottom: 16, width: 460, maxHeight: '45vh', overflow: 'auto', background: 'var(--surface, #fff)', border: '2px solid #b36b00', borderRadius: 8, padding: 10, zIndex: 1200, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,.3)' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ color: '#b36b00' }}>Importación: {om.length} fila(s) no entendida(s) · {av.length} aviso(s)</b><Button size="small" onClick={onClose}>Cerrar</Button></div>
+    {om.length > 0 && <><div style={{ marginTop: 6 }}><b>Filas omitidas (no se han importado)</b></div>{om.slice(0, 50).map((o, i) => <div key={i}>Fila {o.fila}: {o.motivo}</div>)}{om.length > 50 && <div>… y {om.length - 50} más</div>}</>}
+    {av.length > 0 && <><div style={{ marginTop: 6 }}><b>Avisos</b></div>{av.slice(0, 50).map((a, i) => <div key={i}>{a}</div>)}</>}
+  </div>;
 }
 
 function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void }) {
@@ -226,8 +241,13 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
             : <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
           : <>{fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
             {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
+        {fila('Estado', <select style={inp} value={v.estado ?? 'pendiente'} onChange={e => set('estado', e.target.value)}>{ESTADOS_LINEA.map(e => <option key={e[0]} value={e[0]}>{e[1]}</option>)}</select>)}
+        {fila('Comentario', <input style={inp} value={v.comentario ?? ''} onChange={e => set('comentario', e.target.value)} />)}
         {fila('ØDh diagrama (mm)', <input style={inp} type="number" step="any" value={v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} />)}
 </>}
+      {modo === 'editar' && (r.hist?.length ?? 0) > 0 && <details style={{ marginTop: 8, fontSize: 12 }}><summary style={{ cursor: 'pointer' }}>Historial de cambios ({r.hist!.length})</summary>
+        <div style={{ maxHeight: 160, overflow: 'auto', marginTop: 4 }}>{[...r.hist!].reverse().map((h, i) => <div key={i} style={{ borderBottom: '1px solid var(--border, #ddd)', padding: '2px 0' }}>
+          <span style={{ color: 'var(--subtle)' }}>{new Date(h.t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · {h.autor}</span><br /><b>{h.campo}</b>: {h.de || '—'} → {h.a || '—'}</div>)}</div></details>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
         <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={() => onSave(v)}>Aceptar</Button></div>
     </div>
@@ -238,7 +258,7 @@ const fmtN = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1
 
 /* ---------------- Rejillas ---------------- */
 function Grilles() {
-  const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore(); const [msg, setMsg] = useState('');
+  const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore(); const [msg, setMsg] = useState(''); const [impG, setImpG] = useState<ImportResult<any> | null>(null);
   const rows = useMemo(() => p.grilles.map(r => ({ ...r, _c: calcGrille(r) })), [p.grilles]);
   const cols: ColDef[] = useMemo(() => [
     { field: 'nr', headerName: 'NR', width: 65, pinned: 'left', editable: false },
@@ -255,16 +275,16 @@ function Grilles() {
     calcCol('V real (m/s)', x => x._c.velReal, { cellStyle: p => paint(p.data._c.state === 'high' ? COLORS.red : p.data._c.state === 'low' ? COLORS.green : undefined) }),
     calcCol('Tag Foran', x => x._c.tag, { type: undefined, width: 110 }),
   ], []);
-  return <DataGrid rows={rows} columns={cols} selectedId={selected.grilles} onSelect={id => setSelected('grilles', id)}
+  return <><AvisosImport r={impG} onClose={() => setImpG(null)} /><DataGrid rows={rows} columns={cols} selectedId={selected.grilles} onSelect={id => setSelected('grilles', id)}
     onChange={(id, f, v) => update('grilles', id, { [f]: v })}
     onAdd={() => add('grilles')} onInsert={(id, w) => add('grilles', { uid: id, where: w })} onRemove={id => remove('grilles', id)}
     message={msg || `${rows.length} filas`}
-    onImport={async f => { try { const r = importGrilles(await readWorkbook(f)); if (!p.grilles.length || confirm(`Se reemplazarán las ${p.grilles.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('grilles', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />;
+    onImport={async f => { try { const r = importGrilles(await readWorkbook(f)); if (!p.grilles.length || confirm(`Se reemplazarán las ${p.grilles.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('grilles', r.rows); setImpG(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
 }
 
 /* ---------------- Pérdidas de carga ---------------- */
 function Losses() {
-  const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore(); const [msg, setMsg] = useState('');
+  const { project: p, selected, setSelected, update, add, remove, replaceRows } = useStore(); const [msg, setMsg] = useState(''); const [impL, setImpL] = useState<ImportResult<any> | null>(null);
   const sum = useMemo(() => calcLosses(p.losses, p.design, p.accessories, p.materials), [p]);
   const rows = useMemo(() => p.losses.map((r, i) => ({ ...r, _c: sum.rows[i] })), [p.losses, sum]);
   const localNames = (p.design.locales ?? defaultLocales()).map(l => l.name);
@@ -289,11 +309,11 @@ function Losses() {
     calcCol('Ruido (dB)', x => x._c.noise, { d: 1, cellStyle: p => (p.data._c.noise == null ? undefined : paint(p.data._c.noise >= 50 ? COLORS.red : COLORS.softGreen, false)) }),
     calcCol('Avisos', x => x._c.warn ?? '', { type: undefined, width: 200 }),
   ], [accNames, p.materials, localNames.join('|')]);
-  return <DataGrid rows={rows} columns={cols} selectedId={selected.losses} onSelect={id => setSelected('losses', id)}
+  return <><AvisosImport r={impL} onClose={() => setImpL(null)} /><DataGrid rows={rows} columns={cols} selectedId={selected.losses} onSelect={id => setSelected('losses', id)}
     onChange={(id, f, v) => update('losses', id, { [f]: v })}
     onAdd={() => add('losses')} onInsert={(id, w) => add('losses', { uid: id, where: w })} onRemove={id => remove('losses', id)}
     message={msg || `ΔP máx. = ${sum.max.toFixed(1)} Pa · ρ = ${sum.rho.toFixed(3)} kg/m³ · ν = ${(sum.nu * 1e6).toFixed(2)}e-6 m²/s`}
-    onImport={async f => { try { const r = importLosses(await readWorkbook(f)); if (!p.losses.length || confirm(`Se reemplazarán las ${p.losses.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('losses', r.rows); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»`); } } catch (e: any) { setMsg(e.message); } }} />;
+    onImport={async f => { try { const r = importLosses(await readWorkbook(f)); if (!p.losses.length || confirm(`Se reemplazarán las ${p.losses.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('losses', r.rows); setImpL(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
 }
 
 /* ---------------- Dimensionado ---------------- */

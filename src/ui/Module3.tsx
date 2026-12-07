@@ -3,7 +3,7 @@ import { Button, Card, Checkbox, Title3, Subtitle2, Spinner } from '@fluentui/re
 import { ArrowDownload24Regular, DocumentPdf24Regular, DocumentText24Regular, Table24Regular } from '@fluentui/react-icons';
 import { useStore } from '../store';
 import { buildReport, SECCIONES, SeccionId } from '../io/report';
-import { exportExcel, exportPdf, exportWord } from '../io/exportLazy';
+import { exportExcel, exportPdf, exportWord, exportPaquetePdf, sistemasDelProyecto } from '../io/exportLazy';
 
 export function Module3() {
   const p = useStore(s => s.project);
@@ -18,6 +18,7 @@ export function Module3() {
         <Title3 style={{ marginRight: 'auto' }}>Reportes</Title3>
         {busy && <Spinner size="tiny" />}
         <Button icon={<DocumentPdf24Regular />} onClick={() => run(() => exportPdf(p, sel))}>Exportar PDF</Button>
+        <Button icon={<DocumentPdf24Regular />} disabled={!p.ducts.length} title="Un PDF por sistema: conductos, cumplimiento, avisos y fichas del módulo 6 aplicables (con COPIC). El navegador puede pedir permiso para varias descargas." onClick={() => run(async () => { await exportPaquetePdf(p); })}>{`Paquete PDF por sistema (${sistemasDelProyecto(p).length})`}</Button>
         <Button icon={<Table24Regular />} onClick={() => run(() => exportExcel(p, sel))}>Exportar Excel</Button>
         <Button icon={<DocumentText24Regular />} onClick={() => run(() => exportWord(p, sel))}>Exportar Word</Button>
         <ArrowDownload24Regular />
@@ -25,7 +26,7 @@ export function Module3() {
       <Card><Subtitle2>Secciones que se incluyen al exportar (PDF, Word y Excel)</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 16 }}>{SECCIONES.map(s => <Checkbox key={s.id} checked={sel.includes(s.id)} onChange={(_, d) => cambiar(s.id, !!d.checked)} label={s.label} />)}</div>
         <div style={{ fontSize: 12, color: 'var(--subtle)' }}>El PDF y el Word llevan la cabecera del proyecto (nombre, código, cliente, buque…), fecha y numeración de páginas.</div></Card>
-      {rep.sections.filter(s => ['datos', 'resumen', 'incumpl', 'bloques'].includes(s.id)).map(s => (
+      {rep.sections.filter(s => ['datos', 'resumen', 'cumplres', 'incumpl', 'coherencia', 'bloques'].includes(s.id)).map(s => (
         <Card key={s.title}><Subtitle2>{s.title}</Subtitle2>
           <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
             <thead><tr>{s.head.map(h => <th key={h} style={{ textAlign: 'left', padding: '4px 12px', background: 'var(--hdr)', borderBottom: '1px solid var(--border)' }}>{h}</th>)}</tr></thead>

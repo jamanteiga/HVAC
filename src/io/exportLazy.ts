@@ -5,3 +5,5 @@ export const exportExcel = async (p: Project, incluir?: SeccionId[]) => (await i
 export const exportPdf = async (p: Project, incluir?: SeccionId[]) => (await import('./export')).exportPdf(p, incluir);
 export const exportWord = async (p: Project, incluir?: SeccionId[]) => (await import('./export')).exportWord(p, incluir);
 export const exportDuctosExcel = async (p: Project) => (await import('./export')).exportDuctosExcel(p);
+export const exportPaquetePdf = async (p: Project, sistemas?: string[]) => (await import('./export')).exportPaquetePdf(p, sistemas);
+export const sistemasDelProyecto = (p: Project): string[] => [...new Set(p.ducts.map(r => String(r.sistema ?? 'sin sistema')))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));

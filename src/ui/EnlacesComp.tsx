@@ -1,6 +1,6 @@
 import { Button, Text, Dropdown, Option, Input } from '@fluentui/react-components';
 import { useStore } from '../store';
-import { catalogoTerminales, concordancia, cuelloDe } from '../engine/terminales';
+import { catalogoTerminales, concordancia, cuelloDe, fichasDeLinea } from '../engine/terminales';
 import { SECCIONES } from './seccionesM6';
 import type { SubM6 } from './seccionesM6';
 import { useNav } from '../nav';
@@ -79,15 +79,7 @@ export function EnlacesComp({ r }: { r: DuctRow }) {
   const circ = r.forma ? esCirc(r) : r.fDiam != null && r.fDiam > 0;
   const d = r.fDiam != null && r.fDiam > 0 ? r.fDiam : null;
   const rect = !circ && r.fAlto != null && r.fAncho != null;
-  const subs: SubM6[] = ['bridas'];
-  if (circ && d != null) {
-    if (ESPIRO_DIAMETROS.includes(d)) subs.push('espirotubo', 'codos');
-    if (DAMPER_DN.includes(d)) subs.push('dampers');
-    if (ACOP_MACHO_DN.includes(d) || ACOP_HEMBRA_DN.includes(d)) subs.push('acoplamientos');
-    if (JUNTA_DN.includes(d)) subs.push('juntas');
-    if (VALVULA_ND.includes(d)) subs.push('valvulas');
-    if (DIF_PKA_DN.includes(d) || PLENUM_DN1.includes(d)) subs.push('difusores');
-  } else if (rect) subs.push('codos', 'derivaciones', 'transiciones');
+  const subs = fichasDeLinea(r) as SubM6[];
   const items = subs.map(s => SECCIONES.find(x => x.sub === s)!).filter(Boolean);
   const dim = circ ? (d != null ? `Ø${d}` : '') : rect ? `${r.fAlto}×${r.fAncho}` : '';
   const nc = notasConducto(circ ? { d } : { a: r.fAlto, b: r.fAncho });

@@ -1,5 +1,5 @@
 import type { DuctRow, GrilleRow } from './types';
-import { REJ_GS23, DIF_PKA, PLENUM_DN1, DAMPER_DN, VALVULA_ND, rejillaGS23 } from './components';
+import { REJ_GS23, DIF_PKA, PLENUM_DN1, DAMPER_DN, VALVULA_ND, rejillaGS23, ESPIRO_DIAMETROS, ACOP_MACHO_DN, ACOP_HEMBRA_DN, JUNTA_DN, DIF_PKA_DN } from './components';
 import { esCirc } from './ducts';
 
 /** Cuello (boca de conexión) de un terminal: rectangular (a × b) o circular (d), en mm. */
@@ -57,4 +57,19 @@ export function cuelloDe(r: DuctRow, cat: TerminalOpc[]): { op: TerminalOpc; cue
   if (!r.terminal) return null;
   const op = cat.find(x => x.id === r.terminal); if (!op) return null;
   return { op, cuello: op.id === 'manual' ? r.termCuello ?? {} : op.cuello };
+}
+
+/** Fichas del módulo 6 aplicables a una línea (según forma y Ø en las series de cada tabla). Devuelve los `sub` de seccionesM6. */
+export function fichasDeLinea(r: DuctRow): string[] {
+  const circ = r.forma ? esCirc(r) : r.fDiam != null && r.fDiam > 0, d = r.fDiam != null && r.fDiam > 0 ? r.fDiam : null;
+  const subs = ['bridas'];
+  if (circ && d != null) {
+    if (ESPIRO_DIAMETROS.includes(d)) subs.push('espirotubo', 'codos');
+    if (DAMPER_DN.includes(d)) subs.push('dampers');
+    if (ACOP_MACHO_DN.includes(d) || ACOP_HEMBRA_DN.includes(d)) subs.push('acoplamientos');
+    if (JUNTA_DN.includes(d)) subs.push('juntas');
+    if (VALVULA_ND.includes(d)) subs.push('valvulas');
+    if (DIF_PKA_DN.includes(d) || PLENUM_DN1.includes(d)) subs.push('difusores');
+  } else if (!circ && r.fAlto != null && r.fAncho != null) subs.push('codos', 'derivaciones', 'transiciones');
+  return subs;
 }

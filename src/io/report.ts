@@ -4,11 +4,13 @@ import { calcGrille } from '../engine/grilles';
 import { calcLosses } from '../engine/losses';
 import { normDatosImportantes } from '../engine/defaults';
 import { incumplimientos } from '../engine/incumplimientos';
+import { ESTADOS_LINEA } from '../engine/types';
+import { cumplimiento, coherencia, REQUISITOS } from '../engine/cumplimiento';
 
-export type SeccionId = 'datos' | 'resumen' | 'incumpl' | 'bloques' | 'conductos' | 'rejillas' | 'perdidas';
+export type SeccionId = 'datos' | 'resumen' | 'cumplres' | 'cumpl' | 'incumpl' | 'coherencia' | 'bloques' | 'conductos' | 'rejillas' | 'perdidas';
 export interface Section { id: SeccionId; title: string; head: string[]; body: string[][] }
 export const SECCIONES: { id: SeccionId; label: string }[] = [
-  { id: 'datos', label: 'Datos importantes' }, { id: 'resumen', label: 'Resumen' }, { id: 'incumpl', label: 'Informe de incumplimientos' },
+  { id: 'datos', label: 'Datos importantes' }, { id: 'resumen', label: 'Resumen' }, { id: 'cumplres', label: 'Cumplimiento del pliego por requisito' }, { id: 'cumpl', label: 'Cumplimiento por línea' }, { id: 'incumpl', label: 'Informe de incumplimientos' }, { id: 'coherencia', label: 'Comprobaciones de coherencia' },
   { id: 'bloques', label: 'Conductos por bloque' }, { id: 'conductos', label: 'Listado de conductos' }, { id: 'rejillas', label: 'Rejillas exteriores' }, { id: 'perdidas', label: 'Pérdidas de carga' },
 ];
 const f = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '' : v.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: d }));
@@ -48,12 +50,21 @@ export function buildReport(p: Project, incluir?: SeccionId[]): { title: string;
   const perdidas: Section = { id: 'perdidas', title: 'Pérdidas de carga', head: ['Tramo', 'Padre', 'Accesorio', 'K', 'Q (m³/h)', 'V (m/s)', 'Dh (m)', 'f', 'ΔP (Pa)', 'ΔP total (Pa)', 'Ruido (dB)'],
     body: p.losses.map((r, i) => { const c = ls.rows[i]; return [c.idTramo, c.idPadre, r.accesorio, f(c.k, 2), f(r.caudal, 1), f(c.v), f(c.dh, 3), f(c.f, 4), f(c.dp, 1), f(c.dpTotal, 1), f(c.noise, 1)]; }) };
 
+  const cu = cumplimiento(p), sim = { ok: 'Sí', no: 'NO', aviso: 'Aviso', na: '–' } as const;
+  const cumplres: Section = { id: 'cumplres', title: 'Cumplimiento del pliego por requisito', head: ['Requisito', 'Norma / origen', 'Cumplen', 'No cumplen', 'Avisos', 'No aplica'],
+    body: REQUISITOS.map(q => { const c = (e: string) => cu.filter(x => x.celdas[q.id].e === e).length; return [q.nombre, q.norma, String(c('ok')), String(c('no')), String(c('aviso')), String(c('na'))]; }) };
+  const cumpl: Section = { id: 'cumpl', title: 'Cumplimiento por línea (Sí = cumple · NO = incumple · Aviso = revisar · – = no aplica)', head: ['Ref.', 'Nº línea', 'Bloque', 'Velocidad', 'ØDh', 'Aspecto', 'Espirotubo', 'Terminal', '5.4.0.1', 'Bifurc.', 'Datos', 'Resultado', 'Estado', 'Comentario'],
+    body: cu.map(x => [x.ref, x.linea, x.bloque, ...['vel', 'dh', 'asp', 'esp', 'term', 'v5401', 'bif', 'datos'].map(k => sim[x.celdas[k].e]), x.global === 'no' ? 'INCUMPLE' : x.global === 'aviso' ? 'Revisar' : 'Cumple', ...(() => { const d = p.ducts.find(r => r.uid === x.uid); return [ESTADOS_LINEA.find(e => e[0] === (d?.estado ?? 'pendiente'))![1], d?.comentario ?? '']; })()]) };
+  const coh = coherencia(p);
+  const cohSec: Section = { id: 'coherencia', title: 'Comprobaciones de coherencia', head: ['Módulo', 'Ref.', 'Nº línea / ID', 'Detalle'],
+    body: coh.length ? coh.map(i => [i.modulo === 'ductos' ? 'Conductos' : 'Rejillas', i.ref, i.linea, i.mensaje]) : [['', '', '', 'Sin avisos de coherencia']] };
+
   const datosImp: Section = { id: 'datos', title: 'Datos importantes', head: ['Descripción', 'Categoría', 'Fuente', 'Estado', 'Observaciones'],
     body: normDatosImportantes(d.datosImportantes).map(r => [r.concepto, r.categoria ?? '', r.fuente ?? '', r.estado ?? '', r.obs]) };
 
   return {
     title: `HVAC — ${d.nombre || 'Proyecto sin nombre'}`,
     meta: [['Código', d.codigo], ['Cliente', d.cliente], ['Buque', d.buque], ['Tipo de buque', d.tipoBuque], ['Ingeniero', d.ingeniero], ['Fecha', d.fecha]],
-    sections: [datosImp, resumen, incumpl, porBloque, conductos, rejillas, perdidas].filter(x => !incluir || incluir.includes(x.id)),
+    sections: [datosImp, resumen, cumplres, cumpl, incumpl, cohSec, porBloque, conductos, rejillas, perdidas].filter(x => !incluir || incluir.includes(x.id)),
   };
 }

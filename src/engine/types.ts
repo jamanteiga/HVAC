@@ -33,6 +33,9 @@ export interface DesignData {
   datosImportantes?: DatoImportante[]; // undefined = fila de ejemplo (primera vez)
 }
 
+export interface CambioLinea { t: number; autor: string; campo: string; de: string; a: string }
+export const CAMPOS_TRAZA: Record<string, string> = { linea: 'Nº línea', eCaudal: 'Q diagrama', fAlto: 'Alto', fAncho: 'Ancho', fDiam: 'Diámetro', forma: 'Tipo conducto', dhDiagrama: 'ØDh diagrama', velTeorica: 'V teórica', terminal: 'Terminal', estado: 'Estado', comentario: 'Comentario', bloque: 'Bloque' };
+export const ESTADOS_LINEA = [['pendiente', 'Pendiente'], ['enviado', 'Enviado'], ['aprobado', 'Aprobado']] as const;
 export interface DuctRow {
   uid: string;
   id: number;
@@ -55,6 +58,9 @@ export interface DuctRow {
   padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
   velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)
   terminal?: string;                            // terminal al final del tramo (id del catálogo: G:uid, GS23:350, PKA:200, MBB:200, manual)
+  estado?: 'pendiente' | 'enviado' | 'aprobado'; // estado de la línea frente al astillero
+  comentario?: string;
+  hist?: CambioLinea[];         // trazabilidad: fecha, autor, campo, valor anterior y nuevo
   termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)
 }
 

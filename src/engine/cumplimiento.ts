@@ -1,0 +1,91 @@
+import { DuctRow, Project } from './types';
+import { calcDuct, esCirc } from './ducts';
+import { catalogoTerminales, concordancia, cuelloDe } from './terminales';
+import { CRITERIOS_VEL } from './quick';
+import { ESPIRO_DIAMETROS } from './components';
+import { MAX_ASPECTO, Incumplimiento } from './incumplimientos';
+
+/** Informe de cumplimiento: cada requisito del cliente / pliego, con su estado por línea. */
+export type EstadoReq = 'ok' | 'no' | 'aviso' | 'na';
+export interface Requisito { id: string; nombre: string; norma: string }
+export const REQUISITOS: Requisito[] = [
+  { id: 'vel', nombre: 'Velocidad calculada ≤ teórica', norma: 'Datos de diseño / diagrama' },
+  { id: 'dh', nombre: 'ØDh calculado ≥ ØDh del diagrama', norma: 'Diagrama' },
+  { id: 'asp', nombre: `Relación de aspecto ≤ ${MAX_ASPECTO}:1`, norma: 'Conductos rectangulares' },
+  { id: 'esp', nombre: 'Ø espirotubo en tabla 4A-2', norma: 'Tabla 4A-2' },
+  { id: 'term', nombre: 'Terminal: el cuello concuerda con el tramo', norma: 'Módulo 6' },
+  { id: 'v5401', nombre: 'Velocidad en el terminal ≤ máximo 5.4.0.1', norma: '5.4.0.1' },
+  { id: 'bif', nombre: 'Bifurcación: ramales suman el caudal', norma: 'Diagrama' },
+  { id: 'datos', nombre: 'Datos completos para comprobar', norma: '—' },
+];
+export interface Celda { e: EstadoReq; t: string }
+export interface FilaCumpl { uid: string; ref: string; linea: string; bloque: string; celdas: Record<string, Celda>; global: Exclude<EstadoReq, 'na'> }
+const n1 = (v: number, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+const crit = (nombre: string) => CRITERIOS_VEL.find(c => c.name === nombre)!;
+
+/** Criterio 5.4.0.1 según el terminal asignado: difusores (PKA, plenum MBB) 5–7 m/s; rejilla GS23-V (retorno) ≤ 5 m/s. */
+export function criterioDeTerminal(id: string | undefined) {
+  if (!id) return null;
+  if (id.startsWith('PKA:') || id.startsWith('MBB:')) return crit('Cerca de un difusor de aire');
+  if (id.startsWith('GS23:')) return crit('Cerca de la boquilla de extracción');
+  return null;
+}
+
+export function cumplimiento(p: Project): FilaCumpl[] {
+  const cat = catalogoTerminales(p.grilles);
+  return p.ducts.map(r => {
+    const c = calcDuct(r, p.design), celdas: Record<string, Celda> = {};
+    celdas.vel = c.state === 'high' ? { e: 'no', t: `${n1(c.velForan ?? 0)} m/s > ${n1(c.velTeor)} m/s` } : c.state === 'none' ? { e: 'na', t: '' } : { e: 'ok', t: `${n1(c.velForan ?? 0)} m/s` };
+    celdas.dh = c.dhOk == null || !r.dhDiagrama ? { e: 'na', t: '' } : c.dhOk ? { e: 'ok', t: `${n1(c.dEq ?? 0, 0)} mm` } : { e: 'no', t: `${n1(c.dEq ?? 0, 0)} < ${n1(r.dhDiagrama, 0)} mm` };
+    if (r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0) {
+      const k = Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!);
+      celdas.asp = k > MAX_ASPECTO + 1e-9 ? { e: 'no', t: `${n1(k, 2)}:1` } : { e: 'ok', t: `${n1(k, 2)}:1` };
+    } else celdas.asp = { e: 'na', t: '' };
+    celdas.esp = r.forma !== 'Circular-espiro' ? { e: 'na', t: '' } : r.fDiam == null ? { e: 'aviso', t: 'falta Ø' } : ESPIRO_DIAMETROS.includes(r.fDiam) ? { e: 'ok', t: `Ø${r.fDiam}` } : { e: 'no', t: `Ø${r.fDiam} no está en la tabla` };
+    const ct = cuelloDe(r, cat);
+    if (!ct) celdas.term = { e: 'na', t: '' };
+    else { const k = concordancia(r, ct.cuello, !!ct.op.comercial); celdas.term = k.estado === 'ok' ? { e: 'ok', t: ct.op.nombre } : { e: 'aviso', t: k.texto }; }
+    const cr = criterioDeTerminal(r.terminal);
+    celdas.v5401 = !cr ? { e: 'na', t: '' } : c.velForan == null ? { e: 'aviso', t: 'sin velocidad' } : c.velForan > cr.vMax + 1e-9 ? { e: 'no', t: `${n1(c.velForan)} > ${cr.vMax} m/s` } : { e: 'ok', t: `${n1(c.velForan)} ≤ ${cr.vMax} m/s` };
+    if (r.bifurca && r.eCaudal) {
+      const suma = p.ducts.filter(h => h.padre === r.uid && !h.continuaDe).reduce((a, h) => a + (h.eCaudal ?? 0), 0);
+      celdas.bif = Math.abs(suma - r.eCaudal) > Math.max(0.5, 0.01 * r.eCaudal) ? { e: 'no', t: `${n1(suma, 0)} ≠ ${n1(r.eCaudal, 0)} m³/h` } : { e: 'ok', t: `${n1(suma, 0)} m³/h` };
+    } else celdas.bif = { e: 'na', t: '' };
+    const faltan: string[] = [];
+    if (!r.dhDiagrama) faltan.push('ØDh'); if (!r.eCaudal) faltan.push('Q'); if (c.dEq == null) faltan.push(esCirc(r) ? 'Ø' : 'alto/ancho');
+    celdas.datos = faltan.length && (r.linea || r.eCaudal || r.fAlto || r.fAncho || r.fDiam) ? { e: 'aviso', t: `falta ${faltan.join(', ')}` } : faltan.length ? { e: 'na', t: '' } : { e: 'ok', t: '' };
+    const vals = Object.values(celdas).map(x => x.e);
+    return { uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', bloque: r.bloque || '', celdas, global: vals.includes('no') ? 'no' : vals.includes('aviso') ? 'aviso' : 'ok' };
+  });
+}
+
+/** Comprobaciones de coherencia del proyecto (sin cálculos nuevos): siempre «aviso». */
+export function coherencia(p: Project): Incumplimiento[] {
+  const out: Incumplimiento[] = [];
+  const mk = (r: DuctRow, tipo: string, mensaje: string): Incumplimiento => ({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'aviso', tipo, mensaje });
+  const cat = catalogoTerminales(p.grilles), porUid = new Map(p.ducts.map(r => [r.uid, r])), calc = new Map(p.ducts.map(r => [r.uid, calcDuct(r, p.design)]));
+  // 1) Nº de línea duplicado
+  const veces = new Map<string, DuctRow[]>();
+  p.ducts.forEach(r => { const k = (r.linea ?? '').trim().toUpperCase(); if (k) veces.set(k, [...(veces.get(k) ?? []), r]); });
+  veces.forEach((rs, k) => { if (rs.length > 1) rs.forEach(r => out.push(mk(r, 'coherencia', `Nº de línea «${k}» repetido en ${rs.length} tramos (${rs.map(x => x.codigo || x.id).join(', ')})`))); });
+  // 2) Terminales: asignado que ya no existe; rejillas exteriores sin tramo
+  p.ducts.forEach(r => { if (r.terminal && !cat.some(o => o.id === r.terminal)) out.push(mk(r, 'coherencia', 'El terminal asignado ya no existe en el catálogo (¿rejilla exterior borrada?)')); });
+  p.grilles.forEach(g => { if (!p.ducts.some(r => r.terminal === 'G:' + g.uid) && (g.idRejilla || g.caudal)) out.push({ modulo: 'rejillas', uid: g.uid, ref: String(g.nr), linea: g.idRejilla, gravedad: 'aviso', tipo: 'coherencia', mensaje: 'Rejilla exterior sin ningún tramo de conducto asignado' }); });
+  // 3) Caudales: los ramales no pueden sumar más que el tramo del que salen
+  p.ducts.forEach(r => {
+    if (r.bifurca || !r.eCaudal) return;
+    const hijos = p.ducts.filter(h => h.padre === r.uid && !h.continuaDe); if (!hijos.length) return;
+    const suma = hijos.reduce((a, h) => a + (h.eCaudal ?? 0), 0);
+    if (suma > r.eCaudal * 1.01 + 0.5) out.push(mk(r, 'coherencia', `Los ramales suman ${n1(suma, 0)} m³/h, más que el tramo (${n1(r.eCaudal, 0)} m³/h)`));
+  });
+  // 4) Cambios bruscos de diámetro hidráulico entre un tramo y el siguiente
+  p.ducts.forEach(r => {
+    const ref = r.padre ?? r.continuaDe; if (!ref) return;
+    const a = porUid.get(ref), da = a && calc.get(a.uid)?.dEq, dr = calc.get(r.uid)?.dEq; if (!a || !da || !dr) return;
+    if (r.padre && dr > da * 1.05) out.push(mk(r, 'coherencia', `El ramal (ØDh ${n1(dr, 0)} mm) es mayor que el tramo del que sale ${a.codigo || a.id} (${n1(da, 0)} mm)`));
+    else if (dr < da * 0.6) out.push(mk(r, 'coherencia', `Reducción brusca respecto a ${a.codigo || a.id}: ØDh ${n1(da, 0)} → ${n1(dr, 0)} mm (${Math.round((1 - dr / da) * 100)} %); revisar si hace falta transición`));
+  });
+  // 5) Sin bloque
+  p.ducts.forEach(r => { if (!(r.bloque ?? '').trim() && (r.linea || r.eCaudal)) out.push(mk(r, 'coherencia', 'Sin bloque asignado (no saldrá en «Conductos por bloque»)')); });
+  return out;
+}
