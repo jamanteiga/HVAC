@@ -33,3 +33,10 @@ describe('velocidad en terminal (5.4.0.1)', () => {
     expect(evalVel(null, CRIT_EXT)).toBe('');
   });
 });
+
+describe('velocidad en terminal sin aviso de mínimo', () => {
+  it('por debajo del rango cumple si sinMin', async () => {
+    const { evalVel, CRIT_DIF } = await import('./m6common');
+    expect(evalVel(3, CRIT_DIF, true)).toBe('Cumple'); expect(evalVel(7.5, CRIT_DIF, true)).toMatch(/NO CUMPLE/);
+  });
+});

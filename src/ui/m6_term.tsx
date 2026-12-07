@@ -307,7 +307,7 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
               <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
-          <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} />
+          <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
           {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: se han tomado cuadrados.`)}
           <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, A, B, extremo: sum ? 100 : 25 }) : null} />
         </tbody>

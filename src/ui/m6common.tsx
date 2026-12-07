@@ -240,21 +240,21 @@ export function UnaPagina({ activo, children }: { activo: boolean; children: Rea
 
 // ---- Comprobación de la velocidad en el terminal (criterios de diseño 5.4.0.1) ----
 /** Evalúa una velocidad (m/s) frente a un criterio: supera el máximo, por debajo del mínimo o cumple. */
-export function evalVel(v: number | null, nombre: string): string {
+export function evalVel(v: number | null, nombre: string, sinMin = false): string {
   const c = CRITERIOS_VEL.find(x => x.name === nombre);
   if (v == null || !c) return '';
   if (v > c.vMax + 1e-9) return `NO CUMPLE: supera ${c.vMax} m/s`;
-  if (v < c.vMin - 1e-9) return `Por debajo del rango (${c.vMin} a ${c.vMax} m/s)`;
+  if (!sinMin && v < c.vMin - 1e-9) return `Por debajo del rango (${c.vMin} a ${c.vMax} m/s)`;
   return 'Cumple';
 }
 export const CRIT_DIF = 'Cerca de un difusor de aire', CRIT_EXT = 'Cerca de la boquilla de extracción', CRIT_VEN = 'Entrada/salida de ventiladores (área libre)';
 const inpV: React.CSSProperties = { font: 'inherit', width: 110, textAlign: 'right', padding: '2px 4px' };
 /** Filas de comprobación: criterio (desplegable) + resultado. Si se da `area` (m²) añade el caudal Q y calcula v; si se da `v`, usa esa velocidad. */
-export function FilasVelTerminal({ k, def, area, v: vIn, etiqueta = 'conducto de conexión' }: { k: string; def: string; area?: number | null; v?: number | null; etiqueta?: string }) {
+export function FilasVelTerminal({ k, def, area, v: vIn, etiqueta = 'conducto de conexión', sinMin = false }: { sinMin?: boolean; k: string; def: string; area?: number | null; v?: number | null; etiqueta?: string }) {
   const [crit, setCrit] = usePS(k + '.crit', def), [qs, setQ] = usePS(k + '.q', '');
   const q = parseNum(qs), v = vIn !== undefined ? vIn : (q != null && area ? q / 3600 / area : null);
   const c = CRITERIOS_VEL.find(x => x.name === crit) ?? CRITERIOS_VEL.find(x => x.name === def)!;
-  const res = evalVel(v, c.name);
+  const res = evalVel(v, c.name, sinMin);
   return (<>
     <Row label="Criterio de velocidad (5.4.0.1)" color={C.in} unit="m/s"><select value={c.name} onChange={e => setCrit(e.target.value)} style={{ ...inpV, width: 'auto', maxWidth: 360 }}>{CRITERIOS_VEL.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}</select></Row>
     {vIn === undefined && <Row label="Q · caudal del terminal (opcional, para comprobar la velocidad)" color={C.in} unit="m³/h"><input value={qs} onChange={e => setQ(e.target.value)} inputMode="decimal" style={inpV} /></Row>}
