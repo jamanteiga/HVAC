@@ -992,6 +992,17 @@ export const UNION_22D2: [number, number, number, number, number, number, string
   [630, 1137, 337, 21, 7, 52, 'K2244128'],
 ];
 
+/** Rejillas de extracción AVR (tamaño GSV): [GSV, modelo, caudal máx. m³/h, ØDN, A, corte (lado del cuadrado), posición del corte respecto a la lama]. */
+export const REJ_AVR: [number, string, number, number, number, number, 'mitad' | 'entre'][] = [
+  [160, 'AVR-R 300', 210, 125, 295, 260, 'mitad'], [160, 'AVR-R 350', 270, 160, 345, 310, 'mitad'],
+  [200, 'AVR-R 400', 420, 200, 395, 360, 'mitad'], [250, 'AVR-R 500', 600, 250, 495, 460, 'entre'], [315, 'AVR-R 600', 900, 315, 595, 560, 'entre'],
+];
+export const REJ_AVR_MODELOS = REJ_AVR.map(r => r[1]);
+export function rejillaAVR(modelo: string) {
+  const r = REJ_AVR.find(x => x[1] === modelo);
+  return r ? { gsv: r[0], qMax: r[2], dn: r[3], A: r[4], corte: r[5], pos: r[6] === 'mitad' ? 'En mitad de la lama' : 'Entre dos lamas' } : null;
+}
+
 // ---- Válvulas de mariposa (hojas 24A–24D) ----
 /** Tabla 24B-1: [ND, ØD1, ØD2, Ød, S°, e acero, e aluminio, C, X, Da, Db, n]. */
 export const VALVULA_MAR: [number, number, number, number, number, number, number, number, number, number, number, number][] = [

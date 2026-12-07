@@ -3,7 +3,7 @@ import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
+import { REJ_AVR_MODELOS, rejillaAVR, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
 import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
 
@@ -421,3 +421,26 @@ export function MallaRectangular() {
   );
 }
 
+
+export function RejillaAVR() {
+  const [m, setM] = usePS('avr.m', 'AVR-R 400'), r = rejillaAVR(m) ?? rejillaAVR(REJ_AVR_MODELOS[0])!;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLAS DE EXTRACCIÓN AVR (TAMAÑO GSV)</th></tr></thead>
+        <tbody>
+          <Row label="Modelo de rejilla" color={C.in} unit=""><select value={m} onChange={e => setM(e.target.value)} style={selJ}>{REJ_AVR_MODELOS.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
+          <Row label="Tamaño GSV" color={C.out} unit="" bold>{`GSV ${r.gsv}`}</Row>
+          <Row label="Caudal máximo del rango" color={C.out} unit="m³/h" bold>{String(r.qMax)}</Row>
+          <Row label="ØDN · diámetro del conducto" color={C.out} unit="mm" bold>{String(r.dn)}</Row>
+          <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{String(r.A)}</Row>
+          <Row label="Dimensión de corte en el conducto" color={C.out} unit="mm" bold>{`${r.corte} × ${r.corte}`}</Row>
+          <Row label="Posición del corte" color={C.out} unit="" bold>{r.pos}</Row>
+          {notaJ('Tabla de rejillas de extracción AVR facilitada por el usuario (sin plano ni COPIC asociados). Rango de caudal: hasta el valor indicado.')}
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}

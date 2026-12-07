@@ -68,6 +68,7 @@ const Difusor234 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.D
 const TerminalRejilla = lazyRetry(() => import('./m6_term').then(m => ({ default: m.TerminalRejilla })));
 const MaterialesNoComerciales = lazyRetry(() => import('./m6_term').then(m => ({ default: m.MaterialesNoComerciales })));
 const Koolair21 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.Koolair21 })));
+const RejillaAVR = lazyRetry(() => import('./m6_term').then(m => ({ default: m.RejillaAVR })));
 const MallaRectangular = lazyRetry(() => import('./m6_term').then(m => ({ default: m.MallaRectangular })));
 const ValvulaMariposa = lazyRetry(() => import('./m6_valv').then(m => ({ default: m.ValvulaMariposa })));
 const CodoValvula = lazyRetry(() => import('./m6_valv').then(m => ({ default: m.CodoValvula })));
@@ -296,6 +297,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'termIlrnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tir" tab={TERM_ILRNU} nombre="TERMINAL DE EXTRACCIÓN «ILRNU» (LINDAB, DET. 21A-2, TABLA 21B-2)" foto="term21a2" tabla="21B-2" desc="Terminal de extracción «ILRNU» de LINDAB" /></div>}
       {sub === 'termEsnu' && <div style={{ maxWidth: 1000 }}><TerminalComercial id="tie" tab={TERM_ESNU} nombre="TERMINAL DE SUMINISTRO «ESNU» (LINDAB, DET. 21A-3, TABLA 21B-3)" foto="term21a3" tabla="21B-3" desc="Terminal de suministro «ESNU» de LINDAB" /></div>}
       {sub === 'matNoCom' && <div style={{ maxWidth: 1000 }}><MaterialesNoComerciales /></div>}
+      {sub === 'rejAVR' && <div style={{ maxWidth: 1000 }}><RejillaAVR /></div>}
       {sub === 'koolair' && <div style={{ maxWidth: 1000 }}><Koolair21 /></div>}
       {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="sum" /></div>}
       {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="ext" /></div>}
