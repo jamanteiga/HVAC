@@ -58,6 +58,7 @@ export const DIC: [string, string, string][] = [
   ["M · masa (kg, para L = 3000 mm) · COPIC (tabla 4S-1)", "M · masa (kg, para L = 3000 mm) · COPIC (táboa 4S-1)", "M · mass (kg, for L = 3000 mm) · COPIC (table 4S-1)"],
   ["ØD1 = diámetro exterior del espirotubo aislado (tabla 4S-1)", "ØD1 = diámetro exterior do espirotubo illado (táboa 4S-1)", "ØD1 = outer diameter of the insulated spiral duct (table 4S-1)"],
   ["ØD1 = diámetro exterior del conducto = Ød + 2·e", "ØD1 = diámetro exterior do conduto = Ød + 2·e", "ØD1 = outer diameter of the duct = Ød + 2·e"],
+  ["Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)", "Só condutos circulares e circular-espiro. En circular-espiro escóllese da lista (táboa 4A-2, sen illamento)", "Circular and circular-spiral ducts only. For circular-spiral it is chosen from the list (table 4A-2, without insulation)"],
   ["Ventilación naval", "Ventilación naval", "Naval ventilation"],
   ["Datos importantes", "Datos importantes", "Key data"],
   ["Datos de diseño", "Datos de deseño", "Design data"],

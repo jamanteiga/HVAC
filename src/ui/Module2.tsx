@@ -13,6 +13,7 @@ import { useNav } from '../nav';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
+import { ESPIRO_DIAMETROS } from '../engine/components';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow } from '../engine/types';
 import { DUCT_TYPE_TABLE, defaultLocales } from '../engine/defaults';
@@ -57,7 +58,7 @@ function Ducts() {
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
-    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro' }),
+    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: ESPIRO_DIAMETROS } } : undefined }),
     { headerName: 'Terminal', width: 150, minWidth: 80, editable: false, valueGetter: (x: any) => (x.data?._t ? `${x.data._t.con.estado === 'ok' ? '✔' : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '⚠' : '·'} ${x.data._t.nombre}` : ''), tooltipValueGetter: (x: any) => x.data?._t?.con.texto, cellStyle: (x: any) => paint(x.data?._t ? (x.data._t.con.estado === 'ok' ? COLORS.green : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '#fde68a' : undefined) : undefined, false), headerTooltip: 'Terminal al final del tramo (se elige en el árbol de la izquierda) y si sus medidas encajan' },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
@@ -220,7 +221,9 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
         {fila('V teórica (m/s)', <input style={inp} type="number" step="any" value={v.velTeorica ?? ''} onChange={num('velTeorica')} />)}
         {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} />)}
         {esCirc(v as DuctRow)
-          ? fila('Diámetro conducto (mm)', <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
+          ? fila('Diámetro conducto (mm)', v.forma === 'Circular-espiro'
+            ? <select style={inp} value={v.fDiam ?? ''} onChange={e => set('fDiam', e.target.value === '' ? null : Number(e.target.value))}><option value="">—</option>{[...new Set([...(v.fDiam != null && !ESPIRO_DIAMETROS.includes(v.fDiam) ? [v.fDiam] : []), ...ESPIRO_DIAMETROS])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select>
+            : <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
           : <>{fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
             {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
         {fila('ØDh diagrama (mm)', <input style={inp} type="number" step="any" value={v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} />)}
