@@ -3,7 +3,7 @@ import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { REJ_AVR_MODELOS, rejillaAVR, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
+import { REJ_AVR_MODELOS, rejillaAVR, velocidadCirc, avrParaCaudal, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
 import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
 
@@ -423,13 +423,16 @@ export function MallaRectangular() {
 
 
 export function RejillaAVR() {
-  const [m, setM] = usePS('avr.m', 'AVR-R 400'), r = rejillaAVR(m) ?? rejillaAVR(REJ_AVR_MODELOS[0])!;
+  const [m, setM] = usePS('avr.m', 'AVR-R 400'), [qs, setQ] = usePS('avr.q', '300'), r = rejillaAVR(m) ?? rejillaAVR(REJ_AVR_MODELOS[0])!;
+  const q = parseNum(qs), v = q != null ? velocidadCirc(q, r.dn) : null, rec = q != null ? avrParaCaudal(q) : null, VMAX = 5;
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLAS DE EXTRACCIÓN AVR (TAMAÑO GSV)</th></tr></thead>
         <tbody>
+          <Row label="Q · caudal de extracción de la rejilla" color={C.in} unit="m³/h"><input value={qs} onChange={e => setQ(e.target.value)} style={{ ...selJ, width: 90, textAlign: 'right' }} /></Row>
+          <Row label="Modelo recomendado (el menor cuyo rango cubre Q)" color={C.mid} unit="">{q == null ? '' : rec ?? 'Q supera el rango: usar varias rejillas'}</Row>
           <Row label="Modelo de rejilla" color={C.in} unit=""><select value={m} onChange={e => setM(e.target.value)} style={selJ}>{REJ_AVR_MODELOS.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
           <Row label="Tamaño GSV" color={C.out} unit="" bold>{`GSV ${r.gsv}`}</Row>
           <Row label="Caudal máximo del rango" color={C.out} unit="m³/h" bold>{String(r.qMax)}</Row>
@@ -437,7 +440,10 @@ export function RejillaAVR() {
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{String(r.A)}</Row>
           <Row label="Dimensión de corte en el conducto" color={C.out} unit="mm" bold>{`${r.corte} × ${r.corte}`}</Row>
           <Row label="Posición del corte" color={C.out} unit="" bold>{r.pos}</Row>
-          {notaJ('Tabla de rejillas de extracción AVR facilitada por el usuario (sin plano ni COPIC asociados). Rango de caudal: hasta el valor indicado.')}
+          <Row label="v · velocidad en el conducto ØDN de la rejilla" color={C.mid} unit="m/s">{v == null ? '' : fmt(v, 2)}</Row>
+          <Row label="Comprobación v ≤ 5 m/s (cerca de la boquilla de extracción, 5.4.0.1)" color={C.out} unit="" bold>{v == null ? '' : v <= VMAX ? 'Cumple' : 'NO CUMPLE'}</Row>
+          <Row label="Comprobación Q ≤ caudal máximo del modelo" color={C.out} unit="" bold>{q == null ? '' : q <= r.qMax ? 'Cumple' : 'NO CUMPLE'}</Row>
+          {notaJ('Tabla de rejillas de extracción AVR facilitada por el usuario (sin plano ni COPIC asociados). Rango de caudal: hasta el valor indicado. La velocidad se calcula en el conducto circular de ØDN al que se conecta la rejilla.')}
         </tbody>
       </table>
     </Card>

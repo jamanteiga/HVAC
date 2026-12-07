@@ -1006,6 +1006,10 @@ export const REJ_AVR: [number, string, number, number, number, number, 'mitad' |
   [160, 'AVR-R 300', 210, 125, 295, 260, 'mitad'], [160, 'AVR-R 350', 270, 160, 345, 310, 'mitad'],
   [200, 'AVR-R 400', 420, 200, 395, 360, 'mitad'], [250, 'AVR-R 500', 600, 250, 495, 460, 'entre'], [315, 'AVR-R 600', 900, 315, 595, 560, 'entre'],
 ];
+/** Velocidad (m/s) en el conducto circular ØDN (mm) para un caudal q (m³/h). */
+export const velocidadCirc = (q: number, dn: number) => q / 3600 / (Math.PI * (dn / 1000) ** 2 / 4);
+/** Modelo AVR más pequeño cuyo rango cubre el caudal q (m³/h); null si ninguno. */
+export function avrParaCaudal(q: number) { const r = REJ_AVR.find(x => q <= x[2]); return r ? r[1] : null; }
 export const REJ_AVR_MODELOS = REJ_AVR.map(r => r[1]);
 export function rejillaAVR(modelo: string) {
   const r = REJ_AVR.find(x => x[1] === modelo);
