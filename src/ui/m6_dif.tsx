@@ -2,7 +2,7 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, REJ_GS23_TAM, rejillaGS23, UNION_22D2 } from '../engine/components';
+import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, pkaRango, REJ_GS23_TAM, rejillaGS23, UNION_22D2 } from '../engine/components';
 import { escenaPKA, escenaGS23, escenaPlenumMBB } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
 
@@ -44,7 +44,7 @@ export function PlenumMBB() {
 }
 
 export function DifusorPKA() {
-  const [ds, setD] = usePS('pka.d', '200'), d = Number(ds), r = difusorPKA(d);
+  const [ds, setD] = usePS('pka.d', '200'), d = Number(ds), r = difusorPKA(d), g = pkaRango(d);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -57,6 +57,10 @@ export function DifusorPKA() {
           <Row label="U · lado del cuerpo (U × U)" color={C.out} unit="mm" bold>{r ? String(r.U) : ''}</Row>
           <Row label="① COPIC · difusor de acero tipo «PKA» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
           <Row label="Plenums «MBB» para este difusor (ØDN2 = ØDN1 del PKA)" color={C.mid} unit="">{(() => { const l = PLENUM_MBB.filter(x => x[1] === d); return l.length ? l.map(x => `ØDN1 ${x[0]} (${x[11]})`).join(' · ') : '—'; })()}</Row>
+          <Row label="Plenum «MBB» asociado (ØDN1 / ØDN2)" color={C.out} unit="" bold>{g ? `${g.dn1} / ${d}` : ''}</Row>
+          <Row label="Caudal máximo con 2 salidas" color={C.out} unit="m³/h" bold>{g ? String(g.q2) : ''}</Row>
+          <Row label="Caudal máximo con 4 salidas" color={C.out} unit="m³/h" bold>{g ? String(g.q4) : ''}</Row>
+          <Row label="Posición respecto a la lama" color={C.out} unit="" bold>{g ? g.pos : ''}</Row>
           {notaJ('Notas: 1.– Todos los difusores «PKA» se suministran con: amortiguador de equilibrado tipo «DRZ», perfiles de mezcla «DAZ» y soportes de montaje «DKZ» para falso techo. 2.– Los perfiles de mezcla se instalarán como indica el plano de disposición. 3.– Los amortiguadores «DRZ» solo se instalarán en los difusores previstos. 4.– Para el plenum tipo «MBB» ver hoja 22A. 5.– Para el montaje ver det. 22D-1. Cotas del detalle 22B-2: 70, 22 y 38 mm.')}
           <Fila3D id="pka" escena={r ? escenaPKA({ dn: d, A: r.A, U: r.U }) : null} />
         </tbody>

@@ -1,4 +1,4 @@
-import { UNION_22D2, rejillaAVR } from './components';
+import { UNION_22D2, rejillaAVR, pkaRango, PKA_RANGO } from './components';
 import { describe, it, expect } from 'vitest';
 
 import { notasConducto, PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
@@ -412,5 +412,13 @@ describe('rejillas AVR', () => {
     const r = rejillaAVR('AVR-R 400')!;
     expect([r.gsv, r.qMax, r.dn, r.A, r.corte, r.pos]).toEqual([200, 420, 200, 395, 360, 'En mitad de la lama']);
     expect(rejillaAVR('AVR-R 600')!.pos).toBe('Entre dos lamas');
+  });
+});
+
+describe('rango PKA + MBB', () => {
+  it('PKA 400 → plenum 315/400, 680/920 m³/h, entre dos lamas', () => {
+    expect(pkaRango(400)).toEqual({ dn1: 315, q2: 680, q4: 920, pos: 'Entre dos lamas' });
+    expect(pkaRango(125)!.q4).toBe(180);
+    for (const r of PKA_RANGO) expect(plenumMBB(r[1], r[0])).not.toBeNull();
   });
 });

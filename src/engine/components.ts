@@ -961,6 +961,15 @@ export function plenumMBB(dn1: number, dn2: number) {
 }
 /** Tabla 22B-2: [ØDN1, A, U, COPIC]. */
 export const DIF_PKA: [number, number, number, string][] = [[125, 235, 200, '22759891'], [160, 295, 260, '22759892'], [200, 395, 360, '22759893'], [250, 495, 460, '22759894'], [315, 595, 560, '22759895'], [400, 595, 560, '22759896']];
+/** Difusor PKA + plenum: [ØDN PKA, ØDN1 del plenum, caudal máx. 2 salidas m³/h, caudal máx. 4 salidas m³/h, posición del corte respecto a la lama]. */
+export const PKA_RANGO: [number, number, number, number, 'mitad' | 'entre'][] = [
+  [125, 125, 125, 180, 'mitad'], [160, 160, 195, 260, 'mitad'], [200, 200, 275, 370, 'mitad'],
+  [250, 250, 400, 540, 'entre'], [315, 315, 560, 725, 'entre'], [400, 315, 680, 920, 'entre'],
+];
+export function pkaRango(dn: number) {
+  const r = PKA_RANGO.find(x => x[0] === dn);
+  return r ? { dn1: r[1], q2: r[2], q4: r[3], pos: r[4] === 'mitad' ? 'En mitad de la lama' : 'Entre dos lamas' } : null;
+}
 export const DIF_PKA_DN = DIF_PKA.map(r => r[0]);
 export function difusorPKA(dn1: number) { const r = DIF_PKA.find(x => x[0] === dn1); return r ? { A: r[1], U: r[2], copic: r[3] } : null; }
 /** Tabla 22C-2: [tamaño, ØDN1, A, B, COPIC]. */
