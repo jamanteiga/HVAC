@@ -5,7 +5,7 @@ import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS } from './FotoCotas';
 import { REJ_AVR_MODELOS, rejillaAVR, velocidadCirc, avrParaCaudal, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
 import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular } from '../engine/escena3d';
-import { Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
+import { FilasVelTerminal, CRIT_DIF, CRIT_EXT, Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
 
 export function MallaCircular() {
   const [As, setA] = usePS('mlc.a', '300'), [amb, setAmb] = usePS<'int' | 'ext'>('mlc.amb', 'int');
@@ -68,6 +68,7 @@ export function TerminalCircular() {
           <Row label="Diámetro exterior de la brida (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           {MAT_TERMINAL}
+          <FilasVelTerminal k="tmc.vel" def={CRIT_DIF} area={DN != null ? Math.PI * ((DN) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN" />
           {notaJ('Notas: ØA se calculará según la velocidad del aire; los valores usuales son los de la tabla 9A-1. Terminal alternativo al tipo «ILKNF 100» (det. 21A-1). Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Brida con taladros Ø7 a 15 mm del borde. Número de taladros «n»: la fórmula de la tabla 9A-1 no figura en la imagen; se aplica la de la malla 8A, por exceso y llevada al par.')}
           <Fila3D id="tmc" escena={r ? escenaTerminalCircular({ A: r.A, D: r.D, L: r.L, n: r.n }) : null} />
         </tbody>
@@ -103,6 +104,7 @@ export function TerminalRectangular() {
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           {MAT_TERMINAL}
+          <FilasVelTerminal k="tmr.vel" def={CRIT_DIF} area={A != null && B != null ? (A / 1000) * (B / 1000) : null} etiqueta="conducto A × B" />
           {notaJ('Notas: A y B se calcularán según la hoja 2C; los valores usuales son los de la tabla 9B-2. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Brida de 30 mm con esquinas R15 y taladros Ø7 a 15 mm del borde. El «DN equivalente» se calcula con la fórmula de Huebscher de la aplicación (el plano no indica el método).')}
           <Fila3D id="tmr" escena={r && A != null && B != null ? escenaTerminalRect({ A, B, C: r.C, D: r.D, L: r.L }) : null} />
         </tbody>
@@ -143,6 +145,7 @@ export function TerminalComercial({ id, tab, nombre, foto, tabla, desc }: { id: 
               <tbody><tr>{['1', 'Ver tabla ' + tabla, desc].map(t => <td key={t} style={{ ...cell, textAlign: 'left' }}>{t}</td>)}</tr></tbody>
             </table>
           </td></tr>
+          <FilasVelTerminal k={id + '.vel'} def={id === 'tir' ? CRIT_EXT : CRIT_DIF} area={Math.PI * ((dn) / 1000) ** 2 / 4} etiqueta="conducto ØDN1" />
           {notaJ('Terminal comercial con pantalla de malla metálica. Montaje de la malla según det. 8E-1: tornillo M6×20 (3), tuerca M6 (4) y arandela M6 (7) de la tabla 8A-1. El plano 21B-2 asigna el COPIC 22759629 a ØDN1 300 (el 22759628 no aparece, tal como figura en el plano).'.replace(/ El plano 21B-2.*$/, tabla === '21B-2' ? ' En la tabla 21B-2 el COPIC de ØDN1 300 es 22759629 (se salta el 22759628, tal como figura en el plano).' : ''))}
           <Fila3D id={id} escena={escena} />
         </tbody>
@@ -180,6 +183,7 @@ export function BellmouthCircular() {
           <Row label="Diámetro exterior de la pestaña (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {MAT_BELL(DN, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
+          <FilasVelTerminal k="blc.vel" def={CRIT_EXT} area={DN != null ? Math.PI * ((DN) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN" />
           {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor y el COPIC de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
           <Fila3D id="blc" escena={r && DN != null ? escenaBellCirc({ D: DN, R: r.R, A: r.A, n: r.n }) : null} />
         </tbody>
@@ -213,6 +217,7 @@ export function BellmouthRectangular() {
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           {MAT_BELL(A, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
+          <FilasVelTerminal k="blr.vel" def={CRIT_EXT} area={A != null && B != null ? (A / 1000) * (B / 1000) : null} etiqueta="conducto A × B" />
           {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R se toma de la tabla 10A-2 (R/D = 0,125, con ØDN = diámetro equivalente). Prevalece el espesor y el COPIC de la tabla 1A-1; en el 3D la chapa se dibuja sin espesor.')}
           <Fila3D id="blr" escena={r && A != null && B != null ? escenaBellRect({ A, B, C: r.C, D: r.D, R: r.R }) : null} />
         </tbody>
@@ -257,6 +262,7 @@ export function Difusor234() {
               <tbody>{MAT_12D.filter(m => m.id <= 5).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
+          <FilasVelTerminal k="d234.vel" def={CRIT_DIF} v={r && r.v != null ? r.v : null} />
           {notaJ('Notas: 1.– Se usarán difusores comerciales LINDAB (hojas 21) siempre que sea posible; si no, estos terminales. 2.– Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. Relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (1) Material según la hoja 1A. (2) Los remaches serán del material del terminal. Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla o del difusor la fija la altura deseada en ese lugar.')}
           <Fila3D id="d234" escena={r && A != null && B != null ? escenaDifusor({ N, EF: r.EF, GH: r.GH, A, B }) : null} />
         </tbody>
@@ -301,6 +307,7 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
               <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
+          <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} />
           {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: se han tomado cuadrados.`)}
           <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, A, B, extremo: sum ? 100 : 25 }) : null} />
         </tbody>
@@ -372,6 +379,7 @@ export function Koolair21() {
               <tbody>{mat.map((m, i) => <tr key={i}><td style={{ ...cell, textAlign: 'left' }}>{m.id}</td><td style={{ ...cell, textAlign: 'left' }}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={{ ...cell, textAlign: 'left' }}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
+          <FilasVelTerminal k="koo" def={CRIT_EXT} v={r.v[p]} />
           {notaJ('Notas: rejilla comercial Koolair 21-SVC-RFS-06 para conducto circular (la unidad se elige por tamaño nominal y por el rango de diámetros del conducto). El conducto se corta (L − 5) × (H − 5) (det. 12E-3). Las posiciones 1, 2 y 3 son las de la tabla 12E-1; el área libre es sin compuerta. A y B son los espesores de la unidad de la tabla: corresponden a las cotas A y B del det. 12E-2. Remaches (2) y sellador (3) según la tabla 12D-1.')}
           <Fila3D id="koo" escena={escenaKoolair({ D: D ?? r.dMin, L: r.L, H: r.H, A: r.A })} />
         </tbody>

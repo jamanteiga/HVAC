@@ -4,7 +4,7 @@ import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
 import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, pkaRango, REJ_GS23_TAM, rejillaGS23, UNION_22D2 } from '../engine/components';
 import { escenaPKA, escenaGS23, escenaPlenumMBB } from '../engine/escena3d';
-import { Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
+import { FilasVelTerminal, CRIT_DIF, CRIT_EXT, Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
 
 export function PlenumMBB() {
   const [d1s, setD1] = usePS('mbb.d1', '125'), [d2s, setD2] = usePS('mbb.d2', '125');
@@ -34,6 +34,7 @@ export function PlenumMBB() {
           {hMal && r && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ H debe estar entre {r.Hmin} y {hMax} mm (de {r.Hmax} a {hMax} mm hace falta la prolongación «MBZ»).</td></tr>}
           <Row label="Posición del cuello de salida ØDN2 (1)" color={C.in} unit=""><select data-testid="mbb-pos" value={pos} onChange={e => setPos(e.target.value as 'ext' | 'int')} style={selJ}><option value="ext">Externa (sobresale por debajo)</option><option value="int">Interna (dentro de la caja)</option></select></Row>
           <Row label="Difusor «PKA» para este plenum (ØDN1 del PKA = ØDN2 del plenum)" color={C.mid} unit="">{pka ? `PKA Ø${d2}: marco ${pka.A} × ${pka.A}, cuerpo ${pka.U} × ${pka.U} · COPIC ${pka.copic}` : `No existe PKA de Ø${d2} (solo ${DIF_PKA_DN.join(', ')})`}</Row>
+          <FilasVelTerminal k="mbb.vel" def={CRIT_DIF} area={Math.PI * ((d1) / 1000) ** 2 / 4} etiqueta="conducto de entrada ØDN1" />
           {notaJ('Plenum de acero para difusor, tipo «MBB» de Lindab (tabla 22A-1). Para el difusor «PKA» ver hoja 22B; para el montaje, det. 22D-1. (1) El cuello se montará en posición externa o interna según la medida «H» del modelo 3D; «H» depende de la altura libre o de la distancia al falso techo. (2) Puede disponerse una pieza de prolongación «MBZ» para aumentar la distancia H; su valor depende del diámetro ØDN2.')}
           <Fila3D id="mbb" escena={r && !hMal && Number.isFinite(hNum) ? escenaPlenumMBB({ dn1: d1, dn2: d2, D: r.D, E: r.E, A: r.A, L: r.L, B: r.B, H: hNum, externo: pos === 'ext' }) : null} />
         </tbody>
@@ -61,6 +62,7 @@ export function DifusorPKA() {
           <Row label="Caudal máximo con 2 salidas" color={C.out} unit="m³/h" bold>{g ? String(g.q2) : ''}</Row>
           <Row label="Caudal máximo con 4 salidas" color={C.out} unit="m³/h" bold>{g ? String(g.q4) : ''}</Row>
           <Row label="Posición respecto a la lama" color={C.out} unit="" bold>{g ? g.pos : ''}</Row>
+          <FilasVelTerminal k="pka.vel" def={CRIT_DIF} area={Math.PI * ((d) / 1000) ** 2 / 4} etiqueta="cuello ØDN1" />
           {notaJ('Notas: 1.– Todos los difusores «PKA» se suministran con: amortiguador de equilibrado tipo «DRZ», perfiles de mezcla «DAZ» y soportes de montaje «DKZ» para falso techo. 2.– Los perfiles de mezcla se instalarán como indica el plano de disposición. 3.– Los amortiguadores «DRZ» solo se instalarán en los difusores previstos. 4.– Para el plenum tipo «MBB» ver hoja 22A. 5.– Para el montaje ver det. 22D-1. Cotas del detalle 22B-2: 70, 22 y 38 mm.')}
           <Fila3D id="pka" escena={r ? escenaPKA({ dn: d, A: r.A, U: r.U }) : null} />
         </tbody>
@@ -84,6 +86,7 @@ export function RejillaGS23() {
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="B · lado de la caja (B × B)" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
           <Row label="① COPIC · rejilla de retorno de acero «GS23-V» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <FilasVelTerminal k="gs23.vel" def={CRIT_EXT} area={r ? Math.PI * ((r.dn1) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN1" />
           {notaJ('Rejilla de retorno de acero tipo «GS23-V» de Lindab (tabla 22C-1). Cotas del detalle 22C-2: altura de la caja 95 mm y 10 mm sobre el falso techo. Para el montaje ver det. 22D-2.')}
           <Fila3D id="gs23" escena={r ? escenaGS23({ dn: r.dn1, A: r.A, B: r.B }) : null} />
         </tbody>

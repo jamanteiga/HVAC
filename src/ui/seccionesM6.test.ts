@@ -21,3 +21,15 @@ describe('i18n', () => {
     expect(tr('Texto que no existe', 'en')).toBe('Texto que no existe');
   });
 });
+
+describe('velocidad en terminal (5.4.0.1)', () => {
+  it('evalVel: cumple, supera y por debajo', async () => {
+    const { evalVel, CRIT_DIF, CRIT_EXT } = await import('./m6common');
+    expect(evalVel(6, CRIT_DIF)).toBe('Cumple');
+    expect(evalVel(7.5, CRIT_DIF)).toMatch(/NO CUMPLE/);
+    expect(evalVel(3, CRIT_DIF)).toMatch(/Por debajo/);
+    expect(evalVel(4.9, CRIT_EXT)).toBe('Cumple');
+    expect(evalVel(5.2, CRIT_EXT)).toMatch(/supera 5/);
+    expect(evalVel(null, CRIT_EXT)).toBe('');
+  });
+});
