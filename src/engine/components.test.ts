@@ -439,3 +439,10 @@ describe('terminal con rejilla rectangular', () => {
     expect(terminalRejilla('ext', 300, 370, 150, null)).toMatchObject({ CD: 292, C: 292, EF: 328, E: 328 });
   });
 });
+
+describe('plenum MBB: prolongación MBZ (tabla 22A-2)', () => {
+  it('+40/+60/+80 mm según ØDN1/ØDN2', () => {
+    expect(plenumMBB(200, 200)?.ext).toBe(40); expect(plenumMBB(200, 250)?.ext).toBe(60); expect(plenumMBB(200, 315)?.ext).toBe(80);
+    expect(plenumMBB(250, 400)?.ext).toBe(80); expect(plenumMBB(315, 315)?.ext).toBe(60);
+  });
+});
