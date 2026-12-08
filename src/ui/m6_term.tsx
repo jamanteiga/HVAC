@@ -6,6 +6,7 @@ import { FotoCotas, COTAS } from './FotoCotas';
 import { REJ_AVR_MODELOS, rejillaAVR, velocidadCirc, avrParaCaudal, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
 import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular, escenaGS23 } from '../engine/escena3d';
 import { FilasVelTerminal, CRIT_DIF, CRIT_EXT, Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
+import { useDn } from './dimTrabajo';
 
 export function MallaCircular() {
   const [As, setA] = usePS('mlc.a', '300'), [amb, setAmb] = usePS<'int' | 'ext'>('mlc.amb', 'int');
@@ -50,7 +51,7 @@ export const MAT_TERMINAL = <tr><td colSpan={3} style={{ padding: 0 }}>
 
 
 export function TerminalCircular() {
-  const [dns, setDn] = usePS('tmc.dn', '200'), [ds, setD] = usePS('tmc.d', ''), [est, setEst] = usePS<boolean>('tmc.est', false);
+  const [dns, setDn] = useDn('tmc.dn', '200'), [ds, setD] = usePS('tmc.d', ''), [est, setEst] = usePS<boolean>('tmc.est', false);
   const DN = parseNum(dns), D = parseNum(ds), r = DN != null ? terminalCircular(DN, D ?? undefined) : null;
   return (
     <Ampliable>
@@ -116,7 +117,7 @@ export function TerminalRectangular() {
 
 
 export function TerminalComercial({ id, tab, nombre, foto, tabla, desc }: { id: string; tab: TermCom[]; nombre: string; foto: string; tabla: string; desc: string }) {
-  const [dns, setDn] = usePS(id + '.dn', String(tab[0].DN)), dn = tab.some(r => String(r.DN) === dns) ? Number(dns) : tab[0].DN, r = terminalComercial(tab, dn)!, conL = r.L > 0;
+  const [dns, setDn] = useDn(id + '.dn', String(tab[0].DN)), dn = tab.some(r => String(r.DN) === dns) ? Number(dns) : tab[0].DN, r = terminalComercial(tab, dn)!, conL = r.L > 0;
   const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111', textAlign: 'right' };
   const escena = id === 'tik' ? escenaTermILKNF(r) : id === 'tir' ? escenaTermILRNU(r) : escenaTermESNU(r);
   return (
@@ -167,7 +168,7 @@ export const MAT_BELL = (dim: number | null, estanco: boolean, setEst: (b: boole
 
 
 export function BellmouthCircular() {
-  const [dns, setDn] = usePS('blc.dn', '200'), [est, setEst] = usePS<boolean>('blc.est', false);
+  const [dns, setDn] = useDn('blc.dn', '200'), [est, setEst] = usePS<boolean>('blc.est', false);
   const DN = parseNum(dns), r = DN != null ? bellmouthCircular(DN) : null;
   return (
     <Ampliable>

@@ -7,10 +7,11 @@ import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaBridaCircular, escenaBridaRect } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, imgBasis2, imgBasis3 } from './m6common';
+import { useDn } from './dimTrabajo';
 
 export function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
   const g = useContext(Grande);
-  const [d, setD] = usePS(`bcne${t4?4:1}.` + 'd', ''), [tipo, setTipo] = usePS<'circular' | 'espiro'>(`bcne${t4?4:1}.` + 'tipo', 'circular'), [f, setF] = usePS(`bcne${t4?4:1}.` + 'f', '35');
+  const [d, setD] = useDn(`bcne${t4?4:1}.` + 'd', ''), [tipo, setTipo] = usePS<'circular' | 'espiro'>(`bcne${t4?4:1}.` + 'tipo', 'circular'), [f, setF] = usePS(`bcne${t4?4:1}.` + 'f', '35');
   const dd = parseNum(d), ff = parseNum(f);
   const esp = tipo === 'espiro';
   const r = dd != null && dd > 0 && ff != null ? (t4 ? bridaCircularTipo4 : bridaCircularNoEstanca)({ dDucto: dd, espiro: tipo === 'espiro', f: ff }) : null;
@@ -170,7 +171,7 @@ export function BridaRectangularMallas({ t6 = false }: { t6?: boolean }) {
 
 export function BridaCircularTipo2() {
   const g = useContext(Grande);
-  const [d, setD] = usePS('bc2.' + 'd', ''), [f, setF] = usePS('bc2.' + 'f', '35');
+  const [d, setD] = useDn('bc2.' + 'd', ''), [f, setF] = usePS('bc2.' + 'f', '35');
   const dd = parseNum(d), ff = parseNum(f);
   const r = dd != null && dd > 0 && ff != null ? bridaCircularTipo2({ dDucto: dd, f: ff }) : null;
   return (

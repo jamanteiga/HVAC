@@ -6,12 +6,13 @@ import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { acoplamientoMacho, ACOP_MACHO_DN, acoplamientoHembra, ACOP_HEMBRA_DN, codoSoldable, CODO_SOLD_DN, espiroAislado, ESPIRO_AIS_DN, ESPIRO_AIS_L_MIN, ESPIRO_AIS_L_MAX, espiroAcustico, ESPIRO_AC_DN, ductoEstanco, DUCTO_ESTANCO_DN, taponMacho, taponHembra, TAPON_MACHO_DN, TAPON_HEMBRA_DN, codo2Radios, derivacion, ACOPLAMIENTO, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, CODO_AIS_DN, REDUC_HH_D1, reduccionHHd2, reduccionHH, HELICOIDAL, HELICOIDAL_DN, NWT_DN, reduccionNWT, acoplamientoNWT, codoNWT, derivacion45NWT } from '../engine/components';
 import { escenaCodoSoldable, escenaEspiroAis, escenaDuctoEstanco, escenaTaponMacho, escenaTaponHembra, escenaAcopHembra, escenaAcopMacho, escenaCodo2R, escenaNWT, escenaDeriv90, escenaDeriv90Ais, escenaCodoAislado, escenaReduccionHH } from '../engine/escena3d';
 import { Ampliable, C, CODOS_DET, COTAS_TR, Fila3D, Row, T, cell, f1, fmt, fotoJ, notaJ, selDN, selJ, useFormTr } from './m6common';
+import { useDn } from './dimTrabajo';
 
 export const NWT_NOTA = 'Materiales: ver hoja 4G (acero galvanizado). Diámetros y dimensiones dependen del suministrador de los conductos comerciales (ver Anexo 1-A). Valores e y a según tabla 4G-2 (ØDN 80 a 300).';
 
 
 export function NwtHelicoidal() {
-  const [dn, setDn] = usePS('nwh.dn', '100'), d = Number(dn), h = HELICOIDAL[d];
+  const [dn, setDn] = useDn('nwh.dn', '100'), d = Number(dn), h = HELICOIDAL[d];
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -66,7 +67,7 @@ export function NwtReduccion() {
 
 
 export function NwtAcoplamiento() {
-  const [dn, setDn] = usePS('nwa.dn', '100'), d = Number(dn), r = acoplamientoNWT(d);
+  const [dn, setDn] = useDn('nwa.dn', '100'), d = Number(dn), r = acoplamientoNWT(d);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -90,7 +91,7 @@ export function NwtAcoplamiento() {
 
 
 export function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
-  const [dn, setDn] = usePS('nwc' + c.det + '.dn', '100'), d = Number(dn), r = codoNWT(d, c.ang, c.largo);
+  const [dn, setDn] = useDn('nwc' + c.det + '.dn', '100'), d = Number(dn), r = codoNWT(d, c.ang, c.largo);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -198,7 +199,7 @@ export function Deriv90Aislada() {
 export const TABLA_CAIS: Record<number, string> = { 15: '4N-1', 30: '4M-1', 45: '4L-1', 60: '4K-1', 90: '4J-1' };
 
 export function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
-  const [ds, setD] = usePS('cai' + ang + '.d', '100'), d = Number(ds), r = codoAislado(ang, d);
+  const [ds, setD] = useDn('cai' + ang + '.d', '100'), d = Number(ds), r = codoAislado(ang, d);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -223,7 +224,7 @@ export function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
 
 
 export function CodoSoldable({ ang }: { ang: 45 | 90 }) {
-  const [ds, setD] = usePS('csd' + ang + '.d', '100'), d = Number(ds), r = codoSoldable(ang, d), tab = ang === 90 ? '4V-2' : '4W-2';
+  const [ds, setD] = useDn('csd' + ang + '.d', '100'), d = Number(ds), r = codoSoldable(ang, d), tab = ang === 90 ? '4V-2' : '4W-2';
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -249,7 +250,7 @@ export function CodoSoldable({ ang }: { ang: 45 | 90 }) {
 
 
 export function EspiroAislado({ ac = false }: { ac?: boolean }) {
-  const [ds, setD] = usePS(ac ? 'esc.d' : 'esa.d', '125'), [ls, setL] = usePS(ac ? 'esc.l' : 'esa.l', '3000');
+  const [ds, setD] = useDn(ac ? 'esc.d' : 'esa.d', '125'), [ls, setL] = usePS(ac ? 'esc.l' : 'esa.l', '3000');
   const d = Number(ds), Lv = parseNum(ls), r = (ac ? espiroAcustico : espiroAislado)(d, Lv), mal = Lv != null && r != null && !r.ok;
   return (
     <Ampliable>
@@ -276,7 +277,7 @@ export function EspiroAislado({ ac = false }: { ac?: boolean }) {
 
 
 export function DuctoEstanco() {
-  const [ds, setD] = usePS('est.d', '100'), [ls, setL] = usePS('est.l', '1000');
+  const [ds, setD] = useDn('est.d', '100'), [ls, setL] = usePS('est.l', '1000');
   const d = Number(ds), Lv = parseNum(ls), r = ductoEstanco(d, Lv);
   return (
     <Ampliable>
@@ -303,7 +304,7 @@ export function DuctoEstanco() {
 
 
 export function TaponMacho() {
-  const [ds, setD] = usePS('tpm.d', '125');
+  const [ds, setD] = useDn('tpm.d', '125');
   const d = Number(ds), r = taponMacho(d);
   return (
     <Ampliable>
@@ -327,7 +328,7 @@ export function TaponMacho() {
 
 
 export function TaponHembra() {
-  const [ds, setD] = usePS('tph.d', '125');
+  const [ds, setD] = useDn('tph.d', '125');
   const d = Number(ds), r = taponHembra(d);
   return (
     <Ampliable>
@@ -350,7 +351,7 @@ export function TaponHembra() {
 
 
 export function AcoplamientoHembra() {
-  const [ds, setD] = usePS('ach.d', '125');
+  const [ds, setD] = useDn('ach.d', '125');
   const d = Number(ds), r = acoplamientoHembra(d);
   return (
     <Ampliable>
@@ -374,7 +375,7 @@ export function AcoplamientoHembra() {
 
 
 export function AcoplamientoMacho() {
-  const [ds, setD] = usePS('acm.d', '125');
+  const [ds, setD] = useDn('acm.d', '125');
   const d = Number(ds), r = acoplamientoMacho(d);
   return (
     <Ampliable>

@@ -7,6 +7,7 @@ import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaJuntaCircNoAc, escenaJuntaRectNoAc } from '../engine/escena3d';
 import { SECCIONES } from './seccionesM6';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoJ, notaJ, selJ } from './m6common';
+import { useDa, useDb, useDn } from './dimTrabajo';
 
 // ---- 6.4 Juntas (conductos no estancos, no acústicas) ----
 export const MAT_REM: Record<MatRemache, string> = { 'al-al': 'Aluminio – aluminio', 'ac-ac': 'Acero – acero', 'ac-al': 'Acero – aluminio' };
@@ -32,7 +33,7 @@ export const filasMat = (...ids: (3 | 4 | 5)[]) => (<>
 
 
 export function JuntaCircularNoAcustica() {
-  const [tipo, setTipo] = usePS<'flex' | 'macho' | 'hembra'>('jnc.tipo', 'flex'), [dn, setDn] = usePS('jnc.dn', String(JUNTA_DN[0]));
+  const [tipo, setTipo] = usePS<'flex' | 'macho' | 'hembra'>('jnc.tipo', 'flex'), [dn, setDn] = useDn('jnc.dn', String(JUNTA_DN[0]));
   const dnv = Number(dn), r = juntaCircularNoAcustica(dnv), rem = useRemache('jnc');
   const img = tipo === 'flex' ? <FotoCotas cfg={COTAS['jn-flex']} alt="Junta entre espirotubo y conducto no estanco (det. 2A-2)" style={{ flex: '0 1 85%' }} v={{ DN: cn(dnv) }} />
     : tipo === 'macho' ? <FotoCotas cfg={COTAS['jn-male']} alt="Male socket (det. 2A-1)" style={{ flex: '0 1 55%' }} v={{ DN: cn(dnv), De: cn(r.De) }} />
@@ -110,7 +111,7 @@ export function JuntaRectNoAcustica() {
 
 
 export function JuntaManguito() {
-  const [circ, setCirc] = usePS<'circular' | 'rectangular'>('jnm.tipo', 'circular'), [dn, setDn] = usePS('jnm.dn', ''), [a, setA] = usePS('jnm.a', ''), [b, setB] = usePS('jnm.b', '');
+  const [circ, setCirc] = usePS<'circular' | 'rectangular'>('jnm.tipo', 'circular'), [dn, setDn] = useDn('jnm.dn', ''), [a, setA] = useDa('jnm.a', ''), [b, setB] = useDb('jnm.b', '');
   const dnv = parseNum(dn), av = parseNum(a), bv = parseNum(b), rem = useRemache('jnm');
   const c = circ === 'circular', ok = c ? dnv != null && dnv > 0 : av != null && bv != null && av > 0 && bv > 0;
   const Di = c && ok ? dnv! + 2 : null, E = !c && ok ? av! + 2 : null, F = !c && ok ? bv! + 2 : null;

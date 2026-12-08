@@ -2,6 +2,7 @@ import { usePS } from '../calcState';
 import { bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, F_MIN, PenTipo } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { C, Row, field, fmt } from './m6common';
+import { useDa, useDb } from './dimTrabajo';
 
 /**
  * Brida que corresponde a un ducto según sea estanco o no (hojas 6A y 7A). Se calcula con las medidas EXTERIORES del ducto.
@@ -9,7 +10,7 @@ import { C, Row, field, fmt } from './m6common';
  */
 export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = false, tipo0 = 'rectangular' }: { pre: string; tipo?: PenTipo; cExt?: number | null; dExt?: number | null; est0?: 'no' | 'si'; pedirDucto?: boolean; tipo0?: PenTipo }) {
   const [est, setEst] = usePS<'no' | 'si'>(pre + '.est', est0), [f, setF] = usePS(pre + '.f', '35');
-  const [tp, setTp] = usePS<PenTipo>(pre + '.tp', tipo0), [c, setC] = usePS(pre + '.c', ''), [d, setD] = usePS(pre + '.d', '');
+  const [tp, setTp] = usePS<PenTipo>(pre + '.tp', tipo0), [c, setC] = useDa(pre + '.c', ''), [d, setD] = useDb(pre + '.d', '');
   const forma = pedirDucto ? tp : tipo ?? 'rectangular';
   const cc = pedirDucto ? parseNum(c) : cExt ?? null, dd = pedirDucto ? parseNum(d) : dExt ?? null;
   const ff = parseNum(f) ?? F_MIN, si = est === 'si';

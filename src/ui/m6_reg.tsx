@@ -6,6 +6,7 @@ import { parseNum } from './DataGrid';
 import { FilasBrida } from './m6_rel';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat } from './m6common';
 import { escenaJuntaFlex, escenaTapaEstanca, escenaTapaRapida, escenaTapaInspeccion } from '../engine/escena3d_b';
+import { useDa, useDb, useDn } from './dimTrabajo';
 
 // ---- Juntas flexibles (hojas 13A–13E) y tapas de acceso e inspección (hojas 14A–14K y 27A–27C) ----
 export const Hoja = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
@@ -114,7 +115,7 @@ export function MaterialesJuntasFlex() {
 
 // ---- Tapas de acceso ----
 export function TapaEstancaAcero() {
-  const [a, setA] = usePS('tpe.a', ''), [b, setB] = usePS('tpe.b', '');
+  const [a, setA] = useDa('tpe.a', ''), [b, setB] = useDb('tpe.b', '');
   return (
     <Hoja titulo="TAPAS DE ACCESO ESTANCAS PARA CONDUCTOS DE ACERO (DET. 14A-1 Y 14A-2, TABLA 14C-2)">
       {fotoJ(fotoImg('tapa-14a', 'Det. 14A-1 y 14A-2', '96%'))}
@@ -127,7 +128,7 @@ export function TapaEstancaAcero() {
   );
 }
 export function TapaEstancaEstructural() {
-  const [tipo, setTipo] = usePS<'rect' | 'circ'>('tpe.tipo', 'rect'), [a, setA] = usePS('tpe.a', ''), [b, setB] = usePS('tpe.b', ''), [d, setD] = usePS('tpe.d', '');
+  const [tipo, setTipo] = usePS<'rect' | 'circ'>('tpe.tipo', 'rect'), [a, setA] = useDa('tpe.a', ''), [b, setB] = useDb('tpe.b', ''), [d, setD] = useDn('tpe.d', '');
   const A = num(a), B = num(b), R = radioTapaEstanca(A ?? 0, B ?? 0);
   return (
     <Hoja titulo="TAPAS DE ACCESO ESTANCAS PARA CONDUCTOS ESTRUCTURALES Y PLENUMS (DET. 14B-1 A 14B-3, TABLAS 14C-1 Y 14C-3)">
@@ -147,7 +148,7 @@ export function TapaEstancaEstructural() {
   );
 }
 export function TapaRapida() {
-  const [nds, setNd] = usePS('tpr.nd', String(TAPA_RAPIDA_ND[0])), r = tapaRapida(Number(nds));
+  const [nds, setNd] = useDn('tpr.nd', String(TAPA_RAPIDA_ND[0])), r = tapaRapida(Number(nds));
   return (
     <Hoja titulo="TAPAS DE ACCESO RÁPIDO NO ESTANCAS PARA CONDUCTOS (DET. 14D-1 A 14D-5, TABLAS 14E-1 Y 14E-2)">
       {fotoJ(fotoImg('tapa-14d', 'Det. 14D-1 a 14D-5', '90%'))}

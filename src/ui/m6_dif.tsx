@@ -6,6 +6,7 @@ import { PLENUM_MBB, PLENUM_DN1, plenumDn2, plenumMBB, DIF_PKA_DN, difusorPKA, p
 import { escenaPKA, escenaGS23, escenaPlenumMBB } from '../engine/escena3d';
 import { useRemache } from './m6_juntas';
 import { FilasVelTerminal, CRIT_DIF, CRIT_EXT, Ampliable, C, Fila3D, Row, cell, fotoImg, fotoJ, notaJ, selDN, selJ, tablaMat } from './m6common';
+import { useDn } from './dimTrabajo';
 
 export function PlenumMBB() {
   const [d1s, setD1] = usePS('mbb.d1', '125'), [d2s, setD2] = usePS('mbb.d2', '125');
@@ -46,7 +47,7 @@ export function PlenumMBB() {
 }
 
 export function DifusorPKA() {
-  const [ds, setD] = usePS('pka.d', '200'), d = Number(ds), r = difusorPKA(d), g = pkaRango(d);
+  const [ds, setD] = useDn('pka.d', '200'), d = Number(ds), r = difusorPKA(d), g = pkaRango(d);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>

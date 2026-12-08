@@ -8,6 +8,7 @@ import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero } from '../engine/escena3d';
 import { FilasBrida } from './m6_rel';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, fotoJ, nd, selJ } from './m6common';
+import { useDa, useDb, useDn } from './dimTrabajo';
 
 // Foto del conducto elegido con los valores calculados superpuestos (posiciones en px sobre la imagen original).
 export const FOTOS: Record<PenTipo, { src: string; w: number; h: number; fs: number; etq: { k: string; x: number; y: number; rot?: boolean }[] }> = {
@@ -32,7 +33,7 @@ export function FotoPen({ tipo, v, mal }: { tipo: PenTipo; v: Record<string, str
 
 export function PenetracionTipo2() {
   const g = useContext(Grande);
-  const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = usePS('pen2.' + 'c', ''), [d, setD] = usePS('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
+  const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = useDa('pen2.' + 'c', ''), [d, setD] = useDb('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
   const circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, thk: tt, e1: e1v, e: eev, l: lv });
@@ -100,7 +101,7 @@ export const avisoC = <tr><td colSpan={3} style={{ background: '#b00020', color:
 /** Filas comunes: tipo de conducto, C y D interiores y espesor Thk. */
 export type TipoDucto = PenTipo | 'espiro' | 'espiroAis';
 export function useDuctoPen(k: string, ovalOk = true) {
-  const [sel, setTipo] = usePS<TipoDucto>(k + '.tipo', 'rectangular'), [c, setC] = usePS(k + '.c', ''), [d, setD] = usePS(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
+  const [sel, setTipo] = usePS<TipoDucto>(k + '.tipo', 'rectangular'), [c, setC] = useDa(k + '.c', ''), [d, setD] = useDb(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
   const esp = sel === 'espiro' || sel === 'espiroAis', tipo: PenTipo = esp ? 'circular' : sel, circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d);
   // Espirotubo: el diámetro se elige de la tabla (4A-2 sin aislamiento, 4S-1 con aislamiento).
@@ -237,7 +238,7 @@ export function PenetracionTipo45() {
 
 
 export function TuboAceroCompensacion() {
-  const [dn, setDn] = usePS('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
+  const [dn, setDn] = useDn('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
   const e1v = parseNum(e1), res = tuboCompensacion(Number(dn), e1v);
   const t = res && res !== 'fuera' ? res.tubo : null, vacio = res && res !== 'fuera' && !res.copic;
   return (
@@ -266,7 +267,7 @@ export function TuboAceroCompensacion() {
 
 
 export function CodoAcero() {
-  const [dn, setDn] = usePS('cac.dn', '100'), [rad, setRad] = usePS<'largo' | 'corto'>('cac.rad', 'largo');
+  const [dn, setDn] = useDn('cac.dn', '100'), [rad, setRad] = usePS<'largo' | 'corto'>('cac.rad', 'largo');
   const d = CODOS_ACERO[Number(dn)], sel = d?.[rad];
   return (
     <Ampliable>
@@ -296,7 +297,7 @@ export function CodoAcero() {
 export function JuntaPasamuros() {
   const [tipo, setTipo] = usePS<'circular' | 'rectangular' | 'espirotubo'>('jpm.' + 'tipo', 'circular');
   const esp = tipo === 'espirotubo';
-  const [dn, setDn] = usePS('jpm.' + 'dn', ''), [dnEsp, setDnEsp] = usePS('jpm.' + 'dnEsp', String(JUNTA_DN[0]));
+  const [dn, setDn] = useDn('jpm.' + 'dn', ''), [dnEsp, setDnEsp] = usePS('jpm.' + 'dnEsp', String(JUNTA_DN[0]));
   const [a, setA] = usePS('jpm.' + 'a', ''), [b, setB] = usePS('jpm.' + 'b', '');
   const dnv = esp ? Number(dnEsp) : parseNum(dn);
   const rc = tipo !== 'rectangular' && dnv != null && dnv > 0 ? juntaCircular(dnv) : null;

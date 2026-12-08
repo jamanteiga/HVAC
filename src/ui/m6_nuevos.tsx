@@ -7,6 +7,7 @@ import { useRemache } from './m6_juntas';
 import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
 import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaSeparador } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
+import { useDn } from './dimTrabajo';
 
 const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
 const lista = (items: [string, string][]) => (
@@ -259,7 +260,7 @@ export function EmcDetalles() {
 
 // ======================= VÁLVULAS GPD (30A) y DRENAJE (31A) =======================
 export function ValvulaGPD() {
-  const [dn, setDn] = usePS('gpd.dn', '100'), r = X.GPD.find(x => String(x[0]) === dn), rm = useRemache('gpd.rem');
+  const [dn, setDn] = useDn('gpd.dn', '100'), r = X.GPD.find(x => String(x[0]) === dn), rm = useRemache('gpd.rem');
   return (
     <Hoja titulo="VÁLVULAS DE EXTRACCIÓN COMERCIALES «GPD» (DET. 30A-1 Y 30A-2, TABLAS 30A-1 Y 30A-2)">
       {fotoJ(fotoImg('gpd-30a', 'Det. 30A-1 y 30A-2', '70%'))}
@@ -360,7 +361,7 @@ export function CfSeleccion() {
   );
 }
 export function CfCompuerta() {
-  const [cl, setCl] = usePS<'A0' | 'A15' | 'A30' | 'A60'>('cfk.c', 'A60'), [d, setD] = usePS('cfk.d', ''), r = X.cfAisCompuerta(cl, num(d) ?? 0);
+  const [cl, setCl] = usePS<'A0' | 'A15' | 'A30' | 'A60'>('cfk.c', 'A60'), [d, setD] = useDn('cfk.d', ''), r = X.cfAisCompuerta(cl, num(d) ?? 0);
   return (
     <Hoja titulo="AISLAMIENTO DONDE SE COLOCA UNA COMPUERTA CORTAFUEGOS (HOJA 29K)">
       <Row label="Clase de la división" color={C.in} unit=""><select value={cl} onChange={e => setCl(e.target.value as 'A0')} style={selJ}><option>A0</option><option>A15</option><option>A30</option><option>A60</option></select></Row>

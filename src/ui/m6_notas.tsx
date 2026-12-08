@@ -3,6 +3,7 @@ import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { notasConducto, AREA_ACERO_M2 } from '../engine/components';
 import { Ampliable, C, Row, fmt, notaJ, pn, selJ, tablaMat } from './m6common';
+import { useDa, useDb, useDn } from './dimTrabajo';
 
 // ---- Notas generales (tablas 41A-1 y 41B-1) ----
 export const NOTAS_GEN: { n: number; txt: string; est: string }[] = [
@@ -22,7 +23,7 @@ export const NOTAS_GEN: { n: number; txt: string; est: string }[] = [
 ];
 
 export function ComprobadorNotas() {
-  const [forma, setF] = usePS<'circ' | 'rect'>('ng.forma', 'circ'), [ds, setD] = usePS('ng.d', '315'), [as, setA] = usePS('ng.a', '300'), [bs, setB] = usePS('ng.b', '250');
+  const [forma, setF] = usePS<'circ' | 'rect'>('ng.forma', 'circ'), [ds, setD] = useDn('ng.d', '315'), [as, setA] = useDa('ng.a', '300'), [bs, setB] = useDb('ng.b', '250');
   const r = notasConducto(forma === 'circ' ? { d: pn(ds) } : { a: pn(as), b: pn(bs) });
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   return (

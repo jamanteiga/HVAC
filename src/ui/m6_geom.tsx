@@ -7,6 +7,7 @@ import { FotoCotas, type CotasCfg } from './FotoCotas';
 import { escenaCodoRect, escenaGajos, escenaTransicion, escenaDerivacion } from '../engine/escena3d';
 import { transicionCircular, transicionRectangular, transicionCircRect, TRANS_L_STD, derivacion, DERIV_X_DEFECTO, type TipoDeriv, codoRectangular, codoGajos, CODO_MAX_ASPECTO, CODO_X_DEFLECTORES } from '../engine/components';
 import { Ampliable, C, COTAS_TR, Fila3D, Grande, Row, T, cell, f1, field, fmt, useFormTr } from './m6common';
+import { useDn } from './dimTrabajo';
 
 export const COTAS_CODO: Record<string, CotasCfg> = {
   gajos: { src: './img/codo-gajos.png', w: 603, h: 476, fs: 3.3, etq: [{ k: 'D', x: 418, y: 72, t: T('D') }, { k: 'Z', x: 58, y: 157, rot: true, t: T('Z°') }, { k: 'a', x: 113, y: 184, rot: true, t: T('a') }, { k: 'a2', x: 134, y: 384, ang: 70, t: T('a/2') }] },
@@ -81,7 +82,7 @@ export function CodosRectangulares() {
 
 export function CodoGajos() {
   const g = useContext(Grande);
-  const [d, setD] = usePS('cog.d', ''), [z, setZ] = usePS('cog.z', '30'), [rr, setRr] = usePS('cog.r', ''), [nn, setNn] = usePS('cog.n', '');
+  const [d, setD] = useDn('cog.d', ''), [z, setZ] = usePS('cog.z', '30'), [rr, setRr] = usePS('cog.r', ''), [nn, setNn] = usePS('cog.n', '');
   const dv = parseNum(d), zv = parseNum(z), rv = parseNum(rr);
   const r = codoGajos({ D: dv != null && dv > 0 ? dv : null, Z: zv, R: rv, n: nn ? Number(nn) : null });
   const f1 = (n: number | null, d = 1) => (n == null ? '' : fmt(n, Number.isInteger(n) ? 0 : d));

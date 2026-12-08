@@ -5,10 +5,11 @@ import { FotoCotas, COTAS } from './FotoCotas';
 import { VALVULA_MAR, VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
 import { escenaValvula, escenaCodoValvula } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, fmt, fotoImg, fotoJ, nd, notaJ, selDN, selJ, tablaMat } from './m6common';
+import { useDn } from './dimTrabajo';
 
 // ---- Válvulas de mariposa (hojas 24A–24D) ----
 export function ValvulaMariposa() {
-  const [ns, setN] = usePS('vmr.nd', '150'), nd = Number(ns), r = valvulaMariposa(nd);
+  const [ns, setN] = useDn('vmr.nd', '150'), nd = Number(ns), r = valvulaMariposa(nd);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>

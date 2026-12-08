@@ -7,6 +7,7 @@ import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect,
 import { escenaDamper, escenaDiafragma } from '../engine/escena3d';
 import { FilasBrida } from './m6_rel';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoJ, notaJ, selDN } from './m6common';
+import { useDa, useDb, useDn } from './dimTrabajo';
 
 // ---- Dampers (hojas 20F, 20G, 20H, 20I) ----
 export const DMP_CFG: Record<DamperTipo, { id: string; foto: string; desc: string }> = {
@@ -20,7 +21,7 @@ export const DMP_CFG: Record<DamperTipo, { id: string; foto: string; desc: strin
 
 export function DamperPag({ tipo }: { tipo: DamperTipo }) {
   const cfg = DMP_CFG[tipo], dat = DAMPER[tipo];
-  const [ds, setD] = usePS(`${cfg.id}.d`, '125');
+  const [ds, setD] = useDn(`${cfg.id}.d`, '125');
   const d = Number(ds), r = damper(tipo, d);
   return (
     <Ampliable>
@@ -45,7 +46,7 @@ export function DamperPag({ tipo }: { tipo: DamperTipo }) {
 
 
 export function MontajeDampers() {
-  const [ds, setD] = usePS('dmm.d', '125');
+  const [ds, setD] = useDn('dmm.d', '125');
   const d = Number(ds), r = distanciasPRA(d);
   const fila = (fig: string, txt: string, v: number, k: string) => <Row key={fig} label={`${fig} · ${txt}`} color={C.out} unit="mm" bold>{`${k} = ${fmt(v, 0)}`}</Row>;
   return (
@@ -74,7 +75,7 @@ export function MontajeDampers() {
 
 
 export function DiafragmaPag() {
-  const [a, setA] = usePS('dfg.a', ''), [b, setB] = usePS('dfg.b', ''), [dd, setDd] = usePS('dfg.d', '');
+  const [a, setA] = useDa('dfg.a', ''), [b, setB] = useDb('dfg.b', ''), [dd, setDd] = useDn('dfg.d', '');
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
   const n = (s: string) => { const v = parseNum(s); return v != null && v > 0 ? v : null; };
   const r = diafragmaRect(n(a), n(b), n(dd));
