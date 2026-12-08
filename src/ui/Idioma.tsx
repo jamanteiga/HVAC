@@ -1,5 +1,4 @@
 import React from 'react';
-import { Dropdown, Option } from '@fluentui/react-components';
 import { LANGS, type Lang, useLang } from '../i18n';
 
 const W = 22, H = 15;
@@ -23,16 +22,17 @@ export function Bandera({ id }: { id: Lang }) {
 
 const ORDEN = [...LANGS].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 
-/** Selector de idioma de la esquina superior derecha: bandera + nombre, por orden alfabético. */
+/** Selector de idioma de la esquina superior derecha: un botón con la bandera de cada idioma, por orden alfabético. */
 export function Idioma() {
   const { lang, setLang } = useLang();
-  const act = LANGS.find(x => x.id === lang)!;
   return (
-    <span data-no-i18n>
-      <Dropdown size="small" style={{ minWidth: 0, width: 170 }} listbox={{ style: { minWidth: 210 } }} aria-label="Idioma" value={act.name} selectedOptions={[lang]} onOptionSelect={(_, o) => setLang(o.optionValue as Lang)} data-testid="sel-idioma"
-        button={{ children: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Bandera id={lang} />{act.name}</span> }}>
-        {ORDEN.map(k => <Option key={k.id} value={k.id} text={k.name}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Bandera id={k.id} />{k.name}</span></Option>)}
-      </Dropdown>
+    <span data-no-i18n data-testid="sel-idioma" role="group" aria-label="Idioma" style={{ display: 'inline-flex', gap: 6 }}>
+      {ORDEN.map(k => (
+        <button key={k.id} type="button" title={k.name} aria-label={k.name} aria-pressed={lang === k.id} data-testid={'idioma-' + k.id} onClick={() => setLang(k.id)}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px 8px', cursor: 'pointer', background: 'var(--surface)', borderRadius: 4, border: lang === k.id ? '2px solid var(--accent)' : '1px solid var(--border)', opacity: lang === k.id ? 1 : 0.8 }}>
+          <Bandera id={k.id} />
+        </button>
+      ))}
     </span>
   );
 }
