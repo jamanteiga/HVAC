@@ -217,7 +217,7 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
     const c = p.ex ?? (p.dn1 - p.dn2) / 2;
     return { piezas: [{ k: 'loft', nombre: 'Reducción', s1: { t: 'circ', d: p.dn1, cy: 0 }, s2: { t: 'circ', d: p.dn2, cy: p.excentrica ? -c : 0 }, L: p.L, stub: p.a1 + 10, stub2: p.a2 + 10, cordones: true, color: GALV }], nota: `Det. 4B-${p.excentrica ? 2 : 1}: tramo recto a + cordón de 10 mm en ØDN1, cono de longitud L, cordón de 10 mm + tramo recto a en ØDN2${p.excentrica ? ' (generatriz superior recta)' : ''}.` };
   }
-  if (p.tipo === 'acoplamiento') { const a = p.a, Lc = 2 * a + 10, ext = 150, e = 1; return { piezas: [
+  if (p.tipo === 'acoplamiento') { const a = p.a, Lc = 2 * a + 10, ext = 60, e = 1; return { piezas: [
     { k: 'tubo', nombre: 'Acoplamiento', forma: { t: 'circ', d: p.dn + 2 * e }, pared: e, largo: Lc, z: 0, color: PIEZA },
     { k: 'cordon', nombre: 'Cordón central', d: p.dn + 2 * e, z: 0, ancho: 10, color: PIEZA },
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: -(5 + (ext + a) / 2), color: GALV },

@@ -5,6 +5,8 @@ export interface SegP { a: [number, number]; b: [number, number]; vis: boolean }
 
 /** Coordenadas significativas (aristas perpendiculares al eje pedido) para una cadena de cotas.
  *  `k` = mm de papel por mm de modelo; se descartan las cotas cuya separación no deja sitio al texto. */
+/** Separación mínima (mm de papel) para acotar un tramo estrecho con las flechas por fuera. */
+export const ESTRECHA_MM = 1.4;
 export function coordsCadena(segs: SegP[], eje: 'x' | 'y', min: number, max: number, k: number, textoMm = 5, maxN = 14): number[] {
   const i = eje === 'x' ? 0 : 1, j = 1 - i, rango = max - min, eps = Math.max(rango * 1e-4, 1e-6);
   const cand: number[] = [];
@@ -16,7 +18,10 @@ export function coordsCadena(segs: SegP[], eje: 'x' | 'y', min: number, max: num
   const out = [grupos[0]];
   for (let n = 1; n < grupos.length; n++) {
     const g = grupos[n], esUlt = n === grupos.length - 1;
-    if ((g - out[out.length - 1]) * k >= textoMm && (esUlt || (grupos[grupos.length - 1] - g) * k >= textoMm)) out.push(g);
+    const gap = (g - out[out.length - 1]) * k, antes = out.length > 1 ? (out[out.length - 1] - out[out.length - 2]) * k : Infinity, despues = esUlt ? Infinity : (grupos[n + 1] - g) * k;
+    if (gap >= textoMm && (esUlt || (grupos[grupos.length - 1] - g) * k >= textoMm)) out.push(g);
+    // pieza estrecha entre dos tramos largos (cordón, brida…): se acota igualmente, con el texto fuera
+    else if (!esUlt && gap >= ESTRECHA_MM && gap < textoMm && antes >= textoMm && despues >= textoMm) out.push(g);
     else if (esUlt) { if (out.length > 1) out.pop(); out.push(g); }
   }
   if (out.length > maxN) { const paso = Math.ceil(out.length / maxN); return out.filter((_, n) => n % paso === 0 || n === out.length - 1); }

@@ -25,3 +25,10 @@ describe('cotas 2D', () => {
     expect(t.map(x => x.dims).join(' ')).toMatch(/8 taladros Ø14/); t.forEach(x => expect(x.dims.length).toBeGreaterThan(0));
   });
 });
+
+describe('coordsCadena: tramo estrecho entre dos largos', () => {
+  it('acota el cordón de 10 mm (60·30·10·30·60) en vez de fundirlo con el encastre', () => {
+    const v = (x: number): { a: [number, number]; b: [number, number]; vis: boolean } => ({ a: [x, 0], b: [x, 100], vis: true });
+    expect(coordsCadena([0, 60, 90, 100, 130, 190].map(v), 'x', 0, 190, 0.2)).toEqual([0, 60, 90, 100, 130, 190]);
+  });
+});

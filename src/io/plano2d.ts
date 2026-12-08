@@ -97,14 +97,14 @@ export async function planoPdf(escena: Escena, o: OpcionesPlano): Promise<string
       // cadena horizontal (cotas parciales) y total
       if (cadH) {
         const yc = yb + 6; cx.forEach(c => doc.line(X(c), yb + 1, X(c), yc + 1.5));
-        for (let i = 0; i + 1 < cx.length; i++) { const a = X(cx[i]), b = X(cx[i + 1]); doc.line(a, yc, b, yc); flecha(a, yc, -1, 0); flecha(b, yc, 1, 0); doc.text(f(cx[i + 1] - cx[i]), (a + b) / 2, yc - 1, { align: 'center' }); }
+        for (let i = 0; i + 1 < cx.length; i++) { const a = X(cx[i]), b = X(cx[i + 1]); const est = b - a < 5; if (est) { doc.line(a - 3, yc, b + 3, yc); flecha(a, yc, 1, 0); flecha(b, yc, -1, 0); } else { doc.line(a, yc, b, yc); flecha(a, yc, -1, 0); flecha(b, yc, 1, 0); } if (est) doc.setFontSize(5.5); doc.text(f(cx[i + 1] - cx[i]), (a + b) / 2, yc + (est ? 3 : -1), { align: 'center' }); if (est) doc.setFontSize(6.5); }
       }
       doc.line(x0, yb + 1, x0, yd + 1.5); doc.line(x1, yb + 1, x1, yd + 1.5); doc.line(x0, yd, x1, yd); flecha(x0, yd, -1, 0); flecha(x1, yd, 1, 0);
       doc.text(f(wv), (x0 + x1) / 2, yd - 1, { align: 'center' });
       // cadena vertical y total
       if (cadV) {
         const xc = x1 + 6; cy.forEach(c => doc.line(x1 + 1, Y(c), xc + 1.5, Y(c)));
-        for (let i = 0; i + 1 < cy.length; i++) { const a = Y(cy[i]), b = Y(cy[i + 1]); doc.line(xc, a, xc, b); flecha(xc, a, 0, 1); flecha(xc, b, 0, -1); doc.text(f(cy[i + 1] - cy[i]), xc - 1, (a + b) / 2, { angle: 90, align: 'center' }); }
+        for (let i = 0; i + 1 < cy.length; i++) { const a = Y(cy[i]), b = Y(cy[i + 1]); const est = Math.abs(a - b) < 5, sg = Math.sign(b - a) || 1; if (est) { doc.line(xc, a - sg * 3, xc, b + sg * 3); flecha(xc, a, 0, sg); flecha(xc, b, 0, -sg); } else { doc.line(xc, a, xc, b); flecha(xc, a, 0, 1); flecha(xc, b, 0, -1); } doc.text(f(cy[i + 1] - cy[i]), xc - (est ? 3 : 1), (a + b) / 2, { angle: 90, align: 'center' }); }
       }
       doc.line(x1 + 1, yb, xd + 1.5, yb); doc.line(x1 + 1, yt, xd + 1.5, yt); doc.line(xd, yt, xd, yb); flecha(xd, yt, 0, -1); flecha(xd, yb, 0, 1);
       doc.text(f(hv), xd - 1, (yt + yb) / 2, { angle: 90, align: 'center' });
