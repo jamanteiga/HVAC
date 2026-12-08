@@ -58,7 +58,7 @@ export function escenaTapaEstanca(p: { forma: 'rect' | 'circ'; A?: number; B?: n
 }
 export function escenaTapaRapida(p: { A: number; B: number; C: number; N: number }): Escena | null {
   if (!ok(p.A, p.B, p.C, p.N)) return null;
-  const bolts: Pieza[] = Array.from({ length: p.N }, (_, i) => { const a = (2 * Math.PI * i) / p.N; return { k: 'cil', nombre: `Perno ${i + 1}`, d: 6, largo: 35, eje: 'z', c: [(p.C / 2) * Math.cos(a), (p.C / 2) * Math.sin(a), 8], tapas: true, color: INOX } as Pieza; });
+  const bolts: Pieza[] = Array.from({ length: p.N }, (_, i) => { const a = (2 * Math.PI * (i + 0.5)) / p.N; return { k: 'cil', nombre: `Perno ${i + 1}`, d: 6, largo: 35, eje: 'z', c: [(p.C / 2) * Math.cos(a), (p.C / 2) * Math.sin(a), 8], tapas: true, color: INOX } as Pieza; });
   return { piezas: [
     { k: 'placa', nombre: 'Brocal del conducto', forma: circ(p.C + 40), hueco: circ(p.A), t: 3, z: -1.5, color: DUCTO },
     { k: 'placa', nombre: 'Junta de goma', forma: circ(p.C + 30), hueco: circ(p.A), t: 3, z: 1.5, color: JUNTA },
