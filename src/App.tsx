@@ -22,6 +22,7 @@ import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 import { LANGS, Lang, tr, useLang } from './i18n';
 import { Personalizar } from './ui/Personalizar';
+import { Idioma } from './ui/Idioma';
 
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
@@ -75,10 +76,6 @@ export default function App() {
             <Dropdown style={{ width: '100%', minWidth: 0 }} value={tr(PALETTES[theme].name, lang)} selectedOptions={[theme]} onOptionSelect={(_, o) => setTheme(o.optionValue as ThemeId)} data-testid="sel-tema">
               {(Object.keys(PALETTES) as ThemeId[]).map(k => <Option key={k} value={k}>{PALETTES[k].name}</Option>)}
             </Dropdown>
-            <Text size={200} style={{ color: 'var(--subtle)', display: 'block', marginTop: 8 }}>Idioma</Text>
-            <Dropdown style={{ width: '100%', minWidth: 0 }} value={LANGS.find(x => x.id === lang)!.name} selectedOptions={[lang]} onOptionSelect={(_, o) => setLang(o.optionValue as Lang)} data-testid="sel-idioma">
-              {LANGS.map(k => <Option key={k.id} value={k.id}>{k.name}</Option>)}
-            </Dropdown>
             <Personalizar />
           </div>
         </nav>
@@ -91,6 +88,7 @@ export default function App() {
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
               <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
               <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
+              <Idioma />
             </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
