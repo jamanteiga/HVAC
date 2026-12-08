@@ -1,4 +1,5 @@
 // Utilidades compartidas por las fichas del módulo 6 (colores, filas, ampliar, 3D).
+import { useMontaje } from './montaje3d';
 import React from 'react';
 import { createContext, useContext, useEffect, useRef, Suspense, useMemo, useState } from 'react';
 import { Button, Dialog, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger } from '@fluentui/react-components';
@@ -63,16 +64,22 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
     tabla?.querySelectorAll('tr').forEach((tr) => { const t = tr.textContent ?? ''; if (!copic && /COPIC/.test(t)) { const m = /\b(\d{5}[0-9A-Z]{3})\b/.exec(tr.lastElementChild?.textContent ?? ''); if (m) copic = m[1]; } });
     return { tit, copic };
   };
+  const planoDxf = async () => {
+    if (!escena) return; const { tit } = datosFicha(); setEnv('Generando DXF…');
+    try { const { planoDxf: f } = await import('../io/plano2d'); const n = await f(escena, { titulo: tit, ficha: id }); setEnv('DXF guardado: ' + n); } catch { setEnv('No se pudo generar el DXF'); }
+    setTimeout(() => setEnv(''), 4500);
+  };
   const exportar = async () => {
     const { tit, copic } = datosFicha();
     const { enviarAInv3d } = await import('../io/inv3d');
     const r = await enviarAInv3d({ titulo: tit, copic, escena: escena ?? undefined, spiro: inv3d ?? undefined });
     setEnv(r === 'tab' ? 'Enviado a INV3D ✓' : 'Abriendo INV3D…'); setTimeout(() => setEnv(''), 3500);
   };
+  const [fmtP, setFmtP] = useState<'a4' | 'a3'>('a4'), [vistasP, setVistasP] = useState<'todas' | 'alzpl' | 'orto'>('todas');
   const plano = async () => {
     if (!escena) return; const { tit, copic } = datosFicha();
     setEnv('Generando plano…');
-    try { const { planoPdf } = await import('../io/plano2d'); const n = await planoPdf(escena, { titulo: tit, ficha: id, copic, nota: escena.nota }); setEnv('Plano guardado: ' + n); }
+    try { const { planoPdf } = await import('../io/plano2d'); const n = await planoPdf(escena, { titulo: tit, ficha: id, copic, nota: escena.nota, formato: fmtP, vistas: vistasP }); setEnv('Plano guardado: ' + n); }
     catch { setEnv('No se pudo generar el plano'); }
     setTimeout(() => setEnv(''), 4500);
   };
@@ -84,6 +91,10 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
       <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
       <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'plano2d-' + id} disabled={!escena} title="Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)." onClick={() => void plano()}>Plano 2D (PDF)</Button>
+      <select className="no-print" data-testid={'plano-fmt-' + id} aria-label="Formato del plano" title="Formato de hoja" value={fmtP} onChange={e => setFmtP(e.target.value as 'a4' | 'a3')} style={{ marginLeft: 6, padding: '3px 4px' }}><option value="a4">A4</option><option value="a3">A3</option></select>
+      <select className="no-print" data-testid={'plano-vistas-' + id} aria-label="Vistas del plano" title="Vistas incluidas en la hoja" value={vistasP} onChange={e => setVistasP(e.target.value as 'todas' | 'alzpl' | 'orto')} style={{ marginLeft: 4, padding: '3px 4px' }}><option value="todas">4 vistas</option><option value="orto">Alzado, perfil y planta</option><option value="alzpl">Alzado y planta</option></select>
+      <Button className="no-print" style={{ marginLeft: 6 }} data-testid={'dxf-' + id} disabled={!escena} title="Descarga un DXF (mm, escala 1:1) con alzado, perfil y planta, con capas VISIBLE, OCULTA, COTAS y TEXTO." onClick={() => void planoDxf()}>Plano DXF</Button>
+      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'addmontaje-' + id} disabled={!escena} title="Añade esta pieza al montaje 3D (apartado «Montaje 3D de fichas»), donde se alinea con otras por sus ejes." onClick={() => { if (!escena) return; const { tit } = datosFicha(); useMontaje.getState().add(tit, JSON.parse(JSON.stringify(escena))); setEnv(`Añadido al montaje (${useMontaje.getState().items.length})`); setTimeout(() => setEnv(''), 3500); }}>Añadir al montaje 3D</Button>
       {env && <span style={{ marginLeft: 8, color: '#107c10', fontWeight: 600 }}>{env}</span>}
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
         <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>

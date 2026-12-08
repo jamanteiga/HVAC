@@ -60,24 +60,33 @@ export function vistasDe(escena: Escena): Vista[] {
 
 const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
-export interface OpcionesPlano { titulo: string; ficha?: string; copic?: string; nota?: string }
+export type FormatoPlano = 'a4' | 'a3';
+/** Vistas de la hoja: las cuatro, solo alzado y planta, o las tres ortogonales (sin isométrica). */
+export type VistasPlano = 'todas' | 'alzpl' | 'orto';
+export interface OpcionesPlano { titulo: string; ficha?: string; copic?: string; nota?: string; formato?: FormatoPlano; vistas?: VistasPlano }
+const SEL: Record<VistasPlano, { nombres: string[]; cols: number; rows: number }> = {
+  todas: { nombres: ['ALZADO', 'PERFIL', 'PLANTA', 'ISOMÉTRICA'], cols: 2, rows: 2 },
+  alzpl: { nombres: ['ALZADO', 'PLANTA'], cols: 2, rows: 1 },
+  orto: { nombres: ['ALZADO', 'PERFIL', 'PLANTA'], cols: 3, rows: 1 },
+};
 
 /** Genera el PDF (A4 apaisado) y lo descarga. Devuelve el nombre del archivo. */
 export async function planoPdf(escena: Escena, o: OpcionesPlano): Promise<string> {
   const { jsPDF } = await import('jspdf');
-  const vistas = vistasDe(escena);
+  const sel = SEL[o.vistas ?? 'todas'], fmtP = o.formato ?? 'a4';
+  const vistas = vistasDe(escena).filter(v => sel.nombres.includes(v.nombre));
   const circulos = circulosDe(escena);
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const W = 297, H = 210, M = 8, TB = 24; // márgenes y altura del cajetín
-  const areaW = W - 2 * M, areaH = H - 2 * M - TB, qw = areaW / 2, qh = areaH / 2, pad = 17;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: fmtP });
+  const W = fmtP === 'a3' ? 420 : 297, H = fmtP === 'a3' ? 297 : 210, M = 8, TB = 24; // márgenes y altura del cajetín
+  const areaW = W - 2 * M, areaH = H - 2 * M - TB, qw = areaW / sel.cols, qh = areaH / sel.rows, pad = 17;
   doc.setDrawColor(0); doc.setTextColor(0); doc.setLineWidth(0.5); doc.rect(M, M, W - 2 * M, H - 2 * M);
-  doc.setLineWidth(0.2); doc.line(M + qw, M, M + qw, M + areaH); doc.line(M, M + qh, W - M, M + qh); doc.line(M, M + areaH, W - M, M + areaH);
+  doc.setLineWidth(0.2); for (let c = 1; c < sel.cols; c++) doc.line(M + c * qw, M, M + c * qw, M + areaH); for (let r = 1; r < sel.rows; r++) doc.line(M, M + r * qh, W - M, M + r * qh); doc.line(M, M + areaH, W - M, M + areaH);
   // escala común de las tres vistas acotadas
   const orto = vistas.filter(v => v.acotar);
   const cabe = (n: number) => orto.every(v => (v.maxX - v.minX) / n <= qw - 2 * pad && (v.maxY - v.minY) / n <= qh - 2 * pad - 4);
   const esc = ESCALAS.find(cabe) ?? ESCALAS[ESCALAS.length - 1];
   const flecha = (x: number, y: number, dx: number, dy: number) => { const L = 2.2, w = 0.6; doc.setFillColor(0, 0, 0); doc.triangle(x, y, x - dx * L + dy * w, y - dy * L - dx * w, x - dx * L - dy * w, y - dy * L + dx * w, 'F'); };
-  const pos = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  const pos = vistas.map((_, i) => [i % sel.cols, Math.floor(i / sel.cols)]);
   vistas.forEach((v, i) => {
     const qx = M + pos[i][0] * qw, qy = M + pos[i][1] * qh;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(v.nombre + (v.acotar ? '' : '  (sin escala)'), qx + 3, qy + 5);
@@ -142,16 +151,26 @@ export async function planoPdf(escena: Escena, o: OpcionesPlano): Promise<string
   doc.text(`Fecha: ${fecha}`, W - M - 97, ty + 17); doc.text('Proyecto HVAC', W - M - 97, ty + 21);
   // hoja 2: todas las dimensiones por pieza
   const filas = tablaPiezas(escena);
-  doc.addPage('a4', 'landscape'); doc.setLineWidth(0.5); doc.rect(M, M, W - 2 * M, H - 2 * M);
+  doc.addPage(fmtP, 'landscape'); doc.setLineWidth(0.5); doc.rect(M, M, W - 2 * M, H - 2 * M);
   let yy = M + 8; const cab = () => { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(`${o.titulo} · dimensiones de las piezas (mm)`, M + 3, yy); yy += 6; doc.setFontSize(8); doc.text('Pieza', M + 3, yy); doc.text('Tipo', M + 62, yy); doc.text('Dimensiones', M + 95, yy); doc.setLineWidth(0.2); doc.line(M + 2, yy + 1.5, W - M - 2, yy + 1.5); yy += 6; doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); };
   cab();
   if (o.nota) { const nl = doc.splitTextToSize('Nota: ' + o.nota, W - 2 * M - 8) as string[]; doc.text(nl, M + 3, yy); yy += nl.length * 3.6 + 2; }
   filas.forEach(r => {
     const dim = doc.splitTextToSize(r.dims || '—', W - M - 95 - 4), nom = doc.splitTextToSize(r.nombre, 56), h = Math.max(dim.length, nom.length) * 3.6 + 1.5;
-    if (yy + h > H - M - 4) { doc.addPage('a4', 'landscape'); doc.setLineWidth(0.5); doc.rect(M, M, W - 2 * M, H - 2 * M); yy = M + 8; cab(); }
+    if (yy + h > H - M - 4) { doc.addPage(fmtP, 'landscape'); doc.setLineWidth(0.5); doc.rect(M, M, W - 2 * M, H - 2 * M); yy = M + 8; cab(); }
     doc.text(nom, M + 3, yy); doc.text(r.tipo, M + 62, yy); doc.text(dim, M + 95, yy); yy += h;
   });
   const nombre = 'plano_' + (o.ficha ?? o.titulo).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50) + '.pdf';
   doc.save(nombre);
+  return nombre;
+}
+
+/** Descarga un DXF (R12, mm, escala 1:1) con alzado, perfil y planta del componente. */
+export async function planoDxf(escena: Escena, o: OpcionesPlano): Promise<string> {
+  const { dxfDe } = await import('./dxf');
+  const txt = dxfDe(vistasDe(escena), o.titulo);
+  const nombre = 'plano_' + (o.ficha ?? o.titulo).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50) + '.dxf';
+  const url = URL.createObjectURL(new Blob([txt], { type: 'application/dxf' }));
+  const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   return nombre;
 }

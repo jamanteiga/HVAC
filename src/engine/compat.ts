@@ -122,3 +122,17 @@ export function validarLinea(base: TipoId, els: ElLinea[]): ResLinea {
   });
   return { filas, masaTotal, conMasa, avisos };
 }
+
+/** Apartado de primer nivel del módulo 6 → componente de la matriz de compatibilidad (los que no figuran no se comprueban). */
+const SUB_A_COMP: Record<string, string> = { reduccionesP: 'reducciones', transiciones: 'reducciones' };
+export function compDeSub(subPrimerNivel: string): Comp | null {
+  const id = SUB_A_COMP[subPrimerNivel] ?? subPrimerNivel;
+  return COMPONENTES.find(c => c.sub === id) ?? null;
+}
+export interface ResCompat { estado: Estado | 'sinDN'; texto: string; serie?: number[]; comp: Comp; tipo: TipoId }
+/** ¿Existe este componente para el tipo de ducto de trabajo (y su ØDN, si es circular)? */
+export function compatFicha(subPrimerNivel: string, tipo: TipoId, dn?: number | null): ResCompat | null {
+  const comp = compDeSub(subPrimerNivel); if (!comp) return null;
+  const d = disponibles(tipo, dn).find(x => x.comp.id === comp.id)!;
+  return { estado: d.estado, texto: d.texto, serie: d.serie, comp, tipo };
+}

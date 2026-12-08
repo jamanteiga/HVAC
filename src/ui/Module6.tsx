@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 import { Button, Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { lazyRetry } from './lazyRetry';
 import { useFavM6 } from './favM6';
+import { AvisoCompat, useTipoTrab } from './AvisoCompat';
+import { AsistenteConjunto } from './AsistenteConjunto';
+import { TIPOS, compDeSub, type TipoId } from '../engine/compat';
 import { useConj } from './conjM6';
 import * as ENG from '../engine/components';
 import { plenumMBB, TERM_ILKNF, TERM_ILRNU, TERM_ESNU } from '../engine/components';
@@ -16,6 +19,7 @@ const BridaRectangular = lazyRetry(() => import('./m6_bridas').then(m => ({ defa
 const BridaRectangularMallas = lazyRetry(() => import('./m6_bridas').then(m => ({ default: m.BridaRectangularMallas })));
 const BridaCircularTipo2 = lazyRetry(() => import('./m6_bridas').then(m => ({ default: m.BridaCircularTipo2 })));
 const BusquedaDN = lazyRetry(() => import('./m6_linea').then(m => ({ default: m.BusquedaDN })));
+const Montaje3D = lazyRetry(() => import('./m6_montaje').then(m => ({ default: m.Montaje3D })));
 const MontajeLinea = lazyRetry(() => import('./m6_linea').then(m => ({ default: m.MontajeLinea })));
 const CorteTramos = lazyRetry(() => import('./m6_tramos').then(m => ({ default: m.CorteTramos })));
 const DamperPag = lazyRetry(() => import('./m6_dampers').then(m => ({ default: m.DamperPag })));
@@ -284,11 +288,25 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
     </div>
   );
 }
-const Portada6 = ({ ir }: { ir?: (num: string) => void }) => <Tiles items={SECCIONES.filter(x => x.nivel === 0)} ir={ir} />;
+const Portada6 = ({ ir }: { ir?: (num: string) => void }) => {
+  const [tipo, setTipo] = useTipoTrab();
+  const todos = SECCIONES.filter(x => x.nivel === 0);
+  const items = tipo ? todos.filter(x => { const c = compDeSub(x.sub); return c ? c.celdas[tipo as TipoId][0] !== 'no' : false; }) : todos;
+  return (
+    <>
+      <Card style={{ flexShrink: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }} data-testid="filtro-portada">
+        <label style={{ fontSize: 14 }}><b>Filtrar por tipo de ducto</b> <select data-testid="filtro-tipo" value={tipo} onChange={e => setTipo(e.target.value as TipoId | '')} style={{ padding: '3px 6px', border: '1px solid #999', borderRadius: 3, background: '#fff', color: '#111', font: 'inherit' }}><option value="">Todos los apartados</option>{TIPOS.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+        {tipo && <Text size={200} data-testid="filtro-n" style={{ color: 'var(--subtle)' }}>{items.length} apartados con componentes para este ducto (también es el tipo de ducto de trabajo de las fichas).</Text>}
+        <span style={{ marginLeft: 'auto' }}><AsistenteConjunto /></span>
+      </Card>
+      <Tiles items={items} ir={ir} />
+    </>
+  );
+};
 
 
 /** Todas las fichas (hojas sin subapartados, salvo 6.9 que agrupa cuatro tablas) se ajustan al alto de la ventana, sin scroll vertical. */
-const UNA = new Set<SubM6>(SECCIONES.filter(x => !x.conHijos && x.sub !== 'juntas').map(x => x.sub));
+const UNA = new Set<SubM6>(SECCIONES.filter(x => !x.conHijos && x.sub !== 'juntas' && x.sub !== 'montaje3d').map(x => x.sub));
 
 /** Buscador de componentes (arriba de todas las páginas del apartado 6); admite * y ? como comodines. */
 function Buscador({ ir }: { ir?: (num: string) => void }) {
@@ -333,6 +351,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
+      <AvisoCompat sub={sub} />
       <BarraDim sub={sub} serie={SERIES_DN.find(x => x.sub === sub)?.dn} />
       {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
@@ -428,6 +447,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'emc3' && <div style={{ maxWidth: 1000 }}><EmcDetalles /></div>}
       {sub === 'busquedaDN' && <div style={{ maxWidth: 1000 }}><BusquedaDN /></div>}
       {sub === 'corteTramos' && <div style={{ maxWidth: 1000 }}><CorteTramos /></div>}
+      {sub === 'montaje3d' && <div style={{ maxWidth: 1100 }}><Montaje3D /></div>}
       {sub === 'montajeLinea' && <div style={{ maxWidth: 1100 }}><MontajeLinea /></div>}
       {sub === 'cfSel' && <div style={{ maxWidth: 1000 }}><CfSeleccion /></div>}
       {sub === 'cfMA1' && <div style={{ maxWidth: 1000 }}><CfMamparoA1 /></div>}

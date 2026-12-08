@@ -100,6 +100,8 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
   } else if (p.k === 'loft') {
     return loft3d(p);
+  } else if (p.k === 'grupo') {
+    p.piezas.forEach(q => g.add(objetoPieza(q))); g.rotation.y = p.giro ? Math.PI : 0; g.position.z = p.dz;
   } else if (p.k === 'codo2r') {
     return codo2r3d(p);
   }
@@ -292,6 +294,19 @@ function gajos(p: Extract<Pieza, { k: 'gajos' }>): THREE.Object3D {
 const VISTAS: { n: string; d: [number, number, number] }[] = [
   { n: 'Isométrica', d: [1, 0.7, 1.2] }, { n: 'Cara de acoplamiento', d: [0.25, 0.2, -1] }, { n: 'Lateral', d: [1, 0, 0] }, { n: 'Planta', d: [0, 1, 0.001] }, { n: 'Alzado', d: [0, 0, 1] },
 ];
+/** Une escenas de varias fichas a lo largo de Z: «cara a cara» hace coincidir el plano z = 0 (cara de acoplamiento) con el de la pieza anterior; «a continuación» la coloca tras ella. */
+export interface ItemMontaje { escena: Escena; giro: boolean; modo: 'cara' | 'seguido'; sep: number }
+export function montarEscenas(items: ItemMontaje[]): Escena {
+  const piezas: Pieza[] = []; let fin = -Infinity, plano = 0;
+  items.forEach((it, i) => {
+    const b = new THREE.Box3().setFromObject(grupoDeEscena(it.escena));
+    const mn = it.giro ? -b.max.z : b.min.z, mx = it.giro ? -b.min.z : b.max.z;
+    const dz = i === 0 ? 0 : it.modo === 'cara' ? plano : fin + (it.sep || 0) - mn;
+    plano = dz; fin = Math.max(fin, dz + mx);
+    piezas.push({ k: 'grupo', nombre: `${i + 1}`, piezas: it.escena.piezas, dz, giro: it.giro });
+  });
+  return { piezas, nota: 'Montaje esquemático de fichas: ejes alineados en Z; la cara de acoplamiento de cada ficha está en z = 0.' };
+}
 export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const vista = useRef<((d: [number, number, number]) => void) | null>(null);

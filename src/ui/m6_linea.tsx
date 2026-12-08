@@ -5,6 +5,7 @@ import { useNav } from '../nav';
 import { COMPONENTES, TIPOS, KINDS, disponibles, validarLinea, dimTxt, tipoEfectivo, parseDim, type TipoId, type KindEl, type ElLinea } from '../engine/compat';
 import { escenaLinea } from '../engine/escena3d_b';
 import { SECCIONES } from './seccionesM6';
+import { AsistenteConjunto } from './AsistenteConjunto';
 import { C, Fila3D, cell, fmt } from './m6common';
 
 const COL = { si: '#d4f4d0', parcial: '#fff3a6', no: '#f8d0d0', sinDN: '#f8d0d0' } as const;
@@ -60,6 +61,7 @@ export function MontajeLinea() {
         <label>Tipo de ducto base <select data-testid="lin-tipo" style={inp} value={base} onChange={e => setBase(e.target.value as TipoId)}>{TIPOS.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
         <Button size="small" data-testid="lin-add" onClick={() => setEls(a => [...a, { kind: 'ducto', dim: '', dim2: '' }])}>+ Elemento</Button>
         <Button size="small" onClick={() => setEls(VACIA)}>Restablecer</Button>
+        <AsistenteConjunto etiqueta="Asistente…" />
       </div>
       <Text size={200} style={{ display: 'block', marginBottom: 6 }}>Deja la dimensión vacía para heredar la salida del elemento anterior (Ø225 o 400×300). Reducciones y transiciones piden también la dimensión de salida.</Text>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}>

@@ -19,6 +19,7 @@ export type Pieza =
   | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
+  | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
