@@ -1068,3 +1068,64 @@ export function notasConducto(p: { d?: number | null; a?: number | null; b?: num
   const dEq = circ ? p.d! : 1.3 * (p.a! * p.b!) ** 0.625 / (p.a! + p.b!) ** 0.25;
   return { area, dEq, acero: area > AREA_ACERO_M2, espiroComercial: circ && ESPIRO_DIAMETROS.includes(p.d!) };
 }
+
+// ---- Juntas flexibles (hojas 13A–13E) y tapas de acceso e inspección (hojas 14A–14K y 27A–27C) ----
+/** Tabla 13E-1: materiales de las juntas flexibles. */
+export const MAT_13E: { id: number; copic: string; desc: string; nota?: string }[] = [
+  { id: 1, copic: '14613308', desc: 'Chapa de aluminio de 4 mm' },
+  { id: 2, copic: '14613326', desc: 'Chapa de aluminio de 3 mm' },
+  { id: 3, copic: '17161203', desc: 'Plancha de caucho con tela insertada de 1/8″ (3 mm)' },
+  { id: 4, copic: '14613323', desc: 'Chapa de aluminio de 2 mm' },
+  { id: 5, copic: 'Según equipo', desc: 'Tornillo de cabeza hexagonal, DIN 933', nota: '3' },
+  { id: 6, copic: 'Según equipo', desc: 'Arandela plana', nota: '3, 1' },
+  { id: 7, copic: 'Según equipo', desc: 'Tuerca autoblocante', nota: '3' },
+  { id: 8, copic: '21154204', desc: 'Remache pop cerrado de aluminio Ø4,8', nota: '2' },
+  { id: 9, copic: 'Catálogo', desc: 'Junta flexible no estanca (NWT)' },
+  { id: 10, copic: 'Catálogo', desc: 'Junta flexible estanca (WT)' },
+];
+/** Tabla 14C-2 (tapas estancas para conductos de acero, hoja 14A). */
+export const MAT_14C2: { id: number; copic: string; desc: string; nota?: string }[] = [
+  { id: 1, copic: '11614801', desc: 'Chapa de acero galvanizado de 3 mm' },
+  { id: 2, copic: '17161203', desc: 'Plancha de caucho con tela insertada de 1/8″' },
+  { id: 2, copic: '16238919', desc: 'Plancha de fibra de vidrio con caucho (NBR) (Klingersil)', nota: '2' },
+  { id: 3, copic: '11614926', desc: 'Chapa de acero de 6 mm' },
+  { id: 4, copic: '21421309', desc: 'Tornillo de cabeza hexagonal, acero galvanizado, M10×16, DIN 933 / DIN 267-5.6' },
+  { id: 4, copic: '21421313', desc: 'Tornillo de cabeza hexagonal, acero galvanizado, M10×20, DIN 933 / DIN 267-5.6' },
+];
+/** Tabla 14C-3 (tapas estancas para conductos estructurales y plenums, hoja 14B). */
+export const MAT_14C3: { id: number; copic: string; desc: string; nota?: string }[] = [
+  { id: 1, copic: 'Ver tabla 19C-1 (así figura en el plano)', desc: 'Chapa de acero', nota: '1' },
+  { id: 2, copic: '22138606', desc: 'Tornillo para unión, M10×20, ST37-3K' },
+  { id: 3, copic: '21621448', desc: 'Tuerca hexagonal, acero galvanizado, M10' },
+  { id: 4, copic: '17161203', desc: 'Plancha de caucho con tela insertada de 1/8″' },
+  { id: 4, copic: '16238919', desc: 'Plancha de fibra de vidrio con caucho (NBR) (Klingersil)', nota: '2' },
+  { id: 5, copic: '11614915', desc: 'Chapa de acero de 8 mm' },
+];
+/** Tabla 14E-1 (tapas de acceso rápido no estancas, hoja 14E). */
+export const MAT_14E1: { id: number; copic: string; desc: string }[] = [
+  { id: 1, copic: '11614801', desc: 'Chapa de acero de 3 mm' },
+  { id: 2, copic: '12664106', desc: 'Chapa laminada de acero inoxidable de 1,5 mm' },
+  { id: 3, copic: '21564559', desc: 'Tornillo de acero inoxidable M6×35' },
+  { id: 4, copic: '22542557', desc: 'Tuerca de mariposa de acero inoxidable M6' },
+  { id: 5, copic: '17161203', desc: 'Plancha de caucho con tela insertada de 1″, para junta estanca' },
+  { id: 6, copic: '11614802', desc: 'Chapa de acero galvanizado de 2 mm' },
+  { id: 7, copic: '21151302', desc: 'Remache pop cerrado de acero, cabeza Covex, con vástago de acero galvanizado de 6,4 mm máx.' },
+];
+/** Tabla 14E-2: [diámetro nominal, A, B, C, nº de pernos N, paso angular (°)]. */
+export const TAPA_RAPIDA: [number, number, number, number, number, number][] = [
+  [100, 115, 123, 130, 4, 90], [125, 140, 148, 155, 4, 90], [150, 165, 173, 180, 4, 90], [200, 215, 223, 230, 5, 72], [300, 315, 323, 330, 6, 60],
+];
+export const TAPA_RAPIDA_ND = TAPA_RAPIDA.map(r => r[0]);
+export function tapaRapida(nd: number) { const r = TAPA_RAPIDA.find(x => x[0] === nd); return r ? { A: r[1], B: r[2], C: r[3], N: r[4], ang: r[5] } : null; }
+/** Tapas de inspección con sistema SKK («METU»): COPIC por tipo (tablas 27A-1, 27B-1 y 27C-1). */
+export const TAPA_INSP = { rd21: { copic: '22759931', desc: 'Tapa de inspección «RD 21 con SKK», acero galvanizado (200×100), sistema «METU»' }, ird21: { copic: '22759933', desc: 'Tapa de inspección aislada «IRD 21-2», acero galvanizado (200×100), sistema «METU»' }, irrd: { copic: '22759A33', desc: 'Tapa de inspección aislada «IRRD-3PL», sistema «METU»' } };
+/** Tabla 27C-2 (tapa IRRD-3PL para conductos circulares): [ØND, corte A, corte B, C, D, COPIC]. */
+export const TAPA_IRRD: [string, number, number, number, number, string][] = [
+  ['80', 186, 86, 200, 100, '22759635'], ['100', 186, 86, 200, 100, '22759636'], ['125', 186, 86, 200, 100, '22759637'], ['160', 186, 86, 200, 100, '22759638'], ['180', 186, 86, 200, 100, '22759639'],
+  ['200', 206, 106, 220, 120, '22759640'], ['224', 206, 106, 220, 120, '22759641'], ['250', 206, 106, 220, 120, '22759642'], ['315/350', 206, 106, 220, 120, '22759A33'], ['400', 206, 106, 220, 120, '22759A34'],
+];
+export function tapaIRRD(nd: string) { const r = TAPA_IRRD.find(x => x[0] === nd); return r ? { A: r[1], B: r[2], C: r[3], D: r[4], copic: r[5] } : null; }
+/** Hoja 14C-1: radio de las esquinas de la tapa rectangular = 1/8 de la dimensión menor (mínimo 50 mm). */
+export const radioTapaEstanca = (A: number, B: number) => (A > 0 && B > 0 ? Math.max(50, Math.min(A, B) / 8) : null);
+/** Separación máxima entre taladros Ø12 de las tapas estancas (mm). */
+export const TAPA_SEP_TALADROS = 50;

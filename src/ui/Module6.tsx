@@ -28,6 +28,18 @@ const Derivaciones = lazyRetry(() => import('./m6_geom').then(m => ({ default: m
 const TransicionCircular = lazyRetry(() => import('./m6_geom').then(m => ({ default: m.TransicionCircular })));
 const TransicionRectangular = lazyRetry(() => import('./m6_geom').then(m => ({ default: m.TransicionRectangular })));
 const TransicionCircRect = lazyRetry(() => import('./m6_geom').then(m => ({ default: m.TransicionCircRect })));
+const JuntaFlexCirc = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.JuntaFlexCirc })));
+const JuntaFlexRect = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.JuntaFlexRect })));
+const JuntaFlexEstCirc = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.JuntaFlexEstCirc })));
+const JuntaFlexEstRect = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.JuntaFlexEstRect })));
+const MaterialesJuntasFlex = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.MaterialesJuntasFlex })));
+const TapaEstancaAcero = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.TapaEstancaAcero })));
+const TapaEstancaEstructural = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.TapaEstancaEstructural })));
+const TapaRapida = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.TapaRapida })));
+const InspeccionRD21 = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionRD21 })));
+const InspeccionIRD = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionIRD })));
+const InspeccionIRRD = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionIRRD })));
+const InspeccionMontaje = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionMontaje })));
 const JuntaCircularNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircularNoAcustica })));
 const JuntaRectNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaRectNoAcustica })));
 const JuntaManguito = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaManguito })));
@@ -77,12 +89,13 @@ const MaterialesValvulas = lazyRetry(() => import('./m6_valv').then(m => ({ defa
 /** Imagen representativa de cada apartado de primer nivel (portada de «6 · Componentes»). */
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
-  juntas: 'jn-bushed', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
+  juntas: 'jn-bushed', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
   terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
+  jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
   transCirc: 'trans-circ',
   transCircRect: 'trans-circrect',
   transRect: 'trans-rect',
@@ -351,6 +364,18 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'transCircRect' && <div style={{ maxWidth: 1000 }}><TransicionCircRect /></div>}
       {sub === 'transRect' && <div style={{ maxWidth: 1000 }}><TransicionRectangular /></div>}
       {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
+      {sub === 'jfCirc' && <div style={{ maxWidth: 1000 }}><JuntaFlexCirc /></div>}
+      {sub === 'jfRect' && <div style={{ maxWidth: 1000 }}><JuntaFlexRect /></div>}
+      {sub === 'jfEstCirc' && <div style={{ maxWidth: 1000 }}><JuntaFlexEstCirc /></div>}
+      {sub === 'jfEstRect' && <div style={{ maxWidth: 1000 }}><JuntaFlexEstRect /></div>}
+      {sub === 'jfMat' && <div style={{ maxWidth: 1000 }}><MaterialesJuntasFlex /></div>}
+      {sub === 'tapaEstAcero' && <div style={{ maxWidth: 1000 }}><TapaEstancaAcero /></div>}
+      {sub === 'tapaEstEstr' && <div style={{ maxWidth: 1000 }}><TapaEstancaEstructural /></div>}
+      {sub === 'tapaRapida' && <div style={{ maxWidth: 1000 }}><TapaRapida /></div>}
+      {sub === 'inspRD21' && <div style={{ maxWidth: 1000 }}><InspeccionRD21 /></div>}
+      {sub === 'inspIRD' && <div style={{ maxWidth: 1000 }}><InspeccionIRD /></div>}
+      {sub === 'inspIRRD' && <div style={{ maxWidth: 1000 }}><InspeccionIRRD /></div>}
+      {sub === 'inspMontaje' && <div style={{ maxWidth: 1000 }}><InspeccionMontaje /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'pT1' && <div style={{ maxWidth: 1000 }}><PenetracionTipo1 /></div>}
       {sub === 'pT2' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
