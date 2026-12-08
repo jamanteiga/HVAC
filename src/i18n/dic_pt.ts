@@ -1,5 +1,13 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Brida rectangular tipo 6 para montaje en mallas y penetraciones": "Flange retangular tipo 6 para montagem em telas e penetrações",
+  "Brida rectangular tipo 4 para mallas": "Flange retangular tipo 4 para telas",
+  "Brida rectangular tipo 3 con radio de curvatura interior para ducto estanco-estanco": "Flange retangular tipo 3 com raio de curvatura interno para duto estanque-estanque",
+  "Brida rectangular tipo 2 para ducto estanco-estanco": "Flange retangular tipo 2 para duto estanque-estanque",
+  "Brida rectangular tipo 1 para unión ducto no estanco-ducto estanco": "Flange retangular tipo 1 para união duto não estanque-duto estanque",
+  "Brida circular tipo 4 para mallas y espirotubo": "Flange circular tipo 4 para telas e espirotubo",
+  "Brida circular tipo 2 para ducto estanco-estanco": "Flange circular tipo 2 para duto estanque-estanque",
+  "Brida circular tipo 1 para ducto no estanco": "Flange circular tipo 1 para duto não estanque",
   "Guarda los criterios de este proyecto (tipo de buque, condiciones, velocidades, parámetros de dimensionado, locales y datos importantes) para cargarlos en otro. No se guardan nombre, código, cliente, ingeniero ni fecha. Se almacenan en este navegador.": "Salva os critérios deste projeto (tipo de embarcação, condições, velocidades, parâmetros de dimensionamento, locais e dados importantes) para carregá-los em outro. Nome, código, cliente, engenheiro e data não são salvos. Ficam armazenados neste navegador.",
   "Personalizar…": "Personalizar…",
   "Personalizar el estilo visual": "Personalizar o estilo visual",

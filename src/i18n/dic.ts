@@ -1,5 +1,13 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Brida rectangular tipo 6 para montaje en mallas y penetraciones", "Brida rectangular tipo 6 para montaxe en mallas e penetracións", "Type 6 rectangular flange for mounting in meshes and penetrations"],
+  ["Brida rectangular tipo 4 para mallas", "Brida rectangular tipo 4 para mallas", "Type 4 rectangular flange for meshes"],
+  ["Brida rectangular tipo 3 con radio de curvatura interior para ducto estanco-estanco", "Brida rectangular tipo 3 con raio de curvatura interior para conduto estanco-estanco", "Type 3 rectangular flange with inner bend radius for airtight-airtight duct"],
+  ["Brida rectangular tipo 2 para ducto estanco-estanco", "Brida rectangular tipo 2 para conduto estanco-estanco", "Type 2 rectangular flange for airtight-airtight duct"],
+  ["Brida rectangular tipo 1 para unión ducto no estanco-ducto estanco", "Brida rectangular tipo 1 para unión conduto non estanco-conduto estanco", "Type 1 rectangular flange for non-airtight to airtight duct joint"],
+  ["Brida circular tipo 4 para mallas y espirotubo", "Brida circular tipo 4 para mallas e espirotubo", "Type 4 circular flange for meshes and spiral duct"],
+  ["Brida circular tipo 2 para ducto estanco-estanco", "Brida circular tipo 2 para conduto estanco-estanco", "Type 2 circular flange for airtight-airtight duct"],
+  ["Brida circular tipo 1 para ducto no estanco", "Brida circular tipo 1 para conduto non estanco", "Type 1 circular flange for non-airtight duct"],
   ["Guarda los criterios de este proyecto (tipo de buque, condiciones, velocidades, parámetros de dimensionado, locales y datos importantes) para cargarlos en otro. No se guardan nombre, código, cliente, ingeniero ni fecha. Se almacenan en este navegador.", "Garda os criterios deste proxecto (tipo de buque, condicións, velocidades, parámetros de dimensionado, locais e datos importantes) para cargalos noutro. Non se gardan nome, código, cliente, enxeñeiro nin data. Almacénanse neste navegador.", "Saves this project's criteria (vessel type, conditions, velocities, sizing parameters, spaces and key data) so you can load them into another. Name, code, client, engineer and date are not saved. They are stored in this browser."],
   ["Personalizar…", "Personalizar…", "Customize…"],
   ["Personalizar el estilo visual", "Personalizar o estilo visual", "Customize the visual style"],

@@ -1,5 +1,13 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "Brida rectangular tipo 6 para montaje en mallas y penetraciones": "메시 및 관통부 설치용 사각 플랜지 6형",
+  "Brida rectangular tipo 4 para mallas": "메시용 사각 플랜지 4형",
+  "Brida rectangular tipo 3 con radio de curvatura interior para ducto estanco-estanco": "기밀-기밀 덕트용 내측 곡률 반경 사각 플랜지 3형",
+  "Brida rectangular tipo 2 para ducto estanco-estanco": "기밀-기밀 덕트용 사각 플랜지 2형",
+  "Brida rectangular tipo 1 para unión ducto no estanco-ducto estanco": "비기밀-기밀 덕트 연결용 사각 플랜지 1형",
+  "Brida circular tipo 4 para mallas y espirotubo": "메시 및 스파이럴 덕트용 원형 플랜지 4형",
+  "Brida circular tipo 2 para ducto estanco-estanco": "기밀-기밀 덕트용 원형 플랜지 2형",
+  "Brida circular tipo 1 para ducto no estanco": "비기밀 덕트용 원형 플랜지 1형",
   "Guarda los criterios de este proyecto (tipo de buque, condiciones, velocidades, parámetros de dimensionado, locales y datos importantes) para cargarlos en otro. No se guardan nombre, código, cliente, ingeniero ni fecha. Se almacenan en este navegador.": "이 프로젝트의 기준(선박 유형, 조건, 속도, 사이징 매개변수, 구역, 주요 데이터)을 저장하여 다른 프로젝트에 불러올 수 있습니다. 이름, 코드, 고객, 엔지니어, 날짜는 저장되지 않습니다. 이 브라우저에 보관됩니다.",
   "Personalizar…": "사용자 지정…",
   "Personalizar el estilo visual": "시각 스타일 사용자 지정",

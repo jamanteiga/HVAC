@@ -448,20 +448,14 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'pSpool' && <div style={{ maxWidth: 1000 }}><SpoolCompensacion /></div>}
       {sub === 'pTub' && <div style={{ maxWidth: 1000 }}><TuboAceroCompensacion /></div>}
       {sub === 'pCod' && <div style={{ maxWidth: 1000 }}><CodoAcero /></div>}
-      {sub === 'bridas' && (
-        <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}>
-          <BridaCircularNoEstanca />
-          <BridaRectangular tipo={1} />
-          <BridaCircularTipo2 />
-          <BridaRectangular tipo={2} />
-          <BridaCircularNoEstanca t4 />
-          <BridaRectangular tipo={3} />
-          <div />
-          <BridaRectangularMallas />
-          <div />
-          <BridaRectangularMallas t6 />
-        </div>
-      )}
+      {sub === 'brCirc1' && <div style={{ maxWidth: 1000 }}><BridaCircularNoEstanca /></div>}
+      {sub === 'brCirc2' && <div style={{ maxWidth: 1000 }}><BridaCircularTipo2 /></div>}
+      {sub === 'brCirc4' && <div style={{ maxWidth: 1000 }}><BridaCircularNoEstanca t4 /></div>}
+      {sub === 'brRect1' && <div style={{ maxWidth: 1000 }}><BridaRectangular tipo={1} /></div>}
+      {sub === 'brRect2' && <div style={{ maxWidth: 1000 }}><BridaRectangular tipo={2} /></div>}
+      {sub === 'brRect3' && <div style={{ maxWidth: 1000 }}><BridaRectangular tipo={3} /></div>}
+      {sub === 'brRect4' && <div style={{ maxWidth: 1000 }}><BridaRectangularMallas /></div>}
+      {sub === 'brRect6' && <div style={{ maxWidth: 1000 }}><BridaRectangularMallas t6 /></div>}
       </UnaPagina>
       </Suspense>
     </div>
