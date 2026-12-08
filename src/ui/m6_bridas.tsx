@@ -54,11 +54,11 @@ export function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
 
 export function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
   const g = useContext(Grande);
-  const [a, setA] = usePS(`br${tipo}.` + 'a', ''), [w, setW] = usePS(`br${tipo}.` + 'w', ''), [f1, setF1] = usePS(`br${tipo}.` + 'f1', '35'), [f2, setF2] = usePS(`br${tipo}.` + 'f2', '35'), [rx, setRx] = usePS(`br${tipo}.` + 'rx', '');
-  const rr = parseNum(rx);
+  const [a, setA] = usePS(`br${tipo}.` + 'a', ''), [w, setW] = usePS(`br${tipo}.` + 'w', ''), [f1, setF1] = usePS(`br${tipo}.` + 'f1', '35'), [f2, setF2] = usePS(`br${tipo}.` + 'f2', '35');
+  const rr = 14; // radio de esquina R = 15 mm en todas las bridas rectangulares (R = radio ext. + 1)
   const aa = parseNum(a), ww = parseNum(w), p1 = parseNum(f1), p2 = parseNum(f2);
-  const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null && (tipo !== 3 || (rr != null && rr >= 0) ) ? (tipo === 1 ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : tipo === 2 ? bridaRectangularTipo2({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : bridaRectangularRadio({ alto: aa, ancho: ww, f1: p1, f2: p2, rExt: rr! })) : null;
-  const R = tipo === 3 && rr != null ? rr + 1 : null;
+  const r = aa != null && aa > 0 && ww != null && ww > 0 && p1 != null && p2 != null && true ? (tipo === 1 ? bridaRectangularTipo1({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : tipo === 2 ? bridaRectangularTipo2({ alto: aa, ancho: ww, f1: p1, f2: p2 }) : bridaRectangularRadio({ alto: aa, ancho: ww, f1: p1, f2: p2, rExt: rr })) : null;
+  const R = tipo === 3 ? 15 : null;
   const rMal = r != null && R != null && 2 * R > Math.min(r.B, r.C);
   const bc = r != null && r.B < r.C;
   const [popup, setPopup] = useState(false);
@@ -78,7 +78,6 @@ export function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
           <Row label="Ancho del conducto (W)" color={C.in} unit="mm">{inp(w, setW, bc)}</Row>
           <Row label={`F1 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f1, setF1)}</Row>
           <Row label={`F2 (mínimo ${F_MIN_RECT} mm)`} color={C.in} unit="mm">{inp(f2, setF2)}</Row>
-          {tipo === 3 && <Row label="Radio exterior ducto" color={C.in} unit="mm">{inp(rx, setRx)}</Row>}
           <Row label="Ancho interior brida (B) = W + 2  (B ≥ C)" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.B) : ''}</span></Row>
           <Row label="Alto interior brida (C) = A + 2" color={C.mid} unit="mm"><span style={rojo(bc)}>{r ? fmt(r.C) : ''}</span></Row>
           <Row label="Ancho patrón taladros (M) = D − 30" color={C.mid} unit="mm">{r ? fmt(r.M) : ''}</Row>
@@ -88,7 +87,7 @@ export function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
           {tipo === 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">4</Row>}
           {tipo === 1 && <Row label="COPIC · chapa de acero galvanizada, 4 mm de espesor" color={C.mid} unit="">11614926</Row>}
           {tipo !== 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>}
-          {tipo === 3 && <Row label="R = radio exterior ducto + 1" color={C.mid} unit="mm">{R != null ? fmt(R) : ''}</Row>}
+          {tipo === 3 && <Row label="R (radio de esquina)" color={C.mid} unit="mm">15</Row>}
           <Row label={tipo === 3 ? 'COPIC · chapa de 6 mm' : r ? `COPIC · ${r.material}` : tipo === 1 ? 'COPIC · chapa de 6 mm (F > 35) / perfil 35x6 (F = 35)' : 'COPIC · chapa de 6 mm (F > 35) / pletina 35x6 (F = 35)'} color={C.mid} unit="">{r ? r.copic : ''}</Row>
           <Row label="Ancho total exterior brida (D) = B + 2·F2" color={C.out} unit="mm" bold>{r ? fmt(r.D) : ''}</Row>
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>

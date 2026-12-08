@@ -287,7 +287,7 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
 const Portada6 = ({ ir }: { ir?: (num: string) => void }) => <Tiles items={SECCIONES.filter(x => x.nivel === 0)} ir={ir} />;
 
 
-const UNA = new Set<SubM6>(SECCIONES.filter(x => x.padre && /^6\.(7|11|14|17|19)$/.test(x.padre) || x.num === '6.8.1').map(x => x.sub));
+const UNA = new Set<SubM6>(SECCIONES.filter(x => x.padre && /^6\.(2|7|11|14|17|19)$/.test(x.padre) || x.num === '6.8.1').map(x => x.sub));
 
 /** Buscador de componentes (arriba de todas las páginas del apartado 6); admite * y ? como comodines. */
 function Buscador({ ir }: { ir?: (num: string) => void }) {
