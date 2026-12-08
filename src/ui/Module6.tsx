@@ -92,6 +92,7 @@ const PenetracionTipo2 = lazyRetry(() => import('./m6_pen').then(m => ({ default
 const PenetracionTipo1 = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.PenetracionTipo1 })));
 const PenetracionTipo3 = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.PenetracionTipo3 })));
 const PenetracionTipo45 = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.PenetracionTipo45 })));
+const SpoolCompensacion = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.SpoolCompensacion })));
 const TuboAceroCompensacion = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.TuboAceroCompensacion })));
 const CodoAcero = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.CodoAcero })));
 const JuntaPasamuros = lazyRetry(() => import('./m6_pen').then(m => ({ default: m.JuntaPasamuros })));
@@ -173,7 +174,7 @@ const IMG_HIJO: Record<string, string> = {
   pT2: 'penetracion-tipo2',
   pT3: 'pen3',
   pT45: 'pen45',
-  pTub: 'tubo-det',
+  pTub: 'tubo-det', pSpool: 'tubo-det',
   redHH: 'redhh',
   reducciones: 'nwt-red',
   taponH: 'taponr',
@@ -432,6 +433,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'pT2' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
       {sub === 'pT3' && <div style={{ maxWidth: 1000 }}><PenetracionTipo3 /></div>}
       {sub === 'pT45' && <div style={{ maxWidth: 1000 }}><PenetracionTipo45 /></div>}
+      {sub === 'pSpool' && <div style={{ maxWidth: 1000 }}><SpoolCompensacion /></div>}
       {sub === 'pTub' && <div style={{ maxWidth: 1000 }}><TuboAceroCompensacion /></div>}
       {sub === 'pCod' && <div style={{ maxWidth: 1000 }}><CodoAcero /></div>}
       {sub === 'bridas' && (

@@ -3,6 +3,7 @@ import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { MAT_13E, MAT_14C2, MAT_14C3, MAT_14E1, TAPA_RAPIDA_ND, tapaRapida, TAPA_INSP, TAPA_IRRD, tapaIRRD, radioTapaEstanca, TAPA_SEP_TALADROS, remachesPorFila, REMACHE_SEP_MAX } from '../engine/components';
 import { parseNum } from './DataGrid';
+import { FilasBrida } from './m6_rel';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat } from './m6common';
 import { escenaJuntaFlex, escenaTapaEstanca, escenaTapaRapida, escenaTapaInspeccion } from '../engine/escena3d_b';
 
@@ -41,6 +42,7 @@ export function JuntaFlexCirc() {
       <Row label="⑧ COPIC · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{MAT_13E[7].copic}</Row>
       {notaJ(NOTAS_13 + ' (2) Los remaches se separan 40 mm como máximo, asegurando la fijación de la fibra de vidrio a la brida para evitar fugas de aire. Detalles: junta cosida de 4 capas con anillo de acero inoxidable de 5 mm (13A-4).')}
           <Fila3D id="jfc" escena={escenaJuntaFlex({ kind: 'circ', Di: Di ?? 0, Db: Db ?? undefined, n: nn ?? undefined })} />
+          <FilasBrida pre="jfcb" pedirDucto est0="no" tipo0="circular" />
     </Hoja>
   );
 }
@@ -62,6 +64,7 @@ export function JuntaFlexRect() {
       <Row label="⑧ COPIC · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{MAT_13E[7].copic}</Row>
       {notaJ(NOTAS_13 + ' (2) Los remaches se separan 40 mm como máximo. Radios del detalle 13B-2: R25 en el hueco y R15 en las esquinas de la brida.')}
           <Fila3D id="jfr" escena={escenaJuntaFlex({ kind: 'rect', A: A ?? 0, B: B ?? 0, M: M ?? undefined, N: N ?? undefined })} />
+          <FilasBrida pre="jfrb" pedirDucto est0="no" tipo0="rectangular" />
     </Hoja>
   );
 }
@@ -74,6 +77,7 @@ export function JuntaFlexEstCirc() {
       <Row label="ØDb · circunferencia de taladros (según equipo)" color={C.in} unit="mm"><input value={db} onChange={e => setDb(e.target.value)} inputMode="decimal" style={field} /></Row>
       <Row label="n · nº de taladros (según equipo)" color={C.in} unit="ud"><input value={n} onChange={e => setN(e.target.value)} inputMode="numeric" style={field} /></Row>
       <Fila3D id="jfec" escena={escenaJuntaFlex({ kind: 'circ', Di: num(di) ?? 0, Db: num(db) ?? undefined, n: num(n) ?? undefined }, true)} />
+      <FilasBrida pre="jfecb" pedirDucto est0="si" tipo0="circular" />
       {tablaMat(cabMat, matRows(MAT_13E.filter(x => x.id === 10)))}
       {notaJ('Notas: ver el plano del proveedor para la información no mostrada. Valores: tabla 13E-2 (según equipo). Contrabrida montada sobre el conducto: hoja 7A. Materiales: tabla 13E-1. (1) Longitud de instalación 150 mm, salvo indicación en contrario. Los tornillos se suministran con el equipo; no hace falta junta (gasket). Atornillada al equipo con policloropreno (detalle 13C-3).')}
     </Hoja>
@@ -89,6 +93,7 @@ export function JuntaFlexEstRect() {
       <Row label="M · ancho de la brida (según equipo)" color={C.in} unit="mm"><input value={m} onChange={e => setM(e.target.value)} inputMode="decimal" style={field} /></Row>
       <Row label="N · alto de la brida (según equipo)" color={C.in} unit="mm"><input value={nn} onChange={e => setNn(e.target.value)} inputMode="decimal" style={field} /></Row>
       <Fila3D id="jfer" escena={escenaJuntaFlex({ kind: 'rect', A: num(a) ?? 0, B: num(b) ?? 0, M: num(m) ?? undefined, N: num(nn) ?? undefined }, true)} />
+      <FilasBrida pre="jferb" pedirDucto est0="si" tipo0="rectangular" />
       {tablaMat(cabMat, matRows(MAT_13E.filter(x => x.id === 10)))}
       {notaJ('Notas: ver el plano del proveedor para la información no mostrada. Valores: tabla 13E-2 (según equipo). Contrabrida montada sobre el conducto: hoja 7A. Materiales: tabla 13E-1. (1) Longitud de instalación 150 mm, salvo indicación en contrario. Los tornillos se suministran con el equipo; no hace falta junta (gasket).')}
     </Hoja>

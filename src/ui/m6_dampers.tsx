@@ -5,6 +5,7 @@ import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS } from './FotoCotas';
 import { DAMPER, DAMPER_DN, damper, distanciasPRA, DIAFRAGMA_MAT, diafragmaRect, type DamperTipo } from '../engine/components';
 import { escenaDamper, escenaDiafragma } from '../engine/escena3d';
+import { FilasBrida } from './m6_rel';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoJ, notaJ, selDN } from './m6common';
 
 // ---- Dampers (hojas 20F, 20G, 20H, 20I) ----
@@ -93,6 +94,7 @@ export function DiafragmaPag() {
           {DIAFRAGMA_MAT.map(x => <Row key={x.id} label={`${x.id} · ${x.desc}`} color={C.mid} unit="COPIC">{x.copic}</Row>)}
           {notaJ('Las dimensiones D1, C y D se determinarán durante las pruebas del sistema; las del plano son orientativas. Para tipos de brida, materiales y detalles ver hoja 6A. Diafragma circular: diámetro interior Di del conducto (det. 20B-1). El diafragma es una placa con una abertura que se monta entre dos bridas y estrangula el paso para equilibrar caudales (alternativa al damper regulador).')}
           <Fila3D id="dfg" escena={r.C != null && n(a) && n(b) && n(dd) ? escenaDiafragma({ A: n(a)!, B: n(b)!, C: r.C, D: n(dd)! }) : null} />
+          <FilasBrida pre="dfgb" pedirDucto est0="no" tipo0="rectangular" />
         </tbody>
       </table>
     </Card>

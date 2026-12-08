@@ -50,7 +50,7 @@ export const MAT_TERMINAL = <tr><td colSpan={3} style={{ padding: 0 }}>
 
 
 export function TerminalCircular() {
-  const [dns, setDn] = usePS('tmc.dn', '200'), [ds, setD] = usePS('tmc.d', '');
+  const [dns, setDn] = usePS('tmc.dn', '200'), [ds, setD] = usePS('tmc.d', ''), [est, setEst] = usePS<boolean>('tmc.est', false);
   const DN = parseNum(dns), D = parseNum(ds), r = DN != null ? terminalCircular(DN, D ?? undefined) : null;
   return (
     <Ampliable>
@@ -67,7 +67,7 @@ export function TerminalCircular() {
           <Row label="x° · semiángulo del cono = atan((ØA − ØD) / 2L)" color={C.mid} unit="°">{r ? fmt(r.x, 1) : ''}</Row>
           <Row label="Diámetro exterior de la brida (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {MAT_TERMINAL}
+          {MAT_BELL(DN, est, setEst)}
           <FilasVelTerminal k="tmc.vel" def={CRIT_DIF} area={DN != null ? Math.PI * ((DN) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN" />
           {notaJ('Notas: ØA se calculará según la velocidad del aire; los valores usuales son los de la tabla 9A-1. Terminal alternativo al tipo «ILKNF 100» (det. 21A-1). Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Brida con taladros Ø7 a 15 mm del borde. Número de taladros «n»: la fórmula de la tabla 9A-1 no figura en la imagen; se aplica la de la malla 8A, por exceso y llevada al par.')}
           <Fila3D id="tmc" escena={r ? escenaTerminalCircular({ A: r.A, D: r.D, L: r.L, n: r.n }) : null} />
@@ -80,7 +80,7 @@ export function TerminalCircular() {
 
 
 export function TerminalRectangular() {
-  const [as, setA] = usePS('tmr.a', '400'), [bs, setB] = usePS('tmr.b', '300');
+  const [as, setA] = usePS('tmr.a', '400'), [bs, setB] = usePS('tmr.b', '300'), [estR, setEstR] = usePS<boolean>('tmr.est', false);
   const A = parseNum(as), B = parseNum(bs), r = A != null && B != null ? terminalRectangular(A, B) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const v = { A: A != null ? String(A) : null, B: B != null ? String(B) : null, C: r ? String(r.C) : null, D: r ? String(r.D) : null, L: r ? String(r.L) : null, n: r ? String(r.n) : null, x: r ? fmt(r.xa, 1) : null, AB: A != null && B != null ? `${A} × ${B}` : null, CD: r ? `${r.C} × ${r.D}` : null };
@@ -103,7 +103,7 @@ export function TerminalRectangular() {
           <Row label="Taladros por lado (horizontal · vertical), hoja 6P" color={C.mid} unit="">{r ? `${r.nM} · ${r.nN}` : ''}</Row>
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
-          {MAT_TERMINAL}
+          {MAT_BELL(A != null && B != null ? Math.max(A, B) : null, estR, setEstR)}
           <FilasVelTerminal k="tmr.vel" def={CRIT_DIF} area={A != null && B != null ? (A / 1000) * (B / 1000) : null} etiqueta="conducto A × B" />
           {notaJ('Notas: A y B se calcularán según la hoja 2C; los valores usuales son los de la tabla 9B-2. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Brida de 30 mm con esquinas R15 y taladros Ø7 a 15 mm del borde. El «DN equivalente» se calcula con la fórmula de Huebscher de la aplicación (el plano no indica el método).')}
           <Fila3D id="tmr" escena={r && A != null && B != null ? escenaTerminalRect({ A, B, C: r.C, D: r.D, L: r.L }) : null} />

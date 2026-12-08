@@ -2,6 +2,8 @@ import React from 'react';
 import { usePS } from '../calcState';
 import * as X from '../engine/m6extra';
 import { Hoja, aviso, num, matRows } from './m6_reg';
+import { FilasBrida } from './m6_rel';
+import { useRemache } from './m6_juntas';
 import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
 import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaSeparador } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
@@ -257,7 +259,7 @@ export function EmcDetalles() {
 
 // ======================= VÁLVULAS GPD (30A) y DRENAJE (31A) =======================
 export function ValvulaGPD() {
-  const [dn, setDn] = usePS('gpd.dn', '100'), r = X.GPD.find(x => String(x[0]) === dn);
+  const [dn, setDn] = usePS('gpd.dn', '100'), r = X.GPD.find(x => String(x[0]) === dn), rm = useRemache('gpd.rem');
   return (
     <Hoja titulo="VÁLVULAS DE EXTRACCIÓN COMERCIALES «GPD» (DET. 30A-1 Y 30A-2, TABLAS 30A-1 Y 30A-2)">
       {fotoJ(fotoImg('gpd-30a', 'Det. 30A-1 y 30A-2', '70%'))}
@@ -265,7 +267,8 @@ export function ValvulaGPD() {
       <Row label="D1" color={C.out} unit="mm" bold>{r ? r[1] : ''}</Row>
       <Row label="D2 (2)" color={C.out} unit="mm" bold>{r ? r[2] : ''}</Row>
       <Row label="① COPIC · válvula de extracción «GPD»" color={C.out} unit="" bold>{r ? r[3] : ''}</Row>
-      {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, 'Ver tabla 30A-2', 'Válvula de extracción de aire, acero blanco, «GPD» de Koolair'], [2, 'Ver tabla 2D-2', 'Remache pop cerrado Ø4,8 (1)'], [3, '18452205', 'Sellante EC-750 «3M»'], [4, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
+      {rm.filas(null)}
+      {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, r ? r[3] : 'Ver tabla 30A-2', 'Válvula de extracción de aire, acero blanco, «GPD» de Koolair'], [2, rm.cop ?? 'Indica materiales y espesor (tabla 2D-2)', 'Remache pop cerrado Ø4,8 (1)'], [3, '18452205', 'Sellante EC-750 «3M»'], [4, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
       {notaJ('1.– Para la instalación y los detalles no mostrados de las válvulas de extracción «GPD», ver la información del proveedor. (1) Los remaches se separan 40 mm como máximo entre centros. (2) Abertura necesaria en el falso techo o mamparo para montar la válvula de extracción. El detalle acota 35 mm de espesor del falso techo o mamparo.')}
           <Fila3D id="gpd" escena={r ? escenaGPD({ dn: Number(dn), D1: r[1], D2: r[2] }) : null} />
     </Hoja>
@@ -297,7 +300,7 @@ function useCf() {
 }
 const cf = (id: string, titulo: string, img: string, pie: string, longitud?: number) => function CF() {
   const c = useCf();
-  return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{c.filas}<Fila3D id={'cf-' + img} escena={escenaPenCF({ forma: c.forma, A: c.A ?? 0, B: c.B ?? undefined, area: c.area ?? 0.1, longitud })} />{notaJ(pie + ' ' + NOTAS_29)}</Hoja>);
+  return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{c.filas}<FilasBrida pre="cfb" tipo={c.forma === 'circ' ? 'circular' : 'rectangular'} cExt={c.A} dExt={c.forma === 'circ' ? c.A : c.B} est0="si" /><Fila3D id={'cf-' + img} escena={escenaPenCF({ forma: c.forma, A: c.A ?? 0, B: c.B ?? undefined, area: c.area ?? 0.1, longitud })} />{notaJ(pie + ' ' + NOTAS_29)}</Hoja>);
 };
 export const CfMamparoA1 = cf('Det. 29A-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29A)', 'cf-29a', 'Manguito de acero tipo 2 (espesor: tabla 29J-1) de 200 mm mínimo; aislamiento contra incendios A15 a A60 (hoja 23A); bridas tipo 2 y 3, 7 y 8 soldadas o remachadas (hojas 6A y 7A).', 200);
 export const CfMamparoA2 = cf('Det. 29B-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29B)', 'cf-29b', 'Manguito de acero tipo 2 de 900 mm mínimo, remachado. (1) Siempre que sea posible, la descentralización será igual a ambos lados.', 900);
@@ -306,7 +309,13 @@ export const CfCubiertaA1 = cf('Det. 29D-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA
 export const CfCubiertaA2 = cf('Det. 29E-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29E)', 'cf-29e', 'L1 + L2 = 900 mm mínimo.', 900);
 export const CfCubiertaA3 = cf('Det. 29F-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29F)', 'cf-29f', 'L1 + L2 = 900 mm mínimo. Para el aislamiento de la compuerta, ver la hoja 29K. (1) La compuerta se coloca del lado del mamparo. (2) El aislamiento contra incendios se extiende hasta la compuerta si es necesario. Conducto cortafuegos de acero: tabla 29J-1.', 900);
 export const CfMamparoB = cf('Det. 29G-1', 'PENETRACIÓN A TRAVÉS DE DIVISIÓN «B», SECCIÓN LIBRE > 0,02 m² (HOJA 29G)', 'cf-29g', 'Manguito de acero de 3 mm mínimo, 900 mm mínimo; plancha cortina sin holgura remachada al mamparo, de acero de 3 mm de espesor.', 900);
+const AIS_CLASE: Record<string, { ais: string; nombre: string; perno: string; esp: number }> = {
+  A15: { ais: '16822184', nombre: 'AF15 · USP 46/30', perno: '22138888', esp: 30 },
+  A30: { ais: '16822183', nombre: 'AF30 · USP 46/40', perno: '22138871', esp: 40 },
+  A60: { ais: '16824924', nombre: 'AF60 · USP 66/50', perno: '22138875', esp: 50 },
+};
 export function CfSeleccion() {
+  const [cl, setCl] = usePS<'A15' | 'A30' | 'A60'>('cf.cl', 'A60');
   const [div, setDiv] = usePS<X.CfDiv>('cf.div', 'mamparoA'), [forma, setForma] = usePS('cf.f', 'circ'), [a, setA] = usePS('cf.a', ''), [b, setB] = usePS('cf.b', '');
   const A = num(a), B = num(b);
   const area = forma === 'circ' ? (A != null ? X.cfAreaCirc(A) : null) : (A != null && B != null ? X.cfAreaRect(A, B) : null);
@@ -323,6 +332,12 @@ export function CfSeleccion() {
       <Row label="Longitud mínima del manguito" color={C.out} unit="" bold>{det?.longMin ?? ''}</Row>
       <Row label="Compuerta cortafuegos (ver hoja 29K)" color={C.out} unit="" bold>{det ? (det.compuerta ? 'Sí' : 'No requerida por la hoja') : ''}</Row>
       <Row label="Espesor mínimo del acero (tabla 29J-1)" color={C.out} unit="mm" bold>{esp ?? ''}</Row>
+      <Row label="Clase del aislamiento contra incendios (hoja 23A)" color={C.in} unit=""><select value={cl} onChange={e => setCl(e.target.value as 'A15' | 'A30' | 'A60')} style={selJ}><option>A15</option><option>A30</option><option>A60</option></select></Row>
+      <Row label="Aislamiento: material · espesor · COPIC (tabla 23A-1)" color={C.out} unit="" bold>{`${AIS_CLASE[cl].nombre} · ${AIS_CLASE[cl].esp} mm · ${AIS_CLASE[cl].ais}`}</Row>
+      <Row label="Perno de soldar para fijar el aislamiento · COPIC" color={C.out} unit="" bold>{AIS_CLASE[cl].perno}</Row>
+      <Row label="Compuerta cortafuegos: aislamiento de su envolvente" color={C.out} unit="" bold>{det?.compuerta ? 'Sí: ver hoja 29K (apartado «Aislamiento con compuerta cortafuegos»)' : det ? 'No hay compuerta: aislar el conducto según la hoja 23A' : ''}</Row>
+      <Row label="Tapas de acceso en el conducto cortafuegos (nota 12)" color={C.out} unit="" bold>{det ? 'Evitarlas si es factible; si hacen falta, hoja 14A (tapa estanca de acero)' : ''}</Row>
+      <FilasBrida pre="cfsb" tipo={forma === 'circ' ? 'circular' : 'rectangular'} cExt={A} dExt={forma === 'circ' ? A : B} est0="si" />
       {tablaMat(['DIÁMETRO / MAYOR DIMENSIÓN DE LA SECCIÓN', 'ESPESOR DE ACERO'], [['≤ 300 mm', '3 mm'], ['300 mm < D < 531 mm', '4 mm'], ['≥ 531 mm', '5 mm']])}
       {lista([
         ['1.–', 'Los manguitos de acero (longitud de protección de 200–900 mm) de los det. 29A-1, 29B-1, 29C-1 y 29G-1 se centrarán preferentemente respecto a la división. Si se unen a otros conductos con bridas, se respetará la distancia mínima de brida del det. 3D-1.'],
