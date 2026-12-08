@@ -116,6 +116,7 @@ const MaterialesValvulas = lazyRetry(() => import('./m6_valv').then(m => ({ defa
 
 /** Imagen representativa de cada apartado de primer nivel (portada de «6 · Componentes»). */
 import { RENDER3D } from './render3d';
+import { Giro3D } from './Giro3D';
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
   juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
@@ -269,7 +270,9 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
           <Card key={x.sub} role="button" tabIndex={0} data-testid={`portada-${x.num}`} onClick={() => ir?.(x.num)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir?.(x.num); }}
             style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
             <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <Giro3D sub={x.sub}>
               {(RENDER3D[x.sub] || IMG_PORTADA[x.sub] || IMG_HIJO[x.sub]) ? <img loading="lazy" decoding="async" src={RENDER3D[x.sub] ? `./img/t3d/${RENDER3D[x.sub]}.png` : `./img/t/${IMG_PORTADA[x.sub] ?? IMG_HIJO[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : x.sub === 'seriesDN' ? 'Ø DN' : '41A · 41B'}</Text>}
+              </Giro3D>
             </div>
             <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>

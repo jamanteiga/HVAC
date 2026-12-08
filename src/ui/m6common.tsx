@@ -78,6 +78,7 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
   };
   const clave = escena ? JSON.stringify(escena) : '';
   const esc = useMemo(() => (escena ? (JSON.parse(clave) as Escena) : null), [clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (abierto && esc) (window as unknown as { __escena3d?: Escena }).__escena3d = esc; }, [abierto, esc]); // lo usa el generador de miniaturas animadas
   return (
     <tr ref={fila}><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
