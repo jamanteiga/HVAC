@@ -31,7 +31,7 @@ export function BusquedaDN() {
         <label>Tipo de ducto <select data-testid="bdn-tipo" style={inp} value={tipo} onChange={e => setTipo(e.target.value as TipoId)}>{TIPOS.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
         {t.circ && <label>ØDN (mm) <input data-testid="bdn-dn" style={{ ...inp, width: 80, background: C.in }} value={dnTxt} onChange={e => setDnTxt(e.target.value)} inputMode="numeric" /></label>}
       </div>
-      <Text size={200} style={{ display: 'block', marginBottom: 6 }}>{n('si')} existen · {n('parcial')} parciales · {n('no') + n('sinDN')} sin cobertura{dnN != null ? ` (Ø${dnN})` : ''}. Interpretación a partir de las fichas actuales; las celdas «~» y «✗» conviene confirmarlas con el astillero.</Text>
+      <Text size={200} style={{ display: 'block', marginBottom: 6 }}>{n('si')} existen · {n('parcial')} parciales · {n('no') + n('sinDN')} sin cobertura{dnN != null ? ` (Ø${dnN})` : ''}. Interpretación a partir de las fichas actuales; las celdas «~» y «✗» conviene verificarlas con el suministrador de los datos.</Text>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}>
         <thead><tr>{['Componente', '', 'Detalle', 'Serie de ØDN', ''].map((h, i) => <th key={i} style={{ background: C.head, color: '#fff', padding: '4px 8px', textAlign: 'left' }}>{h}</th>)}</tr></thead>
         <tbody>{lista.map(x => (

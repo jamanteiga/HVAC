@@ -7,7 +7,7 @@ import { newProject } from '../store';
 describe('plantillas', () => {
   beforeEach(() => localStorage.clear());
   it('guarda criterios sin datos del proyecto y los aplica', () => {
-    const d = { ...newProject().design, nombre: 'Proyecto X', ingeniero: 'José', fricObjetivo: 0.77, tipoBuque: 'Fragata' };
+    const d = { ...newProject().design, nombre: 'Proyecto X', ingeniero: 'Ingeniero X', fricObjetivo: 0.77, tipoBuque: 'Fragata' };
     guardarPlantilla('Fragata F110', d);
     const t = leerPlantillas()[0]; expect(t.criterios).not.toHaveProperty('nombre'); expect(t.criterios).not.toHaveProperty('ingeniero');
     expect(aplicarPlantilla(t).fricObjetivo).toBe(0.77);
