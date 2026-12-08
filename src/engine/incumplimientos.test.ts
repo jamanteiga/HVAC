@@ -39,5 +39,15 @@ describe('cumplimiento y coherencia', () => {
     expect(av.map(x => x.uid).sort()).toEqual(['a', 'l1']);
     expect(av.find(x => x.uid === 'l1')!.modulo).toBe('perdidas');
   });
+  it('matriz de compatibilidad: forma de ducto y serie de ØDN', async () => {
+    const { coherencia, reglaForma } = await import('./cumplimiento');
+    const l = (uid: string, tipo: string, accesorio: string, diam: number | null) => ({ uid, n1: 1, n2: null, n3: null, sistema: '', nLinea: uid, tipo, accesorio, caudal: null, alto: null, ancho: null, ovAlto: null, ovAncho: null, diam, longitud: null, material: '' });
+    const p: any = newProject();
+    p.losses = [l('a', 'Rectangular', 'Damper regulación', null), l('b', 'Oval', 'Válvula de mariposa', null), l('c', 'Circular', 'Terminal ILKNF 100', 280), l('d', 'Circular', 'Codo 90', 315), l('e', 'Circular', 'Codo 90', 200), l('f', 'Rectangular', 'Codo 90', null)];
+    const av = coherencia(p).filter(x => x.tipo === 'componentes');
+    expect(av.map(x => x.uid).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(reglaForma('Junta flexible', 'Oval')).toMatch(/oval/);
+    expect(reglaForma('Damper', 'Circular-espiro')).toBeNull();
+  });
   it('proyecto vacío: sin filas ni avisos', async () => { const { cumplimiento, coherencia } = await import('./cumplimiento'); expect(cumplimiento(newProject())).toEqual([]); expect(coherencia(newProject())).toEqual([]); });
 });

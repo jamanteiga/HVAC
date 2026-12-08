@@ -2,7 +2,7 @@ import { DuctRow, Project } from './types';
 import { calcDuct, esCirc } from './ducts';
 import { catalogoTerminales, concordancia, cuelloDe } from './terminales';
 import { CRITERIOS_VEL } from './quick';
-import { ESPIRO_DIAMETROS, DAMPER_DN, VALVULA_ND, JUNTA_DN } from './components';
+import { ESPIRO_DIAMETROS, DAMPER_DN, VALVULA_ND, JUNTA_DN, NWT_DN, CODO_AIS_DN, CODO_SOLD_DN, CODOS_ACERO_DN, DERIV90_D1, ACOP_MACHO_DN, TAPON_MACHO_DN, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, DIF_PKA_DN } from './components';
 import { MAX_ASPECTO, Incumplimiento } from './incumplimientos';
 
 /** Informe de cumplimiento: cada requisito del cliente / pliego, con su estado por línea. */
@@ -60,21 +60,48 @@ export function cumplimiento(p: Project): FilaCumpl[] {
 }
 
 /** Series de ØDN que admite cada tipo de elemento comercial (las mismas tablas que usan las fichas del módulo 6). */
+const uni = (...a: number[][]) => [...new Set(a.flat())].sort((x, y) => x - y);
 const SERIES_ELEMENTO: { re: RegExp; nombre: string; dn: number[]; ficha: string }[] = [
   { re: /damper|compuerta/i, nombre: 'damper', dn: DAMPER_DN, ficha: '6.6' },
   { re: /v[aá]lvula|mariposa/i, nombre: 'válvula de mariposa', dn: VALVULA_ND, ficha: '6.30' },
   { re: /junta|conector flexible/i, nombre: 'junta flexible', dn: JUNTA_DN, ficha: '6.10' },
+  { re: /codo/i, nombre: 'codo (espirotubo, aislado, soldable o de acero)', dn: uni(NWT_DN, CODO_AIS_DN, CODO_SOLD_DN, CODOS_ACERO_DN), ficha: '6.3 / 6.14' },
+  { re: /derivaci/i, nombre: 'derivación comercial', dn: uni(DERIV90_D1, NWT_DN), ficha: '6.7' },
+  { re: /acoplamiento/i, nombre: 'acoplamiento', dn: uni(ACOP_MACHO_DN, JUNTA_DN), ficha: '6.1' },
+  { re: /tap[oó]n/i, nombre: 'tapón aislado', dn: TAPON_MACHO_DN, ficha: '6.27' },
+  { re: /ilknf/i, nombre: 'terminal ILKNF', dn: TERM_ILKNF.map(r => r.DN), ficha: '6.28.11' },
+  { re: /ilrnu/i, nombre: 'terminal ILRNU', dn: TERM_ILRNU.map(r => r.DN), ficha: '6.28.8' },
+  { re: /esnu/i, nombre: 'terminal ESNU', dn: TERM_ESNU.map(r => r.DN), ficha: '6.28.10' },
+  { re: /pka/i, nombre: 'difusor PKA', dn: DIF_PKA_DN, ficha: '6.8.2' },
 ];
+/** Elementos que no existen en ciertas formas de ducto (según las fichas del módulo 6). */
+const FORMA_ELEMENTO: { re: RegExp; no: ('Rectangular' | 'Oval')[]; msg: Record<string, string> }[] = [
+  { re: /damper|compuerta/i, no: ['Rectangular', 'Oval'], msg: { Rectangular: 'No hay ficha de damper rectangular: para regular el caudal solo existe el diafragma 20B', Oval: 'No hay ficha de damper para ductos ovales' } },
+  { re: /v[aá]lvula|mariposa/i, no: ['Rectangular', 'Oval'], msg: { Rectangular: 'La válvula de mariposa solo existe circular (24A/24B): hace falta una transición', Oval: 'La válvula de mariposa solo existe circular (24A/24B)' } },
+  { re: /junta|conector flexible/i, no: ['Oval'], msg: { Oval: 'No hay junta flexible para ductos ovales (13A–13D)' } },
+  { re: /brida/i, no: ['Oval'], msg: { Oval: 'No hay hoja de brida para ductos ovales (6A/7A)' } },
+  { re: /codo|derivaci|acoplamiento|tap[oó]n|reducci|transici/i, no: ['Oval'], msg: { Oval: 'No hay ficha de este accesorio para ductos ovales' } },
+  { re: /terminal|difusor|rejilla|malla|plenum/i, no: ['Oval'], msg: { Oval: 'No hay terminal ni malla para ductos ovales' } },
+];
+const formaDe = (f: string | undefined): 'Circular' | 'Rectangular' | 'Oval' | null => (f === 'Rectangular' ? 'Rectangular' : f === 'Oval' ? 'Oval' : f ? 'Circular' : null);
+export function reglaForma(texto: string, forma: string | undefined): string | null {
+  const fm = formaDe(forma); if (fm !== 'Rectangular' && fm !== 'Oval') return null;
+  const x = FORMA_ELEMENTO.find(r => r.re.test(texto) && r.no.includes(fm)); return x ? x.msg[fm] : null;
+}
 export const serieDeElemento = (texto: string) => SERIES_ELEMENTO.find(x => x.re.test(texto));
 
 /** Comprobaciones cruzadas entre los datos del proyecto (tramos y pérdidas) y las series normalizadas de las fichas del módulo 6. */
 export function coherenciaComponentes(p: Project): Incumplimiento[] {
   const out: Incumplimiento[] = [];
   p.ducts.forEach(r => {
+    const fo = reglaForma(r.elemento ?? '', r.forma);
+    if (fo) out.push({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'aviso', tipo: 'componentes', mensaje: `${r.elemento}: ${fo}` });
     const x = serieDeElemento(r.elemento ?? ''); const d = esCirc(r) ? r.fDiam : null;
     if (x && d != null && !x.dn.includes(d)) out.push({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'aviso', tipo: 'componentes', mensaje: `Ø${d} no está en la serie de ${x.nombre} (ficha ${x.ficha}): ${x.dn.join(', ')}` });
   });
   p.losses.forEach(r => {
+    const fo = reglaForma(r.accesorio ?? '', r.tipo);
+    if (fo) out.push({ modulo: 'perdidas', uid: r.uid, ref: [r.n1, r.n2, r.n3].filter(v => v != null).join('.'), linea: r.nLinea, gravedad: 'aviso', tipo: 'componentes', mensaje: `${r.accesorio}: ${fo}` });
     const x = serieDeElemento(r.accesorio ?? ''); if (!x || r.tipo !== 'Circular' || r.diam == null) return;
     if (!x.dn.includes(r.diam)) out.push({ modulo: 'perdidas', uid: r.uid, ref: [r.n1, r.n2, r.n3].filter(v => v != null).join('.'), linea: r.nLinea, gravedad: 'aviso', tipo: 'componentes', mensaje: `${r.accesorio}: Ø${r.diam} no está en la serie de ${x.nombre} (ficha ${x.ficha}): ${x.dn.join(', ')}` });
   });
