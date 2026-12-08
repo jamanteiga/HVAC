@@ -43,7 +43,12 @@ export function posicionesLado(L: number): number[] {
   const a: number[] = [0], b: number[] = [L]; let g = L;
   while (g > 150) { a.push(a[a.length - 1] + 60); b.unshift(b[0] - 60); g -= 120; }
   const mid = g > 75 ? [(a[a.length - 1] + b[0]) / 2] : [];
-  return [...a, ...mid, ...b];
+  return equiespaciados(L, a.length + mid.length + b.length - 1);
+}
+/** n tramos iguales entre taladros (esquinas incluidas): todos los taladros de un lado, centrales y exteriores, a igual paso. */
+function equiespaciados(L: number, tramos: number): number[] {
+  const n = Math.max(1, tramos);
+  return Array.from({ length: n + 1 }, (_, i) => Math.round((i * L / n) * 1000) / 1000);
 }
 /**
  * B = W+2, C = A+2, D = B+2·F2, E = C+2·F1 (F1, F2 ≥ 30), M = D−30, N = E−30.
@@ -120,7 +125,7 @@ export function posicionesLado4(L: number): number[] {
   const a: number[] = [0], b: number[] = [L]; let g = L;
   while (g >= 271) { a.push(a[a.length - 1] + 120); b.unshift(b[0] - 120); g -= 240; }
   const mid = g > 120 ? [(a[a.length - 1] + b[0]) / 2] : [];
-  return [...a, ...mid, ...b];
+  return equiespaciados(L, a.length + mid.length + b.length - 1);
 }
 export const taladrosLado4 = (L: number) => posicionesLado4(L).length;
 export interface BridaRect4Out { B: number; C: number; D: number; E: number; M: number; N: number; nM: number; nN: number; n: number }

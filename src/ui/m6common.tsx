@@ -88,14 +88,16 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
   useEffect(() => { if (abierto && esc) (window as unknown as { __escena3d?: Escena }).__escena3d = esc; }, [abierto, esc]); // lo usa el generador de miniaturas animadas
   return (
     <tr ref={fila}><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
-      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
-      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'plano2d-' + id} disabled={!escena} title="Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)." onClick={() => void plano()}>Plano 2D (PDF)</Button>
-      <select className="no-print" data-testid={'plano-fmt-' + id} aria-label="Formato del plano" title="Formato de hoja" value={fmtP} onChange={e => setFmtP(e.target.value as 'a4' | 'a3')} style={{ marginLeft: 6, padding: '3px 4px' }}><option value="a4">A4</option><option value="a3">A3</option></select>
-      <select className="no-print" data-testid={'plano-vistas-' + id} aria-label="Vistas del plano" title="Vistas incluidas en la hoja" value={vistasP} onChange={e => setVistasP(e.target.value as 'todas' | 'alzpl' | 'orto')} style={{ marginLeft: 4, padding: '3px 4px' }}><option value="todas">4 vistas</option><option value="orto">Alzado, perfil y planta</option><option value="alzpl">Alzado y planta</option></select>
-      <Button className="no-print" style={{ marginLeft: 6 }} data-testid={'dxf-' + id} disabled={!escena} title="Descarga un DXF (mm, escala 1:1) con alzado, perfil y planta, con capas VISIBLE, OCULTA, COTAS y TEXTO." onClick={() => void planoDxf()}>Plano DXF</Button>
-      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'addmontaje-' + id} disabled={!escena} title="Añade esta pieza al montaje 3D (apartado «Montaje 3D de fichas»), donde se alinea con otras por sus ejes." onClick={() => { if (!escena) return; const { tit } = datosFicha(); useMontaje.getState().add(tit, JSON.parse(JSON.stringify(escena))); setEnv(`Añadido al montaje (${useMontaje.getState().items.length})`); setTimeout(() => setEnv(''), 3500); }}>Añadir al montaje 3D</Button>
-      {env && <span style={{ marginLeft: 8, color: '#107c10', fontWeight: 600 }}>{env}</span>}
+      <Button className="no-print" data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
+      <Button className="no-print" data-testid={'plano2d-' + id} disabled={!escena} title="Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)." onClick={() => void plano()}>Plano 2D (PDF)</Button>
+      <select className="no-print" data-testid={'plano-fmt-' + id} aria-label="Formato del plano" title="Formato de hoja" value={fmtP} onChange={e => setFmtP(e.target.value as 'a4' | 'a3')} style={{ padding: '3px 4px' }}><option value="a4">A4</option><option value="a3">A3</option></select>
+      <select className="no-print" data-testid={'plano-vistas-' + id} aria-label="Vistas del plano" title="Vistas incluidas en la hoja" value={vistasP} onChange={e => setVistasP(e.target.value as 'todas' | 'alzpl' | 'orto')} style={{ padding: '3px 4px' }}><option value="todas">4 vistas</option><option value="orto">Alzado, perfil y planta</option><option value="alzpl">Alzado y planta</option></select>
+      <Button className="no-print" data-testid={'dxf-' + id} disabled={!escena} title="Descarga un DXF (mm, escala 1:1) con alzado, perfil y planta, con capas VISIBLE, OCULTA, COTAS y TEXTO." onClick={() => void planoDxf()}>Plano DXF</Button>
+      <Button className="no-print" data-testid={'addmontaje-' + id} disabled={!escena} title="Añade esta pieza al montaje 3D (apartado «Montaje 3D de fichas»), donde se alinea con otras por sus ejes." onClick={() => { if (!escena) return; const { tit } = datosFicha(); useMontaje.getState().add(tit, JSON.parse(JSON.stringify(escena))); setEnv(`Añadido al montaje (${useMontaje.getState().items.length})`); setTimeout(() => setEnv(''), 3500); }}>Añadir al montaje 3D</Button>
+      {env && <span style={{ color: '#107c10', fontWeight: 600 }}>{env}</span>}
+      </div>
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
         <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>
           <DialogBody>
@@ -225,6 +227,8 @@ table.una-cols>tbody>tr>td>input,table.una-cols>tbody>tr>td>select{width:130px!i
 table.una-cols>tbody>tr>td:nth-child(2){width:auto!important}
 table.una-cols>tbody>tr>td:nth-child(3){width:auto!important}
 table.una-cols>tbody>tr:has(img){grid-template-columns:minmax(0,1fr);width:var(--pw)}
+table.una-cols.una-sin-img>tbody{--pw:-8px}
+table.una-cols>tbody>tr[data-una-img]{height:calc(var(--una-h) - var(--una-top,0px));align-content:start}
 table.una-cols>tbody>tr:has(img)>td>div{display:flex!important;flex-wrap:wrap}
 table.una-cols>tbody>tr:has(img)>td>div>*{width:calc(100% / var(--pn,1) - 8px)!important;max-width:none!important;flex:none!important}
 .m6-una>div{max-width:none!important}
@@ -246,6 +250,11 @@ export function UnaPagina({ activo, children }: { activo: boolean; children: Rea
       const avail = scroller.clientHeight - top - 10;
       if (box.getBoundingClientRect().height <= avail) return; // ya cabe
       tb.classList.add('una-cols'); body.style.setProperty('--una-h', 'auto');
+      // la imagen ocupa por completo su columna: ningún campo del formulario queda debajo de ella
+      body.querySelectorAll('[data-una-img]').forEach(e => e.removeAttribute('data-una-img')); body.style.removeProperty('--una-top');
+      const imgTr = Array.from(body.rows).find(r => r.querySelector('img'));
+      tb.classList.toggle('una-sin-img', !imgTr);
+      if (imgTr) { imgTr.setAttribute('data-una-img', ''); let top = 0; for (const r of Array.from(body.rows)) { if (r === imgTr) break; top += r.getBoundingClientRect().height; } body.style.setProperty('--una-top', `${top}px`); }
       const extra = Math.max(0, box.getBoundingClientRect().height - body.getBoundingClientRect().height);
       const cabe = () => body.scrollWidth <= body.clientWidth + 2 && body.scrollHeight <= body.clientHeight + 2;
       let ok = false;

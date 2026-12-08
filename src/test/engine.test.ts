@@ -272,7 +272,7 @@ describe('brida rectangular tipo 1', () => {
   it('taladros por lado', () => {
     expect(taladrosLado(60)).toBe(2); expect(taladrosLado(75)).toBe(2); expect(taladrosLado(100)).toBe(3);
     expect(taladrosLado(150)).toBe(3); expect(taladrosLado(151)).toBe(4); expect(taladrosLado(200)).toBe(5);
-    expect(posicionesLado(200)).toEqual([0, 60, 100, 140, 200]);
+    expect(posicionesLado(200)).toEqual([0, 50, 100, 150, 200]); // equiespaciados
   });
   it('separación entre taladros centrales entre 31 y 75 mm (salvo lados cortos)', () => {
     for (let L = 76; L <= 2000; L += 1) {
@@ -348,8 +348,8 @@ describe('brida rectangular tipo 4 (mallas)', () => {
   it('taladros por lado (hoja 6P tipos 4-6)', () => {
     expect(taladrosLado4(100)).toBe(2); expect(taladrosLado4(120)).toBe(2); expect(taladrosLado4(121)).toBe(3);
     expect(posicionesLado4(270)).toEqual([0, 135, 270]);
-    expect(posicionesLado4(271)).toEqual([0, 120, 151, 271]);
-    expect(posicionesLado4(400)).toEqual([0, 120, 200, 280, 400]);
+    expect(posicionesLado4(271)).toEqual([0, 90.333, 180.667, 271]);
+    expect(posicionesLado4(400)).toEqual([0, 100, 200, 300, 400]);
   });
   it('dimensiones', () => {
     const r = bridaRectangularTipo4({ alto: 300, ancho: 500 });
