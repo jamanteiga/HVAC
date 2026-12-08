@@ -38,7 +38,7 @@ export function buildReport(p: Project, incluir?: SeccionId[]): { title: string;
     ['Pérdida de carga máxima (Pa)', f(ls.max, 1)],
   ] };
   const incumpl: Section = { id: 'incumpl', title: 'Informe de incumplimientos', head: ['Gravedad', 'Módulo', 'Ref.', 'Nº línea / ID', 'Detalle'],
-    body: inc.length ? [...inc].sort((a, b) => (a.gravedad === b.gravedad ? 0 : a.gravedad === 'error' ? -1 : 1)).map(i => [i.gravedad === 'error' ? 'Incumple' : 'Aviso', i.modulo === 'ductos' ? 'Conductos' : 'Rejillas', i.ref, i.linea, i.mensaje]) : [['—', '', '', '', 'Sin incumplimientos ni avisos']] };
+    body: inc.length ? [...inc].sort((a, b) => (a.gravedad === b.gravedad ? 0 : a.gravedad === 'error' ? -1 : 1)).map(i => [i.gravedad === 'error' ? 'Incumple' : 'Aviso', i.modulo === 'ductos' ? 'Conductos' : i.modulo === 'perdidas' ? 'Pérdidas' : 'Rejillas', i.ref, i.linea, i.mensaje]) : [['—', '', '', '', 'Sin incumplimientos ni avisos']] };
   const bloques = [...new Set(p.ducts.map(r => r.bloque || '(sin bloque)'))].sort();
   const porBloque: Section = { id: 'bloques', title: 'Conductos por bloque', head: ['Bloque', 'Líneas', 'Cumplen', 'No cumplen'],
     body: bloques.map(b => { const rs = p.ducts.filter(r => (r.bloque || '(sin bloque)') === b); const m = rs.filter(r => mal.has(r.uid)).length; return [b, String(rs.length), String(rs.length - m), String(m)]; }) };

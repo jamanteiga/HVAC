@@ -55,15 +55,26 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
   const titulo = useContext(TituloCtx);
   const [env, setEnv] = useState('');
   const fila = useRef<HTMLTableRowElement>(null);
-  const exportar = async () => {
+  const datosFicha = () => {
     const tabla = fila.current?.closest('table');
     const tit = (tabla?.querySelector('thead th')?.textContent ?? titulo ?? id).trim();
     // COPIC de la ficha (fila «… COPIC …» con un código de 8 caracteres)
     let copic: string | undefined;
     tabla?.querySelectorAll('tr').forEach((tr) => { const t = tr.textContent ?? ''; if (!copic && /COPIC/.test(t)) { const m = /\b(\d{5}[0-9A-Z]{3})\b/.exec(tr.lastElementChild?.textContent ?? ''); if (m) copic = m[1]; } });
+    return { tit, copic };
+  };
+  const exportar = async () => {
+    const { tit, copic } = datosFicha();
     const { enviarAInv3d } = await import('../io/inv3d');
     const r = await enviarAInv3d({ titulo: tit, copic, escena: escena ?? undefined, spiro: inv3d ?? undefined });
     setEnv(r === 'tab' ? 'Enviado a INV3D ✓' : 'Abriendo INV3D…'); setTimeout(() => setEnv(''), 3500);
+  };
+  const plano = async () => {
+    if (!escena) return; const { tit, copic } = datosFicha();
+    setEnv('Generando plano…');
+    try { const { planoPdf } = await import('../io/plano2d'); const n = await planoPdf(escena, { titulo: tit, ficha: id, copic, nota: escena.nota }); setEnv('Plano guardado: ' + n); }
+    catch { setEnv('No se pudo generar el plano'); }
+    setTimeout(() => setEnv(''), 4500);
   };
   const clave = escena ? JSON.stringify(escena) : '';
   const esc = useMemo(() => (escena ? (JSON.parse(clave) as Escena) : null), [clave]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,6 +82,7 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
     <tr ref={fila}><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
       <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
+      <Button className="no-print" style={{ marginLeft: 8 }} data-testid={'plano2d-' + id} disabled={!escena} title="Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)." onClick={() => void plano()}>Plano 2D (PDF)</Button>
       {env && <span style={{ marginLeft: 8, color: '#107c10', fontWeight: 600 }}>{env}</span>}
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
         <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>

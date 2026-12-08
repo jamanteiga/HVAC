@@ -2,7 +2,7 @@ import { DuctRow, Project } from './types';
 import { calcDuct, esCirc } from './ducts';
 import { catalogoTerminales, concordancia, cuelloDe } from './terminales';
 import { CRITERIOS_VEL } from './quick';
-import { ESPIRO_DIAMETROS } from './components';
+import { ESPIRO_DIAMETROS, DAMPER_DN, VALVULA_ND, JUNTA_DN } from './components';
 import { MAX_ASPECTO, Incumplimiento } from './incumplimientos';
 
 /** Informe de cumplimiento: cada requisito del cliente / pliego, con su estado por línea. */
@@ -59,6 +59,28 @@ export function cumplimiento(p: Project): FilaCumpl[] {
   });
 }
 
+/** Series de ØDN que admite cada tipo de elemento comercial (las mismas tablas que usan las fichas del módulo 6). */
+const SERIES_ELEMENTO: { re: RegExp; nombre: string; dn: number[]; ficha: string }[] = [
+  { re: /damper|compuerta/i, nombre: 'damper', dn: DAMPER_DN, ficha: '6.6' },
+  { re: /v[aá]lvula|mariposa/i, nombre: 'válvula de mariposa', dn: VALVULA_ND, ficha: '6.30' },
+  { re: /junta|conector flexible/i, nombre: 'junta flexible', dn: JUNTA_DN, ficha: '6.10' },
+];
+export const serieDeElemento = (texto: string) => SERIES_ELEMENTO.find(x => x.re.test(texto));
+
+/** Comprobaciones cruzadas entre los datos del proyecto (tramos y pérdidas) y las series normalizadas de las fichas del módulo 6. */
+export function coherenciaComponentes(p: Project): Incumplimiento[] {
+  const out: Incumplimiento[] = [];
+  p.ducts.forEach(r => {
+    const x = serieDeElemento(r.elemento ?? ''); const d = esCirc(r) ? r.fDiam : null;
+    if (x && d != null && !x.dn.includes(d)) out.push({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'aviso', tipo: 'componentes', mensaje: `Ø${d} no está en la serie de ${x.nombre} (ficha ${x.ficha}): ${x.dn.join(', ')}` });
+  });
+  p.losses.forEach(r => {
+    const x = serieDeElemento(r.accesorio ?? ''); if (!x || r.tipo !== 'Circular' || r.diam == null) return;
+    if (!x.dn.includes(r.diam)) out.push({ modulo: 'perdidas', uid: r.uid, ref: [r.n1, r.n2, r.n3].filter(v => v != null).join('.'), linea: r.nLinea, gravedad: 'aviso', tipo: 'componentes', mensaje: `${r.accesorio}: Ø${r.diam} no está en la serie de ${x.nombre} (ficha ${x.ficha}): ${x.dn.join(', ')}` });
+  });
+  return out;
+}
+
 /** Comprobaciones de coherencia del proyecto (sin cálculos nuevos): siempre «aviso». */
 export function coherencia(p: Project): Incumplimiento[] {
   const out: Incumplimiento[] = [];
@@ -85,6 +107,8 @@ export function coherencia(p: Project): Incumplimiento[] {
     if (r.padre && dr > da * 1.05) out.push(mk(r, 'coherencia', `El ramal (ØDh ${n1(dr, 0)} mm) es mayor que el tramo del que sale ${a.codigo || a.id} (${n1(da, 0)} mm)`));
     else if (dr < da * 0.6) out.push(mk(r, 'coherencia', `Reducción brusca respecto a ${a.codigo || a.id}: ØDh ${n1(da, 0)} → ${n1(dr, 0)} mm (${Math.round((1 - dr / da) * 100)} %); revisar si hace falta transición`));
   });
+  // 6) Elementos comerciales con Ø fuera de su serie
+  out.push(...coherenciaComponentes(p));
   // 5) Sin bloque
   p.ducts.forEach(r => { if (!(r.bloque ?? '').trim() && (r.linea || r.eCaudal)) out.push(mk(r, 'coherencia', 'Sin bloque asignado (no saldrá en «Conductos por bloque»)')); });
   return out;

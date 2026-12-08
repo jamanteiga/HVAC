@@ -28,5 +28,16 @@ describe('cumplimiento y coherencia', () => {
     expect(h).toMatch(/repetido/); expect(h).toMatch(/Sin bloque/);
     p.ducts[0].fDiam = 200; expect(cumplimiento(p)[0].celdas.esp.e).toBe('ok');
   });
+  it('elementos comerciales con Ø fuera de su serie (tramos y pérdidas)', async () => {
+    const { coherencia } = await import('./cumplimiento');
+    const { DAMPER_DN, JUNTA_DN } = await import('./components');
+    const fuera = (dn: number[]) => { let d = 123; while (dn.includes(d)) d++; return d; };
+    const p: any = newProject();
+    p.ducts = [mk('a', { codigo: '1', linea: 'L1', bloque: 'B', forma: 'Circular', fDiam: fuera(DAMPER_DN), elemento: 'Damper regulación' }), mk('b', { codigo: '2', linea: 'L2', bloque: 'B', forma: 'Circular', fDiam: DAMPER_DN[0], elemento: 'Damper regulación' })];
+    p.losses = [{ uid: 'l1', n1: 1, n2: 2, n3: null, sistema: '', nLinea: 'L9', tipo: 'Circular', accesorio: 'Conector flexible', caudal: null, alto: null, ancho: null, ovAlto: null, ovAncho: null, diam: fuera(JUNTA_DN), longitud: null, material: '' }];
+    const av = coherencia(p).filter(x => x.tipo === 'componentes');
+    expect(av.map(x => x.uid).sort()).toEqual(['a', 'l1']);
+    expect(av.find(x => x.uid === 'l1')!.modulo).toBe('perdidas');
+  });
   it('proyecto vacío: sin filas ni avisos', async () => { const { cumplimiento, coherencia } = await import('./cumplimiento'); expect(cumplimiento(newProject())).toEqual([]); expect(coherencia(newProject())).toEqual([]); });
 });

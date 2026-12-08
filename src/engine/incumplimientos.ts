@@ -5,7 +5,7 @@ import { calcGrille } from './grilles';
 export const MAX_ASPECTO = 3.5;
 export type Gravedad = 'error' | 'aviso';
 export interface Incumplimiento {
-  modulo: 'ductos' | 'rejillas';
+  modulo: 'ductos' | 'rejillas' | 'perdidas';
   uid: string;
   ref: string;       // Ref. del árbol (1, 2A…) o NR de la rejilla
   linea: string;     // Nº línea / denotación

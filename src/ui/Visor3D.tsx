@@ -325,3 +325,8 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     <div style={{ fontSize: 12, opacity: 0.7, padding: '4px 2px' }}>Arrastrar: girar · rueda: zoom · botón derecho: desplazar. Modelo esquemático generado con los datos del formulario.{escena.nota ? ' ' + escena.nota : ''}</div>
   </div>;
 }
+
+/** Grupo de three.js con todas las piezas de la escena (también lo usan los planos 2D en PDF). */
+export function grupoDeEscena(escena: Escena): THREE.Group {
+  const g = new THREE.Group(); escena.piezas.forEach(p => g.add(objetoPieza(p))); return g;
+}
