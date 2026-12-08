@@ -17,21 +17,62 @@ export const PALETTES: Record<ThemeId, Palette> = {
 const KEY = 'hvac.theme';
 const ANTIGUOS: Record<string, ThemeId> = { azulado: 'medio', gris: 'grisClaro' };
 const initial = (): ThemeId => { try { const v = localStorage.getItem(KEY) ?? ''; const t = (ANTIGUOS[v] ?? v) as ThemeId; if (PALETTES[t]) return t; } catch { /* */ } return 'claro'; };
-export const useUi = create<{ theme: ThemeId; setTheme: (t: ThemeId) => void }>(set => ({
+/** Personalización visual sobre cualquiera de los cinco modos. */
+export interface Custom { accent: string; fontScale: number; radius: 'recto' | 'suave' | 'redondo'; density: 'compacta' | 'normal' | 'amplia'; font: 'sistema' | 'segoe' | 'serif' | 'mono'; contraste: boolean }
+export const CUSTOM0: Custom = { accent: '', fontScale: 100, radius: 'suave', density: 'normal', font: 'sistema', contraste: false };
+export const FUENTES: Record<Custom['font'], { nombre: string; css: string }> = {
+  sistema: { nombre: 'Sistema', css: '"Segoe UI Variable","Segoe UI",system-ui,"Noto Sans KR","Malgun Gothic",sans-serif' },
+  segoe: { nombre: 'Arial / Helvetica', css: 'Arial,Helvetica,"Noto Sans KR","Malgun Gothic",sans-serif' },
+  serif: { nombre: 'Con serifa', css: 'Georgia,"Times New Roman","Noto Serif KR",serif' },
+  mono: { nombre: 'Monoespaciada', css: '"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace' },
+};
+const KC = 'hvac.theme.custom';
+const initCustom = (): Custom => { try { const v = JSON.parse(localStorage.getItem(KC) ?? 'null'); if (v && typeof v === 'object') return { ...CUSTOM0, ...v, fontScale: Math.min(140, Math.max(80, Number(v.fontScale) || 100)) }; } catch { /* */ } return CUSTOM0; };
+export const useUi = create<{ theme: ThemeId; setTheme: (t: ThemeId) => void; custom: Custom; setCustom: (c: Partial<Custom>) => void; resetCustom: () => void }>(set => ({
   theme: initial(),
   setTheme: t => { try { localStorage.setItem(KEY, t); } catch { /* */ } set({ theme: t }); },
+  custom: initCustom(),
+  setCustom: c => set(s => { const custom = { ...s.custom, ...c }; try { localStorage.setItem(KC, JSON.stringify(custom)); } catch { /* */ } return { custom }; }),
+  resetCustom: () => { try { localStorage.removeItem(KC); } catch { /* */ } set({ custom: CUSTOM0 }); },
 }));
 
-export function applyPalette(id: ThemeId) {
-  const p = PALETTES[id], r = document.documentElement.style;
+// ---- utilidades de color ----
+const hex = (h: string): [number, number, number] => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); const n = m ? parseInt(m[1], 16) : 0x0067c0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const toHex = (c: number[]) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mezcla = (h: string, to: number, k: number) => toHex(hex(h).map(v => v + (to - v) * k));
+const lum = (h: string) => { const [r, g, b] = hex(h).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const sobreColor = (h: string) => (lum(h) > 0.45 ? '#000000' : '#ffffff');
+/** Paleta efectiva: la del modo, con el color de acento y el contraste alto personalizados. */
+export function paletaEfectiva(id: ThemeId, c: Custom): Palette {
+  const p = { ...PALETTES[id] };
+  if (c.accent) p.accent = c.accent;
+  if (c.contraste) { p.text = p.dark ? '#ffffff' : '#000000'; p.subtle = p.dark ? '#e6e6e6' : '#1f1f1f'; p.border = p.dark ? '#c8c8c8' : '#4a4a4a'; p.border2 = p.dark ? '#9a9a9a' : '#7a7a7a'; }
+  return p;
+}
+const ESC_RADIO = { recto: [0, 0, 0, 0], suave: [2, 4, 6, 8], redondo: [6, 10, 14, 18] } as const;
+
+export function applyPalette(id: ThemeId, c: Custom = CUSTOM0) {
+  const p = paletaEfectiva(id, c), r = document.documentElement.style;
   r.setProperty('--bg', p.bg); r.setProperty('--surface', p.surface); r.setProperty('--nav', p.nav); r.setProperty('--border', p.border); r.setProperty('--border2', p.border2);
-  r.setProperty('--hdr', p.hdr); r.setProperty('--text', p.text); r.setProperty('--subtle', p.subtle); r.setProperty('--best', p.best); r.setProperty('--accent', p.accent); r.setProperty('--over', p.dark ? '#ff8a80' : '#c42b1c'); r.setProperty('--err', p.dark ? '#ff8a80' : '#c50f1f'); r.setProperty('--warn', p.dark ? '#ffb454' : '#b36b00'); r.setProperty('--ok', p.dark ? '#6ccb5f' : '#107c10');
-  document.body.style.background = p.bg; document.body.style.color = p.text; r.colorScheme = p.dark ? 'dark' : 'light';
+  r.setProperty('--hdr', p.hdr); r.setProperty('--text', p.text); r.setProperty('--subtle', p.subtle); r.setProperty('--best', p.best); r.setProperty('--accent', p.accent);
+  r.setProperty('--over', p.dark ? '#ff8a80' : '#c42b1c'); r.setProperty('--err', p.dark ? '#ff8a80' : '#c50f1f'); r.setProperty('--warn', p.dark ? '#ffb454' : '#b36b00'); r.setProperty('--ok', p.dark ? '#6ccb5f' : '#107c10');
+  r.setProperty('--radius', ESC_RADIO[c.radius][1] + 'px'); r.setProperty('--font', FUENTES[c.font].css);
+  document.body.style.background = p.bg; document.body.style.color = p.text; document.body.style.fontFamily = FUENTES[c.font].css; r.colorScheme = p.dark ? 'dark' : 'light';
 }
 
-export function fluentTheme(id: ThemeId): Theme {
-  const p = PALETTES[id]; const base = p.dark ? webDarkTheme : webLightTheme;
-  return { ...base,
+export function fluentTheme(id: ThemeId, c: Custom = CUSTOM0): Theme {
+  const p = paletaEfectiva(id, c); const base = p.dark ? webDarkTheme : webLightTheme, k = c.fontScale / 100;
+  const marca = c.accent ? {
+    colorBrandBackground: c.accent, colorBrandBackgroundHover: mezcla(c.accent, p.dark ? 255 : 0, 0.12), colorBrandBackgroundPressed: mezcla(c.accent, p.dark ? 255 : 0, 0.24), colorBrandBackgroundSelected: mezcla(c.accent, p.dark ? 255 : 0, 0.18),
+    colorCompoundBrandBackground: c.accent, colorCompoundBrandBackgroundHover: mezcla(c.accent, p.dark ? 255 : 0, 0.12), colorCompoundBrandBackgroundPressed: mezcla(c.accent, p.dark ? 255 : 0, 0.24),
+    colorBrandForeground1: p.dark ? mezcla(c.accent, 255, 0.35) : c.accent, colorBrandForeground2: p.dark ? mezcla(c.accent, 255, 0.45) : mezcla(c.accent, 0, 0.1), colorBrandForegroundLink: p.dark ? mezcla(c.accent, 255, 0.35) : c.accent,
+    colorBrandStroke1: c.accent, colorBrandStroke2: mezcla(c.accent, 255, 0.5), colorCompoundBrandStroke: c.accent, colorCompoundBrandForeground1: p.dark ? mezcla(c.accent, 255, 0.35) : c.accent,
+    colorNeutralForegroundOnBrand: sobreColor(c.accent), colorNeutralForegroundInverted: sobreColor(c.accent),
+  } : {};
+  const [rs, rm, rl, rx] = ESC_RADIO[c.radius];
+  const tam = Object.fromEntries((['fontSizeBase100', 'fontSizeBase200', 'fontSizeBase300', 'fontSizeBase400', 'fontSizeBase500', 'fontSizeBase600', 'fontSizeHero700', 'fontSizeHero800', 'fontSizeHero900', 'fontSizeHero1000', 'lineHeightBase100', 'lineHeightBase200', 'lineHeightBase300', 'lineHeightBase400', 'lineHeightBase500', 'lineHeightBase600'] as const).map(n => [n, `${Math.round(parseFloat((base as unknown as Record<string, string>)[n]) * k * 10) / 10}px`]));
+  return { ...base, ...marca, ...tam,
+    fontFamilyBase: FUENTES[c.font].css, borderRadiusSmall: `${rs}px`, borderRadiusMedium: `${rm}px`, borderRadiusLarge: `${rl}px`, borderRadiusXLarge: `${rx}px`,
     colorNeutralBackground1: p.surface, colorNeutralBackground1Hover: p.hover, colorNeutralBackground1Pressed: p.selected, colorNeutralBackground1Selected: p.selected,
     colorNeutralBackground2: p.bg, colorNeutralBackground3: p.nav, colorSubtleBackgroundHover: p.hover, colorSubtleBackgroundPressed: p.selected,
     colorNeutralForeground1: p.text, colorNeutralForeground2: p.text, colorNeutralForeground3: p.subtle,
@@ -39,12 +80,12 @@ export function fluentTheme(id: ThemeId): Theme {
   };
 }
 
-export function gridThemeFor(id: ThemeId) {
-  const p = PALETTES[id];
+export function gridThemeFor(id: ThemeId, c: Custom = CUSTOM0) {
+  const p = paletaEfectiva(id, c);
   const base = p.dark ? themeQuartz.withPart(colorSchemeDark) : themeQuartz;
   return base.withParams({
-    accentColor: p.accent, fontFamily: '"Segoe UI Variable","Segoe UI",system-ui,sans-serif', fontSize: 12.5,
+    accentColor: p.accent, fontFamily: FUENTES[c.font].css, fontSize: Math.round(12.5 * c.fontScale) / 100,
     backgroundColor: p.surface, foregroundColor: p.text, headerBackgroundColor: p.hdr, headerTextColor: p.text, headerFontWeight: 600,
-    borderColor: p.border, borderRadius: 6, rowHoverColor: p.hover, selectedRowBackgroundColor: p.selected, spacing: 5,
+    borderColor: p.border, borderRadius: ESC_RADIO[c.radius][1], rowHoverColor: p.hover, selectedRowBackgroundColor: p.selected, spacing: c.density === 'compacta' ? 3.5 : c.density === 'amplia' ? 7.5 : 5,
   });
 }

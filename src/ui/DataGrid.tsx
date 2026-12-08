@@ -90,7 +90,7 @@ export function DataGrid(p: Props) {
     const f = found[i]; a.ensureIndexVisible(f.r, 'middle'); a.ensureColumnVisible(f.c); a.setFocusedCell(f.r, f.c); a.getDisplayedRowAtIndex(f.r)?.setSelected(true);
     setHit({ n: i + 1, de: found.length });
   };
-  const sel = p.selectedId; const theme = useUi(s => s.theme);
+  const sel = p.selectedId; const theme = useUi(s => s.theme), custom = useUi(s => s.custom);
   // Selecciona y muestra en pantalla la fila indicada desde fuera (por ejemplo, al saltar desde el informe de incumplimientos).
   const mostrar = () => { const a = api.current; if (!a || !sel) return; const n = a.getRowNode(sel); if (n) { if (!n.isSelected()) n.setSelected(true); a.ensureNodeVisible(n, 'middle'); } };
   useEffect(() => { mostrar(); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -115,7 +115,7 @@ export function DataGrid(p: Props) {
       <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
           onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
-          theme={gridThemeFor(theme)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
+          theme={gridThemeFor(theme, custom)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}

@@ -21,13 +21,14 @@ const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.M
 import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 import { LANGS, Lang, tr, useLang } from './i18n';
+import { Personalizar } from './ui/Personalizar';
 
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
   const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
-  const { theme, setTheme } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const { theme, setTheme, custom } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
   const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
   const arrastrarNav = (e: React.MouseEvent) => {
@@ -36,7 +37,7 @@ export default function App() {
     const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('hvac.navW', String(Math.round(w))); } catch { /* */ } };
     document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   };
-  useEffect(() => applyPalette(theme), [theme]);
+  useEffect(() => applyPalette(theme, custom), [theme, custom]);
   // Deshacer/rehacer global (no interfiere con el deshacer propio de los campos de texto) y aviso al cerrar con cambios sin copia en archivo.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -50,7 +51,7 @@ export default function App() {
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('beforeunload', bye); };
   }, []);
   return (
-    <FluentProvider theme={fluentTheme(theme)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
+    <FluentProvider theme={fluentTheme(theme, custom)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', height: '100%' }}>
         <nav className="no-print" style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación</Text></div>
@@ -78,6 +79,7 @@ export default function App() {
             <Dropdown style={{ width: '100%', minWidth: 0 }} value={LANGS.find(x => x.id === lang)!.name} selectedOptions={[lang]} onOptionSelect={(_, o) => setLang(o.optionValue as Lang)} data-testid="sel-idioma">
               {LANGS.map(k => <Option key={k.id} value={k.id}>{k.name}</Option>)}
             </Dropdown>
+            <Personalizar />
           </div>
         </nav>
         <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />

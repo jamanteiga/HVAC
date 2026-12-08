@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { DIC } from './i18n/dic';
+import { PT } from './i18n/dic_pt';
+import { KO } from './i18n/dic_ko';
 
 /** Idiomas de la interfaz. El texto original de la aplicación está en español y es la clave del diccionario. */
-export type Lang = 'es' | 'gl' | 'en';
-export const LANGS: { id: Lang; name: string }[] = [{ id: 'es', name: 'Español' }, { id: 'gl', name: 'Galego' }, { id: 'en', name: 'English' }];
+export type Lang = 'es' | 'gl' | 'en' | 'pt' | 'ko';
+export const LANGS: { id: Lang; name: string }[] = [{ id: 'es', name: 'Español' }, { id: 'gl', name: 'Galego' }, { id: 'en', name: 'English' }, { id: 'pt', name: 'Português (Brasil)' }, { id: 'ko', name: '한국어' }];
 const KEY = 'hvac.lang';
-const initial = (): Lang => { try { const v = localStorage.getItem(KEY); if (v === 'es' || v === 'gl' || v === 'en') return v; } catch { /* */ } return 'es'; };
+const initial = (): Lang => { try { const v = localStorage.getItem(KEY); if (LANGS.some(k => k.id === v)) return v as Lang; } catch { /* */ } return 'es'; };
 export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>(set => ({
   lang: initial(),
   setLang: l => { try { localStorage.setItem(KEY, l); } catch { /* */ } set({ lang: l }); },
@@ -14,10 +16,10 @@ export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>(set =>
 type Idx = { exact: Map<string, string>; tpl: { re: RegExp; out: string }[]; cache: Map<string, string> };
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TOK = /\{\*\}|\{\}/g; // {} = número, {*} = texto libre
-function build(col: 1 | 2): Idx {
+function build(col: 1 | 2 | 'pt' | 'ko'): Idx {
   const exact = new Map<string, string>(), tpl: Idx['tpl'] = [];
   for (const r of DIC) {
-    const es = r[0], out = r[col]; if (!out) continue;
+    const es = r[0], out = col === 'pt' ? (PT[es] || r[1]) : col === 'ko' ? (KO[es] || r[2]) : r[col]; if (!out) continue; // pt cae al gallego y ko al inglés si falta la traducción
     const toks = es.match(TOK);
     if (toks && es.replace(TOK, '') !== '') {
       const parts = es.split(TOK); let re = '^';
@@ -28,8 +30,8 @@ function build(col: 1 | 2): Idx {
   tpl.sort((a, b) => b.re.source.length - a.re.source.length);
   return { exact, tpl, cache: new Map() };
 }
-let IDX: Record<'gl' | 'en', Idx> | null = null;
-const idx = (l: 'gl' | 'en') => (IDX ??= { gl: build(1), en: build(2) })[l];
+let IDX: Record<'gl' | 'en' | 'pt' | 'ko', Idx> | null = null;
+const idx = (l: 'gl' | 'en' | 'pt' | 'ko') => (IDX ??= { gl: build(1), en: build(2), pt: build('pt'), ko: build('ko') })[l];
 
 /** Textos visibles sin traducción (solo se rellena con window.__i18nDebug = true). */
 export const FALTAN = new Set<string>();
