@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { catalogoTerminales, concordancia, cuelloDe, fichasDeLinea } from '../engine/terminales';
 import { SECCIONES } from './seccionesM6';
 import type { SubM6 } from './seccionesM6';
+import { avisosElemento } from '../engine/cumplimiento';
 import { useNav } from '../nav';
 import { notasConducto, ESPIRO_DIAMETROS, DAMPER_DN, ACOP_MACHO_DN, ACOP_HEMBRA_DN, JUNTA_DN, VALVULA_ND, DIF_PKA_DN, PLENUM_DN1 } from '../engine/components';
 import { esCirc, calcDuct } from '../engine/ducts';
@@ -89,6 +90,9 @@ export function EnlacesComp({ r }: { r: DuctRow }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
         {items.map(x => <Button key={x.sub} size="small" appearance="subtle" onClick={() => ir(x.num)} title="Abre la ficha en el módulo 6">{`${x.num} ${x.titulo.replace(/ \(.*/, '')}`}</Button>)}
       </div>
+      {avisosElemento(r.elemento ?? '', r.forma, circ ? d : null, r.forma === 'Circular-espiro').map((a, i) => (
+        <div key={i} data-testid="aviso-compat-tramo" style={{ color: '#b45309', fontSize: 12, marginTop: 3 }}>⚠ {a.mensaje} <Button size="small" appearance="subtle" onClick={() => ir(a.ficha)}>{`Ficha ${a.ficha}`}</Button></div>
+      ))}
       <TerminalFinal r={r} />
       {nc?.acero && <Text size={200} style={{ color: '#b00020', display: 'block', marginTop: 3 }}>Sección {nc.area.toFixed(3)} m² &gt; 0,075 m²: el conducto debe ser de acero (nota general 3e).</Text>}
     </div>

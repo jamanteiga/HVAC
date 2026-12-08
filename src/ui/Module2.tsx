@@ -10,6 +10,7 @@ import { catalogoTerminales, concordancia, cuelloDe } from '../engine/terminales
 import { saveToFile, openFromFile } from '../io/file';
 import { useStore, useSave } from '../store';
 import { useNav } from '../nav';
+import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
@@ -26,6 +27,13 @@ const boolCol = (field: string, h: string): ColDef => ({ field, headerName: h, w
 const selCol = (field: string, h: string, values: any[], width = 120): ColDef => ({ field, headerName: h, width, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values } });
 
 /** ØDh calculado con indicador a la derecha: ✔ verde si cumple; flecha roja hacia abajo si es menor (doble si falta ≥ 15 %). */
+/** Aviso de compatibilidad del accesorio con la forma y el Ø de la fila; el botón abre la ficha del módulo 6. */
+function AvisoCompat(p: any) {
+  const ir = useNav(x => x.setModule); const r = p.data; if (!r) return null;
+  const av = avisosElemento(r.accesorio ?? '', r.tipo, r.diam);
+  if (!av.length) return null;
+  return <button data-testid="aviso-compat" title={av.map(a => a.mensaje).join('\n') + '\nClic: abre la ficha ' + av[0].ficha} onClick={() => ir(av[0].ficha)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#b45309', fontWeight: 700 }}>⚠ ficha {av[0].ficha}</button>;
+}
 function IndicadorDh(p: any) {
   const c = p.data?._c; const dh = p.data?.dhDiagrama; const circ: React.CSSProperties = { position: 'absolute', right: 3, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, borderRadius: 8, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1 };
   let ico: React.ReactNode = null;
@@ -307,6 +315,7 @@ function Losses() {
     selCol('tipo', 'Tipo conducto', ['Circular', 'Rectangular', 'Oval'], 125),
     { field: 'local', headerName: 'Local', width: 190, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ['', ...localNames] } },
     { field: 'accesorio', headerName: 'Accesorio', width: 260, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: accNames, allowTyping: true, filterList: true, searchType: 'matchAny' } },
+    { headerName: 'Compat.', width: 110, editable: false, sortable: false, valueGetter: (x: any) => (x.data ? avisosElemento(x.data.accesorio ?? '', x.data.tipo, x.data.diam).map(a => a.mensaje).join(' | ') : ''), cellRenderer: AvisoCompat, headerTooltip: 'Avisa si el accesorio no existe para esta forma o ØDN; clic abre su ficha en el módulo 6' },
     calcCol('K', x => x._c.k, { width: 70, cellStyle: p => (p.data._c.k == null ? paint(COLORS.warn, false) : undefined) }),
     numCol('caudal', 'Q (m³/h)', { d: 1 }), calcCol('V (m/s)', x => x._c.v),
     numCol('alto', 'Alto rect. (mm)', { d: 0, width: 110 }), numCol('ancho', 'Ancho rect. (mm)', { d: 0, width: 115 }),

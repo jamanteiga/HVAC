@@ -196,3 +196,19 @@ export function escenaSeparador(p: { A: number; B: number; R: number }): Escena 
     { k: 'placa', nombre: 'Separador de agua', forma: rect(p.A - 2 * f + 20, p.B - 2 * f + 20, Math.max(R - f, 5)), t: 20, z: 25, color: INOX },
   ], nota: 'Marco fabricado para separadores de agua (hoja 34A): anillo de refuerzo con taladros M10 sobre la chapa del casco y separador atornillado. A, B y R son dimensiones exteriores; B en vertical. Esquema.' };
 }
+
+/** Ensamblaje esquemático de una línea: cada elemento es un tramo a lo largo de Z con la sección que le corresponde (ilustrativo). */
+const COLOR_EL: Record<string, string> = { ducto: DUCTO, codo: '#6f9ccf', derivacion: '#6f9ccf', reduccion: '#7fb3a0', transicion: '#7fb3a0', acoplamiento: ACERO, tapon: ESTR, junta: JUNTA, juntaFlex: JUNTA, brida: ACERO, damper: '#c98b5a', valvula: '#c98b5a', terminal: '#b58fd0' };
+export function escenaLinea(els: { kind: string; entrada: { t: 'circ'; d: number } | { t: 'rect'; a: number; b: number } | null; salida: { t: 'circ'; d: number } | { t: 'rect'; a: number; b: number } | null; largo: number }[]): Escena | null {
+  const piezas: Pieza[] = []; let z = 0;
+  const forma = (d: NonNullable<(typeof els)[number]['entrada']>) => d.t === 'circ' ? ({ t: 'circ', d: d.d } as const) : ({ t: 'rect', w: d.b, h: d.a } as const);
+  const sec = (d: NonNullable<(typeof els)[number]['entrada']>) => d.t === 'circ' ? ({ t: 'circ', d: d.d, cy: 0 } as const) : ({ t: 'rect', h: d.a, w: d.b, cy: 0 } as const);
+  for (const [i, e] of els.entries()) {
+    if (!e.entrada || !(e.largo > 0)) return piezas.length ? { piezas, nota: 'Línea incompleta: solo se dibujan los elementos con dimensión.' } : null;
+    const nombre = `${i + 1} ${e.kind}`, color = COLOR_EL[e.kind] ?? DUCTO;
+    if (e.kind === 'brida') { const f = e.entrada; const g = f.t === 'circ' ? { t: 'circ', d: f.d + 80 } as const : { t: 'rect', w: f.b + 80, h: f.a + 80 } as const; piezas.push({ k: 'placa', nombre, forma: g, hueco: forma(f), t: Math.max(e.largo, 6), z, color }); z += Math.max(e.largo, 6); continue; }
+    if ((e.kind === 'reduccion' || e.kind === 'transicion') && e.salida) { piezas.push({ k: 'loft', nombre, s1: sec(e.entrada), s2: sec(e.salida), L: e.largo, stub: 0, color }); z += e.largo; continue; }
+    piezas.push({ k: 'tubo', nombre, forma: forma(e.entrada), pared: 2, largo: e.largo, z, color }); z += e.largo;
+  }
+  return piezas.length ? { piezas, nota: 'Ensamblaje esquemático: los codos y derivaciones se dibujan rectos; es ilustrativo.' } : null;
+}
