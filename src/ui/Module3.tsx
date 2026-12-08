@@ -18,7 +18,7 @@ export function Module3() {
         <Title3 style={{ marginRight: 'auto' }}>Reportes</Title3>
         {busy && <Spinner size="tiny" />}
         <Button icon={<DocumentPdf24Regular />} onClick={() => run(() => exportPdf(p, sel))}>Exportar PDF</Button>
-        <Button icon={<DocumentPdf24Regular />} disabled={!p.ducts.length} title="Un PDF por sistema: conductos, cumplimiento, avisos y fichas del módulo 6 aplicables (con COPIC). El navegador puede pedir permiso para varias descargas." onClick={() => run(async () => { await exportPaquetePdf(p); })}>{`Paquete PDF por sistema (${sistemasDelProyecto(p).length})`}</Button>
+        <Button icon={<DocumentPdf24Regular />} disabled={!p.ducts.length} title="Un PDF por sistema: conductos, cumplimiento, avisos y fichas del módulo 6 aplicables. El navegador puede pedir permiso para varias descargas." onClick={() => run(async () => { await exportPaquetePdf(p); })}>{`Paquete PDF por sistema (${sistemasDelProyecto(p).length})`}</Button>
         <Button icon={<Table24Regular />} onClick={() => run(() => exportExcel(p, sel))}>Exportar Excel</Button>
         <Button icon={<DocumentText24Regular />} onClick={() => run(() => exportWord(p, sel))}>Exportar Word</Button>
         <ArrowDownload24Regular />

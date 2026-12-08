@@ -35,8 +35,8 @@ export function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
             ? <Row label="Espesor de la brida (espirotubo)" color={C.mid} unit="mm">{r ? fmt(espesorEspiro(dd!), 1) : ''}</Row>
             : <Row label="Espesor de la brida" color={C.mid} unit="mm">3</Row>}
           {esp
-            ? <Row label="COPIC · espirotubo" color={C.mid} unit="">{r ? ESPIRO_COPIC[dd!] ?? '' : ''}</Row>
-            : <Row label="COPIC · chapa de acero galvanizada, 3 mm de espesor" color={C.mid} unit="">11614801</Row>}
+            ? <Row label="Material · espirotubo" color={C.mid} unit="">{null}</Row>
+            : <Row label="Material · chapa de acero galvanizada, 3 mm de espesor" color={C.mid} unit="">{null}</Row>}
           <Row label="ØDi" color={C.out} unit="mm" bold>{r ? fmt(r.Di) : ''}</Row>
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>
@@ -85,10 +85,10 @@ export function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
           <Row label="F1 aplicado" color={C.mid} unit="mm"><span style={rojo(r?.f1Corregido)}>{r ? fmt(r.F1) : ''}</span></Row>
           <Row label="F2 aplicado" color={C.mid} unit="mm"><span style={rojo(r?.f2Corregido)}>{r ? fmt(r.F2) : ''}</span></Row>
           {tipo === 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">4</Row>}
-          {tipo === 1 && <Row label="COPIC · chapa de acero galvanizada, 4 mm de espesor" color={C.mid} unit="">11614926</Row>}
+          {tipo === 1 && <Row label="Material · chapa de acero galvanizada, 4 mm de espesor" color={C.mid} unit="">{null}</Row>}
           {tipo !== 1 && <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>}
           {tipo === 3 && <Row label="R (radio de esquina)" color={C.mid} unit="mm">15</Row>}
-          <Row label={tipo === 3 ? 'COPIC · chapa de 6 mm' : r ? `COPIC · ${r.material}` : tipo === 1 ? 'COPIC · chapa de 6 mm (F > 35) / perfil 35x6 (F = 35)' : 'COPIC · chapa de 6 mm (F > 35) / pletina 35x6 (F = 35)'} color={C.mid} unit="">{r ? r.copic : ''}</Row>
+          <Row label={tipo === 3 ? 'Material · chapa de 6 mm' : r ? `Material · ${r.material}` : tipo === 1 ? 'Material · chapa de 6 mm (F > 35) / perfil 35x6 (F = 35)' : 'Material · chapa de 6 mm (F > 35) / pletina 35x6 (F = 35)'} color={C.mid} unit="">{null}</Row>
           <Row label="Ancho total exterior brida (D) = B + 2·F2" color={C.out} unit="mm" bold>{r ? fmt(r.D) : ''}</Row>
           <Row label="Alto total brida (E) = C + 2·F1" color={C.out} unit="mm" bold>{r ? fmt(r.E) : ''}</Row>
           <Row label="n (nº de taladros Ø12)" color={C.out} unit="" bold>{r ? r.n : ''}</Row>
@@ -186,7 +186,7 @@ export function BridaCircularTipo2() {
           <Row label="F aplicado" color={C.mid} unit="mm"><span style={{ color: r?.fCorregido ? '#b00020' : undefined }}>{r ? fmt(r.fAplicado, 2) : ''}</span></Row>
           <Row label="n calculado = ØDb · 3,14 / 60" color={C.mid} unit="">{r ? fmt(r.nCalc, 2) : ''}</Row>
           <Row label="Espesor de la brida" color={C.mid} unit="mm">6</Row>
-          <Row label="COPIC · chapa de 6 mm" color={C.mid} unit="">11614926</Row>
+          <Row label="Material · chapa de 6 mm" color={C.mid} unit="">{null}</Row>
           <Row label="ØD1" color={C.out} unit="mm" bold>{r ? fmt(r.D1) : ''}</Row>
           <Row label="ØDb" color={C.out} unit="mm" bold>{r ? fmt(r.Db) : ''}</Row>
           <Row label="ØDe" color={C.out} unit="mm" bold>{r ? fmt(r.De) : ''}</Row>

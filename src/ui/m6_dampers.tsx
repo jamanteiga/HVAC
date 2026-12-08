@@ -34,7 +34,6 @@ export function DamperPag({ tipo }: { tipo: DamperTipo }) {
           {r?.D != null && <Row label="ØD · diámetro exterior (con aislamiento)" color={C.out} unit="mm" bold>{r?.D ? String(r.D) : ''}</Row>}
           <Row label="L · longitud" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
-          <Row label="① COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
           {notaJ(`${cfg.desc} Valores de la tabla de la hoja ${dat.hoja}${tipo === 'anti' || tipo === 'antiAis' ? '' : ' (rotulada «4N-1» en el plano)'}${dat.aviso ? ' ' + dat.aviso : ''}.${(tipo === 'reg' || tipo === 'regAis') ? ' Para regular el caudal puede instalarse, como alternativa, el diafragma de la hoja 20B.' : ''}`)}
           <Fila3D id={cfg.id} escena={r ? escenaDamper({ d, L: r.L, D: r.D, tipo }) : null} />
         </tbody>
@@ -92,7 +91,7 @@ export function DiafragmaPag() {
           <Row label="D · alto de la abertura (se fija en las pruebas del sistema)" color={C.in} unit="mm">{inp(dd, setDd)}</Row>
           <Row label="C = A · D / B · ancho de la abertura (A/B = C/D)" color={C.out} unit="mm" bold>{r.C != null ? fmt(r.C, 1) : ''}</Row>
           <Row label="F = (A − C) / 2 · margen lateral" color={C.out} unit="mm" bold>{r.F != null ? fmt(r.F, 1) : ''}</Row>
-          {DIAFRAGMA_MAT.map(x => <Row key={x.id} label={`${x.id} · ${x.desc}`} color={C.mid} unit="COPIC">{x.copic}</Row>)}
+          {DIAFRAGMA_MAT.map(x => <Row key={x.id} label={`${x.id} · ${x.desc}`} color={C.mid} unit="">{null}</Row>)}
           {notaJ('Las dimensiones D1, C y D se determinarán durante las pruebas del sistema; las del plano son orientativas. Para tipos de brida, materiales y detalles ver hoja 6A. Diafragma circular: diámetro interior Di del conducto (det. 20B-1). El diafragma es una placa con una abertura que se monta entre dos bridas y estrangula el paso para equilibrar caudales (alternativa al damper regulador).')}
           <Fila3D id="dfg" escena={r.C != null && n(a) && n(b) && n(dd) ? escenaDiafragma({ A: n(a)!, B: n(b)!, C: r.C, D: n(dd)! }) : null} />
           <FilasBrida pre="dfgb" pedirDucto est0="no" tipo0="rectangular" />

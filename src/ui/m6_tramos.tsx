@@ -60,7 +60,7 @@ export function CorteTramos() {
             <tr><td style={{ ...cell, background: C.out, fontWeight: 700 }}>Uniones (cada una: 2 bridas + junta)</td><td style={{ ...cell, fontWeight: 700 }}>{r.nUniones}</td><td style={cell} /></tr>
             <tr><td style={{ ...cell, background: C.out, fontWeight: 700 }}>Bridas / juntas en total</td><td style={{ ...cell, fontWeight: 700 }} data-testid="cor-piezas">{r.nBridas} / {r.nJuntas}</td><td style={cell} /></tr>
             <tr><td style={{ ...cell, background: C.out, fontWeight: 700 }}>Masa total (conducto + bridas)</td><td style={{ ...cell, fontWeight: 700 }}>{fmt(r.masaTotal, 1)}</td><td style={cell}>kg</td></tr>
-            <tr><td style={{ ...cell, background: C.mid }}>COPIC brida · junta</td><td style={cell}>{r.copicBrida} · {r.copicJunta}</td><td style={cell} /></tr>
+            
           </>}
           <Fila3D escena={escena} id="corteTramos" />
         </tbody>

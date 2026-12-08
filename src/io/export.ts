@@ -9,7 +9,7 @@ import { calcDuct, nivelesDuctos, ordenArbol } from '../engine/ducts';
 import { cumplimiento, coherencia } from '../engine/cumplimiento';
 import { incumplimientos } from '../engine/incumplimientos';
 import { fichasDeLinea } from '../engine/terminales';
-import { ESPIRO_COPIC, notasConducto } from '../engine/components';
+import { notasConducto } from '../engine/components';
 import { SECCIONES } from '../ui/seccionesM6';
 import { ESTADOS_LINEA } from '../engine/types';
 
@@ -100,7 +100,7 @@ export async function exportDuctosExcel(p: Project) {
   saveAs(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname(p, 'xlsx').replace('HVAC_', 'Conductos_'));
 }
 
-/** Paquete de documentación: un PDF por sistema con tablas del módulo 2, cumplimiento, avisos y fichas del módulo 6 aplicables a cada línea (con COPIC). */
+/** Paquete de documentación: un PDF por sistema con tablas del módulo 2, cumplimiento, avisos y fichas del módulo 6 aplicables a cada línea . */
 export function sistemasDelProyecto(p: Project): string[] { return [...new Set(p.ducts.map(r => String(r.sistema ?? 'sin sistema')))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })); }
 export async function exportPaquetePdf(p: Project, sistemas?: string[]) {
   const lista = sistemas ?? sistemasDelProyecto(p);
@@ -128,11 +128,11 @@ function pdfSistema(p: Project, sis: string) {
   y = tabla(y, ['Gravedad', 'Ref.', 'Nº línea', 'Detalle'], av.length ? av.map(i => [i.gravedad === 'error' ? 'Incumple' : 'Aviso', i.ref, i.linea, i.mensaje]) : [['', '', '', 'Sin incumplimientos ni avisos']]);
   y = sec('4. Fichas del módulo 6 aplicables a cada línea', y);
   doc.setFontSize(8); doc.setTextColor(179, 0, 32); doc.setFont('helvetica', 'bold'); doc.text('USAR BAJO SU RESPONSABILIDAD', 14, y + 5); doc.setTextColor(0); doc.setFont('helvetica', 'normal');
-  y = tabla(y + 6, ['Ref.', 'Nº línea', 'Medidas', 'COPIC espirotubo', 'Fichas aplicables (apartado del módulo 6)', 'Observaciones'],
+  y = tabla(y + 6, ['Ref.', 'Nº línea', 'Medidas', 'Fichas aplicables (apartado del módulo 6)', 'Observaciones'],
     ducts.map(r => {
       const circ = r.forma ? r.forma.startsWith('Circular') : (r.fDiam ?? 0) > 0, nc = notasConducto(circ ? { d: r.fDiam } : { a: r.fAlto, b: r.fAncho });
       const fichas = fichasDeLinea(r).map(sb => SECCIONES.find(x => x.sub === sb)).filter(Boolean).map(x => `${x!.num} ${x!.titulo.replace(/ \(.*/, '')}`).join('; ');
-      return [r.codigo ?? '', r.linea ?? '', circ ? (r.fDiam ? `Ø${r.fDiam}` : '') : r.fAlto && r.fAncho ? `${r.fAlto}×${r.fAncho}` : '', circ && r.fDiam ? ESPIRO_COPIC[r.fDiam] ?? '' : '', fichas, nc?.acero ? `Sección ${nc.area.toFixed(3)} m² > 0,075 m²: acero (nota 3e)` : ''];
+      return [r.codigo ?? '', r.linea ?? '', circ ? (r.fDiam ? `Ø${r.fDiam}` : '') : r.fAlto && r.fAncho ? `${r.fAlto}×${r.fAncho}` : '', fichas, nc?.acero ? `Sección ${nc.area.toFixed(3)} m² > 0,075 m²: acero (nota 3e)` : ''];
     }));
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);

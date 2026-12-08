@@ -22,7 +22,7 @@ export function NwtHelicoidal() {
           {fotoJ(<FotoCotas cfg={COTAS['nwt-helic']} alt="Conducto helicoidal (det. 4A-1)" style={{ flex: '0 1 100%' }} v={{ Di: cn(d) }} />)}
           <Row label="ØDi · diámetro nominal (tabla 4A-2)" color={C.in} unit="mm">{selDN(dn, setDn, HELICOIDAL_DN)}</Row>
           <Row label="e · espesor del conducto (tabla 4A-2, acero galvanizado)" color={C.out} unit="mm" bold>{fmt(h.e, 1)}</Row>
-          <Row label="① COPIC · Spyroduct helicoidal NWT galvanizado" color={C.out} unit="" bold>{h.copic}</Row>
+          <Row label="① Material · Spyroduct helicoidal NWT galvanizado" color={C.out} unit="" bold>{null}</Row>
           <Row label="ØDe = ØDi + 2e · diámetro exterior" color={C.mid} unit="mm">{fmt(d + 2 * h.e, 1)}</Row>
           {notaJ('Espesor según tabla 4A-2: 0,5 mm hasta ØDN 200 y 0,8 mm desde ØDN 224. Aplicable a tramos finales de conducto que no atraviesan cubiertas ni mamparos. ' + NWT_NOTA)}
           <Fila3D id="nwh" inv3d={{ kind: 'tube', D: d, L: 3000 }} escena={escenaNWT({ tipo: 'helicoidal', dn: d, e: h.e })} />
@@ -55,7 +55,7 @@ export function NwtReduccion() {
           <Row label="e · espesor (tabla 4G-2, ØDN1)" color={C.out} unit="mm" bold>{r.e1 != null ? fmt(r.e1, 1) : ''}</Row>
           <Row label="a · embocadura (tabla 4G-2): extremo ØDN1 / extremo ØDN2" color={C.out} unit="mm" bold>{r.a1 != null ? `${r.a1} / ${r.a2}` : ''}</Row>
           <Row label="Longitud total = a + 10 + L + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
-          <Row label={exc === 'conc' ? '② COPIC · reducción de conducto de ventilación, galvanizada' : '③ COPIC · reducción excéntrica de conducto de ventilación, galvanizada'} color={C.mid} unit="">Catálogo COPIC</Row>
+          <Row label={exc === 'conc' ? '② Material · reducción de conducto de ventilación, galvanizada' : '③ Material · reducción excéntrica de conducto de ventilación, galvanizada'} color={C.mid} unit="">{null}</Row>
           {notaJ(NWT_NOTA)}
           <Fila3D id="nwr" inv3d={r.ok ? { kind: exc === 'exc' ? 'reducerNwtEcc' : 'reducerNwt', D: Number(d1), D2: Number(d2) } : null} escena={r.ok ? escenaNWT({ tipo: 'reduccion', dn1: Number(d1), dn2: Number(d2), L: r.L!, a1: r.a1!, a2: r.a2!, excentrica: exc === 'exc', ex: exc === 'exc' && xv != null && !xMal ? xv : undefined }) : null} />
         </tbody>
@@ -79,7 +79,7 @@ export function NwtAcoplamiento() {
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
           <Row label="a · tramo recto (embocadura)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
           <Row label="Longitud total = a + 10 + a" color={C.mid} unit="mm">{r.total != null ? fmt(r.total, 0) : ''}</Row>
-          <Row label="④ COPIC · acoplamiento para conducto de ventilación, galvanizado" color={C.mid} unit="">Catálogo COPIC</Row>
+          <Row label="④ Material · acoplamiento para conducto de ventilación, galvanizado" color={C.mid} unit="">{null}</Row>
           {notaJ(NWT_NOTA)}
           <Fila3D id="nwa" inv3d={{ kind: 'nippleNwt', D: d }} escena={r.a != null ? escenaNWT({ tipo: 'acoplamiento', dn: d, a: r.a }) : null} />
         </tbody>
@@ -103,7 +103,7 @@ export function NwtCodo({ c }: { c: (typeof CODOS_DET)[number] }) {
           <Row label={c.largo ? 'R1 = 1,5 · ØDN1' : 'R = ØDN1'} color={C.out} unit="mm" bold>{r.R != null ? fmt(r.R, 0) : ''}</Row>
           <Row label="e · espesor (tabla 4G-2)" color={C.out} unit="mm" bold>{r.e != null ? fmt(r.e, 1) : ''}</Row>
           <Row label="a · tramo recto (embocadura)" color={C.out} unit="mm" bold>{r.R != null ? '30' : ''}</Row>
-          <Row label={`${c.num} COPIC · codo de ${c.ang}°${c.ang === 90 ? (c.largo ? ' de radio largo' : ' de radio corto') : ''}, galvanizado`} color={C.mid} unit="">Catálogo COPIC</Row>
+          <Row label={`${c.num} Material · codo de ${c.ang}°${c.ang === 90 ? (c.largo ? ' de radio largo' : ' de radio corto') : ''}, galvanizado`} color={C.mid} unit="">{null}</Row>
           {notaJ((c.ang === 90 && !c.largo ? '(1) El codo de 90° de radio corto se usará solo cuando no sea posible usar el de radio largo. ' : '') + NWT_NOTA)}
           <Fila3D id={'nwc' + c.det} inv3d={{ kind: 'elbowNwt', D: d, angle: c.ang, rd: c.largo ? 1.5 : 1 }} escena={r.R != null ? escenaNWT({ tipo: 'codo', dn: d, ang: c.ang, R: r.R, a: 30 }) : null} />
         </tbody>
@@ -135,7 +135,7 @@ export function NwtDerivacion({ conica }: { conica: boolean }) {
           <Row label="a · embocadura (tabla 4G-2)" color={C.out} unit="mm" bold>{r.a != null ? String(r.a) : ''}</Row>
           {conica && okRed && r.ok && r.L2 != null && r.a != null && <Row label="Ángulo incluido del cono (referencia) = 2·atan[(ØDN1 − ØDN2)/2 / (L2 + 2a)]" color={C.mid} unit="°">{fmt(2 * Math.atan(((Number(d1) - Number(d2)) / 2) / (r.L2 + 2 * r.a)) * 180 / Math.PI, 1)}</Row>}
           {conica && okRed && r.ok && r.L2 != null && r.a != null && 2 * Math.atan(((Number(d1) - Number(d2)) / 2) / (r.L2 + 2 * r.a)) * 180 / Math.PI > 30 && <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>ⓘ Cono muy cerrado: la longitud del cono (L2 + 2a) depende solo de ØDN3, así que con ØDN1 − ØDN2 grande el ángulo supera los 30° orientativos. Conviene acercar ØDN2 a ØDN1 o usar una reducción aparte.</td></tr>}
-          <Row label={`${conica ? '⑬' : '⑪'} COPIC · ${conica ? 'derivación cónica' : 'derivación'} a 45° NWT, galvanizada`} color={C.mid} unit="">Catálogo COPIC</Row>
+          <Row label={`${conica ? '⑬' : '⑪'} Material · ${conica ? 'derivación cónica' : 'derivación'} a 45° NWT, galvanizada`} color={C.mid} unit="">{null}</Row>
           {notaJ('Siempre que sea posible usar una derivación a 45° en combinación con la reducción de «Reducciones para ducto circular no estanco», en vez de la «T» reducida a 45°. ' + NWT_NOTA)}
           <Fila3D id={k} inv3d={r.ok && okRed ? (conica ? { kind: 'branchNwtCone', D: Number(d1), D2: Number(d2), D3: Number(d3) } : { kind: 'branchNwt', D: Number(d1), D3: Number(d3) }) : null} escena={r.ok && okRed ? escenaNWT({ tipo: 'derivacion', dn1: Number(d1), dn3: Number(d3), recta: !conica, dn2: conica ? Number(d2) : Number(d1), L2: r.L2!, a: r.a ?? 30, L3: r.L3! }) : null} />
         </tbody>
@@ -214,7 +214,6 @@ export function CodoAislado({ ang }: { ang: 15 | 30 | 45 | 60 | 90 }) {
           <Row label="rm · radio medio (= Ød)" color={C.mid} unit="mm">{r ? String(r.rm) : ''}</Row>
           <Row label="L · distancia del vértice al tope" color={C.out} unit="mm" bold>{r ? String(r.L) : ''}</Row>
           <Row label="m · masa" color={C.out} unit="kg" bold>{r ? fmt(r.m, 2) : ''}</Row>
-          <Row label="COPIC" color={C.mid} unit="">{r ? r.copic : ''}</Row>
           {notaJ('Codo aislado de ' + ang + '°. Valores según tabla ' + TABLA_CAIS[ang] + '. Aislamiento ØD en toda la pieza, con 30 mm de parte recta hasta el tope.')}
           <Fila3D id={'cai' + ang} inv3d={r ? { kind: 'elbowIns', D: d, angle: ang } : null} escena={r ? escenaCodoAislado({ ang, d, D: r.D }) : null} />
         </tbody>
@@ -240,7 +239,6 @@ export function CodoSoldable({ ang }: { ang: 45 | 90 }) {
           <Row label="a · radio a la línea media" color={C.out} unit="mm" bold>{r ? String(r.a) : ''}</Row>
           <Row label={`M · masa (tabla ${tab})`} color={C.out} unit="kg" bold>{r ? fmt(r.M, 2) : ''}</Row>
           <Row label={`M calc. · masa teórica del codo de ${ang}° (acero 7850 kg/m³, R = a)`} color={C.mid} unit="kg">{r ? fmt(r.mCalc, 2) : ''}</Row>
-          <Row label="COPIC" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
           {notaJ('Espesores según tabla 4U-2 y diámetros exteriores según tabla 4A-2 / 4U-2. La masa M es la impresa en la tabla ' + tab + '; la fila «M calc.» permite contrastarla.' + (ang === 90 ? ' Atención: en la tabla 4V-2 las masas de Ød 100 a 175 (8,76 · 9,9 · 13,5 · 18,1) coinciden con las masas por metro de la tabla 4U-2 y no con la masa teórica de un codo; revisar el plano.' : ' Atención: las masas de la tabla 4W-2 coinciden con la masa teórica de un codo de 90° con el mismo radio a, no con la de uno de 45°; revisar el plano.'))}
           <Fila3D id={'csd' + ang} inv3d={r ? { kind: ang === 90 ? 'elbowBW90' : 'elbowBW45', D: d } : null} escena={r ? escenaCodoSoldable({ ang, D: r.D, a: r.a }) : null} />
         </tbody>
@@ -267,7 +265,6 @@ export function EspiroAislado({ ac = false }: { ac?: boolean }) {
           <Row label="ØD · diámetro exterior" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
           <Row label={`M · masa del tramo de 3000 mm (tabla ${ac ? '4T-1' : '4S-1'})`} color={C.mid} unit="kg">{r ? fmt(r.M, 1) : ''}</Row>
           <Row label="m · masa para la longitud L = M · L / 3000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
-          <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
           {notaJ((ac ? 'Conducto espirotubo con aislamiento acústico (tabla 4T-1), longitud máxima 3000 mm. ' : 'Conducto espirotubo aislado (tabla 4S-1), longitud máxima 3000 mm. ') + 'La masa de la tabla corresponde al tramo de 3000 mm y se prorratea con la longitud. Diámetros según tabla 4A-2.')}
           <Fila3D id={ac ? 'esc' : 'esa'} inv3d={r && r.ok && Lv ? { kind: ac ? 'tubeAcu' : 'tubeIns', D: d, L: Lv } : null} escena={r && r.ok ? escenaEspiroAis({ d, D: r.D, L: Lv! }) : null} />
         </tbody>
@@ -294,7 +291,6 @@ export function DuctoEstanco() {
           <Row label="e · espesor del conducto" color={C.out} unit="mm" bold>{r ? fmt(r.e, 1) : ''}</Row>
           <Row label="M · masa por metro (tabla 4U-2)" color={C.mid} unit="kg/m">{r ? fmt(r.M, 2) : ''}</Row>
           <Row label="m · masa para la longitud L = M · L / 1000" color={C.out} unit="kg" bold>{r && r.m != null ? fmt(r.m, 2) : ''}</Row>
-          <Row label="COPIC" color={C.out} unit="" bold>{r ? String(r.copic) : ''}</Row>
           {notaJ('Ducto estanco al agua de acero. Diámetros, espesores y masas según tabla 4U-2 (la masa M se da por metro de ducto).')}
           <Fila3D id="est" inv3d={r && Lv != null && Lv > 0 ? { kind: 'tubeTight', D: d, L: Lv } : null} escena={r && Lv != null && Lv > 0 ? escenaDuctoEstanco({ D: r.D, e: r.e, L: Lv }) : null} />
         </tbody>

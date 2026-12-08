@@ -47,7 +47,7 @@ export function BusquedaDN() {
 
 const VACIA: ElLinea[] = [{ kind: 'ducto', dim: '200', dim2: '' }, { kind: 'brida', dim: '', dim2: '' }, { kind: 'damper', dim: '', dim2: '' }, { kind: 'brida', dim: '', dim2: '' }, { kind: 'ducto', dim: '', dim2: '' }];
 
-/** Montaje de una línea completa: secuencia de elementos validada unión a unión, con masa, COPIC y 3D. */
+/** Montaje de una línea completa: secuencia de elementos validada unión a unión, con masa y 3D. */
 export function MontajeLinea() {
   const [base, setBase] = usePS<TipoId>('m6.lin.tipo', 'espiro');
   const [els, setEls] = usePS<ElLinea[]>('m6.lin.els', VACIA);
@@ -65,7 +65,7 @@ export function MontajeLinea() {
       </div>
       <Text size={200} style={{ display: 'block', marginBottom: 6 }}>Deja la dimensión vacía para heredar la salida del elemento anterior (Ø225 o 400×300). Reducciones y transiciones piden también la dimensión de salida.</Text>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-        <thead><tr>{['#', 'Elemento', 'Entrada', 'Salida', 'Largo (mm)', 'COPIC', 'Masa (kg)', 'Avisos', ''].map((h, i) => <th key={i} style={{ background: C.head, color: '#fff', padding: '4px 8px', textAlign: 'left' }}>{h}</th>)}</tr></thead>
+        <thead><tr>{['#', 'Elemento', 'Entrada', 'Salida', 'Largo (mm)', 'Masa (kg)', 'Avisos', ''].map((h, i) => <th key={i} style={{ background: C.head, color: '#fff', padding: '4px 8px', textAlign: 'left' }}>{h}</th>)}</tr></thead>
         <tbody>
           {els.map((e, i) => { const r = res.filas[i]; return (
             <tr key={i} data-testid={'lin-fila-' + i} style={{ background: r.avisos.length ? '#fff0f0' : undefined }}>
@@ -74,7 +74,7 @@ export function MontajeLinea() {
               <td style={cell}><input style={{ ...inp, width: 90, background: C.in }} placeholder={dimTxt(r.entrada)} value={e.dim} onChange={ev => upd(i, { dim: ev.target.value })} /></td>
               <td style={cell}>{cambio(e.kind) ? <input style={{ ...inp, width: 90, background: C.in }} value={e.dim2} onChange={ev => upd(i, { dim2: ev.target.value })} /> : dimTxt(r.salida)}</td>
               <td style={cell}><input style={{ ...inp, width: 70 }} placeholder={String(r.largo)} value={e.largo ?? ''} onChange={ev => upd(i, { largo: ev.target.value === '' ? undefined : Number(ev.target.value.replace(',', '.')) || undefined })} /></td>
-              <td style={cell}>{r.copic || '—'}</td><td style={cell}>{r.masa != null ? fmt(r.masa, 1) : '—'}</td>
+              <td style={cell}>{r.masa != null ? fmt(r.masa, 1) : '—'}</td>
               <td style={{ ...cell, color: '#b00020', fontSize: 12 }} data-testid={'lin-avisos-' + i}>{r.avisos.map((a, j) => <div key={j}>{a}</div>)}</td>
               <td style={cell}><div style={{ display: 'flex', gap: 2 }}><IrFicha sub={r.ficha} /><Button size="small" appearance="subtle" aria-label="Eliminar" onClick={() => setEls(a => a.filter((_, j) => j !== i))}>✕</Button></div></td>
             </tr>); })}
@@ -82,7 +82,7 @@ export function MontajeLinea() {
           <Fila3D escena={escena} id="montajeLinea" />
         </tbody>
       </table>
-      <Text size={200} style={{ display: 'block', marginTop: 6, color: 'var(--subtle)' }}>Lista de COPIC: {res.filas.filter(f => f.copic).map(f => `${f.n}·${f.copic}`).join('  ') || '—'}. Tipo efectivo por elemento según su sección: {[...new Set(res.filas.map(f => TIPOS.find(t => t.id === f.tipo)!.nombre))].join('; ')}.</Text>
+      <Text size={200} style={{ display: 'block', marginTop: 6, color: 'var(--subtle)' }}>Tipo efectivo por elemento según su sección: {[...new Set(res.filas.map(f => TIPOS.find(t => t.id === f.tipo)!.nombre))].join('; ')}.</Text>
     </div>
   );
 }

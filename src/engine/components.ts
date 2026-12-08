@@ -927,7 +927,7 @@ export const DAMPER: Record<DamperTipo, { hoja: string; nombre: string; filas: [
   anti: { hoja: '20H', nombre: 'Damper antirretorno', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742056, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245]) },
   estAis: { hoja: '20J', nombre: 'Damper estanco aislado', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742034, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245], [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]) },
   antiAis: { hoja: '20K', nombre: 'Damper antirretorno aislado', filas: dmpFilas([0.36, 0.81, 1.02, 1.25, 1.34, 1.59, 1.82, 3.09, 3.4, 3.6, 3.98], 24742045, [130, 130, 130, 130, 130, 130, 130, 245, 245, 245, 245], [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]),
-    aviso: 'Ø80: en el plano la fila está tapada por otro texto; se adopta ØD 112, L 130, COPIC 24742045 (correlativo) y la masa 0,36 kg de la hoja 20J.' },
+    aviso: 'Ø80: en el plano la fila está tapada por otro texto; se adopta ØD 112, L 130 (correlativo) y la masa 0,36 kg de la hoja 20J.' },
   regAis: { hoja: '20I', nombre: 'Damper regulador de caudal aislado', filas: dmpFilas([0.72, 0.87, 1.04, 1.3, 1.42, 1.72, 2.19, 2.68, 3, 3.25, 3.5], 24742012, 100, [112, 132, 157, 192, 200, 232, 260, 280, 315, 355, 355]) },
 };
 export function damper(tipo: DamperTipo, d: number) {

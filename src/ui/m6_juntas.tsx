@@ -19,16 +19,16 @@ export function useRemache(k: string) {
   const filas = (perim: number | null) => (<>
     <Row label="Materiales a unir (remache)" color={C.in} unit=""><select value={mat} onChange={e => setMat(e.target.value as MatRemache)} style={selJ}>{(Object.keys(MAT_REM) as MatRemache[]).map(m => <option key={m} value={m}>{MAT_REM[m]}</option>)}</select></Row>
     <Row label="Espesor de la unión" color={C.in} unit="mm"><input value={esp} onChange={e => setEsp(e.target.value)} inputMode="decimal" style={field} /></Row>
-    <Row label="① COPIC · remache pop cerrado Ø4,8 (tabla 2D-2)" color={C.mid} unit="">{ev == null ? '' : cop ?? 'Fuera de tabla 2D-2'}</Row>
+    <Row label="① Material · remache pop cerrado Ø4,8 (tabla 2D-2)" color={C.mid} unit="">{ev != null && cop == null ? 'Fuera de tabla 2D-2' : null}</Row>
     <Row label={`Nº mínimo de remaches por fila (separación ≤ ${REMACHE_SEP_MAX} mm)`} color={C.mid} unit="ud">{perim != null ? String(remachesPorFila(perim)) : ''}</Row>
   </>);
   return { filas, cop };
 }
 
 export const filasMat = (...ids: (3 | 4 | 5)[]) => (<>
-  {ids.includes(3) && <Row label="③ COPIC · chapa galvanizada 3 mm" color={C.mid} unit="">{JUNTA_COPIC.chapa}</Row>}
-  {ids.includes(4) && <Row label="④ COPIC · sellador EC-750 «3M»" color={C.mid} unit="">{JUNTA_COPIC.sellador}</Row>}
-  {ids.includes(5) && <Row label="⑤ COPIC · cinta adhesiva Tesaband-655 38 mm" color={C.mid} unit="">{JUNTA_COPIC.cinta}</Row>}
+  {ids.includes(3) && <Row label="③ Material · chapa galvanizada 3 mm" color={C.mid} unit="">{null}</Row>}
+  {ids.includes(4) && <Row label="④ Material · sellador EC-750 «3M»" color={C.mid} unit="">{null}</Row>}
+  {ids.includes(5) && <Row label="⑤ Material · cinta adhesiva Tesaband-655 38 mm" color={C.mid} unit="">{null}</Row>}
 </>);
 
 
@@ -52,9 +52,9 @@ export function JuntaCircularNoAcustica() {
           <Row label={tipo === 'hembra' ? 'a · longitud mínima de inserción (tabla 4G-2)' : 'Longitud de solape / inserción'} color={C.mid} unit="mm">{tipo === 'hembra' ? String(aEmbocadura(dnv)) : '50'}</Row>
           {tipo === 'flex'
             ? <>
-              <Row label="⑥ COPIC · espirotubo flexible (tabla 2D-5)" color={C.mid} unit="">{r.flexible ?? ''}</Row>
+              <Row label="⑥ Material · espirotubo flexible (tabla 2D-5)" color={C.mid} unit="">{null}</Row>
               <Row label="② Abrazadera · espesor de unión (tabla 2D-3)" color={C.mid} unit="mm">{r.abrazadera?.espesor ?? ''}</Row>
-              <Row label="② COPIC · abrazadera (acero, zincada)" color={C.mid} unit="">{r.abrazadera?.copic ?? ''}</Row>
+              <Row label="② Material · abrazadera (acero, zincada)" color={C.mid} unit="">{null}</Row>
             </>
             : <>
               {rem.filas(Math.PI * (tipo === 'macho' ? r.De : r.Di))}
@@ -161,7 +161,7 @@ export function UnionMetu() {
           <Row label="A · alto nominal del conducto" color={C.in} unit="mm"><input value={a} onChange={e => setA(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label="B · ancho nominal del conducto" color={C.in} unit="mm"><input value={b} onChange={e => setB(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label="Mayor dimensión del conducto" color={C.mid} unit="mm">{lado != null ? fmt(lado, 0) : ''}</Row>
-          <Row label="⑦ COPIC · juego de brida rectangular METU" color={C.mid} unit="">{`${METU_COPIC[serie]} (${METU_ALTURA[serie]} mm)`}</Row>
+          <Row label="⑦ Material · juego de brida rectangular METU" color={C.mid} unit="">{`altura ${METU_ALTURA[serie]} mm`}</Row>
           <Row label="Altura del perfil" color={C.out} unit="mm" bold>{String(METU_ALTURA[serie])}</Row>
           <Row label="Perfil (espesor de chapa) recomendado" color={C.out} unit="" bold>{!ok ? '' : perf ? perf.join(' / ') : 'sin requisito en tabla (< ' + (serie === 'M2' ? '1000' : '1200') + ' mm)'}</Row>
           <Row label={`Juntas intermedias en el lado A (separación ≤ ${METU_SEP_MAX} mm)`} color={C.out} unit="ud" bold>{ia ? `${ia.n}  (paso ${fmt(ia.paso, 0)} mm)` : ''}</Row>

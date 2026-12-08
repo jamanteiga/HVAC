@@ -56,7 +56,7 @@ export function CodoValvula() {
           <Row label="ØExt · diámetro exterior" color={C.out} unit="mm" bold>{fmt(k[1], 1)}</Row>
           <Row label="Espesor" color={C.out} unit="mm" bold>{fmt(k[2], 2)}</Row>
           <Row label="R · radio" color={C.out} unit="mm" bold>{fmt(k[3], 1)}</Row>
-          <Row label="④ COPIC del codo de 90° de radio corto (ANSI B16.28, ASTM A234)" color={C.out} unit="" bold>{k[4]}</Row>
+          <Row label="④ Material · codo de 90° de radio corto (ANSI B16.28, ASTM A234)" color={C.out} unit="" bold>{null}</Row>
           {notaJ('El detalle 24A-2 se usa como alternativa al 24A-1 para válvulas de hasta ND150. (1) El codo será de chapa de acero de 6 mm fabricada cuando el diámetro exterior no figure en la tabla (en el plano se cita «tabla 24D-2»; se entiende la 24C-2). Penetración de acero y cubierta o mamparo según hoja 3A.')}
           <Fila3D id="vmc" escena={escenaCodoValvula({ ext: k[1], e: k[2], R: k[3] })} />
         </tbody>

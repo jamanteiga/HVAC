@@ -59,10 +59,7 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
   const datosFicha = () => {
     const tabla = fila.current?.closest('table');
     const tit = (tabla?.querySelector('thead th')?.textContent ?? titulo ?? id).trim();
-    // COPIC de la ficha (fila «… COPIC …» con un código de 8 caracteres)
-    let copic: string | undefined;
-    tabla?.querySelectorAll('tr').forEach((tr) => { const t = tr.textContent ?? ''; if (!copic && /COPIC/.test(t)) { const m = /\b(\d{5}[0-9A-Z]{3})\b/.exec(tr.lastElementChild?.textContent ?? ''); if (m) copic = m[1]; } });
-    return { tit, copic };
+    return { tit };
   };
   const planoDxf = async () => {
     if (!escena) return; const { tit } = datosFicha(); setEnv('Generando DXF…');
@@ -70,16 +67,16 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
     setTimeout(() => setEnv(''), 4500);
   };
   const exportar = async () => {
-    const { tit, copic } = datosFicha();
+    const { tit } = datosFicha();
     const { enviarAInv3d } = await import('../io/inv3d');
-    const r = await enviarAInv3d({ titulo: tit, copic, escena: escena ?? undefined, spiro: inv3d ?? undefined });
+    const r = await enviarAInv3d({ titulo: tit, escena: escena ?? undefined, spiro: inv3d ?? undefined });
     setEnv(r === 'tab' ? 'Enviado a INV3D ✓' : 'Abriendo INV3D…'); setTimeout(() => setEnv(''), 3500);
   };
   const [fmtP, setFmtP] = useState<'a4' | 'a3'>('a4'), [vistasP, setVistasP] = useState<'todas' | 'alzpl' | 'orto'>('todas');
   const plano = async () => {
-    if (!escena) return; const { tit, copic } = datosFicha();
+    if (!escena) return; const { tit } = datosFicha();
     setEnv('Generando plano…');
-    try { const { planoPdf } = await import('../io/plano2d'); const n = await planoPdf(escena, { titulo: tit, ficha: id, copic, nota: escena.nota, formato: fmtP, vistas: vistasP }); setEnv('Plano guardado: ' + n); }
+    try { const { planoPdf } = await import('../io/plano2d'); const n = await planoPdf(escena, { titulo: tit, ficha: id, nota: escena.nota, formato: fmtP, vistas: vistasP }); setEnv('Plano guardado: ' + n); }
     catch { setEnv('No se pudo generar el plano'); }
     setTimeout(() => setEnv(''), 4500);
   };
@@ -164,14 +161,19 @@ export const fotoImg = (src: string, alt: string, w = '48%') => <img loading="la
 
 export const cellT: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
 
-export const tablaMat = (cab: string[], filas: (string | number)[][]) => (
+export const tablaMat = (cab0: string[], filas0: (string | number)[][]) => {
+  // el código COPIC no se muestra: se descartan las columnas «COPIC» (y las cabeceras «… · COPIC» pasan a ser solo el nombre)
+  const ocultas = cab0.map((h, i) => (/^COPIC$/.test(h) ? i : -1)).filter(i => i >= 0), cab1 = cab0.filter((_, i) => !ocultas.includes(i)), filas = filas0.map(f => f.filter((_, i) => !ocultas.includes(i)));
+  const codigoPrimero = cab1.length > 1 && / · COPIC$/.test(cab1[0]), cab = codigoPrimero ? [`${cab1[0].replace(/ · COPIC$/, '')} · ${cab1[1]}`, ...cab1.slice(2)] : cab1;
+  return (
   <tr><td colSpan={3} style={{ padding: 0 }}>
     <table style={{ borderCollapse: 'collapse', width: '100%' }}>
       <thead><tr>{cab.map(h => <th key={h} style={{ ...cellT, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-      <tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, j) => <td key={j} style={cellT}>{c}</td>)}</tr>)}</tbody>
+      <tbody>{filas.map((f, i) => <tr key={i}>{f.slice(codigoPrimero ? 1 : 0).map((c, j) => <td key={j} style={cellT}>{c}</td>)}</tr>)}</tbody>
     </table>
   </td></tr>
-);
+  );
+};
 
 // ---- Conductos circulares no estancos (NWT): hojas 4A–4G ----
 export const selDN = (v: string, set: (s: string) => void, vals: number[]) => <select value={v} onChange={e => set(e.target.value)} style={selJ}>{vals.map(d => <option key={d} value={d}>{d}</option>)}</select>;

@@ -58,7 +58,7 @@ const CLAVES: Partial<Record<SubM6, string>> = {
   busquedaDN: 'busqueda inversa componentes por diametro dn tipo ducto cobertura matriz compatibilidad',
   corteTramos: 'corte tramos despiece longitud maxima 1500 masa 80 kg bridas juntas union',
   montaje3d: 'montaje 3d fichas alinear ejes unir piezas cara a cara ensamblaje visor',
-  montajeLinea: 'montaje linea completa secuencia validar uniones masa copic ensamblaje',
+  montajeLinea: 'montaje linea completa secuencia validar uniones masa ensamblaje',
   pSpool: 'spool compensacion conjunto tubo codo brida penetracion',
   notasGen: '41a 41b generales', bridas: '6a 7a flange', pasamuros: 'pasamuro', espirotubo: 'spiro nwt', koolair: '21svc', rejAVR: 'avr gsv extraccion grid',
 };

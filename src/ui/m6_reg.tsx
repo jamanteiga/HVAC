@@ -40,7 +40,7 @@ export function JuntaFlexCirc() {
       <Row label="Longitud de instalación (1)" color={C.mid} unit="mm">150</Row>
       <Row label="Paso entre taladros = π·ØDb / n" color={C.out} unit="mm" bold>{Db != null && nn != null ? fmt(Math.PI * Db / nn, 1) : ''}</Row>
       <Row label={`⑧ Nº mínimo de remaches por fila en ØDi (separación ≤ ${REMACHE_SEP_MAX} mm)`} color={C.out} unit="ud" bold>{Di != null ? String(remachesPorFila(Math.PI * Di)) : ''}</Row>
-      <Row label="⑧ COPIC · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{MAT_13E[7].copic}</Row>
+      <Row label="⑧ Material · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{null}</Row>
       {notaJ(NOTAS_13 + ' (2) Los remaches se separan 40 mm como máximo, asegurando la fijación de la fibra de vidrio a la brida para evitar fugas de aire. Detalles: junta cosida de 4 capas con anillo de acero inoxidable de 5 mm (13A-4).')}
           <Fila3D id="jfc" escena={escenaJuntaFlex({ kind: 'circ', Di: Di ?? 0, Db: Db ?? undefined, n: nn ?? undefined })} />
           <FilasBrida pre="jfcb" pedirDucto est0="no" tipo0="circular" />
@@ -62,7 +62,7 @@ export function JuntaFlexRect() {
       <Row label="Longitud de instalación (1)" color={C.mid} unit="mm">150</Row>
       <Row label="Perímetro del hueco = 2·(A + B)" color={C.mid} unit="mm">{A != null && B != null ? fmt(2 * (A + B), 0) : ''}</Row>
       <Row label={`⑧ Nº mínimo de remaches por fila (separación ≤ ${REMACHE_SEP_MAX} mm)`} color={C.out} unit="ud" bold>{A != null && B != null ? String(remachesPorFila(2 * (A + B))) : ''}</Row>
-      <Row label="⑧ COPIC · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{MAT_13E[7].copic}</Row>
+      <Row label="⑧ Material · remache pop cerrado de aluminio Ø4,8" color={C.mid} unit="">{null}</Row>
       {notaJ(NOTAS_13 + ' (2) Los remaches se separan 40 mm como máximo. Radios del detalle 13B-2: R25 en el hueco y R15 en las esquinas de la brida.')}
           <Fila3D id="jfr" escena={escenaJuntaFlex({ kind: 'rect', A: A ?? 0, B: B ?? 0, M: M ?? undefined, N: N ?? undefined })} />
           <FilasBrida pre="jfrb" pedirDucto est0="no" tipo0="rectangular" />
@@ -108,7 +108,7 @@ export function MaterialesJuntasFlex() {
       <Fila3D id="jfm" escena={escenaJuntaFlex({ kind: 'circ', Di: num(di) ?? 200, Db: num(db) ?? undefined, n: num(n) ?? undefined })} />
       {tablaMat(cabMat, matRows(MAT_13E))}
       {tablaMat(['VALOR (TABLA 13E-2)', 'DATO'], vals)}
-      {notaJ('Notas: (1) Solo en zonas de aluminio. (2) Los remaches se separan 40 mm como máximo, asegurando la fijación de la fibra de vidrio a la brida para evitar fugas de aire. (3) En zonas a la intemperie se usará acero inoxidable AISI 316. En la tabla 13E-1 los COPIC marcados «Según equipo» dependen del equipo al que se conecta la junta.')}
+      {notaJ('Notas: (1) Solo en zonas de aluminio. (2) Los remaches se separan 40 mm como máximo, asegurando la fijación de la fibra de vidrio a la brida para evitar fugas de aire. (3) En zonas a la intemperie se usará acero inoxidable AISI 316.')}
     </Hoja>
   );
 }
@@ -171,7 +171,7 @@ export function InspeccionRD21() {
       {fotoJ(fotoImg('ins-27a', 'Det. 27A-1 y 27A-2', '44%'))}
       <Row label="Corte oval necesario (1): ancho × largo" color={C.out} unit="mm" bold>106 × 206</Row>
       <Row label="Dimensiones exteriores de la tapa: ancho × largo" color={C.out} unit="mm" bold>120 × 220</Row>
-      <Row label="① COPIC · tapa de inspección «RD 21 con SKK», acero galvanizado (200×100)" color={C.out} unit="" bold>{TAPA_INSP.rd21.copic}</Row>
+      <Row label="① Material · tapa de inspección «RD 21 con SKK», acero galvanizado (200×100)" color={C.out} unit="" bold>{null}</Row>
       <Fila3D id="i27a" escena={escenaTapaInspeccion({ cutW: 206, cutH: 106, extW: 220, extH: 120, nombre: 'Tapa RD 21 con SKK' })} />
       {notaJ('Notas: 1.– La tapa de inspección será del mismo material que el conducto en el que se monta. 2.– Para la instalación y los detalles no mostrados, ver la información del fabricante (sistema «METU»). (1) Dimensión del corte oval necesario para montar la tapa. 3.– El elemento comercial se aplica como se indica en el documento VFI. Uso en conductos no estancos y sin aislar (ver 14F y 14J).')}
     </Hoja>
@@ -184,7 +184,7 @@ export function InspeccionIRD() {
       <Row label="Corte oval necesario (1): ancho × largo" color={C.out} unit="mm" bold>100 × 200</Row>
       <Row label="Dimensión intermedia: ancho × largo" color={C.mid} unit="mm">120 × 220</Row>
       <Row label="Dimensiones exteriores de la tapa: ancho × largo" color={C.out} unit="mm" bold>280 × 380</Row>
-      <Row label="① COPIC · tapa de inspección aislada «IRD 21-2», acero galvanizado (200×100)" color={C.out} unit="" bold>{TAPA_INSP.ird21.copic}</Row>
+      <Row label="① Material · tapa de inspección aislada «IRD 21-2», acero galvanizado (200×100)" color={C.out} unit="" bold>{null}</Row>
       <Fila3D id="i27b" escena={escenaTapaInspeccion({ cutW: 200, cutH: 100, extW: 380, extH: 280, aislada: true, nombre: 'Tapa aislada IRD 21-2' })} />
       {notaJ('Notas: 1.– La tapa «IRD 21-2» se usa en conductos con aislamiento térmico de 20–30 mm de espesor. 2.– Será del mismo material que el conducto. 3.– Para la instalación y los detalles no mostrados, ver la información del fabricante. 4.– Para el aislamiento térmico, ver hoja 16A. (1) Dimensión del corte oval necesario para montar la tapa. 5.– El elemento comercial se aplica como se indica en el documento VFI. El espacio necesario para el montaje en el conducto corresponde a la dimensión de la bandeja (ver 14J).')}
     </Hoja>
@@ -200,9 +200,9 @@ export function InspeccionIRRD() {
       <Row label="B · dimensión de corte (1)" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
       <Row label="C" color={C.out} unit="mm" bold>{r ? String(r.C) : ''}</Row>
       <Row label="D" color={C.out} unit="mm" bold>{r ? String(r.D) : ''}</Row>
-      <Row label="① COPIC · tapa «IRRD-3PL», acero galvanizado (tabla 27C-2)" color={C.out} unit="" bold>{r?.copic ?? ''}</Row>
+      <Row label="① Material · tapa «IRRD-3PL», acero galvanizado (tabla 27C-2)" color={C.out} unit="" bold>{null}</Row>
       <Fila3D id="i27c" escena={r ? escenaTapaInspeccion({ cutW: r.A, cutH: r.B, extW: r.C, extH: r.D, aislada: true, nombre: 'Tapa aislada IRRD-3PL' }) : null} />
-      {notaJ('Notas: 1.– La tapa será del mismo material que el conducto. 2.– Para la instalación y los detalles no mostrados de las tapas «IRRD-3PL con SKK», ver la información del fabricante (sistema «METU»). 3.– Se usa en conductos circulares con aislamiento térmico y también sin aislar. 4.– Cuando se monta en un conducto con aislamiento térmico, el aislamiento se corta según los detalles de la hoja 16B. (1) Dimensión del corte oval necesario para montar la tapa. 5.– El elemento comercial se aplica como se indica en el documento VFI. En la tabla 27C-1 de la hoja figura el COPIC 22759A33, que coincide con el de la fila 315/350 de la tabla 27C-2.')}
+      {notaJ('Notas: 1.– La tapa será del mismo material que el conducto. 2.– Para la instalación y los detalles no mostrados de las tapas «IRRD-3PL con SKK», ver la información del fabricante (sistema «METU»). 3.– Se usa en conductos circulares con aislamiento térmico y también sin aislar. 4.– Cuando se monta en un conducto con aislamiento térmico, el aislamiento se corta según los detalles de la hoja 16B. (1) Dimensión del corte oval necesario para montar la tapa. 5.– El elemento comercial se aplica como se indica en el documento VFI.')}
     </Hoja>
   );
 }

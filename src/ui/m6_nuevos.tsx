@@ -91,7 +91,7 @@ export function SondaTemp() {
       {fotoJ(fotoImg('sonda-18h', 'Det. 18H-1 y 18H-2', '96%'))}
       <Row label="Conducto" color={C.in} unit=""><select value={ais} onChange={e => setAis(e.target.value)} style={selJ}><option value="si">Con aislamiento (L = 50)</option><option value="no">De aluminio (L = 24)</option></select></Row>
       <Row label="L · longitud del manguito para termopozo" color={C.out} unit="mm" bold>{m.L}</Row>
-      <Row label="① COPIC · manguito para termopozo, Ø25 × L, acero" color={C.out} unit="" bold>{m.copic}</Row>
+      <Row label="① Material · manguito para termopozo, Ø25 × L, acero" color={C.out} unit="" bold>{null}</Row>
       {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN', 'L (mm)'], [[1, '24236052', 'Manguito para termopozo, Ø25 × 50 de longitud, acero (aplicable a conductos con aislamiento)', 50], [1, '24236006', 'Manguito para termopozo, Ø25 × 24 de longitud, acero (aplicable a conductos de aluminio)', 24]])}
       {notaJ('La sonda de temperatura se instala en la línea del conducto a una distancia mínima de 1 metro aguas abajo de su calentador; se acepta una distancia menor si entre ambos hay un ventilador. Rosca 3/8″ gas; taladro Ø14. Ver soldaduras en los detalles. Interpretación: el plano marca «(1) aplicable a conductos con aislamiento» y «(2) aplicable a conductos de aluminio»; asigno L = 50 al primero y L = 24 al segundo.')}
           <Fila3D id="s18h" escena={escenaSondaTemp(m.L)} />
@@ -267,7 +267,7 @@ export function ValvulaGPD() {
       <Row label="ØDN · diámetro del conducto" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{X.GPD.map(x => <option key={x[0]} value={x[0]}>{x[0]}</option>)}</select></Row>
       <Row label="D1" color={C.out} unit="mm" bold>{r ? r[1] : ''}</Row>
       <Row label="D2 (2)" color={C.out} unit="mm" bold>{r ? r[2] : ''}</Row>
-      <Row label="① COPIC · válvula de extracción «GPD»" color={C.out} unit="" bold>{r ? r[3] : ''}</Row>
+      <Row label="① Material · válvula de extracción «GPD»" color={C.out} unit="" bold>{null}</Row>
       {rm.filas(null)}
       {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, r ? r[3] : 'Ver tabla 30A-2', 'Válvula de extracción de aire, acero blanco, «GPD» de Koolair'], [2, rm.cop ?? 'Indica materiales y espesor (tabla 2D-2)', 'Remache pop cerrado Ø4,8 (1)'], [3, '18452205', 'Sellante EC-750 «3M»'], [4, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
       {notaJ('1.– Para la instalación y los detalles no mostrados de las válvulas de extracción «GPD», ver la información del proveedor. (1) Los remaches se separan 40 mm como máximo entre centros. (2) Abertura necesaria en el falso techo o mamparo para montar la válvula de extracción. El detalle acota 35 mm de espesor del falso techo o mamparo.')}
@@ -334,8 +334,8 @@ export function CfSeleccion() {
       <Row label="Compuerta cortafuegos (ver hoja 29K)" color={C.out} unit="" bold>{det ? (det.compuerta ? 'Sí' : 'No requerida por la hoja') : ''}</Row>
       <Row label="Espesor mínimo del acero (tabla 29J-1)" color={C.out} unit="mm" bold>{esp ?? ''}</Row>
       <Row label="Clase del aislamiento contra incendios (hoja 23A)" color={C.in} unit=""><select value={cl} onChange={e => setCl(e.target.value as 'A15' | 'A30' | 'A60')} style={selJ}><option>A15</option><option>A30</option><option>A60</option></select></Row>
-      <Row label="Aislamiento: material · espesor · COPIC (tabla 23A-1)" color={C.out} unit="" bold>{`${AIS_CLASE[cl].nombre} · ${AIS_CLASE[cl].esp} mm · ${AIS_CLASE[cl].ais}`}</Row>
-      <Row label="Perno de soldar para fijar el aislamiento · COPIC" color={C.out} unit="" bold>{AIS_CLASE[cl].perno}</Row>
+      <Row label="Aislamiento: material · espesor (tabla 23A-1)" color={C.out} unit="" bold>{`${AIS_CLASE[cl].nombre} · ${AIS_CLASE[cl].esp} mm`}</Row>
+      <Row label="Perno de soldar para fijar el aislamiento" color={C.out} unit="" bold>{null}</Row>
       <Row label="Compuerta cortafuegos: aislamiento de su envolvente" color={C.out} unit="" bold>{det?.compuerta ? 'Sí: ver hoja 29K (apartado «Aislamiento con compuerta cortafuegos»)' : det ? 'No hay compuerta: aislar el conducto según la hoja 23A' : ''}</Row>
       <Row label="Tapas de acceso en el conducto cortafuegos (nota 12)" color={C.out} unit="" bold>{det ? 'Evitarlas si es factible; si hacen falta, hoja 14A (tapa estanca de acero)' : ''}</Row>
       <FilasBrida pre="cfsb" tipo={forma === 'circ' ? 'circular' : 'rectangular'} cExt={A} dExt={forma === 'circ' ? A : B} est0="si" />

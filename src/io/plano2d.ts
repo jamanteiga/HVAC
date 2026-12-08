@@ -63,7 +63,7 @@ const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('es-ES', { max
 export type FormatoPlano = 'a4' | 'a3';
 /** Vistas de la hoja: las cuatro, solo alzado y planta, o las tres ortogonales (sin isométrica). */
 export type VistasPlano = 'todas' | 'alzpl' | 'orto';
-export interface OpcionesPlano { titulo: string; ficha?: string; copic?: string; nota?: string; formato?: FormatoPlano; vistas?: VistasPlano }
+export interface OpcionesPlano { titulo: string; ficha?: string; nota?: string; formato?: FormatoPlano; vistas?: VistasPlano }
 const SEL: Record<VistasPlano, { nombres: string[]; cols: number; rows: number }> = {
   todas: { nombres: ['ALZADO', 'PERFIL', 'PLANTA', 'ISOMÉTRICA'], cols: 2, rows: 2 },
   alzpl: { nombres: ['ALZADO', 'PLANTA'], cols: 2, rows: 1 },
@@ -147,7 +147,7 @@ export async function planoPdf(escena: Escena, o: OpcionesPlano): Promise<string
   const notaTxt = doc.splitTextToSize('Modelo esquemático generado con los datos de la ficha; no sustituye al plano de detalle del fabricante.' + (o.nota ? ' ' + o.nota : ''), W - 2 * M - 108) as string[];
   doc.text(notaTxt.length > 2 ? [notaTxt[0], notaTxt[1].replace(/\s*\S*$/, '') + ' … (nota completa en la hoja 2)'] : notaTxt, M + 3, ty + 19);
   const fecha = new Date().toLocaleDateString('es-ES');
-  doc.text(`Ficha: ${o.ficha ?? '—'}`, W - M - 97, ty + 5); doc.text(`COPIC: ${o.copic ?? '—'}`, W - M - 97, ty + 9.5);
+  doc.text(`Ficha: ${o.ficha ?? '—'}`, W - M - 97, ty + 5);
   doc.text(`Fecha: ${fecha}`, W - M - 97, ty + 17); doc.text('Proyecto HVAC', W - M - 97, ty + 21);
   // hoja 2: todas las dimensiones por pieza
   const filas = tablaPiezas(escena);

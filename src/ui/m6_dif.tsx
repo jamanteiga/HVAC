@@ -31,11 +31,11 @@ export function PlenumMBB() {
           <Row label="B" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
           <Row label="H · altura (2)" color={C.out} unit="mm" bold>{r ? `${r.Hmin}–${r.Hmax}` : ''}</Row>
           <Row label="(2) Prolongación «MBZ» para aumentar H" color={C.mid} unit="mm">{r ? `+${r.ext}` : ''}</Row>
-          <Row label="① COPIC · plenum de acero galvanizado" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <Row label="① Material · plenum de acero galvanizado" color={C.out} unit="" bold>{null}</Row>
           <Row label={`H elegida (vacío = ${r ? r.Hmin : ''}; hasta ${hMax} con la prolongación MBZ)`} color={C.in} unit="mm"><input data-testid="mbb-h" value={hs} placeholder={r ? String(r.Hmin) : ''} onChange={e => setH(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right', color: hMal ? '#b00020' : '#111', fontWeight: hMal ? 700 : 400 }} /></Row>
           {hMal && r && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ H debe estar entre {r.Hmin} y {hMax} mm (de {r.Hmax} a {hMax} mm hace falta la prolongación «MBZ»).</td></tr>}
           <Row label="Posición del cuello de salida ØDN2 (1)" color={C.in} unit=""><select data-testid="mbb-pos" value={pos} onChange={e => setPos(e.target.value as 'ext' | 'int')} style={selJ}><option value="ext">Externa (sobresale por debajo)</option><option value="int">Interna (dentro de la caja)</option></select></Row>
-          <Row label="Difusor «PKA» para este plenum (ØDN1 del PKA = ØDN2 del plenum)" color={C.mid} unit="">{pka ? `PKA Ø${d2}: marco ${pka.A} × ${pka.A}, cuerpo ${pka.U} × ${pka.U} · COPIC ${pka.copic}` : `No existe PKA de Ø${d2} (solo ${DIF_PKA_DN.join(', ')})`}</Row>
+          <Row label="Difusor «PKA» para este plenum (ØDN1 del PKA = ØDN2 del plenum)" color={C.mid} unit="">{pka ? `PKA Ø${d2}: marco ${pka.A} × ${pka.A}, cuerpo ${pka.U} × ${pka.U}` : `No existe PKA de Ø${d2} (solo ${DIF_PKA_DN.join(', ')})`}</Row>
           <FilasVelTerminal k="mbb.vel" def={CRIT_DIF} area={Math.PI * ((d1) / 1000) ** 2 / 4} etiqueta="conducto de entrada ØDN1" />
           {notaJ('Plenum de acero para difusor, tipo «MBB» de Lindab (tabla 22A-1). Para el difusor «PKA» ver hoja 22B; para el montaje, det. 22D-1. (1) El cuello se montará en posición externa o interna según la medida «H» del modelo 3D; «H» depende de la altura libre o de la distancia al falso techo. (2) Puede disponerse una pieza de prolongación «MBZ» para aumentar la distancia H; su valor depende del diámetro ØDN2.')}
           <Fila3D id="mbb" escena={r && !hMal && Number.isFinite(hNum) ? escenaPlenumMBB({ dn1: d1, dn2: d2, D: r.D, E: r.E, A: r.A, L: r.L, B: r.B, H: hNum, externo: pos === 'ext' }) : null} />
@@ -58,7 +58,7 @@ export function DifusorPKA() {
           <Row label="ØDN1 · diámetro nominal del cuello" color={C.in} unit="mm">{selDN(ds, setD, DIF_PKA_DN)}</Row>
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="U · lado del cuerpo (U × U)" color={C.out} unit="mm" bold>{r ? String(r.U) : ''}</Row>
-          <Row label="① COPIC · difusor de acero tipo «PKA» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <Row label="① Material · difusor de acero tipo «PKA» de Lindab" color={C.out} unit="" bold>{null}</Row>
           <Row label="Plenums «MBB» para este difusor (ØDN2 = ØDN1 del PKA)" color={C.mid} unit="">{(() => { const l = PLENUM_MBB.filter(x => x[1] === d); return l.length ? l.map(x => `ØDN1 ${x[0]} (${x[11]})`).join(' · ') : '—'; })()}</Row>
           <Row label="Plenum «MBB» asociado (ØDN1 / ØDN2)" color={C.out} unit="" bold>{g ? `${g.dn1} / ${d}` : ''}</Row>
           <Row label="Caudal máximo con 2 salidas" color={C.out} unit="m³/h" bold>{g ? String(g.q2) : ''}</Row>
@@ -87,7 +87,7 @@ export function RejillaGS23() {
           <Row label="ØDN1 · diámetro del conducto" color={C.out} unit="mm" bold>{r ? String(r.dn1) : ''}</Row>
           <Row label="A · lado del marco (A × A)" color={C.out} unit="mm" bold>{r ? String(r.A) : ''}</Row>
           <Row label="B · lado de la caja (B × B)" color={C.out} unit="mm" bold>{r ? String(r.B) : ''}</Row>
-          <Row label="① COPIC · rejilla de retorno de acero «GS23-V» de Lindab" color={C.out} unit="" bold>{r ? r.copic : ''}</Row>
+          <Row label="① Material · rejilla de retorno de acero «GS23-V» de Lindab" color={C.out} unit="" bold>{null}</Row>
           <FilasVelTerminal k="gs23.vel" def={CRIT_EXT} area={r ? Math.PI * ((r.dn1) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN1" />
           {notaJ('Rejilla de retorno de acero tipo «GS23-V» de Lindab (tabla 22C-1). Cotas del detalle 22C-2: altura de la caja 95 mm y 10 mm sobre el falso techo. Para el montaje ver det. 22D-2.')}
           <Fila3D id="gs23" escena={r ? escenaGS23({ dn: r.dn1, A: r.A, B: r.B }) : null} />

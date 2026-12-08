@@ -72,7 +72,7 @@ export function PenetracionTipo2() {
           <Row label="Reparto de L a partes iguales: (L − e1) / 2 a cada lado de la estructura" color={C.out} unit="mm" bold>{r.lado != null ? fmt(r.lado, 1) : ''}</Row>
           <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
           <FilasBrida pre="pen2" tipo={tipo} cExt={r.cExt} dExt={circ ? r.cExt : r.dExt} />
-          <Row label="COPIC · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
+          <Row label="Material · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
           {r.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
           {r.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
           <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>
@@ -122,9 +122,9 @@ export function useDuctoPen(k: string, ovalOk = true) {
     {!esp && <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>}
     {!esp && <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
     {sel === 'espiro' && <Row label="e · espesor del espirotubo (0,5 hasta Ø200; 0,8 por encima)" color={C.mid} unit="mm">{eEsp != null ? f1(eEsp) : ''}</Row>}
-    {sel === 'espiro' && <Row label="COPIC (tabla 4A-2)" color={C.mid} unit="">{dnOkSin != null ? ESPIRO_COPIC[dnOkSin] : ''}</Row>}
+    {sel === 'espiro' && <Row label="Material · espirotubo (tabla 4A-2)" color={C.mid} unit="">{null}</Row>}
     {sel === 'espiroAis' && <Row label="ØD · diámetro exterior con aislamiento (tabla 4S-1)" color={C.mid} unit="mm">{filaAis ? String(filaAis[1]) : ''}</Row>}
-    {sel === 'espiroAis' && <Row label="M · masa (kg, para L = 3000 mm) · COPIC (tabla 4S-1)" color={C.mid} unit="">{filaAis ? `${fmt(filaAis[2], 1)} · ${filaAis[3]}` : ''}</Row>}
+    {sel === 'espiroAis' && <Row label="M · masa (kg, para L = 3000 mm) (tabla 4S-1)" color={C.mid} unit="">{filaAis ? fmt(filaAis[2], 1) : ''}</Row>}
   </>);
   const etiquetaD1 = sel === 'espiroAis' ? 'ØD1 = diámetro exterior del espirotubo aislado (tabla 4S-1)' : sel === 'espiro' ? 'ØD1 = diámetro exterior del conducto = Ød + 2·e' : 'ØD1 = diámetro exterior del conducto = C + 2·Thk';
   return { tipo, circ, c: cOk, d: dOk, thk: tt, mal, filas, esp, etiquetaD1 };
@@ -193,8 +193,8 @@ export function PenetracionTipo3() {
           <Row label={circ ? 'ØD2 = Ø exterior + 150 · chapa de collarín' : 'C × D = exterior + 150 · chapa de collarín'} color={C.out} unit="mm" bold>{circ ? f1(r.C) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
           <Row label={circ ? 'ØD3 = Ø exterior + 90 · corte en la estructura' : 'E × F = exterior + 90 · corte en la estructura'} color={C.out} unit="mm" bold>{circ ? f1(r.E) : r.E != null ? `${f1(r.E)} × ${f1(r.F)}` : ''}</Row>
           <Row label="R · radio, solo rectangular (25 si F ≤ 200 · 50 si F > 200 · F/8 si F > 400; múltiplo de 5)" color={C.out} unit="mm" bold>{rect ? f1(r.R, 0) : nd}</Row>
-          <Row label="① COPIC · chapa de acero galvanizado" color={C.mid} unit="">{ch === '1' ? '11613201 (1 mm)' : '11613205 (3 mm)'}</Row>
-          <Row label="② COPIC · remache pop cerrado galvanizado Ø4,8" color={C.mid} unit="">21151302</Row>
+          <Row label="① Material · chapa de acero galvanizado" color={C.mid} unit="">{null}</Row>
+          <Row label="② Material · remache pop cerrado galvanizado Ø4,8" color={C.mid} unit="">{null}</Row>
           <Row label="Taladros Ø5 separados ≈ 75 mm · nº aprox. por chapa (perímetro del corte / 75)" color={C.mid} unit="ud">{r.remaches != null ? String(r.remaches) : ''}</Row>
           {NOTA_PEN(<><b>Notas del plano</b><br />(1) La chapa se ajusta al conducto sin holgura; se aplica sellante tipo fuego. (2) Se coloca en la cara del mamparo sin aislamiento o la más accesible. (3) Si no es factible cortar según el Penetration Control Plan, se usa la penetración de la hoja 3D (tipo 2). (4) La chapa de 3 mm se usa para retardo al fuego, donde se requiera. Las formas de chapa son orientativas. Aplicable a mamparos metálicos de unión.</>)}
           <Fila3D id="pen3" escena={ok ? escenaPenTipo3({ tipo: du.tipo, A: r.A!, B: r.B!, thk: du.thk!, C: r.C!, D: r.D!, E: r.E!, F: r.F!, R: r.R, chapa: Number(ch) }) : null} />
@@ -241,7 +241,7 @@ export function PenetracionTipo45() {
 export function TuboAceroCompensacion() {
   const [dn, setDn] = useDn('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
   const e1v = parseNum(e1), res = tuboCompensacion(Number(dn), e1v);
-  const t = res && res !== 'fuera' ? res.tubo : null, vacio = res && res !== 'fuera' && !res.copic;
+  const t = res && res !== 'fuera' ? res.tubo : null, vacio = res && res !== 'fuera' && !res.tubo;
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -252,10 +252,10 @@ export function TuboAceroCompensacion() {
           <Row label="Diámetro nominal del conducto (tubo de unión)" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{TUBO_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="e1 · espesor de la estructura (valores intermedios: se elige el superior)" color={C.in} unit="mm">{pInp(e1, setE1)}</Row>
           <Row label="e1 de la tabla (valor superior)" color={C.mid} unit="mm">{res && res !== 'fuera' ? f1(res.e1Tabla) : ''}</Row>
-          <Row label="COPIC del tubo" color={C.out} unit="" bold>{res === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : vacio ? 'Sin tubo en la tabla 3S-1' : res ? res.copic : ''}</Row>
           <Row label="ØDe · diámetro exterior" color={C.out} unit="mm" bold>{t ? fmt(t.De, 2) : ''}</Row>
           <Row label="ØDi · diámetro interior" color={C.out} unit="mm" bold>{t ? fmt(t.Di, 2) : ''}</Row>
           <Row label="e · espesor de pared" color={C.out} unit="mm" bold>{t ? fmt(t.e, 2) : ''}</Row>
+          {(res === 'fuera' || vacio) && <Row label="Tubo de acero" color={C.out} unit="" bold>{res === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : 'Sin tubo en la tabla 3S-1'}</Row>}
           <Row label="Tipo · Schedule" color={C.mid} unit="">{t ? (t.tipo === 'tubo' ? `Tubo ASTM A-106 Gr.B ANSI B36.10 · Sch ${t.sch}` : 'Barra hueca ST-52 SIS 1-2-3') : ''}</Row>
           {NOTA_PEN('Para valores intermedios de e1 se elige el valor superior. Las casillas vacías de la tabla 3S-1 no tienen tubo definido.')}
           <Fila3D id="tub" escena={t ? escenaTuboAcero({ De: t.De, e: t.e }) : null} />
@@ -283,8 +283,7 @@ export function CodoAcero() {
           <Row label="ØDi · diámetro interior" color={C.out} unit="mm" bold>{fmt(d.Di, 2)}</Row>
           <Row label="e · espesor" color={C.out} unit="mm" bold>{fmt(d.e, 2)}</Row>
           <Row label="R · radio" color={C.out} unit="mm" bold>{fmt(sel.R, 1)}</Row>
-          <Row label="COPIC del codo" color={C.out} unit="" bold>{sel.copic}</Row>
-          <Row label="COPIC alternativo (otro radio)" color={C.mid} unit="">{`${rad === 'largo' ? 'corto' : 'largo'}: ${d[rad === 'largo' ? 'corto' : 'largo'].copic} (R = ${fmt(d[rad === 'largo' ? 'corto' : 'largo'].R, 1)})`}</Row>
+          <Row label="Radio alternativo (otro radio)" color={C.mid} unit="mm">{`${rad === 'largo' ? 'corto' : 'largo'}: R = ${fmt(d[rad === 'largo' ? 'corto' : 'largo'].R, 1)}`}</Row>
           {NOTA_PEN('Codo de 90° para soldar a tope, acero serie DIN. Se usará preferentemente el de radio largo.')}
           <Fila3D id="cac" escena={escenaCodoAcero({ De: d.De, e: d.e, R: sel.R })} />
         </tbody>
@@ -320,9 +319,9 @@ export function JuntaPasamuros() {
             <Row label="ØDe = ØDN − 2" color={C.out} unit="mm" bold>{rc ? fmt(rc.De, 0) : ''}</Row>
             <Row label="ØDi = ØDN + 2" color={C.out} unit="mm" bold>{rc ? fmt(rc.Di, 0) : ''}</Row>
             {esp && rc && <>
-              <Row label="COPIC · junta espirotubo" color={C.mid} unit="">{JUNTA_ESPIRO[dnv as number]}</Row>
+              <Row label="Material · junta espirotubo" color={C.mid} unit="">{null}</Row>
               <Row label="Abrazadera · espesor de unión" color={C.mid} unit="mm">{ABRAZADERA[dnv as number].espesor}</Row>
-              <Row label="COPIC · abrazadera" color={C.mid} unit="">{ABRAZADERA[dnv as number].copic}</Row>
+              <Row label="Material · abrazadera" color={C.mid} unit="">{null}</Row>
             </>}
           </>}
           {tipo === 'rectangular' && <>
@@ -368,8 +367,8 @@ export function SpoolCompensacion() {
           <Row label="L aplicada · reparto (L − e1)/2 a cada lado" color={C.out} unit="mm" bold>{r.lado != null ? `${fmt(r.L, 0)} · ${fmt(r.lado, 1)}` : ''}</Row>
           <Row label="C ext · D ext · E · F (hueco en la estructura)" color={C.out} unit="mm" bold>{r.cExt != null ? [r.cExt, r.dExt, r.E, r.F].map(x => (x == null ? '—' : fmt(x, 1))).join(' · ') : ''}</Row>
           <Row label="① Chapa de acero de la compensación, espesor e" color={C.out} unit="" bold>{du.circ ? na : r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
-          <Row label="① Tubo de acero (circular): ØDN · COPIC · ØDe × e · tipo" color={C.out} unit="" bold>{!du.circ ? na : tub === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : t ? `${dnTubo} · ${tub!.copic} · Ø${fmt(t.De, 1)}×${fmt(t.e, 2)} · ${t.tipo === 'tubo' ? 'Sch ' + t.sch : 'barra hueca'}` : dnTubo != null ? 'Sin tubo en la tabla 3S-1' : ''}</Row>
-          <Row label="② Codo de acero 90° (circular, si el spool cambia de dirección): ØDN · COPIC radio largo / corto" color={C.out} unit="" bold>{!du.circ ? na : codo ? `${dnCodo} · ${codo.largo.copic} (R ${fmt(codo.largo.R, 1)}) / ${codo.corto.copic} (R ${fmt(codo.corto.R, 1)})` : dnTubo != null ? 'Sin codo normalizado para ese ØDN' : ''}</Row>
+          <Row label="① Tubo de acero (circular): ØDN · ØDe × e · tipo" color={C.out} unit="" bold>{!du.circ ? na : tub === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : t ? `${dnTubo} · Ø${fmt(t.De, 1)}×${fmt(t.e, 2)} · ${t.tipo === 'tubo' ? 'Sch ' + t.sch : 'barra hueca'}` : dnTubo != null ? 'Sin tubo en la tabla 3S-1' : ''}</Row>
+          <Row label="② Codo de acero 90° (circular, si el spool cambia de dirección): ØDN · radio largo / corto" color={C.out} unit="" bold>{!du.circ ? na : codo ? `${dnCodo} · R ${fmt(codo.largo.R, 1)} / R ${fmt(codo.corto.R, 1)}` : dnTubo != null ? 'Sin codo normalizado para ese ØDN' : ''}</Row>
           <FilasBrida pre="spoolb" tipo={du.tipo} cExt={r.cExt} dExt={du.circ ? r.cExt : r.dExt} />
           {NOTA_PEN('Vista de conjunto de las fichas «Penetraciones tipo 2», «Tubo de acero para compensaciones», «Codos de acero para compensaciones» y las bridas 6A/7A. El spool lleva bridas en ambos extremos, una de ellas suelta para fijar a la estructura (longitud mínima 200 mm). El tubo y el codo se eligen con el primer ØDN normalizado ≥ el Ø del conducto; revisar si el proyecto fija otro.')}
           <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && du.thk != null && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />

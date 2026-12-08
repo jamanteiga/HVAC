@@ -27,8 +27,8 @@ export function MallaCircular() {
           <Row label="Diámetro exterior del marco (ØA + 2·30)" color={C.mid} unit="mm">{r ? fmt(r.De, 1) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', amb === 'int' ? 'MATERIAL PARA ESPACIOS INTERIORES (TABLA 8A-1)' : 'MATERIAL PARA EXTERIOR O ESPACIOS HÚMEDOS (TABLA 8A-2)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{mat.map(m => <tr key={m.id}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}</td><td style={cell}>{m.desc}{m.nota ? ` (${m.nota})` : ''}</td></tr>)}</tbody>
+              <thead><tr>{['ID', amb === 'int' ? 'MATERIAL PARA ESPACIOS INTERIORES (TABLA 8A-1)' : 'MATERIAL PARA EXTERIOR O ESPACIOS HÚMEDOS (TABLA 8A-2)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{mat.map(m => <tr key={m.id}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}{m.nota ? ` (${m.nota})` : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
@@ -44,7 +44,7 @@ export function MallaCircular() {
 
 export const MAT_TERMINAL = <tr><td colSpan={3} style={{ padding: 0 }}>
   <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-    <thead><tr>{['ID', 'COPIC', 'MATERIAL (TABLA 9B-1)'].map(h => <th key={h} style={{ border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: C.head, color: '#111', fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+    <thead><tr>{['ID', 'MATERIAL (TABLA 9B-1)'].map(h => <th key={h} style={{ border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: C.head, color: '#111', fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
     <tbody><tr>{['1', 'Ver tabla 1A-1', 'Chapa de acero galvanizado'].map(t => <td key={t} style={{ border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' }}>{t}</td>)}</tr></tbody>
   </table>
 </td></tr>;
@@ -132,22 +132,21 @@ export function TerminalComercial({ id, tab, nombre, foto, tabla, desc }: { id: 
           {conL && <Row label="L · altura total" color={C.out} unit="mm" bold>{String(r.L)}</Row>}
           <Row label="a · altura del cuello" color={C.out} unit="mm" bold>{String(r.a)}</Row>
           <Row label="e · espesor de la chapa de acero galvanizado" color={C.out} unit="mm" bold>{fmt(r.e, 1)}</Row>
-          <Row label="COPIC" color={C.out} unit="" bold>{r.copic}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ØDN1', 'ØA', ...(conL ? ['L'] : []), 'a', 'e', 'COPIC'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'center' }}>{h}</th>)}</tr></thead>
-              <tbody>{tab.map(x => <tr key={x.DN} style={x.DN === dn ? { outline: '2px solid #0b3d91' } : undefined}>{[x.DN, x.A, ...(conL ? [x.L] : []), x.a, fmt(x.e, 1), x.copic].map((t, i) => <td key={i} style={{ ...cell, fontWeight: x.DN === dn ? 700 : 400, textAlign: 'center' }}>{t}</td>)}</tr>)}</tbody>
+              <thead><tr>{['ØDN1', 'ØA', ...(conL ? ['L'] : []), 'a', 'e'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'center' }}>{h}</th>)}</tr></thead>
+              <tbody>{tab.map(x => <tr key={x.DN} style={x.DN === dn ? { outline: '2px solid #0b3d91' } : undefined}>{[x.DN, x.A, ...(conL ? [x.L] : []), x.a, fmt(x.e, 1)].map((t, i) => <td key={i} style={{ ...cell, fontWeight: x.DN === dn ? 700 : 400, textAlign: 'center' }}>{t}</td>)}</tr>)}</tbody>
             </table>
           </td></tr>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 21B-4)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 21B-4)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
               <tbody><tr>{['1', 'Ver tabla ' + tabla, desc].map(t => <td key={t} style={{ ...cell, textAlign: 'left' }}>{t}</td>)}</tr></tbody>
             </table>
           </td></tr>
           <FilasVelTerminal k={id + '.vel'} def={id === 'tir' ? CRIT_EXT : CRIT_DIF} area={Math.PI * ((dn) / 1000) ** 2 / 4} etiqueta="conducto ØDN1" />
-          {notaJ('Terminal comercial con pantalla de malla metálica. Montaje de la malla según det. 8E-1: tornillo M6×20 (3), tuerca M6 (4) y arandela M6 (7) de la tabla 8A-1. El plano 21B-2 asigna el COPIC 22759629 a ØDN1 300 (el 22759628 no aparece, tal como figura en el plano).'.replace(/ El plano 21B-2.*$/, tabla === '21B-2' ? ' En la tabla 21B-2 el COPIC de ØDN1 300 es 22759629 (se salta el 22759628, tal como figura en el plano).' : ''))}
+          {notaJ('Terminal comercial con pantalla de malla metálica. Montaje de la malla según det. 8E-1: tornillo M6×20 (3), tuerca M6 (4) y arandela M6 (7) de la tabla 8A-1.')}
           <Fila3D id={id} escena={escena} />
         </tbody>
       </table>
@@ -161,7 +160,7 @@ export const MAT_BELL = (dim: number | null, estanco: boolean, setEst: (b: boole
   const c = dim != null ? chapa1A1(dim, estanco) : null;
   return (<>
     <Row label="Conducto estanco al agua (tabla 1A-1)" color={C.in} unit=""><select value={estanco ? 's' : 'n'} onChange={e => setEst(e.target.value === 's')} style={selJ}><option value="n">No estanco</option><option value="s">Estanco</option></select></Row>
-    <Row label="① COPIC · chapa de acero galvanizado (tabla 1A-1, según el diámetro o la dimensión mayor)" color={C.out} unit="" bold>{c ? c.copic : ''}</Row>
+    <Row label="① Material · chapa de acero galvanizado (tabla 1A-1, según el diámetro o la dimensión mayor)" color={C.out} unit="" bold>{null}</Row>
     <Row label="e · espesor de chapa según tabla 1A-1" color={C.out} unit="mm" bold>{c ? fmt(c.e, 1) : ''}</Row>
   </>);
 };
@@ -185,7 +184,7 @@ export function BellmouthCircular() {
           {MAT_BELL(DN, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           <FilasVelTerminal k="blc.vel" def={CRIT_EXT} area={DN != null ? Math.PI * ((DN) / 1000) ** 2 / 4 : null} etiqueta="conducto ØDN" />
-          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor y el COPIC de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
+          {notaJ('Notas: terminal alternativo al tipo «ILRNU» (det. 21A-2) cuando no hay alternativa comercial. Malla circular comercial: hoja 8A; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). Prevalece el espesor de la tabla 1A-1 (según el diámetro) sobre la cota de 1,5 mm del dibujo; en el 3D la chapa se dibuja sin espesor. Fórmula de «n» según la tabla 10A-2 (rotulada por error 10A-1 en el plano); los taladros se dibujan a 15 mm del borde (círculo ØA + 30).')}
           <Fila3D id="blc" escena={r && DN != null ? escenaBellCirc({ D: DN, R: r.R, A: r.A, n: r.n }) : null} />
         </tbody>
       </table>
@@ -219,7 +218,7 @@ export function BellmouthRectangular() {
           {MAT_BELL(A, est, setEst)}
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
           <FilasVelTerminal k="blr.vel" def={CRIT_EXT} area={A != null && B != null ? (A / 1000) * (B / 1000) : null} etiqueta="conducto A × B" />
-          {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R se toma de la tabla 10A-2 (R/D = 0,125, con ØDN = diámetro equivalente). Prevalece el espesor y el COPIC de la tabla 1A-1; en el 3D la chapa se dibuja sin espesor.')}
+          {notaJ('Notas: usar solo si no hay alternativa comercial. A y B son las dimensiones interiores del conducto. Malla rectangular comercial: hoja 8B; montaje de la malla: det. 8E-1. Material: chapa de acero galvanizado (tabla 10B-1). El radio R se toma de la tabla 10A-2 (R/D = 0,125, con ØDN = diámetro equivalente). Prevalece el espesor de la tabla 1A-1; en el 3D la chapa se dibuja sin espesor.')}
           <Fila3D id="blr" escena={r && A != null && B != null ? escenaBellRect({ A, B, C: r.C, D: r.D, R: r.R }) : null} />
         </tbody>
       </table>
@@ -259,8 +258,8 @@ export function Difusor234() {
           <Row label="Longitud mínima del conducto en el tramo del difusor (C + 2·100)" color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{MAT_12D.filter(m => m.id <= 5).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
+              <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{MAT_12D.filter(m => m.id <= 5).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
           <FilasVelTerminal k="d234.vel" def={CRIT_DIF} v={r && r.v != null ? r.v : null} />
@@ -305,8 +304,8 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
           <Row label={`Longitud mínima del conducto en el tramo del terminal (C + 2·${sum ? 100 : 25})`} color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
+              <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
           <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
@@ -331,8 +330,8 @@ export function MaterialesNoComerciales() {
           <Fila3D id="mnc" escena={escenaTerminalCircular({ A: 300, D: 200, L: 300, n: 8 })} />
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{MAT_12D.map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
+              <thead><tr>{['ID', 'DESCRIPCIÓN'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{MAT_12D.map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}{m.nota === '1' ? ' (1)' : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
           {notaJ('Notas de montaje: (1) El material será el indicado en la hoja 1A. (2) Los remaches serán del material del terminal. Sin falso techo, la altura de la rejilla o del difusor la fija la altura deseada en ese lugar. Estos elementos no se usan para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Aluminio 5754-H111: ver tabla 1A-2. Los difusores y rejillas comerciales LINDAB (hojas 21) se usarán siempre que sea posible. Los terminales no comerciales se fabricarán acústicos según la hoja 15G salvo indicación expresa.')}
@@ -367,19 +366,18 @@ export function Koolair21() {
           <Row label={`Lwa · nivel sonoro en la posición ${p + 1}`} color={C.out} unit="dB(A)" bold>{String(r.Lwa[p])}</Row>
           <Row label="Espesor de la unidad A · B" color={C.mid} unit="mm">{`${r.A} · ${r.B}`}</Row>
           <Row label="Área libre sin compuerta" color={C.mid} unit="m²">{fmt(r.area, 4)}</Row>
-          <Row label="COPIC" color={C.out} unit="" bold>{r.copic}</Row>
           <tr><td colSpan={3} style={{ padding: 0, overflowX: 'auto' }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead>
-                <tr>{['Nominal L × H', 'Recorte', 'Ø conducto', 'Caudal m³/h (1·2·3)', 'Velocidad m/s (1·2·3)', 'Lwa dB(A)', 'A / B', 'Área libre m²', 'COPIC'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700 }}>{h}</th>)}</tr>
+                <tr>{['Nominal L × H', 'Recorte', 'Ø conducto', 'Caudal m³/h (1·2·3)', 'Velocidad m/s (1·2·3)', 'Lwa dB(A)', 'A / B', 'Área libre m²'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700 }}>{h}</th>)}</tr>
               </thead>
-              <tbody>{KOOLAIR_21SVC.map(k => { const on = k.L === r.L && k.H === r.H; return <tr key={`${k.L}x${k.H}`} style={on ? { outline: '2px solid #0b3d91' } : undefined}>{[`${k.L} × ${k.H}`, `${k.L - 5} × ${k.H - 5}`, `${k.dMin}–${k.dMax}`, k.Q.join(' · '), k.v.map(x => fmt(x, 1)).join(' · '), k.Lwa.join(' · '), `${k.A} / ${k.B}`, fmt(k.area, 4), k.copic].map((t, i) => <td key={i} style={{ ...cell, fontWeight: on ? 700 : 400 }}>{t}</td>)}</tr>; })}</tbody>
+              <tbody>{KOOLAIR_21SVC.map(k => { const on = k.L === r.L && k.H === r.H; return <tr key={`${k.L}x${k.H}`} style={on ? { outline: '2px solid #0b3d91' } : undefined}>{[`${k.L} × ${k.H}`, `${k.L - 5} × ${k.H - 5}`, `${k.dMin}–${k.dMax}`, k.Q.join(' · '), k.v.map(x => fmt(x, 1)).join(' · '), k.Lwa.join(' · '), `${k.A} / ${k.B}`, fmt(k.area, 4)].map((t, i) => <td key={i} style={{ ...cell, fontWeight: on ? 700 : 400 }}>{t}</td>)}</tr>; })}</tbody>
             </table>
           </td></tr>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, textAlign: 'left', background: C.head, fontWeight: 700 }}>{h}</th>)}</tr></thead>
-              <tbody>{mat.map((m, i) => <tr key={i}><td style={{ ...cell, textAlign: 'left' }}>{m.id}</td><td style={{ ...cell, textAlign: 'left' }}>{m.copic}{m.nota === '2' ? ' (2)' : ''}</td><td style={{ ...cell, textAlign: 'left' }}>{m.desc}</td></tr>)}</tbody>
+              <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, textAlign: 'left', background: C.head, fontWeight: 700 }}>{h}</th>)}</tr></thead>
+              <tbody>{mat.map((m, i) => <tr key={i}><td style={{ ...cell, textAlign: 'left' }}>{m.id}</td><td style={{ ...cell, textAlign: 'left' }}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
           <FilasVelTerminal k="koo" def={CRIT_EXT} v={r.v[p]} />
@@ -418,8 +416,8 @@ export function MallaRectangular() {
           <Row label="n · nº total de taladros Ø7 = 2·(nM + nN) − 4" color={C.out} unit="" bold>{r ? String(r.n) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'COPIC', amb === 'int' ? 'MATERIAL PARA ESPACIOS INTERIORES (TABLA 8A-1)' : 'MATERIAL PARA EXTERIOR O ESPACIOS HÚMEDOS (TABLA 8A-2)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{mat.map(m => <tr key={m.id}><td style={cell}>{m.id}</td><td style={cell}>{m.copic}</td><td style={cell}>{m.desc}{m.nota ? ` (${m.nota})` : ''}</td></tr>)}</tbody>
+              <thead><tr>{['ID', amb === 'int' ? 'MATERIAL PARA ESPACIOS INTERIORES (TABLA 8A-1)' : 'MATERIAL PARA EXTERIOR O ESPACIOS HÚMEDOS (TABLA 8A-2)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{mat.map(m => <tr key={m.id}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}{m.nota ? ` (${m.nota})` : ''}</td></tr>)}</tbody>
             </table>
           </td></tr>
           {fotoJ(<FotoCotas cfg={COTAS.term8e1} alt="Montaje de la malla (det. 8E-1)" style={{ flex: '0 1 60%' }} v={{}} />)}
@@ -455,7 +453,7 @@ export function RejillaAVR() {
           <Row label="v · velocidad en el conducto ØDN de la rejilla" color={C.mid} unit="m/s">{v == null ? '' : fmt(v, 2)}</Row>
           <Row label="Comprobación v ≤ 5 m/s (cerca de la boquilla de extracción, 5.4.0.1)" color={C.out} unit="" bold>{v == null ? '' : v <= VMAX ? 'Cumple' : 'NO CUMPLE'}</Row>
           <Row label="Comprobación Q ≤ caudal máximo del modelo" color={C.out} unit="" bold>{q == null ? '' : q <= r.qMax ? 'Cumple' : 'NO CUMPLE'}</Row>
-          {notaJ('Tabla de rejillas de extracción AVR facilitada por el usuario (sin plano ni COPIC asociados). Rango de caudal: hasta el valor indicado. La velocidad se calcula en el conducto circular de ØDN al que se conecta la rejilla.')}
+          {notaJ('Tabla de rejillas de extracción AVR facilitada por el usuario (sin plano asociado). Rango de caudal: hasta el valor indicado. La velocidad se calcula en el conducto circular de ØDN al que se conecta la rejilla.')}
         </tbody>
       </table>
     </Card>

@@ -6,7 +6,7 @@ import type { Escena } from '../engine/escena3d';
 
 export interface Inv3dPayload {
   v: 1; from: 'HVAC'; id: string;
-  titulo: string; copic?: string;
+  titulo: string;
   /** Especificación del generador de espirotubo de INV3D (pieza paramétrica con sus bocas) */
   spiro?: Record<string, unknown>;
   /** Geometría del módulo 6 (se reconstruye en INV3D como sólido) */

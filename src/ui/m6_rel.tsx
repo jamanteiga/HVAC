@@ -53,7 +53,7 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
     <Row label="Brida correspondiente" color={C.out} unit="" bold>{hoja ?? 'Los ductos ovales no tienen hoja de brida'}</Row>
     {bc && <Row label="ØD1/ØDi · ØDe · ØDb · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(d1 ?? 0, 0)} · ${fmt(bc.De, 0)} · ${fmt(bc.Db, 0)} · ${bc.n}`}</Row>}
     {br && <Row label="B × C · D × E (brida) · M × N (centros de taladros) · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(br.B, 0)}×${fmt(br.C, 0)} · ${fmt(br.D, 0)}×${fmt(br.E, 0)} · ${fmt(br.M, 0)}×${fmt(br.N, 0)} · ${br.n}`}</Row>}
-    {br && <Row label="Espesor · material · COPIC de la brida" color={C.out} unit="" bold>{`${fmt(br.espesor, 0)} mm · ${br.material} · ${br.copic}`}</Row>}
+    {br && <Row label="Espesor · material de la brida" color={C.out} unit="" bold>{`${fmt(br.espesor, 0)} mm · ${br.material}`}</Row>}
     {aviso && <tr data-testid="aviso-brida"><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>{aviso.txt}{' '}{aviso.cambio && <Button size="small" data-testid="brida-cambiar" onClick={() => setEst(estT ? 'si' : 'no')}>{estT ? 'Usar brida estanca' : 'Usar brida no estanca'}</Button>}</td></tr>}
     {subBr && ok && <Row label="Ficha completa de la brida (con 3D, plano y peso)" color={C.out} unit="" bold><Button size="small" appearance="primary" data-testid="brida-abrir" onClick={abrirFicha} title={SECCIONES.find(x => x.sub === subBr)?.num}>Abrir la ficha de la brida</Button></Row>}
     {hoja && !ok && <Row label="" color={C.mid} unit="">Introduce las dimensiones del ducto para calcular la brida.</Row>}
