@@ -27,7 +27,7 @@ import { Idioma } from './ui/Idioma';
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
 export default function App() {
-  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [cerr, setCerr] = useState<string[]>([]); useEffect(() => { setCerr(c => (c.includes(m) ? c.filter(z => z !== m) : c)); }, [m]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme, custom } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
@@ -57,7 +57,7 @@ export default function App() {
         <nav className="no-print" style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación</Text></div>
           {open6 && <Input size="small" placeholder="Buscar componente (ej. PRA, 22C, brida)…" value={q6} onChange={(_, d) => setQ6(d.value)} contentAfter={q6 ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ6('')}>✕</span> : undefined} data-testid="buscar6" />}
-          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
+          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v.startsWith('6.') && SECCIONES.find(z => z.num === v)?.conHijos && m === v) { setCerr(c => (c.includes(v) ? c.filter(z => z !== v) : [...c, v])); return; } if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>
             <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
             <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>
@@ -66,7 +66,7 @@ export default function App() {
             <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
-            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || m === x.padre || m.startsWith(x.padre + '.')) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? (m === x.num || m.startsWith(x.num + '.') ? ' ▾' : ' ▸') : ''}</Tab>)}
+            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
             <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
             <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
             <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
