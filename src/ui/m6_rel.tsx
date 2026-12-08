@@ -2,6 +2,13 @@ import { usePS } from '../calcState';
 import { bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, F_MIN, PenTipo } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { C, Row, field, fmt } from './m6common';
+import { Button } from '@fluentui/react-components';
+import { useNav } from '../nav';
+import { useStore } from '../store';
+import { SECCIONES } from './seccionesM6';
+import { TIPOS } from '../engine/compat';
+import { escenaBridaUnion } from '../engine/escena3d';
+import { useTipoTrab } from './AvisoCompat';
 import { useDa, useDb } from './dimTrabajo';
 
 /**
@@ -20,6 +27,21 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
   const bc = ok && circ ? (si ? bridaCircularTipo2({ dDucto: cc!, f: ff }) : bridaCircularNoEstanca({ dDucto: cc!, espiro: false, f: ff })) : null;
   const br = ok && rect ? (si ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: dd!, ancho: cc!, f1: ff, f2: ff }) : null;
   const d1 = bc ? ('D1' in bc ? bc.D1 : bc.Di) : null;
+  // ficha completa de la brida (6.2.x) y coherencia con el tipo de ducto de trabajo
+  const subBr = circ ? (si ? 'brCirc2' : 'brCirc1') : rect ? (si ? 'brRect2' : 'brRect1') : null;
+  const irA = useNav(x => x.setModule); const [tipoT] = useTipoTrab(); const tT = TIPOS.find(x => x.id === tipoT);
+  const abrirFicha = () => {
+    const num = SECCIONES.find(x => x.sub === subBr)?.num; if (!num || !ok) return;
+    const k = `br${si ? 2 : 1}.`, F = String(ff);
+    const v: Record<string, string> = circ ? (si ? { 'bc2.d': String(cc), 'bc2.f': F } : { 'bcne1.d': String(cc), 'bcne1.tipo': 'circular', 'bcne1.f': F }) : { [k + 'a']: String(dd), [k + 'w']: String(cc), [k + 'f1']: F, [k + 'f2']: F };
+    useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, ...v }, updatedAt: Date.now() } }));
+    irA(num);
+  };
+  const estT = tT ? tT.id === 'estanco' || tT.id === 'rectEst' : null;
+  const aviso = !tT || !subBr || tT.id === 'oval' ? null
+    : circ !== tT.circ ? { txt: 'ⓘ El tipo de ducto de trabajo no coincide en forma (circular / rectangular) con esta unión.', cambio: false }
+    : estT && !si ? { txt: 'ⓘ El ducto de trabajo es estanco: le corresponde la brida tipo 2 (estanco-estanco), no la tipo 1.', cambio: true }
+    : !estT && si ? { txt: 'ⓘ El ducto de trabajo es no estanco: la brida tipo 2 es solo para estanco-estanco.', cambio: true } : null;
   const sel = (v: string, set: (x: never) => void, ops: [string, string][]) => <select value={v} onChange={x => set(x.target.value as never)} style={field}>{ops.map(([k, t]) => <option key={k} value={k} style={{ color: '#111' }}>{t}</option>)}</select>;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={x => set(x.target.value)} inputMode="decimal" style={field} />;
   return (<>
@@ -32,6 +54,15 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
     {bc && <Row label="ØD1/ØDi · ØDe · ØDb · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(d1 ?? 0, 0)} · ${fmt(bc.De, 0)} · ${fmt(bc.Db, 0)} · ${bc.n}`}</Row>}
     {br && <Row label="B × C · D × E (brida) · M × N (centros de taladros) · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(br.B, 0)}×${fmt(br.C, 0)} · ${fmt(br.D, 0)}×${fmt(br.E, 0)} · ${fmt(br.M, 0)}×${fmt(br.N, 0)} · ${br.n}`}</Row>}
     {br && <Row label="Espesor · material · COPIC de la brida" color={C.out} unit="" bold>{`${fmt(br.espesor, 0)} mm · ${br.material} · ${br.copic}`}</Row>}
+    {aviso && <tr data-testid="aviso-brida"><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>{aviso.txt}{' '}{aviso.cambio && <Button size="small" data-testid="brida-cambiar" onClick={() => setEst(estT ? 'si' : 'no')}>{estT ? 'Usar brida estanca' : 'Usar brida no estanca'}</Button>}</td></tr>}
+    {subBr && ok && <Row label="Ficha completa de la brida (con 3D, plano y peso)" color={C.out} unit="" bold><Button size="small" appearance="primary" data-testid="brida-abrir" onClick={abrirFicha} title={SECCIONES.find(x => x.sub === subBr)?.num}>Abrir la ficha de la brida</Button></Row>}
     {hoja && !ok && <Row label="" color={C.mid} unit="">Introduce las dimensiones del ducto para calcular la brida.</Row>}
   </>);
+}
+
+/** Placas de la brida que corresponde a la unión (para el 3D de las penetraciones); null si no hay hoja de brida o faltan medidas. */
+export function useBridaPen(pre: string, tipo: PenTipo, cExt: number | null, dExt: number | null) {
+  const [est] = usePS<'no' | 'si'>(pre + '.est', 'no'), [f] = usePS(pre + '.f', '35');
+  if (tipo === 'oval' || cExt == null || cExt <= 0) return null;
+  return escenaBridaUnion({ forma: tipo === 'circular' ? 'circular' : 'rectangular', cExt, dExt: dExt ?? 0, estanco: est === 'si', f: parseNum(f) ?? F_MIN });
 }

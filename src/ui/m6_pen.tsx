@@ -6,7 +6,7 @@ import { ESPIRO_COPIC, ESPIRO_DIAMETROS, espesorEspiro, ESPIRO_AIS, ESPIRO_AIS_D
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaPenTipo1, escenaPenTipo3, escenaPenTipo45, escenaTuboAcero, escenaCodoAcero } from '../engine/escena3d';
-import { FilasBrida } from './m6_rel';
+import { FilasBrida, useBridaPen } from './m6_rel';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, fotoJ, nd, selJ } from './m6common';
 import { useDa, useDb, useDn } from './dimTrabajo';
 
@@ -38,6 +38,7 @@ export function PenetracionTipo2() {
   const cc = parseNum(c), dd = parseNum(d), tt = thk ? Number(thk) : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, thk: tt, e1: e1v, e: eev, l: lv });
   const cd = r.cMenorD;
+  const brPz = useBridaPen('pen2', tipo, r.cExt, circ ? r.cExt : r.dExt);
   const v = (x: number | null) => (x == null ? null : fmt(x, Number.isInteger(x) ? 0 : 1));
   const inp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;
   const sel = (v: string, set: (s: string) => void, vals: number[], vacio = '—') => <select value={v} onChange={x => set(x.target.value)} style={field}><option value="" style={{ color: '#111' }}>{vacio}</option>{vals.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, Number.isInteger(n) ? 0 : 1)}</option>)}</select>;
@@ -82,7 +83,7 @@ export function PenetracionTipo2() {
             (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
-          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && tt != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tt, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L }) : null} />
+          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && tt != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tt, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
       </table>
     </Card>
@@ -352,6 +353,7 @@ export function SpoolCompensacion() {
   const t = tub && tub !== 'fuera' ? tub.tubo : null;
   const dnCodo = dnTubo != null ? CODOS_ACERO_DN.find(x => x >= dnTubo) ?? null : null, codo = dnCodo != null ? CODOS_ACERO[dnCodo] : null;
   const na = <span style={{ opacity: 0.5 }}>—</span>;
+  const brPz = useBridaPen('spoolb', du.tipo, r.cExt, du.circ ? r.cExt : r.dExt);
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
@@ -370,7 +372,7 @@ export function SpoolCompensacion() {
           <Row label="② Codo de acero 90° (circular, si el spool cambia de dirección): ØDN · COPIC radio largo / corto" color={C.out} unit="" bold>{!du.circ ? na : codo ? `${dnCodo} · ${codo.largo.copic} (R ${fmt(codo.largo.R, 1)}) / ${codo.corto.copic} (R ${fmt(codo.corto.R, 1)})` : dnTubo != null ? 'Sin codo normalizado para ese ØDN' : ''}</Row>
           <FilasBrida pre="spoolb" tipo={du.tipo} cExt={r.cExt} dExt={du.circ ? r.cExt : r.dExt} />
           {NOTA_PEN('Vista de conjunto de las fichas «Penetraciones tipo 2», «Tubo de acero para compensaciones», «Codos de acero para compensaciones» y las bridas 6A/7A. El spool lleva bridas en ambos extremos, una de ellas suelta para fijar a la estructura (longitud mínima 200 mm). El tubo y el codo se eligen con el primer ØDN normalizado ≥ el Ø del conducto; revisar si el proyecto fija otro.')}
-          <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && du.thk != null && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L }) : null} />
+          <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && du.thk != null && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
       </table>
     </Card>

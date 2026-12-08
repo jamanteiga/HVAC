@@ -1,5 +1,12 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "ⓘ El tipo de ducto de trabajo no coincide en forma (circular / rectangular) con esta unión.": "ⓘ O tipo de duto de trabalho não coincide em forma (circular / retangular) com esta união.",
+  "ⓘ El ducto de trabajo es estanco: le corresponde la brida tipo 2 (estanco-estanco), no la tipo 1.": "ⓘ O duto de trabalho é estanque: corresponde-lhe a flange tipo 2 (estanque-estanque), não a tipo 1.",
+  "ⓘ El ducto de trabajo es no estanco: la brida tipo 2 es solo para estanco-estanco.": "ⓘ O duto de trabalho é não estanque: a flange tipo 2 é apenas para estanque-estanque.",
+  "Usar brida estanca": "Usar flange estanque",
+  "Usar brida no estanca": "Usar flange não estanque",
+  "Abrir la ficha de la brida": "Abrir a ficha da flange",
+  "Ficha completa de la brida (con 3D, plano y peso)": "Ficha completa da flange (com 3D, desenho e peso)",
   "ⓘ Cono muy cerrado: la longitud del cono (L2 + 2a) depende solo de ØDN3, así que con ØDN1 − ØDN2 grande el ángulo supera los 30° orientativos. Conviene acercar ØDN2 a ØDN1 o usar una reducción aparte.": "ⓘ Cone muito fechado: o comprimento do cone (L2 + 2a) depende apenas de ØDN3; com ØDN1 − ØDN2 grande, o ângulo ultrapassa os 30° indicativos. Convém aproximar ØDN2 de ØDN1 ou usar uma redução separada.",
   "Ángulo incluido del cono (referencia) = 2·atan[(ØDN1 − ØDN2)/2 / (L2 + 2a)]": "Ângulo incluído do cone (referência) = 2·atan[(ØDN1 − ØDN2)/2 / (L2 + 2a)]",
   "En cada ficha, pulsa «Añadir al montaje 3D» (junto a «Ver 3D»). Aquí se alinean por el eje Z: «cara a cara» hace coincidir la cara de acoplamiento con la de la pieza anterior (usa el giro de 180° para enfrentarlas); «a continuación» la coloca después, con la separación indicada.": "Em cada ficha, clique em «Adicionar à montagem 3D» (ao lado de «Ver 3D»). Aqui elas são alinhadas pelo eixo Z: «face a face» faz a face de acoplamento coincidir com a da peça anterior (use o giro de 180° para enfrentá-las); «em seguida» a coloca depois, com a separação indicada.",

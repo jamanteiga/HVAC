@@ -1,5 +1,12 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "ⓘ El tipo de ducto de trabajo no coincide en forma (circular / rectangular) con esta unión.": "ⓘ 작업 덕트 유형이 이 접합부와 형상(원형 / 사각)이 일치하지 않습니다.",
+  "ⓘ El ducto de trabajo es estanco: le corresponde la brida tipo 2 (estanco-estanco), no la tipo 1.": "ⓘ 작업 덕트는 기밀형입니다. 타입 1이 아니라 타입 2 플랜지(기밀-기밀)가 해당됩니다.",
+  "ⓘ El ducto de trabajo es no estanco: la brida tipo 2 es solo para estanco-estanco.": "ⓘ 작업 덕트는 비기밀형입니다. 타입 2 플랜지는 기밀-기밀 접합 전용입니다.",
+  "Usar brida estanca": "기밀 플랜지 사용",
+  "Usar brida no estanca": "비기밀 플랜지 사용",
+  "Abrir la ficha de la brida": "플랜지 시트 열기",
+  "Ficha completa de la brida (con 3D, plano y peso)": "플랜지 전체 시트 (3D, 도면, 중량 포함)",
   "ⓘ Cono muy cerrado: la longitud del cono (L2 + 2a) depende solo de ØDN3, así que con ØDN1 − ØDN2 grande el ángulo supera los 30° orientativos. Conviene acercar ØDN2 a ØDN1 o usar una reducción aparte.": "ⓘ 원뿔이 매우 가파릅니다. 원뿔 길이(L2 + 2a)는 ØDN3에만 의존하므로 ØDN1 − ØDN2가 크면 각도가 참고값 30°를 넘습니다. ØDN2를 ØDN1에 가깝게 하거나 별도의 레듀서를 사용하세요.",
   "Ángulo incluido del cono (referencia) = 2·atan[(ØDN1 − ØDN2)/2 / (L2 + 2a)]": "원뿔 사잇각(참고) = 2·atan[(ØDN1 − ØDN2)/2 / (L2 + 2a)]",
   "En cada ficha, pulsa «Añadir al montaje 3D» (junto a «Ver 3D»). Aquí se alinean por el eje Z: «cara a cara» hace coincidir la cara de acoplamiento con la de la pieza anterior (usa el giro de 180° para enfrentarlas); «a continuación» la coloca después, con la separación indicada.": "각 시트에서 «3D 조립에 추가»(«Ver 3D» 옆)를 누르세요. 여기서 Z축으로 정렬됩니다. «면 대 면»은 결합면을 이전 부품의 결합면과 일치시키며(서로 마주 보게 하려면 180° 회전 사용), «이어서»는 지정한 간격으로 뒤에 배치합니다.",

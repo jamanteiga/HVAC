@@ -25,3 +25,18 @@ describe('taladros equiespaciados', () => {
   });
   it('mismo número de taladros que antes (402 con paso 120 → 5; 182 → 3)', () => { expect(posicionesLado4(402).length).toBe(5); expect(posicionesLado4(182).length).toBe(3); });
 });
+
+import { escenaBridaUnion, escenaPenetracion } from './escena3d';
+describe('brida en la penetración', () => {
+  it('escenaBridaUnion devuelve placas sin conducto y null sin medidas', () => {
+    const e = escenaBridaUnion({ forma: 'rectangular', cExt: 401, dExt: 301, estanco: false, f: 35 });
+    expect(e && e.piezas.length > 0 && e.piezas.every(p => p.nombre !== 'Conducto')).toBe(true);
+    expect(escenaBridaUnion({ forma: 'circular', cExt: 0, dExt: 0, estanco: true, f: 35 })).toBeNull();
+    expect(escenaBridaUnion({ forma: 'circular', cExt: 300, dExt: 300, estanco: true, f: 35 })).not.toBeNull();
+  });
+  it('la penetración añade dos grupos de brida', () => {
+    const b = escenaBridaUnion({ forma: 'circular', cExt: 300, dExt: 300, estanco: false, f: 35 });
+    const s = escenaPenetracion({ tipo: 'circular', cExt: 300, dExt: 300, thk: 1, E: null, F: null, R: null, R1: null, D3: 305, e: 3, L: 150, bridas: b });
+    expect(s.piezas.filter(p => p.k === 'grupo').length).toBe(2);
+  });
+});

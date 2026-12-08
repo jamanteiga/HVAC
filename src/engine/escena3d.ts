@@ -1,5 +1,5 @@
 // Descripción geométrica (sin dependencias gráficas) de los componentes del módulo 6, para la vista 3D. Unidades: mm. Eje del conducto = Z.
-import { posicionesLado, posicionesLado4, espesorEspiro } from './components';
+import { posicionesLado, posicionesLado4, espesorEspiro, bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2 } from './components';
 
 export type Forma = { t: 'rect'; w: number; h: number; r?: number } | { t: 'circ'; d: number } | { t: 'oval'; w: number; h: number };
 /** Sección de una transición: círculo (d) o rectángulo (h = vertical, w = horizontal), con el centro desplazado cy en vertical. */
@@ -71,7 +71,22 @@ export function escenaBridaRect(p: { D: number; E: number; B: number; C: number;
 }
 
 /** Penetración tipo 2: plancha de la estructura (e) con paso E×F (esquinas R1) u ØD3, y conducto de espesor thk que lo atraviesa (L). */
-export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'; cExt: number; dExt: number; thk: number; E: number | null; F: number | null; R: number | null; R1: number | null; D3: number | null; e: number; e1?: number | null; L: number }): Escena {
+/** Brida que corresponde a una unión (hojas 6A/7A: tipo 1 no estanca, tipo 2 estanca) calculada con las medidas EXTERIORES del ducto; solo las placas (sin conducto), con la cara de acoplamiento en z = 0. */
+export function escenaBridaUnion(p: { forma: 'circular' | 'rectangular'; cExt: number; dExt: number; estanco: boolean; f: number }): Escena | null {
+  if (!(p.cExt > 0) || !(p.f > 0)) return null;
+  let e: Escena;
+  if (p.forma === 'circular') {
+    const r = p.estanco ? bridaCircularTipo2({ dDucto: p.cExt, f: p.f }) : bridaCircularNoEstanca({ dDucto: p.cExt, espiro: false, f: p.f });
+    e = escenaBridaCircular({ De: r.De, Di: 'D1' in r ? r.D1 : r.Di, Db: r.Db, n: r.n, t: p.estanco ? 6 : 3, dTal: 12, dDucto: p.cExt, collar: p.estanco ? 0 : 35 });
+  } else {
+    if (!(p.dExt > 0)) return null;
+    const r = (p.estanco ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: p.dExt, ancho: p.cExt, f1: p.f, f2: p.f });
+    e = escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: p.dExt, ancho: p.cExt, R: null, collar: p.estanco ? 0 : 35 });
+  }
+  return { piezas: e.piezas.filter(q => q.nombre !== 'Conducto') };
+}
+
+export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'; cExt: number; dExt: number; thk: number; E: number | null; F: number | null; R: number | null; R1: number | null; D3: number | null; e: number; e1?: number | null; L: number; bridas?: Escena | null }): Escena {
   const circ = p.tipo === 'circular', ov = p.tipo === 'oval';
   const paso: Forma = circ ? { t: 'circ', d: p.D3 ?? p.cExt + 5 } : ov ? { t: 'oval', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5 } : { t: 'rect', w: p.E ?? p.cExt + 5, h: p.F ?? p.dExt + 5, r: p.R1 ?? 0 };
   // conducto: radio interior R y exterior R + Thk (cota R del plano); el corte en la estructura lleva R1
@@ -83,6 +98,10 @@ export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'
     { k: 'tubo', nombre: 'Compensación (espesor e)', forma: ext, pared: p.e, largo: p.L, z: 0, color: ACERO },
     { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo: tr, z: -(p.L / 2 + tr / 2), color: DUCTO },
     { k: 'tubo', nombre: 'Conducto', forma: ext, pared: p.thk, largo: tr, z: p.L / 2 + tr / 2, color: DUCTO },
+    ...(p.bridas ? [
+      { k: 'grupo' as const, nombre: 'Brida (extremo +)', piezas: p.bridas.piezas, dz: p.L / 2, giro: true },
+      { k: 'grupo' as const, nombre: 'Brida (extremo −)', piezas: p.bridas.piezas, dz: -p.L / 2, giro: false },
+    ] : []),
   ], nota: 'Compensación de longitud L centrada en la estructura (mitad a cada lado); conducto con radio interior R y exterior R + Thk; corte E×F con radio R1.' };
 }
 
