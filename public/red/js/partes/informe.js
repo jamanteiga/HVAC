@@ -592,9 +592,9 @@ async function construirInforme(D, opc = {}) {
             if (p.descripcion) { cuerpo.push(espacio()); cuerpo.push(par(p.descripcion)); }
             if (p.esBuque) {
                 titulo(2, '1.2. Datos del buque');
-                titulo(3, '1.2.1. Astillero, armador e identificación');
+                titulo(3, '1.2.1. Constructor, armador e identificación');
                 cuerpo.push(leyenda('Tabla', 'Identificación del buque'));
-                cuerpo.push(clave([['Astillero', b.astillero], ['Nº de construcción', b.construccion], ['Nombre del buque', b.nombre], ['Armador', b.armador], ['Tipo de buque', b.tipo], ['Nº IMO', b.imo], ['Bandera', b.bandera], ['Sociedad de clasificación', b.clasificacion]]));
+                cuerpo.push(clave([['Constructor', b.astillero], ['Nº de construcción', b.construccion], ['Nombre del buque', b.nombre], ['Armador', b.armador], ['Tipo de buque', b.tipo], ['Nº IMO', b.imo], ['Bandera', b.bandera], ['Sociedad de clasificación', b.clasificacion]]));
                 titulo(3, '1.2.2. Características principales');
                 cuerpo.push(leyenda('Tabla', 'Características principales del buque'));
                 const m = v => v === '' ? '' : `${nf(+v, 2)} m`;
@@ -922,7 +922,7 @@ async function construirInforme(D, opc = {}) {
                 new D.Paragraph({ spacing: { before: 2200, after: 200 }, alignment: D.AlignmentType.CENTER, children: [T('INFORME DE CÁLCULO HIDRÁULICO', { bold: true, size: 44, color: AZUL })] }),
                 new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 600 }, children: [T(`Red de tuberías · ${p.instalacion}`, { size: 28, color: '404040' })] }),
                 clave([['Proyecto', p.numero], ['Cliente', p.cliente], ['Referencia del cliente', p.refCliente], ['Instalación', p.instalacion], ['Emplazamiento', emplaz],
-                    ...(p.esBuque ? [['Astillero', b.astillero], ['Construcción nº', b.construccion], ['Buque', b.nombre], ['Armador', b.armador]] : []),
+                    ...(p.esBuque ? [['Constructor', b.astillero], ['Construcción nº', b.construccion], ['Buque', b.nombre], ['Armador', b.armador]] : []),
                     ['Revisión', p.revision], ['Fecha', p.fecha], ['Autor', p.autor]]),
                 new D.Paragraph({ spacing: { before: 800 }, alignment: D.AlignmentType.CENTER, children: [T('Documento generado con PIPING P&ID', { italics: true, size: 16, color: '808080' })] })
             ];

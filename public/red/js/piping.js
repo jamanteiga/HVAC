@@ -11660,7 +11660,7 @@
             ['aprobadoPor', 'Aprobado por'], ['fechaAprobado', 'Fecha de aprobación', 'date']
         ];
         const CAMPOS_BUQUE = [
-            ['astillero', 'Astillero *'], ['construccion', 'Nº de construcción *'], ['nombre', 'Nombre del buque *'], ['armador', 'Armador *'],
+            ['astillero', 'Constructor *'], ['construccion', 'Nº de construcción *'], ['nombre', 'Nombre del buque *'], ['armador', 'Armador *'],
             ['tipo', 'Tipo de buque *'], ['imo', 'Nº IMO'], ['bandera', 'Bandera'], ['clasificacion', 'Sociedad de clasificación'],
             ['esloraTotal', 'Eslora total (m)', 'number'], ['esloraPP', 'Eslora entre perpendiculares (m)', 'number'], ['manga', 'Manga de trazado (m)', 'number'],
             ['puntal', 'Puntal de trazado (m)', 'number'], ['calado', 'Calado de trazado (m)', 'number'], ['peMuerto', 'Peso muerto (t)', 'number']
@@ -11724,7 +11724,7 @@
                 </div>
                 <p class="font-bold text-slate-600 mb-1">Proyecto e instalación</p>
                 <div class="grid grid-cols-2 gap-2 mb-3">${CAMPOS_PROYECTO.map(campoP).join('')}</div>
-                <label class="flex items-center gap-1.5 font-bold text-slate-600 mb-1"><input type="checkbox" id="dp-esBuque" ${p.esBuque ? 'checked' : ''} onchange="document.getElementById('dp-bloque-buque').style.display = this.checked ? '' : 'none'; document.getElementById('dp-ref-buque').style.display = this.checked ? '' : 'none'; document.getElementById('dp-ref-ind').style.display = this.checked ? 'none' : ''"> El cliente es un astillero (instalación en un buque)</label>
+                <label class="flex items-center gap-1.5 font-bold text-slate-600 mb-1"><input type="checkbox" id="dp-esBuque" ${p.esBuque ? 'checked' : ''} onchange="document.getElementById('dp-bloque-buque').style.display = this.checked ? '' : 'none'; document.getElementById('dp-ref-buque').style.display = this.checked ? '' : 'none'; document.getElementById('dp-ref-ind').style.display = this.checked ? 'none' : ''"> El cliente es un constructor (instalación en un buque)</label>
                 <div id="dp-bloque-buque" class="grid grid-cols-2 gap-2 mb-3 border border-slate-200 rounded p-2" style="${p.esBuque ? '' : 'display:none'}">${CAMPOS_BUQUE.map(([k, e, t]) => campoHTML(k, e, t, p.buque[k], 'b')).join('')}</div>
                 <label class="flex items-start gap-1.5 mb-3 border border-slate-200 rounded p-2"><input type="checkbox" id="dp-soloPID" class="mt-0.5" ${p.soloPID ? 'checked' : ''}><span><b class="text-slate-600">Solo P&amp;ID (sin bridas ni juntas)</b><br><span class="text-[10px] text-slate-500">Las válvulas y equipos se unen directamente a la tubería, no se comprueban las uniones bridadas y el listado de materiales no lleva bridas ni juntas.</span></span></label>
                 <div class="mb-3 border border-slate-200 rounded p-2"><p class="font-bold text-slate-600 mb-1">Referencia 3D</p>

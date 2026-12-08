@@ -103,6 +103,7 @@ export function MontajePlenums() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MONTAJE DE PLENUMS, DIFUSORES Y REJILLAS COMERCIALES (DET. 22D-1 Y 22D-2, TABLA 22D-1)</th></tr></thead>
         <tbody>
+          <Fila3D id="m22d" escena={(() => { const d1 = PLENUM_DN1[0], d2 = plenumDn2(d1)[0], r = plenumMBB(d1, d2); return r ? escenaPlenumMBB({ dn1: d1, dn2: d2, D: r.D, E: r.E, A: r.A, L: r.L, B: r.B, H: r.Hmin, externo: true }) : null; })()} />
           {fotoJ(<>{fotoImg('dif22d1', 'Det. 22D-1: plenum MBB con difusor PKA', '52%')}{fotoImg('dif22d2', 'Det. 22D-2: rejilla de retorno GS23-V', '40%')}</>)}
           {tablaMat(['ØDN', 'B × C (mm)', 'M × N (mm)', 'D × E (mm)', 'Taladros M', 'Taladros N', 'Taladros T', 'COPIC'], UNION_22D2.map(r => [r[0], `${r[1]} × ${r[2]}`, `${r[1] + 40} × ${r[2] + 40}`, `${r[1] + 70} × ${r[2] + 70}`, r[3], r[4], r[5], r[6]]))}
           {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, 'ver tabla 2D-2', 'Remache pop cerrado Ø4,8 (1)'], [2, '18452205', 'Sellador EC-750 de «3M»'], [3, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}

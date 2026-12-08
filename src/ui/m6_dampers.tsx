@@ -53,6 +53,7 @@ export function MontajeDampers() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>RECOMENDACIONES DE MONTAJE DEL EQUIPO PRA (DET. 20L-1 A 20L-8, TABLA 20L-1)</th></tr></thead>
         <tbody>
+          <Fila3D id="dmm" escena={Number.isFinite(d) && d > 0 ? escenaDamper({ d, L: 300, D: null, tipo: 'reg' }) : null} />
           {fotoJ(<img loading="lazy" decoding="async" src="./img/dmp20l.png" alt="Hoja 20L: recomendaciones de montaje" style={{ flex: '0 1 100%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
           <Row label="D · diámetro del conducto (Ød)" color={C.in} unit="mm">{selDN(ds, setD, DAMPER_DN)}</Row>
           {fila('20L-1', 'tramo recto aguas arriba del PRA (sin perturbaciones)', r.arriba4D, '4·D')}

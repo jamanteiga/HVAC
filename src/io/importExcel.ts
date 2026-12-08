@@ -33,7 +33,7 @@ export interface ImportResult<T> { rows: T[]; sheet: string; omitidas?: Omitida[
 /** ¿La fila tiene algo escrito? (para avisar de las filas que no se entienden en vez de ignorarlas en silencio) */
 const resumenFila = (row: ExcelJS.Row): string => { const t: string[] = []; row.eachCell(c => { const x = txt(val(c)); if (x) t.push(x); }); return t.slice(0, 4).join(' | '); };
 const normCab = (v: unknown) => txt(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
-/** Recuerda las cabeceras de la última importación de cada tipo y avisa si el Excel del astillero cambia de columnas. */
+/** Recuerda las cabeceras de la última importación de cada tipo y avisa si el Excel del cliente cambia de columnas. */
 export function compruebaCabeceras(kind: string, ws: ExcelJS.Worksheet, primeraFila: number, avisos: string[], ncol = 24) {
   const fila = Math.max(1, primeraFila - 1), act: string[] = [];
   for (let c = 1; c <= ncol; c++) act.push(normCab(val(ws.getRow(fila).getCell(c))));

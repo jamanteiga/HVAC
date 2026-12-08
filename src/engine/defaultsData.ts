@@ -437,7 +437,7 @@ export const DEFAULT_ACCESSORIES: {name:string;k:number}[] = [
   "k": 0.7
  },
  {
-  "name": "Silenciador naval",
+  "name": "Silenciador",
   "k": 3.0
  },
  {

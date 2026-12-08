@@ -55,7 +55,7 @@ export function exportPdf(p: Project, incluir?: SeccionId[]) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
-    if (i > 1) { doc.text(cab(p), 14, 9); doc.text('HVAC · Ventilación naval', W - 14, 9, { align: 'right' }); doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(14, 11, W - 14, 11); }
+    if (i > 1) { doc.text(cab(p), 14, 9); doc.text('HVAC · Ventilación', W - 14, 9, { align: 'right' }); doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(14, 11, W - 14, 11); }
     doc.line(14, H - 10, W - 14, H - 10); doc.text(`${cab(p)} · ${hoy()}`, 14, H - 6); doc.text(`Página ${i} de ${n}`, W - 14, H - 6, { align: 'right' }); doc.setTextColor(0);
   }
   doc.save(fname(p, 'pdf'));
@@ -75,7 +75,7 @@ export async function exportWord(p: Project, incluir?: SeccionId[]) {
       ...s.body.map(r => new TableRow({ children: r.map((c, j) => s.id === 'incumpl' && j === 0 ? cell(c, { bold: true, color: c === 'Incumple' ? 'C50F1F' : c === 'Aviso' ? 'B36B00' : undefined }) : cell(c)) }))] }));
   });
   const doc = new Document({ sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${cab(p)}  ·  HVAC Ventilación naval`, size: 16, color: '666666' })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${cab(p)}  ·  HVAC Ventilación`, size: 16, color: '666666' })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${hoy()}  ·  Página `, size: 16, color: '666666' }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '666666' }), new TextRun({ text: ' de ', size: 16, color: '666666' }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '666666' })] })] }) },
     children: kids }] });
   saveAs(await Packer.toBlob(doc), fname(p, 'docx'));

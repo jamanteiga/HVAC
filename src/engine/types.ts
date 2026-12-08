@@ -58,7 +58,7 @@ export interface DuctRow {
   padre?: string | null;                        // uid del tramo del que sale (árbol); null = principal
   velTeorica?: number | null;                   // m/s, según diagrama (si no, la de datos de diseño)
   terminal?: string;                            // terminal al final del tramo (id del catálogo: G:uid, GS23:350, PKA:200, MBB:200, manual)
-  estado?: 'pendiente' | 'enviado' | 'aprobado'; // estado de la línea frente al astillero
+  estado?: 'pendiente' | 'enviado' | 'aprobado'; // estado de la línea frente al cliente
   comentario?: string;
   hist?: CambioLinea[];         // trazabilidad: fecha, autor, campo, valor anterior y nuevo
   termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)

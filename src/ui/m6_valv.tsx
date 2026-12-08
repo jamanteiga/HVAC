@@ -2,7 +2,7 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { FotoCotas, COTAS } from './FotoCotas';
-import { VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
+import { VALVULA_MAR, VALVULA_ND, valvulaMariposa, CODO_VALVULA, PERNO_24D, TUERCA_24D, ARANDELA_24D, TORNILLO_APOYO_24D, PLACA_AC_24D, PLACA_AL_24D } from '../engine/components';
 import { escenaValvula, escenaCodoValvula } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Row, fmt, fotoImg, fotoJ, nd, notaJ, selDN, selJ, tablaMat } from './m6common';
 
@@ -73,6 +73,7 @@ export function MaterialesValvulas() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MATERIALES DE LAS VÁLVULAS DE MARIPOSA (TABLAS 24C-1 Y 24D-1)</th></tr></thead>
         <tbody>
+          <Fila3D id="vmm" escena={escenaValvula({ nd: VALVULA_MAR[0][0], D1: VALVULA_MAR[0][1], D2: VALVULA_MAR[0][2], d: VALVULA_MAR[0][3], n: VALVULA_MAR[0][11], e: VALVULA_MAR[0][5], C: VALVULA_MAR[0][7] })} />
           {tablaMat(['ID', 'DESCRIPCIÓN'], [[1, 'Tornillo roscado de acero galvanizado, DIN 976 forma B, DIN 267-5.6'], [2, 'Tuerca hexagonal de acero galvanizado, DIN 934, DIN 267-5'], [3, 'Arandela plana de acero galvanizado, DIN 125 forma A'], [4, 'Codo de 90° de radio corto soldable, ANSI B16.28, ASTM A234 / chapa de acero de 6 mm (1)'], [5, 'Placa de acero / placa de aluminio'], [6, 'Tornillo en el soporte del cojinete, acero galvanizado']])}
           {tablaMat(['① TORNILLO ROSCADO · COPIC', 'MEDIDA'], metr(PERNO_24D))}
           {tablaMat(['② TUERCA HEXAGONAL · COPIC', 'ROSCA'], metr(TUERCA_24D))}

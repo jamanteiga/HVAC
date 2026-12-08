@@ -2,7 +2,9 @@ import React from 'react';
 import { usePS } from '../calcState';
 import * as X from '../engine/m6extra';
 import { Hoja, aviso, num, matRows } from './m6_reg';
-import { C, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
+import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
+import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaSeparador } from '../engine/escena3d_b';
+import { escenaDamper } from '../engine/escena3d';
 
 const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
 const lista = (items: [string, string][]) => (
@@ -31,6 +33,7 @@ export function SoportesTipos() {
       {mat([[1, '—', 'Pletina de acero laminado 35×4, AE275B'], [2, '—', 'Pletina de acero laminado 25×3, AE275B'], [3, '—', 'Remache de acero 4,8×14 mm'], [4, '—', 'Tuerca M12 DIN 934-5, acero galvanizado / tuerca hexagonal de acero inoxidable M12 DIN 934 AISI 316'], [5, '—', 'Arandela plana M12 DIN 125 forma A, acero galvanizado'], [6, '—', 'Tornillo M10×30 DIN 933 5.6, acero galvanizado / tornillo de cabeza hexagonal de acero inoxidable M10×30 DIN 933 AISI 316'], [7, '—', 'Tuerca M10 DIN 934-5, acero galvanizado / tuerca hexagonal de acero inoxidable M10 DIN 934 AISI 316'], [8, '—', 'Arandela plana M10 DIN 125 forma A, acero galvanizado'], [9, '—', 'Espárrago soldado M12×25, acero galvanizado'], [10, '—', 'Chapa de acero EN 10029, 6 mm, S275JR'], [11, '—', 'Angular de lados iguales de acero laminado 140×4, S275JR']])}
       {tablaMat(['DETALLE', 'ID USADOS (tabla 17X-1)'], [['Tipo 1 (17V-1 a 17V-3)', '1 pletina 35×4; 3 remaches'], ['Tipo 4 no estanco (17V-4 a 17V-6)', '2 pletina 25×3; 3 remaches'], ['Tipo 4 estanco (17V-7 a 17V-9)', '2 pletina 25×3 (soldada)'], ['Tipo 3 (17V-10 a 17V-12)', '1 pletina 35×4 (soldada)'], ['Tipo 2 (17V-13, 17W-2)', '1 pletina; 6 tornillo M10; 7 tuerca M10; 8 arandela M10'], ['Tipo 5 (17V-14, 17V-15)', '1 pletina 35×4; 6, 7 y 8 (tornillo, tuerca y arandela M10)'], ['Soporte desmontable (17W-4)', '6, 7 y 8'], ['Fijación a estructura (17U-9, 17U-10)', '1/2 pletina; 4 tuerca M12; 5 arandela M12; 9 espárrago soldado M12×25'], ['ID 10 y 11', 'No aparecen en estas hojas (chapa de 6 mm y angular 140×4)']])}
       {lista([['(1)', 'Cuando el conducto es estanco (WT) y no es portátil, los soportes serán de una pieza, sin tornillos.'], ['(2)', 'La superficie de contacto entre aluminio y acero se trata con silicato de zinc.'], ['(3)', 'Las soldaduras se ejecutan según la normativa aplicable.'], ['(4)', 'La fijación de los conductos a los soportes tipo 1 a 5 se hace según la tabla 17X-2.'], ['(5)', 'Los agujeros de remache no se taladran sobredimensionados.'], ['(6)', 'El radio de doblado de la pletina del soporte es igual al espesor del soporte.'], ['(7)', 'Solo se usa en zonas de cubierta expuesta (weather decks) y exteriores.']])}
+          <Fila3D id="sop1" escena={escenaSoporte({ dim: num(dim) ?? 300, forma: 'circ', ancho: r?.tipo.startsWith('Tipo 4') ? 25 : 35, sep: 1500 })} />
     </Hoja>
   );
 }
@@ -72,6 +75,7 @@ export function SoportesReglas() {
         ['11.D', 'En cualquier caso, si una de las riostras está a 0°, se intentará que la otra esté al menos a 10°. Cuando la tracción sea insuficiente, se aplica una torsión de 90° en la zona intermedia de la pletina.'],
         ['12.A', 'Este tipo de soporte también vale para conductos circulares estancos, siempre que las dimensiones lo permitan. Para su uso correcto, ver el estándar de soportes de tuberías del proyecto (abrazaderas).'],
       ])}
+          <Fila3D id="sop2" escena={escenaSoporte({ dim: 300, forma: 'circ', ancho: 35, sep: sep ?? 2100 })} />
     </Hoja>
   );
 }
@@ -87,6 +91,7 @@ export function SondaTemp() {
       <Row label="① COPIC · manguito para termopozo, Ø25 × L, acero" color={C.out} unit="" bold>{m.copic}</Row>
       {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN', 'L (mm)'], [[1, '24236052', 'Manguito para termopozo, Ø25 × 50 de longitud, acero (aplicable a conductos con aislamiento)', 50], [1, '24236006', 'Manguito para termopozo, Ø25 × 24 de longitud, acero (aplicable a conductos de aluminio)', 24]])}
       {notaJ('La sonda de temperatura se instala en la línea del conducto a una distancia mínima de 1 metro aguas abajo de su calentador; se acepta una distancia menor si entre ambos hay un ventilador. Rosca 3/8″ gas; taladro Ø14. Ver soldaduras en los detalles. Interpretación: el plano marca «(1) aplicable a conductos con aislamiento» y «(2) aplicable a conductos de aluminio»; asigno L = 50 al primero y L = 24 al segundo.')}
+          <Fila3D id="s18h" escena={escenaSondaTemp(m.L)} />
     </Hoja>
   );
 }
@@ -96,6 +101,7 @@ export function Termostato() {
       {fotoJ(fotoImg('term-18j', 'Det. 18J-1 a 18J-3', '96%'))}
       {mat([[1, '25614208', 'Termostato «Detroit Switch, Inc.» mod. 444-10'], [2, '11614912', 'Chapa de acero de 5 mm'], [2, '14613322', 'Chapa de aluminio de 5 mm'], [3, '17161203', 'Plancha de caucho con tela insertada de 1/8″ de espesor'], [4, '11614801', 'Chapa de acero galvanizado de 3 mm'], [5, '25243747', 'Prensaestopas antiexplosión «Roxtec» RS 50 EEX, con manguito para soldar SLRS 50 AISI 316'], [6, '21414165', 'Tornillo de cabeza redonda con ranura, acero, M6×12'], [7, '11614803', 'Chapa de acero galvanizado de 1,5 mm'], [8, '11312416', 'Redondo de acero laminado de 20 mm, ST-42, DIN 17100 / DIN 1013']])}
       {notaJ('(1) La longitud del capilar se ajusta según el tubo capilar del sensor. Para los detalles no mostrados del equipo, ver la información del proveedor.')}
+          <Fila3D id="t18j" escena={escenaTermostato()} />
     </Hoja>
   );
 }
@@ -105,15 +111,17 @@ export function SondaPT100() {
       {fotoJ(fotoImg('sonda-18r', 'Det. 18R-1 y 18R-2', '96%'))}
       {mat([[1, '21152902', 'Remache pop cerrado de cabeza redonda, acero inoxidable 4,8'], [2, 'K2286024', 'Soporte para sensor de temperatura de conducto PT-100'], [3, '18452205', 'Sellante EC-750 «3M»']])}
       {notaJ('Comprobar con el equipo. Para los termopares no mostrados, ver la información del fabricante. Sonda de conducto tipo «RT-BUI-PT100»; brida de soporte 60 mm de diámetro exterior, 50 mm entre taladros y rosca 1/2″ BSP (det. 18R-2).')}
+          <Fila3D id="s18r" escena={escenaSondaPT100()} />
     </Hoja>
   );
 }
 
 // ======================= WEATHER AIR LIFT (19A–19C) =======================
-function WalCalc({ pre }: { pre: string }) {
+function WalCalc({ pre, id }: { pre: string; id: string }) {
   const [h, setH] = usePS(pre + '.h', ''), [c, setC] = usePS(pre + '.c', ''), [q, setQ] = usePS(pre + '.q', '');
   const r = X.weatherAirLift({ H: num(h) ?? 0, C: num(c) ?? 0, Q: num(q) ?? 0 });
   return <>
+    <Fila3D id={id} escena={escenaWeatherAir({ C: num(c) ?? 600, H: num(h) ?? 300 })} />
     <Row label="C · ancho de la rejilla" color={C.in} unit="mm">{inp(c, setC)}</Row>
     <Row label="H · alto de la rejilla" color={C.in} unit="mm">{inp(h, setH)}</Row>
     <Row label="Caudal de aire de la toma" color={C.in} unit="m³/h">{inp(q, setQ)}</Row>
@@ -128,7 +136,7 @@ export function WeatherA() {
   return (
     <Hoja titulo="WEATHER AIR LIFT TIPO «A» (DET. 19A-1 Y 19A-2, TABLAS 19A-1 Y 19C-1)">
       {fotoJ(fotoImg('wal-19a', 'Det. 19A-1 y 19A-2', '96%'))}
-      <WalCalc pre="wala" />
+      <WalCalc pre="wala" id="wala" />
       {MAT_19}
       {notaJ(NOTAS_19)}
     </Hoja>
@@ -138,7 +146,7 @@ export function WeatherBC() {
   return (
     <Hoja titulo="WEATHER AIR LIFT TIPOS «B» Y «C» (DET. 19B-1 Y 19B-2, TABLAS 19B-1 Y 19C-1)">
       {fotoJ(fotoImg('wal-19b', 'Det. 19B-1 y 19B-2', '96%'))}
-      <WalCalc pre="walb" />
+      <WalCalc pre="walb" id="walb" />
       {MAT_19}
       {notaJ(NOTAS_19 + ' (6) Materiales: tabla 19C-1.')}
     </Hoja>
@@ -151,28 +159,47 @@ const MAT_23 = tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN', 'NOTA'], [
   [2, '12576502', 'Alambre de acero inoxidable AISI 316 estirado en frío, recocido, 1,5 mm', ''], [3, '16832300', 'Cinta de fibra de vidrio 19T9 o similar Ø18×50 mm', ''],
   [4, '22138875', 'Perno de soldar de acero sin ranura tipo IS (para fijar aislamiento) 3×80', 'A-60'], [4, '22138871', 'Perno de soldar de acero sin ranura tipo IS 3×60', 'A-30'], [4, '22138888', 'Perno de soldar de acero sin ranura tipo IS 3×40', 'A-15'],
   [5, '21282153', 'Arandela redonda de acero para fijar aislamiento (clip tipo R), Ø ext. 1 1/2″', ''], [5, '21282154', 'Arandela redonda con tapón de plástico para fijar aislamiento', 'Zonas sin falso techo o forrado']]);
+const ESP_AIS: Record<string, number> = { A15: 30, A30: 40, A60: 50 };
+function useAis() {
+  const [cl, setCl] = usePS('ais.cl', 'A60'), [da, setDa] = usePS('ais.da', '400'), [db, setDb] = usePS('ais.db', '300');
+  const filas = <>
+    <Row label="Clase de aislamiento" color={C.in} unit=""><select value={cl} onChange={e => setCl(e.target.value)} style={selJ}><option>A15</option><option>A30</option><option>A60</option></select></Row>
+    <Row label="Conducto: A (ancho)" color={C.in} unit="mm">{inp(da, setDa)}</Row>
+    <Row label="Conducto: B (alto)" color={C.in} unit="mm">{inp(db, setDb)}</Row>
+  </>;
+  return { filas, A: num(da) ?? 0, B: num(db) ?? 0, esp: ESP_AIS[cl] ?? 50 };
+}
 export function AisClaseA1() {
+  const ai = useAis();
   return (
     <Hoja titulo="AISLAMIENTO CLASE «A» PARA CONDUCTOS (DET. 23A-1 A 23A-3, TABLA 23A-1)">
       {fotoJ(fotoImg('ais-23a', 'Det. 23A-1 a 23A-3', '40%'))}
+      {ai.filas}
+      <Fila3D id="ais1" escena={escenaAislamiento({ A: ai.A, B: ai.B, esp: ai.esp })} />
       {MAT_23}
       {notaJ('Para el aislamiento de conductos estructurales y plenums, ver la hoja 23B. Los det. 23A-2 pueden usarse como alternativa para conductos rectangulares u ovalados fabricados; para la separación de pernos del det. 23A-2, ver la información del fabricante. El det. 23A-3 puede usarse como alternativa al 23A-2 cuando la separación de pernos es mayor. Las notas de la tabla: A-60, A-30 y A-15 indican la clase de aislamiento; la arandela con tapón de plástico es para zonas sin falso techo ni forrado.')}
     </Hoja>
   );
 }
 export function AisClaseA2() {
+  const ai = useAis();
   return (
     <Hoja titulo="AISLAMIENTO CLASE «A» PARA CONDUCTOS ESTRUCTURALES Y PLENUMS (DET. 23B-1 Y 23B-2)">
       {fotoJ(fotoImg('ais-23b', 'Det. 23B-1 y 23B-2', '96%'))}
+      {ai.filas}
+      <Fila3D id="ais2" escena={escenaAislamiento({ A: ai.A, B: ai.B, esp: ai.esp, mamparo: true })} />
       {notaJ('Materiales: tabla 23A-1 (hoja 23A). Det. 23B-1: mamparo clase «A» aislado. Det. 23B-2: mamparo o cubierta clase «A» aislado.')}
     </Hoja>
   );
 }
 export function AisClaseA3() {
+  const ai = useAis();
   const [a, setA] = usePS('ais.a', ''), [b, setB] = usePS('ais.b', ''), r = X.aisTapa(num(a) ?? 0, num(b) ?? 0);
   return (
     <Hoja titulo="AISLAMIENTO CONTRA INCENDIOS EN TAPAS, JUNTAS DE ESPESOR DISTINTO Y BRIDAS (DET. 23C-1 A 23C-3)">
       {fotoJ(fotoImg('ais-23c', 'Det. 23C-1 a 23C-3', '96%'))}
+      {ai.filas}
+      <Fila3D id="ais3" escena={escenaAislamiento({ A: ai.A, B: ai.B, esp: ai.esp })} />
       <Row label="A · dimensión de la tapa (hojas 14A y 14B)" color={C.in} unit="mm">{inp(a, setA)}</Row>
       <Row label="B · dimensión de la tapa" color={C.in} unit="mm">{inp(b, setB)}</Row>
       <Row label="Aislamiento sobre tapa: (A + 20) × (B + 20)" color={C.out} unit="mm" bold>{r ? `${r.A} × ${r.B}` : ''}</Row>
@@ -203,22 +230,27 @@ export function EmcFiltro() {
       <Row label="Factor de área libre" color={C.mid} unit="">{X.EMC_FACTOR_AREA_LIBRE}</Row>
       {mat([[1, '12666523', 'Chapa de acero inoxidable de 2 mm, AISI 316L, acabado 2B'], [2, '12666537', 'Chapa de acero inoxidable de 1 mm, AISI 316L, acabado 2B']])}
       {notaJ('Notas: 1.– Para los detalles del anillo de refuerzo, ver la hoja 3H. 2.– Para los detalles del manguito, ver la hoja 3H (tipos 2, 4 y 5). 3.– Todas las chapas se sueldan con soldadura en cadena. 4.– Para los detalles de montaje, ver la hoja 28B. 5.– Factor de área libre = 0,84. Longitud del filtro: 150 mm (EMC y TEMPEST).')}
+          <Fila3D id="emc1" escena={escenaFiltroEMC(kind === 'circ' ? { kind: 'circ', D1: num(d1) ?? 0 } : { kind: 'rect', C: num(c) ?? 0, E: num(e) ?? 0 })} />
     </Hoja>
   );
 }
 export function EmcMontaje() {
+  const [kind] = usePS<'circ' | 'rect'>('emc.k', 'rect'), [d1] = usePS('emc.d1', ''), [c] = usePS('emc.c', ''), [e] = usePS('emc.e', '');
   return (
     <Hoja titulo="FILTRO EMC: DETALLES DE MONTAJE (DET. 28B-1 Y 28B-2)">
       {fotoJ(fotoImg('emc-28b', 'Det. 28B-1 y 28B-2', '96%'))}
       {notaJ('Notas: 1.– Para el valor «X», ver la tabla 24B-1. 2.– El filtro EMC se centra en el manguito o en el anillo de refuerzo, salvo indicación en contrario en el modelo 3D.')}
+          <Fila3D id="emc2" escena={escenaFiltroEMC(kind === 'circ' ? { kind: 'circ', D1: num(d1) ?? 200 } : { kind: 'rect', C: num(c) ?? 300, E: num(e) ?? 200 })} />
     </Hoja>
   );
 }
 export function EmcDetalles() {
+  const [kind] = usePS<'circ' | 'rect'>('emc.k', 'rect'), [d1] = usePS('emc.d1', ''), [c] = usePS('emc.c', ''), [e] = usePS('emc.e', '');
   return (
     <Hoja titulo="FILTRO EMC: DETALLES Y NOTAS (DET. 28C-1 A 28C-5)">
       {fotoJ(fotoImg('emc-28c', 'Det. 28C-1 a 28C-5', '96%'))}
       {notaJ('Notas: 1.– El filtro EMC se coloca en los límites de zona EMC; también si el conducto sirve al espacio o lo cruza sin servirlo. 2.– El factor de área libre efectivo de la hoja 28A se tiene en cuenta para definir la velocidad del aire en el sistema. 3.– Materiales: tabla 28A-1. (1) Según las dimensiones «C» o ØD1 (hoja 28A). (2) Según las dimensiones «E» o ØD1 (hoja 28A). Ancho de ranura 1 mm, paso 20 mm; fondo 150 mm (EMC y TEMPEST).')}
+          <Fila3D id="emc3" escena={escenaFiltroEMC(kind === 'circ' ? { kind: 'circ', D1: num(d1) ?? 200 } : { kind: 'rect', C: num(c) ?? 300, E: num(e) ?? 200 })} />
     </Hoja>
   );
 }
@@ -235,6 +267,7 @@ export function ValvulaGPD() {
       <Row label="① COPIC · válvula de extracción «GPD»" color={C.out} unit="" bold>{r ? r[3] : ''}</Row>
       {tablaMat(['ID', 'COPIC', 'DESCRIPCIÓN'], [[1, 'Ver tabla 30A-2', 'Válvula de extracción de aire, acero blanco, «GPD» de Koolair'], [2, 'Ver tabla 2D-2', 'Remache pop cerrado Ø4,8 (1)'], [3, '18452205', 'Sellante EC-750 «3M»'], [4, '18173132', 'Cinta adhesiva Tesaband-655, 38 mm']])}
       {notaJ('1.– Para la instalación y los detalles no mostrados de las válvulas de extracción «GPD», ver la información del proveedor. (1) Los remaches se separan 40 mm como máximo entre centros. (2) Abertura necesaria en el falso techo o mamparo para montar la válvula de extracción. El detalle acota 35 mm de espesor del falso techo o mamparo.')}
+          <Fila3D id="gpd" escena={r ? escenaGPD({ dn: Number(dn), D1: r[1], D2: r[2] }) : null} />
     </Hoja>
   );
 }
@@ -244,20 +277,35 @@ export function DrenajePlenum() {
       {fotoJ(fotoImg('dren-31a', 'Det. 31A-1 y 31A-2', '40%'))}
       {mat([[1, '—', 'Tubo de acero inoxidable sin soldadura 1 1/2″, AISI 304L, ASTM A-312, ANSI B36.19, Ø ext. 48,26 × 3,68 mm de espesor'], [2, '—', 'Manguito acoplamiento de cobre-níquel hembra-hembra, extremo para ASA a DN, unión de tubería 1 1/2″ – 40 mm, DIN 17671']])}
       {notaJ('Drenaje del plenum estructural junto a la batería de refrigeración. Agujero de paso Ø52 en el plenum o conducto estructural (det. 31A-2).')}
+          <Fila3D id="dren" escena={escenaDrenaje()} />
     </Hoja>
   );
 }
 
 // ======================= PENETRACIONES CORTAFUEGOS (29A–29K) =======================
 const NOTAS_29 = 'Notas: ver la hoja 29J.';
-const cf = (id: string, titulo: string, img: string, pie: string) => function CF() { return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{notaJ(pie + ' ' + NOTAS_29)}</Hoja>); };
-export const CfMamparoA1 = cf('Det. 29A-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29A)', 'cf-29a', 'Manguito de acero tipo 2 (espesor: tabla 29J-1) de 200 mm mínimo; aislamiento contra incendios A15 a A60 (hoja 23A); bridas tipo 2 y 3, 7 y 8 soldadas o remachadas (hojas 6A y 7A).');
-export const CfMamparoA2 = cf('Det. 29B-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29B)', 'cf-29b', 'Manguito de acero tipo 2 de 900 mm mínimo, remachado. (1) Siempre que sea posible, la descentralización será igual a ambos lados.');
-export const CfMamparoA3 = cf('Det. 29C-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29C)', 'cf-29c', 'Manguito de 900 mm mínimo y conducto cortafuegos de acero (tabla 29J-1). Para el aislamiento de la compuerta, ver la hoja 29K. (1) Siempre que sea posible, la descentralización será igual a ambos lados. (2) La compuerta cortafuegos se coloca en cualquier lado del mamparo. (3) El aislamiento contra incendios se extiende hasta la compuerta cortafuegos si es necesario.');
-export const CfCubiertaA1 = cf('Det. 29D-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29D)', 'cf-29d', 'Manguito de acero tipo 2 de 200 mm mínimo, colocado enteramente por la cara inferior de la cubierta perforada.');
-export const CfCubiertaA2 = cf('Det. 29E-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29E)', 'cf-29e', 'L1 + L2 = 900 mm mínimo.');
-export const CfCubiertaA3 = cf('Det. 29F-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29F)', 'cf-29f', 'L1 + L2 = 900 mm mínimo. Para el aislamiento de la compuerta, ver la hoja 29K. (1) La compuerta se coloca del lado del mamparo. (2) El aislamiento contra incendios se extiende hasta la compuerta si es necesario. Conducto cortafuegos de acero: tabla 29J-1.');
-export const CfMamparoB = cf('Det. 29G-1', 'PENETRACIÓN A TRAVÉS DE DIVISIÓN «B», SECCIÓN LIBRE > 0,02 m² (HOJA 29G)', 'cf-29g', 'Manguito de acero de 3 mm mínimo, 900 mm mínimo; plancha cortina sin holgura remachada al mamparo, de acero de 3 mm de espesor.');
+function useCf() {
+  const [forma, setForma] = usePS('cf.f', 'circ'), [a, setA] = usePS('cf.a', ''), [b, setB] = usePS('cf.b', '');
+  const A = num(a), B = num(b);
+  const area = forma === 'circ' ? (A != null ? X.cfAreaCirc(A) : null) : (A != null && B != null ? X.cfAreaRect(A, B) : null);
+  const filas = <>
+    <Row label="Forma del conducto" color={C.in} unit=""><select value={forma} onChange={e => setForma(e.target.value)} style={selJ}><option value="circ">Circular</option><option value="rect">Rectangular</option></select></Row>
+    <Row label={forma === 'circ' ? 'Ø · diámetro' : 'A · lado mayor'} color={C.in} unit="mm">{inp(a, setA)}</Row>
+    {forma === 'rect' && <Row label="B · lado menor" color={C.in} unit="mm">{inp(b, setB)}</Row>}
+  </>;
+  return { forma: forma as 'circ' | 'rect', A, B, area, filas };
+}
+const cf = (id: string, titulo: string, img: string, pie: string, longitud?: number) => function CF() {
+  const c = useCf();
+  return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{c.filas}<Fila3D id={'cf-' + img} escena={escenaPenCF({ forma: c.forma, A: c.A ?? 0, B: c.B ?? undefined, area: c.area ?? 0.1, longitud })} />{notaJ(pie + ' ' + NOTAS_29)}</Hoja>);
+};
+export const CfMamparoA1 = cf('Det. 29A-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29A)', 'cf-29a', 'Manguito de acero tipo 2 (espesor: tabla 29J-1) de 200 mm mínimo; aislamiento contra incendios A15 a A60 (hoja 23A); bridas tipo 2 y 3, 7 y 8 soldadas o remachadas (hojas 6A y 7A).', 200);
+export const CfMamparoA2 = cf('Det. 29B-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29B)', 'cf-29b', 'Manguito de acero tipo 2 de 900 mm mínimo, remachado. (1) Siempre que sea posible, la descentralización será igual a ambos lados.', 900);
+export const CfMamparoA3 = cf('Det. 29C-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29C)', 'cf-29c', 'Manguito de 900 mm mínimo y conducto cortafuegos de acero (tabla 29J-1). Para el aislamiento de la compuerta, ver la hoja 29K. (1) Siempre que sea posible, la descentralización será igual a ambos lados. (2) La compuerta cortafuegos se coloca en cualquier lado del mamparo. (3) El aislamiento contra incendios se extiende hasta la compuerta cortafuegos si es necesario.', 900);
+export const CfCubiertaA1 = cf('Det. 29D-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29D)', 'cf-29d', 'Manguito de acero tipo 2 de 200 mm mínimo, colocado enteramente por la cara inferior de la cubierta perforada.', 200);
+export const CfCubiertaA2 = cf('Det. 29E-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29E)', 'cf-29e', 'L1 + L2 = 900 mm mínimo.', 900);
+export const CfCubiertaA3 = cf('Det. 29F-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29F)', 'cf-29f', 'L1 + L2 = 900 mm mínimo. Para el aislamiento de la compuerta, ver la hoja 29K. (1) La compuerta se coloca del lado del mamparo. (2) El aislamiento contra incendios se extiende hasta la compuerta si es necesario. Conducto cortafuegos de acero: tabla 29J-1.', 900);
+export const CfMamparoB = cf('Det. 29G-1', 'PENETRACIÓN A TRAVÉS DE DIVISIÓN «B», SECCIÓN LIBRE > 0,02 m² (HOJA 29G)', 'cf-29g', 'Manguito de acero de 3 mm mínimo, 900 mm mínimo; plancha cortina sin holgura remachada al mamparo, de acero de 3 mm de espesor.', 900);
 export function CfSeleccion() {
   const [div, setDiv] = usePS<X.CfDiv>('cf.div', 'mamparoA'), [forma, setForma] = usePS('cf.f', 'circ'), [a, setA] = usePS('cf.a', ''), [b, setB] = usePS('cf.b', '');
   const A = num(a), B = num(b);
@@ -292,6 +340,7 @@ export function CfSeleccion() {
         ['13.–', 'Los conductos cortafuegos se aíslan contra incendios (A15 a A60) según la hoja 23A.'],
         ['14.–', 'Se evitará el aislamiento acústico (hoja 15C) dentro de conductos cortafuegos.'],
       ])}
+          <Fila3D id="cfsel" escena={escenaPenCF({ forma: forma as 'circ' | 'rect', A: A ?? 0, B: B ?? undefined, area: area ?? 0.1, longitud: det?.longMin.startsWith('200') ? 200 : 900 })} />
     </Hoja>
   );
 }
@@ -308,17 +357,23 @@ export function CfCompuerta() {
         ['3.– A60', 'Cuando el marco de la compuerta está al menos a 450 mm del núcleo estructural: brocal de espesor mínimo 3 a 5 mm (según tamaño), totalmente aislado.'],
         ['4.– A60', 'Cuando el marco de la compuerta está al menos a 240 mm del núcleo estructural: brocal de espesor mínimo 3 a 5 mm (según tamaño); brocal y carcasa de la compuerta totalmente aislados en 1100 mm para mamparos o cubiertas.'],
       ])}
+          <Fila3D id="cfk" escena={escenaDamper({ d: 300, L: 300, D: 500, tipo: 'estAis' })} />
     </Hoja>
   );
 }
 
 // ======================= MARCO PARA SEPARADORES DE AGUA (34A) =======================
 export function SeparadorAgua() {
+  const [sa, setSa] = usePS('sep.a', ''), [sb, setSb] = usePS('sep.b', ''), [sr, setSr] = usePS('sep.r', '');
   return (
     <Hoja titulo="MARCO FABRICADO PARA SEPARADORES DE AGUA (DET. 34A-1 A 34A-4, TABLA 34A-1)">
       {fotoJ(fotoImg('sep-34a', 'Det. 34A-1 a 34A-4', '60%'))}
+      <Row label="A · dimensión exterior (horizontal)" color={C.in} unit="mm">{inp(sa, setSa)}</Row>
+      <Row label="B · dimensión exterior (vertical)" color={C.in} unit="mm">{inp(sb, setSb)}</Row>
+      <Row label="R · radio exterior de esquina" color={C.in} unit="mm">{inp(sr, setSr)}</Row>
       {mat([[1, '—', 'Separador de agua'], [2, '—', 'Chapa de acero AH-36, 10 mm de espesor'], [3, '—', 'Chapa de acero inoxidable AISI 316-L, 8 mm de espesor'], [4, '—', 'Casquillo aislante Korrex en nailon tipo II, n.º 879'], [5, '—', 'Arandela de plástico tipo Dubo, M10'], [6, '—', 'Tornillo de cabeza hexagonal de acero inoxidable M10×20']])}
       {notaJ('Notas: 1.– La dimensión B se dispone en dirección vertical. 2.– Materiales: tabla 34A-1. 3.– Para los detalles no mostrados del separador, ver la información del proveedor. 4.– A, B y R son dimensiones exteriores.')}
+          <Fila3D id="sep" escena={escenaSeparador({ A: num(sa) ?? 1000, B: num(sb) ?? 800, R: num(sr) ?? 100 })} />
     </Hoja>
   );
 }

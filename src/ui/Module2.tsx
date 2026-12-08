@@ -60,7 +60,7 @@ function Ducts() {
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: ESPIRO_DIAMETROS } } : undefined }),
-    { field: 'estado', headerName: 'Estado', width: 105, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ESTADOS_LINEA.map(e => e[1]) }, valueGetter: (x: any) => ESTADOS_LINEA.find(e => e[0] === (x.data?.estado ?? 'pendiente'))![1], headerTooltip: 'Estado de la línea frente al astillero: pendiente / enviado / aprobado. Los cambios quedan en el historial de la línea (Editar).' },
+    { field: 'estado', headerName: 'Estado', width: 105, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ESTADOS_LINEA.map(e => e[1]) }, valueGetter: (x: any) => ESTADOS_LINEA.find(e => e[0] === (x.data?.estado ?? 'pendiente'))![1], headerTooltip: 'Estado de la línea frente al cliente: pendiente / enviado / aprobado. Los cambios quedan en el historial de la línea (Editar).' },
     { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     { headerName: 'Terminal', width: 150, minWidth: 80, editable: false, valueGetter: (x: any) => (x.data?._t ? `${x.data._t.con.estado === 'ok' ? '✔' : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '⚠' : '·'} ${x.data._t.nombre}` : ''), tooltipValueGetter: (x: any) => x.data?._t?.con.texto, cellStyle: (x: any) => paint(x.data?._t ? (x.data._t.con.estado === 'ok' ? COLORS.green : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '#fde68a' : undefined) : undefined, false), headerTooltip: 'Terminal al final del tramo (se elige en el árbol de la izquierda) y si sus medidas encajan' },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
@@ -363,7 +363,7 @@ function Sizing() {
           <Button disabled={!selected.ducts} onClick={() => apply('ducts')}>Aplicar a fila seleccionada de Conductos (Foran)</Button></div>
       </Card>
       <Card><Title3>Parámetros de dimensionado</Title3>
-        <Text size={200}>Entorno naval: valores por defecto de partida (editables). Los de velocidad provienen de la tabla de tipos de conducto.</Text>
+        <Text size={200}>Valores por defecto de partida (editables). Los de velocidad provienen de la tabla de tipos de conducto.</Text>
         <Field label="Fricción igual — objetivo (Pa/m)">{num(d.fricObjetivo, v => setDesign({ fricObjetivo: v }))}</Field>
         <Field label="Recuperación estática — velocidad inicial (m/s)">{num(d.regainV1, v => setDesign({ regainV1: v }))}</Field>
         <Field label="Recuperación estática — factor de recuperación R">{num(d.regainFactor, v => setDesign({ regainFactor: v }))}</Field>

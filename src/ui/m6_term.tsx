@@ -4,7 +4,7 @@ import { Card } from '@fluentui/react-components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS } from './FotoCotas';
 import { REJ_AVR_MODELOS, rejillaAVR, velocidadCirc, avrParaCaudal, KOOLAIR_21SVC, koolairSeleccion, difusorNoComercial, DIFUSOR_NOM, MAT_12D, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, bellmouthCircular, bellmouthRectangular, chapa1A1, terminalCircular, terminalRectangular, terminalComercial, type TermCom, mallaRectangular, mallaCircular, MALLA_MAT_INT, MALLA_MAT_EXT } from '../engine/components';
-import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular } from '../engine/escena3d';
+import { escenaKoolair, escenaDifusor, escenaRejilla, escenaBellCirc, escenaBellRect, escenaTerminalCircular, escenaTerminalRect, escenaTermILKNF, escenaTermILRNU, escenaTermESNU, escenaMallaRect, escenaMallaCircular, escenaGS23 } from '../engine/escena3d';
 import { FilasVelTerminal, CRIT_DIF, CRIT_EXT, Ampliable, C, Fila3D, Row, cell, fmt, fotoJ, notaJ, selDN, selJ } from './m6common';
 
 export function MallaCircular() {
@@ -327,6 +327,7 @@ export function MaterialesNoComerciales() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>MATERIALES DE LOS TERMINALES NO COMERCIALES (TABLA 12D-1)</th></tr></thead>
         <tbody>
+          <Fila3D id="mnc" escena={escenaTerminalCircular({ A: 300, D: 200, L: 300, n: 8 })} />
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'COPIC', 'DESCRIPCIÓN'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
@@ -440,6 +441,7 @@ export function RejillaAVR() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLAS DE EXTRACCIÓN AVR (TAMAÑO GSV)</th></tr></thead>
         <tbody>
+          <Fila3D id="avr" escena={escenaGS23({ dn: r.dn, A: r.A, B: r.A })} />
           <Row label="Q · caudal de extracción de la rejilla" color={C.in} unit="m³/h"><input value={qs} onChange={e => setQ(e.target.value)} style={{ ...selJ, width: 90, textAlign: 'right' }} /></Row>
           <Row label="Modelo recomendado (el menor cuyo rango cubre Q)" color={C.mid} unit="">{q == null ? '' : rec ?? 'Q supera el rango: usar varias rejillas'}</Row>
           <Row label="Modelo de rejilla" color={C.in} unit=""><select value={m} onChange={e => setM(e.target.value)} style={selJ}>{REJ_AVR_MODELOS.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
