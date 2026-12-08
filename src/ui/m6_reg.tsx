@@ -178,7 +178,7 @@ export function InspeccionIRRD() {
 export function InspeccionMontaje() {
   return (
     <Hoja titulo="MONTAJE DE LAS TAPAS DE INSPECCIÓN Y LIMPIEZA (HOJAS 14J Y 14K)">
-      {fotoJ(<>{fotoImg('ins-14j1', 'Fig. 14J-1', '56%')}{fotoImg('ins-14j2', 'Fig. 14J-2', '36%')}</>)}
+      {fotoJ(<>{fotoImg('ins-14j1', 'Fig. 14J-1', '58%')}{fotoImg('ins-14j2', 'Fig. 14J-2', '36%')}</>)}
       {notaJ('Hoja 14J. Tapas de inspección para conductos rectangulares y ovalados no estancos. La tapa «RD 21 con SKK» (hoja 14F) se usa en conductos sin aislar; para su montaje se tendrá en cuenta la distancia de montaje de la fig. 14J-1 (hueco de anchura mínima, con 15 mm y 35 mm mínimos). La tapa aislada «IRD 21-2» (hoja 14G) se usa en conductos con aislamiento térmico; el espacio necesario para el montaje en el conducto corresponde a la dimensión de la bandeja (fig. 14J-2).')}
       {fotoJ(fotoImg('ins-14k', 'Fig. 14K-2', '60%'))}
       {notaJ('Hoja 14K. Tapas de inspección para conductos circulares no estancos. La tapa aislada «IRRD-3PL con SKK» (hoja 14H) se usa en conductos circulares con aislamiento térmico y también sin aislar (ambos casos).')}
