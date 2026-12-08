@@ -17,6 +17,7 @@ const BridaRectangularMallas = lazyRetry(() => import('./m6_bridas').then(m => (
 const BridaCircularTipo2 = lazyRetry(() => import('./m6_bridas').then(m => ({ default: m.BridaCircularTipo2 })));
 const BusquedaDN = lazyRetry(() => import('./m6_linea').then(m => ({ default: m.BusquedaDN })));
 const MontajeLinea = lazyRetry(() => import('./m6_linea').then(m => ({ default: m.MontajeLinea })));
+const CorteTramos = lazyRetry(() => import('./m6_tramos').then(m => ({ default: m.CorteTramos })));
 const DamperPag = lazyRetry(() => import('./m6_dampers').then(m => ({ default: m.DamperPag })));
 const MontajeDampers = lazyRetry(() => import('./m6_dampers').then(m => ({ default: m.MontajeDampers })));
 const DiafragmaPag = lazyRetry(() => import('./m6_dampers').then(m => ({ default: m.DiafragmaPag })));
@@ -425,6 +426,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'emc2' && <div style={{ maxWidth: 1000 }}><EmcMontaje /></div>}
       {sub === 'emc3' && <div style={{ maxWidth: 1000 }}><EmcDetalles /></div>}
       {sub === 'busquedaDN' && <div style={{ maxWidth: 1000 }}><BusquedaDN /></div>}
+      {sub === 'corteTramos' && <div style={{ maxWidth: 1000 }}><CorteTramos /></div>}
       {sub === 'montajeLinea' && <div style={{ maxWidth: 1100 }}><MontajeLinea /></div>}
       {sub === 'cfSel' && <div style={{ maxWidth: 1000 }}><CfSeleccion /></div>}
       {sub === 'cfMA1' && <div style={{ maxWidth: 1000 }}><CfMamparoA1 /></div>}
