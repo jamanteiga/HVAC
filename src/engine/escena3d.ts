@@ -11,7 +11,7 @@ export type Pieza =
   | { k: 'cil'; nombre: string; d: number; largo: number; eje: 'x' | 'y' | 'z'; c: [number, number, number]; tapas?: boolean; di?: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
-  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; H?: number; color2: string }
+  | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; H?: number; color2: string; /** tronco cónico excéntrico con la generatriz superior recta (det. 4E-3) */ exc?: boolean }
   | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
@@ -212,7 +212,7 @@ export function escenaCodoAcero(p: { De: number; e: number; R: number }): Escena
 const GALV = '#b8c4d0';
 /** Conductos circulares no estancos (hojas 4A–4E). */
 export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { tipo: 'reduccion'; dn1: number; dn2: number; L: number; a1: number; a2: number; excentrica: boolean; ex?: number }
-  | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number; a?: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number; a?: number }): Escena {
+  | { tipo: 'acoplamiento'; dn: number; a: number } | { tipo: 'codo'; dn: number; ang: number; R: number; a?: number } | { tipo: 'derivacion'; dn1: number; dn3: number; recta: boolean; dn2: number; L2: number; a?: number; L3?: number }): Escena {
   if (p.tipo === 'helicoidal') return { piezas: [{ k: 'espiral', nombre: 'Conducto espirotubo', d: p.dn + 2 * p.e, pared: p.e, largo: Math.max(500, p.dn * 4), z: 0, paso: Math.min(200, Math.max(60, p.dn * 0.55)), color: GALV }], nota: 'Conducto espirotubo (det. 4A-1) con el rizado helicoidal.' };
   if (p.tipo === 'reduccion') {
     const c = p.ex ?? (p.dn1 - p.dn2) / 2;
@@ -225,7 +225,7 @@ export function escenaNWT(p: { tipo: 'helicoidal'; dn: number; e: number } | { t
     { k: 'tubo', nombre: 'Conducto', forma: { t: 'circ', d: p.dn }, pared: e, largo: ext + a, z: 5 + (ext + a) / 2, color: GALV },
   ], nota: 'Det. 4C-1: acoplamiento de longitud a + 10 + a con cordón central de 10 mm; cada conducto entra «a» mm hasta el cordón.' }; }
   if (p.tipo === 'codo') { const n = Math.max(4, Math.ceil(p.ang / 7.5) + 1); return { piezas: [{ k: 'gajos', nombre: `Codo ${p.ang}°`, D: p.dn, R: p.R, Z: p.ang, n, a: p.a, tope: true, color: GALV }], nota: `Codo de ${p.ang}° con R = ${p.R} mm.` }; }
-  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: p.L2, A1: 0, B1: 0, D3: p.dn3, a: p.a, color: GALV, color2: PIEZA }], nota: 'Conducto principal en gris azulado y derivación a 45° en gris.' };
+  return { piezas: [{ k: 'deriv', nombre: 'Derivación 45°', tipo: p.recta ? 'cc' : 'ccr', X: 45, A: 0, B: 0, D1: p.dn1, D2: p.recta ? p.dn1 : p.dn2, L: p.L2, A1: 0, B1: 0, D3: p.dn3, a: p.a, ...(p.L3 ? { H: p.L3 } : {}), exc: !p.recta, color: GALV, color2: PIEZA }], nota: p.recta ? 'Det. 4E-2: principal ØDN1 con topes separados L2 y derivación a 45° ØDN3 en el punto medio; el tope de la derivación está a L3 del eje del principal.' : 'Det. 4E-3: tronco cónico excéntrico ØDN1 → ØDN2 a lo largo de L2 con la generatriz superior recta (lado de la derivación); derivación a 45° ØDN3 en el punto medio, con su tope a L3 del eje del principal.' };
 }
 
 /** Derivación comercial de 90° (hoja 4H): principal Ød1 con topes a distancia L; rama Ød3 con tope a la altura H del eje. */
