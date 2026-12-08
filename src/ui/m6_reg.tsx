@@ -6,7 +6,7 @@ import { parseNum } from './DataGrid';
 import { Ampliable, C, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat } from './m6common';
 
 // ---- Juntas flexibles (hojas 13A–13E) y tapas de acceso e inspección (hojas 14A–14K y 27A–27C) ----
-const Hoja = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+export const Hoja = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
   <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
@@ -16,9 +16,9 @@ const Hoja = ({ titulo, children }: { titulo: string; children: React.ReactNode 
     </Card>
   </Ampliable>
 );
-const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ {t}</td></tr>;
-const num = (v: string) => { const x = parseNum(v); return x != null && x > 0 ? x : null; };
-const matRows = (m: { id: number; copic: string; desc: string; nota?: string }[]) => m.map(x => [x.id, x.copic, x.desc, x.nota ? `(${x.nota})` : '']);
+export const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ {t}</td></tr>;
+export const num = (v: string) => { const x = parseNum(v); return x != null && x > 0 ? x : null; };
+export const matRows = (m: { id: number; copic: string; desc: string; nota?: string }[]) => m.map(x => [x.id, x.copic, x.desc, x.nota ? `(${x.nota})` : '']);
 const cabMat = ['ID', 'COPIC', 'DESCRIPCIÓN', 'NOTA'];
 
 const NOTAS_13 = 'Notas: (1) Longitud de instalación 150 mm, salvo indicación en contrario. Los valores (ØDi, ØDb, A×B, M×N, F, Ød, n) se toman del equipo: ver tabla 13E-2. Contrabrida montada sobre el conducto: ver hoja 7A. Para la información no mostrada, ver el plano del proveedor. Materiales: tabla 13E-1.';

@@ -40,6 +40,31 @@ const InspeccionRD21 = lazyRetry(() => import('./m6_reg').then(m => ({ default: 
 const InspeccionIRD = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionIRD })));
 const InspeccionIRRD = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionIRRD })));
 const InspeccionMontaje = lazyRetry(() => import('./m6_reg').then(m => ({ default: m.InspeccionMontaje })));
+const SoportesTipos = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SoportesTipos })));
+const SoportesReglas = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SoportesReglas })));
+const SondaTemp = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SondaTemp })));
+const Termostato = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.Termostato })));
+const SondaPT100 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SondaPT100 })));
+const WeatherA = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.WeatherA })));
+const WeatherBC = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.WeatherBC })));
+const AisClaseA1 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.AisClaseA1 })));
+const AisClaseA2 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.AisClaseA2 })));
+const AisClaseA3 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.AisClaseA3 })));
+const EmcFiltro = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.EmcFiltro })));
+const EmcMontaje = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.EmcMontaje })));
+const EmcDetalles = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.EmcDetalles })));
+const CfSeleccion = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfSeleccion })));
+const CfMamparoA1 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfMamparoA1 })));
+const CfMamparoA2 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfMamparoA2 })));
+const CfMamparoA3 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfMamparoA3 })));
+const CfCubiertaA1 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCubiertaA1 })));
+const CfCubiertaA2 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCubiertaA2 })));
+const CfCubiertaA3 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCubiertaA3 })));
+const CfMamparoB = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfMamparoB })));
+const CfCompuerta = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCompuerta })));
+const ValvulaGPD = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.ValvulaGPD })));
+const DrenajePlenum = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.DrenajePlenum })));
+const SeparadorAgua = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SeparadorAgua })));
 const JuntaCircularNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircularNoAcustica })));
 const JuntaRectNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaRectNoAcustica })));
 const JuntaManguito = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaManguito })));
@@ -89,12 +114,13 @@ const MaterialesValvulas = lazyRetry(() => import('./m6_valv').then(m => ({ defa
 /** Imagen representativa de cada apartado de primer nivel (portada de «6 · Componentes»). */
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
-  juntas: 'jn-bushed', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
+  juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
   terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
+  sopTipos: 'sop-17v', sopReglas: 'sop-17u', sonda18h: 'sonda-18h', term18j: 'term-18j', sonda18r: 'sonda-18r', walA: 'wal-19a', walBC: 'wal-19b', ais1: 'ais-23a', ais2: 'ais-23b', ais3: 'ais-23c', emc1: 'emc-28a', emc2: 'emc-28b', emc3: 'emc-28c', cfSel: 'cf-29a', cfMA1: 'cf-29a', cfMA2: 'cf-29b', cfMA3: 'cf-29c', cfCA1: 'cf-29d', cfCA2: 'cf-29e', cfCA3: 'cf-29f', cfMB: 'cf-29g', cfComp: 'cf-29a',
   jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
   transCirc: 'trans-circ',
   transCircRect: 'trans-circrect',
@@ -376,6 +402,31 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'inspIRD' && <div style={{ maxWidth: 1000 }}><InspeccionIRD /></div>}
       {sub === 'inspIRRD' && <div style={{ maxWidth: 1000 }}><InspeccionIRRD /></div>}
       {sub === 'inspMontaje' && <div style={{ maxWidth: 1000 }}><InspeccionMontaje /></div>}
+      {sub === 'sopTipos' && <div style={{ maxWidth: 1000 }}><SoportesTipos /></div>}
+      {sub === 'sopReglas' && <div style={{ maxWidth: 1000 }}><SoportesReglas /></div>}
+      {sub === 'sonda18h' && <div style={{ maxWidth: 1000 }}><SondaTemp /></div>}
+      {sub === 'term18j' && <div style={{ maxWidth: 1000 }}><Termostato /></div>}
+      {sub === 'sonda18r' && <div style={{ maxWidth: 1000 }}><SondaPT100 /></div>}
+      {sub === 'walA' && <div style={{ maxWidth: 1000 }}><WeatherA /></div>}
+      {sub === 'walBC' && <div style={{ maxWidth: 1000 }}><WeatherBC /></div>}
+      {sub === 'ais1' && <div style={{ maxWidth: 1000 }}><AisClaseA1 /></div>}
+      {sub === 'ais2' && <div style={{ maxWidth: 1000 }}><AisClaseA2 /></div>}
+      {sub === 'ais3' && <div style={{ maxWidth: 1000 }}><AisClaseA3 /></div>}
+      {sub === 'emc1' && <div style={{ maxWidth: 1000 }}><EmcFiltro /></div>}
+      {sub === 'emc2' && <div style={{ maxWidth: 1000 }}><EmcMontaje /></div>}
+      {sub === 'emc3' && <div style={{ maxWidth: 1000 }}><EmcDetalles /></div>}
+      {sub === 'cfSel' && <div style={{ maxWidth: 1000 }}><CfSeleccion /></div>}
+      {sub === 'cfMA1' && <div style={{ maxWidth: 1000 }}><CfMamparoA1 /></div>}
+      {sub === 'cfMA2' && <div style={{ maxWidth: 1000 }}><CfMamparoA2 /></div>}
+      {sub === 'cfMA3' && <div style={{ maxWidth: 1000 }}><CfMamparoA3 /></div>}
+      {sub === 'cfCA1' && <div style={{ maxWidth: 1000 }}><CfCubiertaA1 /></div>}
+      {sub === 'cfCA2' && <div style={{ maxWidth: 1000 }}><CfCubiertaA2 /></div>}
+      {sub === 'cfCA3' && <div style={{ maxWidth: 1000 }}><CfCubiertaA3 /></div>}
+      {sub === 'cfMB' && <div style={{ maxWidth: 1000 }}><CfMamparoB /></div>}
+      {sub === 'cfComp' && <div style={{ maxWidth: 1000 }}><CfCompuerta /></div>}
+      {sub === 'gpd' && <div style={{ maxWidth: 1000 }}><ValvulaGPD /></div>}
+      {sub === 'drenPlenum' && <div style={{ maxWidth: 1000 }}><DrenajePlenum /></div>}
+      {sub === 'sepAgua' && <div style={{ maxWidth: 1000 }}><SeparadorAgua /></div>}
       {sub === 'pasamuros' && <div style={{ maxWidth: 900 }}><JuntaPasamuros /></div>}
       {sub === 'pT1' && <div style={{ maxWidth: 1000 }}><PenetracionTipo1 /></div>}
       {sub === 'pT2' && <div style={{ maxWidth: 1000 }}><PenetracionTipo2 /></div>}
