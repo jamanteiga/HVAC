@@ -101,7 +101,7 @@ export const avisoC = <tr><td colSpan={3} style={{ background: '#b00020', color:
 
 /** Filas comunes: tipo de conducto, C y D interiores y espesor Thk. */
 export type TipoDucto = PenTipo | 'espiro' | 'espiroAis';
-export function useDuctoPen(k: string, ovalOk = true) {
+export function useDuctoPen(k: string, ovalOk = true, conThk = true) {
   const [sel, setTipo] = usePS<TipoDucto>(k + '.tipo', 'rectangular'), [c, setC] = useDa(k + '.c', ''), [d, setD] = useDb(k + '.d', ''), [thk, setThk] = usePS(k + '.thk', '');
   const esp = sel === 'espiro' || sel === 'espiroAis', tipo: PenTipo = esp ? 'circular' : sel, circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d);
@@ -110,7 +110,7 @@ export function useDuctoPen(k: string, ovalOk = true) {
   const filaAis = sel === 'espiroAis' && dnE != null ? ESPIRO_AIS.find(r => r[0] === dnE) ?? null : null;
   const dnOkSin = sel === 'espiro' && dnE != null && ESPIRO_DIAMETROS.includes(dnE) ? dnE : null;
   const eEsp = dnOkSin != null ? espesorEspiro(dnOkSin) : null;
-  const tt = sel === 'espiro' ? eEsp : sel === 'espiroAis' ? (filaAis ? 0 : null) : thk ? Number(thk) : null;
+  const tt = sel === 'espiro' ? eEsp : sel === 'espiroAis' ? (filaAis ? 0 : null) : conThk && thk ? Number(thk) : null;
   const cOk = sel === 'espiro' ? dnOkSin : sel === 'espiroAis' ? (filaAis ? filaAis[1] : null) : cc != null && cc > 0 ? cc : null;
   const dOk = circ || dd == null || dd <= 0 ? null : dd, mal = !circ && cOk != null && dOk != null && cOk < dOk;
   const opt = (v: string, t: string) => <option value={v} style={{ color: '#111' }}>{t}</option>;
@@ -118,9 +118,9 @@ export function useDuctoPen(k: string, ovalOk = true) {
     <Row label="Tipo de conducto" color={C.in} unit=""><select value={sel} onChange={x => { setTipo(x.target.value as TipoDucto); setC(''); }} style={field}>{opt('rectangular', 'Rectangular')}{ovalOk && opt('oval', 'Oval')}{opt('circular', 'Circular')}{opt('espiro', 'Espirotubo sin aislamiento')}{opt('espiroAis', 'Espirotubo con aislamiento')}</select></Row>
     {sel === 'espiro' && <Row label="Ød nominal del espirotubo, interior (tabla 4A-2)" color={C.in} unit="mm">{pSel(c, setC, ESPIRO_DIAMETROS)}</Row>}
     {sel === 'espiroAis' && <Row label="Ød nominal del espirotubo aislado (tabla 4S-1)" color={C.in} unit="mm">{pSel(c, setC, ESPIRO_AIS_DN)}</Row>}
-    {!esp && <Row label={circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>}
-    {!esp && <Row label="Alto del conducto D (interior, sin material)" color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>}
-    {!esp && <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
+    {!esp && <Row label={conThk ? (circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)') : circ ? 'Diámetro del conducto (medida nominal)' : 'Ancho del conducto (medida nominal)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>}
+    {!esp && <Row label={conThk ? 'Alto del conducto D (interior, sin material)' : 'Alto del conducto (medida nominal)'} color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>}
+    {!esp && conThk && <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
     {sel === 'espiro' && <Row label="e · espesor del espirotubo (0,5 hasta Ø200; 0,8 por encima)" color={C.mid} unit="mm">{eEsp != null ? f1(eEsp) : ''}</Row>}
     {sel === 'espiro' && <Row label="Material · espirotubo (tabla 4A-2)" color={C.mid} unit="">{null}</Row>}
     {sel === 'espiroAis' && <Row label="ØD · diámetro exterior con aislamiento (tabla 4S-1)" color={C.mid} unit="mm">{filaAis ? String(filaAis[1]) : ''}</Row>}
@@ -344,9 +344,9 @@ export function JuntaPasamuros() {
 
 /** Spool de compensación completo: penetración tipo 2 + chapa o tubo de acero (3S/3T) + codo de acero (3U) + brida (6A/7A). */
 export function SpoolCompensacion() {
-  const du = useDuctoPen('spool'), [e1, setE1] = usePS('spool.e1', ''), [ee, setEe] = usePS('spool.ee', ''), [l, setL] = usePS('spool.l', '');
+  const du = useDuctoPen('spool', true, false), [e1, setE1] = usePS('spool.e1', ''), [ee, setEe] = usePS('spool.ee', ''), [l, setL] = usePS('spool.l', '');
   const e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
-  const r = penetracionTipo2({ tipo: du.tipo, c: du.c, d: du.d, thk: du.thk, e1: e1v, e: eev, l: lv });
+  const r = penetracionTipo2({ tipo: du.tipo, c: du.c, d: du.d, thk: du.esp ? du.thk : undefined, e1: e1v, e: eev, l: lv });
   const dnTubo = du.circ && du.c != null ? TUBO_DN.find(x => x >= du.c!) ?? null : null;
   const tub = dnTubo != null ? tuboCompensacion(dnTubo, e1v) : null;
   const t = tub && tub !== 'fuera' ? tub.tubo : null;
@@ -359,7 +359,7 @@ export function SpoolCompensacion() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>SPOOL DE COMPENSACIÓN COMPLETO (PENETRACIÓN TIPO 2 · TUBO 3S · CODO 3U · BRIDA 6A/7A)</th></tr></thead>
         <tbody>
-          {du.mal && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse C ≥ D (ancho ≥ alto). Corrige C y D.</td></tr>}
+          {du.mal && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse ancho ≥ alto. Corrige el ancho y el alto.</td></tr>}
           {du.filas}
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{pSel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor de la compensación (por defecto = e1)" color={C.in} unit="mm">{pSel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
@@ -371,7 +371,7 @@ export function SpoolCompensacion() {
           <Row label="② Codo de acero 90° (circular, si el spool cambia de dirección): ØDN · radio largo / corto" color={C.out} unit="" bold>{!du.circ ? na : codo ? `${dnCodo} · R ${fmt(codo.largo.R, 1)} / R ${fmt(codo.corto.R, 1)}` : dnTubo != null ? 'Sin codo normalizado para ese ØDN' : ''}</Row>
           <FilasBrida pre="spoolb" fijo tipo={du.tipo} cExt={r.cExt} dExt={du.circ ? r.cExt : r.dExt} />
           {NOTA_PEN('Vista de conjunto de las fichas «Penetraciones tipo 2», «Tubo de acero para compensaciones», «Codos de acero para compensaciones» y las bridas 6A/7A. El spool lleva bridas en ambos extremos, una de ellas suelta para fijar a la estructura (longitud mínima 200 mm). El tubo y el codo se eligen con el primer ØDN normalizado ≥ el Ø del conducto; revisar si el proyecto fija otro.')}
-          <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && du.thk != null && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
+          <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && (du.thk != null || e1v != null) && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk ?? e1v!, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
       </table>
     </Card>
