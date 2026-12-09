@@ -360,7 +360,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       <BarraDim sub={sub} serie={SERIES_DN.find(x => x.sub === sub)?.dn} />
       {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
-      <UnaPagina activo={UNA.has(sub)} imgArriba={sub === 'pT3'}>
+      <UnaPagina activo={UNA.has(sub)} imgArriba={sub === 'pT3' || sub === 'pT1'}>
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
