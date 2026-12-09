@@ -427,7 +427,7 @@ function extConducto(tipo: PenTipo, c: number | null | undefined, d: number | nu
   const A = ok ? c! + 2 * thk! : null, B = ok ? (circ ? A : d! + 2 * thk!) : null;
   return { A, B, cMenorD: !circ && num(c) && num(d) && c! < d! };
 }
-export const PEN1_L = 100, PEN3_D = 160, PEN3_E = 90, PEN3_PASO = 75, PEN45_E = 4;
+export const PEN1_L = 100, PEN3_D = 150, PEN3_E = 90, PEN3_PASO = 75, PEN45_E = 4;
 /** Tipo 1 (aro de refuerzo, tabla 3B-2): A×B exterior · C×D = (A+GAP)×(B+GAP) · E×F = (C+2e+5)×(D+2e+5) · R1 = R+e+2,5 · ØD2 = ØD1+GAP · ØD3 = ØD2+2e+5 · e ≥ e1 · L = 100 mín. */
 export function penetracionTipo1(i: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null; gap?: number | null; e1?: number | null; e?: number | null }) {
   const circ = i.tipo === 'circular', { A, B, cMenorD } = extConducto(i.tipo, i.c, i.d, i.thk), gap = i.gap ?? null;
@@ -441,7 +441,7 @@ export function penetracionTipo1(i: { tipo: PenTipo; c?: number | null; d?: numb
     D1: circ ? A : null, D2: circ && A != null && gap != null ? A + gap : null, D3: circ && A != null && gap != null && e != null ? A + gap + 2 * e + 5 : null, L: PEN1_L,
   };
 }
-/** Tipo 3 (chapas de collarín, tabla 3F-2): C×D = ext + 160 (80 mm por cada lado, det. 3F-1) · E×F = ext + 90 · R según F · remaches Ø4,8 con taladros Ø5 cada ≈75 mm. */
+/** Tipo 3 (chapas de collarín, tabla 3F-2): C×D = ext + 150 · E×F = ext + 90 · R según F · remaches Ø4,8 con taladros Ø5 cada ≈75 mm. */
 export function penetracionTipo3(i: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null }) {
   const circ = i.tipo === 'circular', { A, B, cMenorD } = extConducto(i.tipo, i.c, i.d, i.thk);
   const E = A != null ? A + PEN3_E : null, F = B != null ? B + PEN3_E : null;

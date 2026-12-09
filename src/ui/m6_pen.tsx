@@ -194,7 +194,7 @@ export function PenetracionTipo3() {
           {du.filas}
           <Row label="Espesor de la chapa de collarín" color={C.in} unit="mm"><select value={ch} onChange={e => setCh(e.target.value)} style={field}><option value="1" style={{ color: '#111' }}>1 mm</option><option value="3" style={{ color: '#111' }}>3 mm (retardo al fuego)</option></select></Row>
           <Row label={circ ? 'Ø exterior del conducto = C + 2·espesor del conducto' : 'Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (exterior)'} color={C.mid} unit="mm">{circ ? f1(r.A) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
-          <Row label={circ ? 'ØD2 = Ø exterior + 160 · chapa de collarín' : 'C × D = exterior + 160 · chapa de collarín'} color={C.out} unit="mm" bold>{circ ? f1(r.C) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
+          <Row label={circ ? 'ØD2 = Ø exterior + 150 · chapa de collarín' : 'C × D = exterior + 150 · chapa de collarín'} color={C.out} unit="mm" bold>{circ ? f1(r.C) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
           <Row label={circ ? 'ØD3 = Ø exterior + 90 · corte en la estructura' : 'E × F = exterior + 90 · corte en la estructura'} color={C.out} unit="mm" bold>{circ ? f1(r.E) : r.E != null ? `${f1(r.E)} × ${f1(r.F)}` : ''}</Row>
           <Row label="R · radio, solo rectangular (25 si F ≤ 200 · 50 si F > 200 · F/8 si F > 400; múltiplo de 5)" color={C.out} unit="mm" bold>{rect ? f1(r.R, 0) : nd}</Row>
           <Row label="① Material · chapa de acero galvanizado" color={C.mid} unit="">{null}</Row>

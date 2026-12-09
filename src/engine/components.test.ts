@@ -100,7 +100,7 @@ describe('penetraciones 1, 3, 4/5 y tubos de acero', () => {
     const r = penetracionTipo1({ tipo: 'circular', c: 200, thk: 2, gap: 10, e1: 8, e: 8 }); expect([r.D1, r.D2, r.D3]).toEqual([204, 214, 235]);
   });
   it('tipo 3: ext+160 (80 por lado, det. 3F-1) / ext+90', () => {
-    const r = penetracionTipo3({ tipo: 'rectangular', c: 400, d: 250, thk: 2 }); expect([r.C, r.D, r.E, r.F, r.R]).toEqual([564, 414, 494, 344, 50]);
+    const r = penetracionTipo3({ tipo: 'rectangular', c: 400, d: 250, thk: 2 }); expect([r.C, r.D, r.E, r.F, r.R]).toEqual([554, 404, 494, 344, 50]);
     expect(penetracionTipo3({ tipo: 'circular', c: 200, thk: 2 }).E).toBe(294);
   });
   it('tipos 4/5 y reducción de sección', () => {
