@@ -21,12 +21,14 @@ export function FotoPen({ tipo, v, mal, notas }: { tipo: PenTipo; v: Record<stri
   const f = FOTOS[tipo];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div style={{ position: 'relative', width: '100%', maxWidth: tipo === 'circular' ? 300 : 460, containerType: 'inline-size' }}>
+      <div style={{ width: '100%', maxWidth: tipo === 'circular' ? 300 : 460, containerType: 'inline-size' }}>
+        <div style={{ position: 'relative' }}>
         <img loading="lazy" decoding="async" src={f.src} alt={`Penetración ${tipo}`} style={{ width: '100%', height: 'auto', display: 'block' }} />
         {f.etq.map(e => { const val = v[e.k]; return (
           <span key={e.k} style={{ position: 'absolute', left: `${(e.x / f.w) * 100}%`, top: `${(e.y / f.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : ''}`, background: '#fff', padding: '0 1.2cqw 1.4cqw', fontSize: `${f.fs}cqw`, lineHeight: 1.15, fontWeight: 700, whiteSpace: 'nowrap', color: val ? ((mal && (e.k === 'C' || e.k === 'D' || e.k === 'E' || e.k === 'F')) ? '#b00020' : '#0b3d91') : '#111' }}>{e.k}{val ? ` = ${val}` : ''}</span>); })}
+        </div>
+        {notas && notas.length > 0 && <div style={{ color: '#b00020', fontWeight: 700, fontSize: `${f.fs}cqw`, lineHeight: 1.25, textAlign: 'center', marginTop: '1.5cqw' }}>{notas.map(n => <div key={n}>{n}</div>)}</div>}
       </div>
-      {notas && notas.length > 0 && <div style={{ color: '#b00020', fontWeight: 700, fontSize: 'clamp(10px, 1.6cqw, 13px)', lineHeight: 1.35, textAlign: 'center', marginTop: 6, width: '100%' }}>{notas.map(n => <div key={n}>{n}</div>)}</div>}
     </div>
   );
 }
