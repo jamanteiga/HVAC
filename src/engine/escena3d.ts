@@ -20,6 +20,7 @@ export type Pieza =
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string; cx?: number }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
   | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean }
+  | { k: 'codoLiso'; nombre: string; De: number; e: number; R: number; Z: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
 
@@ -252,8 +253,9 @@ export function escenaPenTipo45(p: { sub: 4 | 5; tipo: 'rectangular' | 'circular
 export function escenaTuboAcero(p: { De: number; e: number }): Escena {
   return { piezas: [{ k: 'tubo', nombre: 'Tubo de acero', forma: { t: 'circ', d: p.De }, pared: p.e, largo: Math.max(300, p.De * 1.5), z: 0, color: ACERO }], nota: 'Tubo de acero ASTM A-106 Gr. B / barra hueca ST-52 (sección en ØDe y espesor e).' };
 }
+/** Codo de acero de 90° para soldar a tope (det. 3U-1, tabla 3U-2): curva lisa de ØDe y espesor e, radio R a la línea media, extremos planos (sin tramos rectos). */
 export function escenaCodoAcero(p: { De: number; e: number; R: number }): Escena {
-  return { piezas: [{ k: 'gajos', nombre: 'Codo de acero 90°', D: p.De, R: p.R, Z: 90, n: 10, a: 30, color: ACERO }], nota: 'Codo de 90° para soldar a tope (superficie exterior, sin espesor); radio R a la línea media, con 30 mm de tramo recto en cada extremo.' };
+  return { piezas: [{ k: 'codoLiso', nombre: 'Codo de acero 90°', De: p.De, e: p.e, R: p.R, Z: 90, color: ACERO }], nota: 'Codo de 90° para soldar a tope (det. 3U-1): curva lisa de diámetro exterior ØDe y espesor e, radio R medido a la línea media, con los extremos planos para la soldadura a tope.' };
 }
 
 const GALV = '#b8c4d0';

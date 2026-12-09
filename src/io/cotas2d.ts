@@ -64,6 +64,7 @@ const forma = (f: Forma | undefined) => (!f ? '' : f.t === 'circ' ? `Ø${n1(f.d)
 const ETQ: Record<string, string> = { t: 'espesor', pared: 'pared', largo: 'largo', z: 'z', d: 'Ø', di: 'Øint', R: 'R', X: 'X', A: 'A', B: 'B', H: 'H', W: 'W', L: 'L', D: 'ØD', D1: 'ØD1', D2: 'ØD2', D3: 'ØD3', A1: 'A1', B1: 'B1', R1: 'R1', c: 'ancho', r: 'r', e: 'e', n: 'n', paso: 'paso', ancho: 'ancho', stub: 'tramo recto', stub2: 'tramo recto 2', a: 'ángulo', cierre: 'cierre', D0: 'ØD0' };
 const ETQ_K: Record<string, Record<string, string>> = {
   gajos: { D: 'ØD', R: 'R (radio al eje)', Z: 'tramo recto Z', n: 'nº de gajos', a: 'ángulo de gajo', cierre: 'longitud de cierre', D0: 'Ø interior' },
+  codoLiso: { De: 'ØDe', e: 'espesor e', R: 'R (radio a la línea media)', Z: 'ángulo' },
   codoRect: { W: 'ancho W', H: 'alto H', R: 'R (radio al eje)', X: 'tramo recto X' },
   codo2r: { A: 'A', B: 'B', A1: 'A1', R1: 'R1' },
   alabe: { r: 'radio r', c: 'cuerda', X: 'X', H: 'alto H', e: 'espesor e' },
@@ -72,7 +73,7 @@ const SKIP = new Set(['k', 'nombre', 'color', 'color2', 'cordones', 'tapas', 'to
 const sec = (s: { t: string; d?: number; h?: number; w?: number; cy: number }) => (s.t === 'circ' ? `Ø${n1(s.d!)}` : `${n1(s.h!)}×${n1(s.w!)}`) + (s.cy ? ` (desplaz. ${n1(s.cy)})` : '');
 /** Una línea por pieza con todas sus dimensiones (las que no caben como cota en las vistas). */
 export function tablaPiezas(e: Escena): { nombre: string; tipo: string; dims: string }[] {
-  const KIND: Record<string, string> = { placa: 'placa', tubo: 'tubo', cil: 'cilindro', codoRect: 'codo rectangular', alabe: 'álabe', deriv: 'derivación', loft: 'transición', espiral: 'espirotubo', cordon: 'cordón', secciones: 'secciones', revol: 'revolución', tronco: 'tronco', codo2r: 'codo doble radio', gajos: 'codo de gajos' };
+  const KIND: Record<string, string> = { placa: 'placa', tubo: 'tubo', cil: 'cilindro', codoRect: 'codo rectangular', alabe: 'álabe', deriv: 'derivación', loft: 'transición', espiral: 'espirotubo', cordon: 'cordón', secciones: 'secciones', revol: 'revolución', tronco: 'tronco', codo2r: 'codo doble radio', codoLiso: 'codo liso', gajos: 'codo de gajos' };
   return e.piezas.map(p => {
     const o = p as unknown as Record<string, unknown>; const partes: string[] = [];
     if ('forma' in o) partes.push(forma(o.forma as Forma));

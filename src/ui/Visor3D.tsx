@@ -80,6 +80,13 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     for (let i = 0; i < n; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, mat(p.color, true)));
+  } else if (p.k === 'codoLiso') {
+    // toro parcial en el plano XZ (misma disposición que los gajos: entrada en (R,0,0) hacia +z), pared exterior, interior y dos coronas de extremo
+    const Z = p.Z * Math.PI / 180, ro = p.De / 2, ri = Math.max(0.1, ro - p.e), m = mat(p.color, true);
+    const toro = (r: number) => { const t = new THREE.TorusGeometry(p.R, r, 48, 64, Z); t.rotateX(Math.PI / 2); return t; };
+    [toro(ro), toro(ri)].forEach(t => g.add(new THREE.Mesh(t, m), borde(t)));
+    [0, 1].forEach(i => { const ring = new THREE.RingGeometry(ri, ro, 64), me = new THREE.Mesh(ring, m); me.position.set(p.R, 0, 0); const o = new THREE.Group(); o.add(me); if (i) o.rotation.y = -Z; g.add(o); });
+    return g;
   } else if (p.k === 'gajos') {
     return gajos(p);
   } else if (p.k === 'deriv') {
