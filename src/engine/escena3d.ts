@@ -158,10 +158,14 @@ const FLEX = '#a9c5a0', SELLO = '#c9a26b';
  *  'hembra': accesorio comercial DN insertado 50 mm en el manguito hembra Di del conducto fabricado (2A-3). */
 export function escenaJuntaCircNoAc(p: { dn: number; tipo: 'flex' | 'macho' | 'hembra'; a?: number }): Escena {
   const { dn } = p, De = dn - 2, ins = p.a ?? 50;
-  if (p.tipo === 'hembra') return { piezas: [
-    { k: 'tubo', nombre: 'Accesorio comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: PIEZA },
-    { k: 'tubo', nombre: 'Conducto fabricado (manguito hembra ØDi)', forma: { t: 'circ', d: dn + 4 }, pared: 1, largo: 300, z: 150 - ins, color: DUCTO },
-  ], nota: `Esquema: el accesorio comercial ØDN entra «a» = ${ins} mm (tabla 4G-2) en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.` };
+  if (p.tipo === 'hembra') {
+    // Det. 2A-4: accesorio comercial (codo, ØDN) cuyo extremo recto entra «a» mm en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.
+    const R = Math.round(1.5 * dn), Lt = ins + 40, Lc = 300;
+    return { piezas: [
+      { k: 'gajos', nombre: 'Accesorio comercial (codo ØDN)', D: dn, R, Z: 90, n: 10, a: Lt, color: PIEZA },
+      { k: 'cil', nombre: 'Conducto fabricado (manguito hembra ØDi)', d: dn + 4, di: dn + 2, largo: Lc, eje: 'z', c: [R, 0, -Lt + ins - Lc / 2], tapas: false, color: DUCTO },
+    ], nota: `Esquema (det. 2A-4): el extremo recto del accesorio comercial (codo) ØDN entra «a» = ${ins} mm (tabla 4G-2) en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.` };
+  }
   const exterior = p.tipo === 'flex';
   return { piezas: [
     { k: 'tubo', nombre: exterior ? 'Espirotubo flexible (ØDN)' : 'Conducto comercial (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 200, z: -100, color: exterior ? FLEX : PIEZA },
