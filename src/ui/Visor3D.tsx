@@ -94,7 +94,7 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));
   } else if (p.k === 'tronco') {
     const r1 = anilloSec(p.s1), r2 = anilloSec(p.s2), m = r1.length, pos: number[] = [], idx: number[] = [];
-    [[r1, p.z1], [r2, p.z2]].forEach(([r, z]) => (r as [number, number][]).forEach(([a, b]) => pos.push(a, b, z as number)));
+    [[r1, p.z1], [r2, p.z2]].forEach(([r, z]) => (r as [number, number][]).forEach(([a, b]) => pos.push(a + (p.cx ?? 0), b, z as number)));
     for (let j = 0; j < m; j++) { const b = (j + 1) % m; idx.push(j, b, m + j, b, m + b, m + j); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     g.add(new THREE.Mesh(geo, mat(p.color, true)), borde(geo));

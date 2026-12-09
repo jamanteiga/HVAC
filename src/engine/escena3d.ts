@@ -17,7 +17,7 @@ export type Pieza =
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'secciones'; nombre: string; secs: { s: SecT; z: number }[]; eje?: 'x'; color: string }
   | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
-  | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string }
+  | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string; cx?: number }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
   | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
@@ -160,11 +160,14 @@ export function escenaJuntaCircNoAc(p: { dn: number; tipo: 'flex' | 'macho' | 'h
   const { dn } = p, De = dn - 2, ins = p.a ?? 50;
   if (p.tipo === 'hembra') {
     // Det. 2A-4: accesorio comercial (codo, ØDN) cuyo extremo recto entra «a» mm en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.
-    const R = Math.round(1.5 * dn), Lt = ins + 40, Lc = 300;
+    const R = Math.round(1.5 * dn), Lt = ins + 40, Lcol = ins + 10, Lcono = 2 * 60, Dd = dn + 120, Ld = 200;
+    const zs = -Lt + ins - Lcol; // fin del manguito hembra (lado conducto)
     return { piezas: [
       { k: 'gajos', nombre: 'Accesorio comercial (codo ØDN)', D: dn, R, Z: 90, n: 10, a: Lt, color: PIEZA },
-      { k: 'cil', nombre: 'Conducto fabricado (manguito hembra ØDi)', d: dn + 4, di: dn + 2, largo: Lc, eje: 'z', c: [R, 0, -Lt + ins - Lc / 2], tapas: false, color: DUCTO },
-    ], nota: `Esquema (det. 2A-4): el extremo recto del accesorio comercial (codo) ØDN entra «a» = ${ins} mm (tabla 4G-2) en el manguito hembra ØDi = ØDN + 2 del conducto fabricado.` };
+      { k: 'cil', nombre: 'Manguito hembra (ØDi = ØDN + 2)', d: dn + 4, di: dn + 2, largo: Lcol, eje: 'z', c: [R, 0, -Lt + ins - Lcol / 2], tapas: false, color: DUCTO },
+      { k: 'tronco', nombre: 'Transformación del conducto fabricado', s1: { t: 'circ', d: Dd, cy: 0 }, s2: { t: 'circ', d: dn + 4, cy: 0 }, z1: zs - Lcono, z2: zs, color: DUCTO, cx: R },
+      { k: 'tronco', nombre: 'Conducto fabricado NWT', s1: { t: 'circ', d: Dd, cy: 0 }, s2: { t: 'circ', d: Dd, cy: 0 }, z1: zs - Lcono - Ld, z2: zs - Lcono, color: DUCTO, cx: R },
+    ], nota: `Esquema (det. 2A-4): el extremo recto del accesorio comercial (codo) ØDN entra «a» = ${ins} mm (tabla 4G-2) en el manguito hembra ØDi = ØDN + 2, que continúa con la transformación del conducto fabricado.` };
   }
   const exterior = p.tipo === 'flex';
   return { piezas: [
