@@ -78,6 +78,7 @@ const JuntaCircHembra = lazyRetry(() => import('./m6_juntas').then(m => ({ defau
 const MaterialesJuntasNoAcusticas = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.MaterialesJuntasNoAcusticas })));
 const JuntaRectNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaRectNoAcustica })));
 const JuntaBridaFab = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaBridaFab })));
+const ConjuntoMontaje = lazyRetry(() => import('./m6_conjMont').then(m => ({ default: m.ConjuntoMontaje })));
 const JuntaManguito = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaManguito })));
 const UnionMetu = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.UnionMetu })));
 const ComprobadorNotas = lazyRetry(() => import('./m6_notas').then(m => ({ default: m.ComprobadorNotas })));
@@ -428,6 +429,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'jnHembra' && <div style={{ maxWidth: 1000 }}><JuntaCircHembra /></div>}
       {sub === 'jnRect' && <div style={{ maxWidth: 1000 }}><JuntaRectNoAcustica /></div>}
       {sub === 'jnBridaFab' && <div style={{ maxWidth: 1000 }}><JuntaBridaFab /></div>}
+      {sub === 'conjMontaje' && <div style={{ maxWidth: 1000 }}><ConjuntoMontaje /></div>}
       {sub === 'jnManguito' && <div style={{ maxWidth: 1000 }}><JuntaManguito /></div>}
       {sub === 'jnMetu' && <div style={{ maxWidth: 1000 }}><UnionMetu /></div>}
       {sub === 'jnMat' && <div style={{ maxWidth: 1000 }}><MaterialesJuntasNoAcusticas /></div>}
