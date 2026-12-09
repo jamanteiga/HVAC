@@ -17,15 +17,16 @@ export const FOTOS: Record<PenTipo, { src: string; w: number; h: number; fs: num
   circular: { src: './img/penetracion-circ.png', w: 345, h: 473, fs: 7, etq: [{ k: 'ØD3', x: 180, y: 12 }, { k: 'ØD2', x: 180, y: 55 }] },
 };
 
-export function FotoPen({ tipo, v, mal }: { tipo: PenTipo; v: Record<string, string | null>; mal: boolean }) {
+export function FotoPen({ tipo, v, mal, notas }: { tipo: PenTipo; v: Record<string, string | null>; mal: boolean; notas?: string[] }) {
   const f = FOTOS[tipo];
   return (
-    <div style={{ display: 'flex', justifyContent: 'center' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div style={{ position: 'relative', width: '100%', maxWidth: tipo === 'circular' ? 300 : 460, containerType: 'inline-size' }}>
         <img loading="lazy" decoding="async" src={f.src} alt={`Penetración ${tipo}`} style={{ width: '100%', height: 'auto', display: 'block' }} />
         {f.etq.map(e => { const val = v[e.k]; return (
           <span key={e.k} style={{ position: 'absolute', left: `${(e.x / f.w) * 100}%`, top: `${(e.y / f.h) * 100}%`, transform: `translate(-50%,-58%)${e.rot ? ' rotate(-90deg)' : ''}`, background: '#fff', padding: '0 1.2cqw 1.4cqw', fontSize: `${f.fs}cqw`, lineHeight: 1.15, fontWeight: 700, whiteSpace: 'nowrap', color: val ? ((mal && (e.k === 'C' || e.k === 'D' || e.k === 'E' || e.k === 'F')) ? '#b00020' : '#0b3d91') : '#111' }}>{e.k}{val ? ` = ${val}` : ''}</span>); })}
       </div>
+      {notas && notas.length > 0 && <div style={{ color: '#b00020', fontWeight: 700, fontSize: 14, textAlign: 'center', marginTop: 4 }}>{notas.map(n => <div key={n}>{n}</div>)}</div>}
     </div>
   );
 }
@@ -50,8 +51,8 @@ export function PenetracionTipo2() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 2</th></tr></thead>
         <tbody>
-          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img loading="lazy" decoding="async" src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><div style={{ flex: '0 1 250px', minWidth: 0 }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} /></div></div></td></tr>
-          <tr><td colSpan={3} style={{ ...cell, fontSize: 13, textAlign: 'center' }}>{`E × F${r.E != null && r.F != null ? ` = ${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}: medidas del corte en el mamparo · C × D${r.cExt != null && r.dExt != null ? ` = ${fmt(r.cExt, 1)} × ${fmt(r.dExt, 1)}` : ''}: medidas exteriores del anillo`}<br />{circ ? (ladoA != null ? `Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto = ${fmt(ladoA, 1)}` : 'Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto') : ladoA != null && ladoB != null ? `Lado A = ancho del conducto + 2·espesor del ducto = ${fmt(ladoA, 1)} · Lado B = alto nominal del ducto + 2·espesor del ducto = ${fmt(ladoB, 1)}` : 'Lado A = ancho del conducto + 2·espesor del ducto · Lado B = alto nominal del ducto + 2·espesor del ducto'}</td></tr>
+          <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img loading="lazy" decoding="async" src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><div style={{ flex: '0 1 250px', minWidth: 0 }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} notas={circ ? (ladoA != null ? [`Ø exterior = ${fmt(ladoA, 1)}`] : []) : [...(ladoA != null ? [`Lado A = ${fmt(ladoA, 1)}`] : []), ...(ladoB != null ? [`Lado B = ${fmt(ladoB, 1)}`] : [])]} /></div></div></td></tr>
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 13, textAlign: 'center' }}>{`E × F${r.E != null && r.F != null ? ` = ${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}: medidas del corte en el mamparo · C × D${r.cExt != null && r.dExt != null ? ` = ${fmt(r.cExt, 1)} × ${fmt(r.dExt, 1)}` : ''}: medidas exteriores del anillo`}</td></tr>
           {cd && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse ancho ≥ alto. Valores incorrectos en rojo: corrige el ancho y el alto.</td></tr>}
           <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option><option value="oval" style={{ color: '#111' }}>Oval</option><option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
           <Row label={circ ? 'Diámetro del conducto (medida nominal)' : 'Ancho del conducto (medida nominal)'} color={C.in} unit="mm">{inp(c, setC, cd)}</Row>

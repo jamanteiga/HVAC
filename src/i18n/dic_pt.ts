@@ -1,5 +1,8 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Lado A = {}": "Lado A = {}",
+  "Lado B = {}": "Lado B = {}",
+  "Ø exterior = {}": "Ø exterior = {}",
   "Espesor del ducto": "Espessura do duto",
   "Lado A = ancho del conducto + 2·espesor del ducto = {} · Lado B = alto nominal del ducto + 2·espesor del ducto = {}": "Lado A = largura do duto + 2·espessura do duto = {} · Lado B = altura nominal do duto + 2·espessura do duto = {}",
   "Lado A = ancho del conducto + 2·espesor del ducto · Lado B = alto nominal del ducto + 2·espesor del ducto": "Lado A = largura do duto + 2·espessura do duto · Lado B = altura nominal do duto + 2·espessura do duto",
