@@ -166,14 +166,15 @@ export function radioPenetracion(dExt: number): number {
 }
 export type PenTipo = 'rectangular' | 'oval' | 'circular';
 /**
- * Penetración tipo 2. C y D son medidas interiores del conducto: exterior = C + 2·Thk, D + 2·Thk.
- * E = Cext + 5, F = Dext + 5 (rect./oval); R1 = R + e + 2,5 (rect.); ØD2 = Cext, ØD3 = ØD2 + 5 (circular).
+ * Penetración tipo 2. Ancho y alto son medidas nominales del conducto: C = ancho + 2·e1, D = alto + 2·e1 (exterior del anillo; si se indica `thk`, se usa 2·thk, p. ej. en el spool).
+ * E = C + 5, F = D + 5 (corte en el mamparo) (rect./oval); R1 = R + e + 2,5 (rect.); ØD2 = Cext, ØD3 = ØD2 + 5 (circular).
  * e = máx(e1, e introducido); L = máx(150, L introducido). Rect./oval exigen C ≥ D.
  */
 export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null; e1?: number | null; e?: number | null; l?: number | null }) {
   const circ = tipo === 'circular';
-  const cExt = c != null && thk != null ? c + 2 * thk : null;
-  const dExt = circ ? cExt : d != null && thk != null ? d + 2 * thk : null;
+  const k = thk ?? e1 ?? null; // espesor que se suma a cada lado: thk si se indica; si no, e1
+  const cExt = c != null && k != null ? c + 2 * k : null;
+  const dExt = circ ? cExt : d != null && k != null ? d + 2 * k : null;
   const cMenorD = !circ && c != null && d != null && c < d;
   const eAp = e1 != null ? Math.max(e1, e ?? 0) : null; // por defecto e = e1
   const R = tipo === 'rectangular' && dExt != null ? radioPenetracion(dExt) : null; // radio interior: solo rectangular

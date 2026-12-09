@@ -547,5 +547,6 @@ describe('Penetraciones: cálculo parcial', () => {
     expect(penetracionTipo2({ tipo: 'oval', c: 400, d: 200, thk: 2, e1: 5 }).R1).toBeNull();
     expect(penetracionTipo2({ tipo: 'rectangular', d: 200, thk: 2 }).R).toBe(50);
   });
+  it('sin thk: C = ancho + 2·e1, D = alto + 2·e1, E = C + 5, F = D + 5', () => { const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 250, e1: 10 }); expect([r.cExt, r.dExt, r.E, r.F]).toEqual([420, 270, 425, 275]); });
   it('e por defecto = e1', () => { expect(penetracionTipo2({ tipo: 'rectangular', c: 300, d: 200, thk: 1, e1: 6 }).e).toBe(6); });
 });
