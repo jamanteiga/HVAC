@@ -1,5 +1,9 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto": "ØD1 = diâmetro externo do duto = C + 2·espessura do duto",
+  "Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)": "Lado A = C + 2·espessura do duto · Lado B = D + 2·espessura do duto (A × B, exterior)",
+  "Ø exterior del conducto = C + 2·espesor del conducto": "Ø exterior do duto = C + 2·espessura do duto",
+  "Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (exterior)": "Lado A = C + 2·espessura do duto · Lado B = D + 2·espessura do duto (exterior)",
   "Diámetro del conducto (medida nominal)": "Diâmetro do duto (medida nominal)",
   "Ancho del conducto (medida nominal)": "Largura do duto (medida nominal)",
   "Alto del conducto (medida nominal)": "Altura do duto (medida nominal)",

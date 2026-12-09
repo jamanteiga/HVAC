@@ -120,13 +120,13 @@ export function useDuctoPen(k: string, ovalOk = true, conThk = true) {
     {sel === 'espiroAis' && <Row label="Ød nominal del espirotubo aislado (tabla 4S-1)" color={C.in} unit="mm">{pSel(c, setC, ESPIRO_AIS_DN)}</Row>}
     {!esp && <Row label={conThk ? (circ ? 'Diámetro del conducto C (interior, sin material)' : 'Ancho del conducto C (interior, sin material)') : circ ? 'Diámetro del conducto (medida nominal)' : 'Ancho del conducto (medida nominal)'} color={C.in} unit="mm">{pInp(c, setC, mal)}</Row>}
     {!esp && <Row label={conThk ? 'Alto del conducto D (interior, sin material)' : 'Alto del conducto (medida nominal)'} color={C.in} unit="mm">{circ ? pInp('', () => {}, false, true) : pInp(d, setD, mal)}</Row>}
-    {!esp && conThk && <Row label="Espesor de material Thk" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
+    {!esp && conThk && <Row label="Espesor del conducto" color={C.in} unit="mm">{pSel(thk, setThk, PEN_THK)}</Row>}
     {sel === 'espiro' && <Row label="e · espesor del espirotubo (0,5 hasta Ø200; 0,8 por encima)" color={C.mid} unit="mm">{eEsp != null ? f1(eEsp) : ''}</Row>}
     {sel === 'espiro' && <Row label="Material · espirotubo (tabla 4A-2)" color={C.mid} unit="">{null}</Row>}
     {sel === 'espiroAis' && <Row label="ØD · diámetro exterior con aislamiento (tabla 4S-1)" color={C.mid} unit="mm">{filaAis ? String(filaAis[1]) : ''}</Row>}
     {sel === 'espiroAis' && <Row label="M · masa (kg, para L = 3000 mm) (tabla 4S-1)" color={C.mid} unit="">{filaAis ? fmt(filaAis[2], 1) : ''}</Row>}
   </>);
-  const etiquetaD1 = sel === 'espiroAis' ? 'ØD1 = diámetro exterior del espirotubo aislado (tabla 4S-1)' : sel === 'espiro' ? 'ØD1 = diámetro exterior del conducto = Ød + 2·e' : 'ØD1 = diámetro exterior del conducto = C + 2·Thk';
+  const etiquetaD1 = sel === 'espiroAis' ? 'ØD1 = diámetro exterior del espirotubo aislado (tabla 4S-1)' : sel === 'espiro' ? 'ØD1 = diámetro exterior del conducto = Ød + 2·e' : 'ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto';
   return { tipo, circ, c: cOk, d: dOk, thk: tt, mal, filas, esp, etiquetaD1 };
 }
 
@@ -152,7 +152,7 @@ export function PenetracionTipo1() {
           <Row label="GAP · holgura (según instalación)" color={C.in} unit="mm">{pInp(gap, setGap)}</Row>
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{pSel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor del aro (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{pSel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
-          <Row label={circ ? du.etiquetaD1 : 'A × B = dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          <Row label={circ ? du.etiquetaD1 : 'Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)'} color={C.mid} unit="mm">{circ ? f1(r.D1) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
           {!circ && <Row label="C × D = (A + GAP) × (B + GAP)" color={C.mid} unit="mm">{r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>}
           <Row label="e = máx(e1, e introducido)" color={C.mid} unit="mm"><span style={{ color: r.eCorregido ? '#b00020' : undefined }}>{f1(r.e)}</span></Row>
           <Row label="R · radio interior, solo rectangular (25 si D ≤ 200 · 50 si D > 200 · D/8 si D > 400; múltiplo de 5)" color={C.mid} unit="mm">{rect ? f1(r.R, 0) : nd}</Row>
@@ -189,7 +189,7 @@ export function PenetracionTipo3() {
           {du.mal && avisoC}
           {du.filas}
           <Row label="Espesor de la chapa de collarín" color={C.in} unit="mm"><select value={ch} onChange={e => setCh(e.target.value)} style={field}><option value="1" style={{ color: '#111' }}>1 mm</option><option value="3" style={{ color: '#111' }}>3 mm (retardo al fuego)</option></select></Row>
-          <Row label={circ ? 'Ø exterior del conducto = C + 2·Thk' : 'Dimensión exterior del conducto = (C+2·Thk) × (D+2·Thk)'} color={C.mid} unit="mm">{circ ? f1(r.A) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
+          <Row label={circ ? 'Ø exterior del conducto = C + 2·espesor del conducto' : 'Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (exterior)'} color={C.mid} unit="mm">{circ ? f1(r.A) : r.A != null ? `${f1(r.A)} × ${f1(r.B)}` : ''}</Row>
           <Row label={circ ? 'ØD2 = Ø exterior + 150 · chapa de collarín' : 'C × D = exterior + 150 · chapa de collarín'} color={C.out} unit="mm" bold>{circ ? f1(r.C) : r.C != null ? `${f1(r.C)} × ${f1(r.D)}` : ''}</Row>
           <Row label={circ ? 'ØD3 = Ø exterior + 90 · corte en la estructura' : 'E × F = exterior + 90 · corte en la estructura'} color={C.out} unit="mm" bold>{circ ? f1(r.E) : r.E != null ? `${f1(r.E)} × ${f1(r.F)}` : ''}</Row>
           <Row label="R · radio, solo rectangular (25 si F ≤ 200 · 50 si F > 200 · F/8 si F > 400; múltiplo de 5)" color={C.out} unit="mm" bold>{rect ? f1(r.R, 0) : nd}</Row>

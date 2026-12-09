@@ -1,5 +1,9 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto", "ØD1 = diámetro exterior do conduto = C + 2·espesor do conduto", "ØD1 = outside diameter of the duct = C + 2·duct thickness"],
+  ["Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)", "Lado A = C + 2·espesor do conduto · Lado B = D + 2·espesor do conduto (A × B, exterior)", "Side A = C + 2·duct thickness · Side B = D + 2·duct thickness (A × B, outside)"],
+  ["Ø exterior del conducto = C + 2·espesor del conducto", "Ø exterior do conduto = C + 2·espesor do conduto", "Outside Ø of the duct = C + 2·duct thickness"],
+  ["Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (exterior)", "Lado A = C + 2·espesor do conduto · Lado B = D + 2·espesor do conduto (exterior)", "Side A = C + 2·duct thickness · Side B = D + 2·duct thickness (outside)"],
   ["Diámetro del conducto (medida nominal)", "Diámetro do conduto (medida nominal)", "Duct diameter (nominal size)"],
   ["Ancho del conducto (medida nominal)", "Ancho do conduto (medida nominal)", "Duct width (nominal size)"],
   ["Alto del conducto (medida nominal)", "Alto do conduto (medida nominal)", "Duct height (nominal size)"],

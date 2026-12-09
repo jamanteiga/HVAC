@@ -156,7 +156,7 @@ export function juntaCircular(dn: number) { return { De: dn - 2, Di: dn + 2 }; }
 export function juntaRectangular(alto: number, ancho: number) { const G = alto, H = ancho, J = G + 2; return { E: alto + 2, F: ancho + 2, G, H, J, K: J + 2 }; }
 
 // ---- 6.4 Penetraciones tipo 2 ----
-export const PEN_THK = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5];
+export const PEN_THK = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6]; // espesor del conducto (mm)
 export const PEN_E1 = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
 export const PEN_L_MIN = 150;
 /** R (radio de corte) según D exterior: 25 (D ≤ 200), 50 (200 < D ≤ 400), D/8 (D > 400); siempre múltiplo de 5 (se redondea hacia arriba). */

@@ -1,5 +1,9 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto": "ØD1 = 덕트 외경 = C + 2·덕트 두께",
+  "Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)": "A변 = C + 2·덕트 두께 · B변 = D + 2·덕트 두께 (A × B, 외형)",
+  "Ø exterior del conducto = C + 2·espesor del conducto": "덕트 외경 Ø = C + 2·덕트 두께",
+  "Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (exterior)": "A변 = C + 2·덕트 두께 · B변 = D + 2·덕트 두께 (외형)",
   "Diámetro del conducto (medida nominal)": "덕트 직경 (공칭 치수)",
   "Ancho del conducto (medida nominal)": "덕트 폭 (공칭 치수)",
   "Alto del conducto (medida nominal)": "덕트 높이 (공칭 치수)",
