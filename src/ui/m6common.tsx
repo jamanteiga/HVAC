@@ -234,10 +234,20 @@ table.una-cols>tbody>tr[data-una-img]{height:calc(var(--una-h) - var(--una-top,0
 table.una-cols>tbody>tr:has(img)>td>div{display:flex!important;flex-wrap:wrap}
 table.una-cols>tbody>tr:has(img)>td>div>*{width:calc(100% / var(--pn,1) - 8px)!important;max-width:none!important;flex:none!important}
 .m6-una>div{max-width:none!important}
+table.una-sup{display:block;width:100%}
+table.una-sup>thead,table.una-sup>thead>tr,table.una-sup>thead th{display:block;width:100%;box-sizing:border-box}
+table.una-sup>tbody{display:block;column-count:2;column-gap:8px}
+table.una-sup>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) 150px 50px;width:100%;box-sizing:border-box;break-inside:avoid}
+table.una-sup>tbody>tr>td[colspan]{grid-column:1/-1}
+table.una-sup>tbody>tr>td>input,table.una-sup>tbody>tr>td>select{width:130px!important}
+table.una-sup>tbody>tr>td:nth-child(2),table.una-sup>tbody>tr>td:nth-child(3){width:auto!important}
+table.una-sup>tbody>tr:has(img){column-span:all;grid-template-columns:minmax(0,1fr)}
+table.una-sup>tbody>tr:has(img)>td>div{display:flex!important;justify-content:center}
+table.una-sup>tbody>tr:has(img)>td>div>*{width:calc(100% * var(--sf,1) - 8px)!important;max-width:none!important;flex:none!important}
 }
-@media print{.m6-una>div{zoom:1!important}table.una-cols{display:table}}`;
+@media print{.m6-una>div{zoom:1!important}table.una-cols,table.una-sup{display:table}}`;
 /** Ajusta la ficha al alto de la ventana: si no cabe en una columna la reparte en dos y, si aún no cabe, reduce el zoom (mínimo 0,55). */
-export function UnaPagina({ activo, children }: { activo: boolean; children: React.ReactNode }) {
+export function UnaPagina({ activo, children, imgArriba = false }: { activo: boolean; children: React.ReactNode; /** imagen grande arriba y el resto de filas en dos columnas debajo, sin columna lateral */ imgArriba?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!activo) return;
@@ -246,11 +256,19 @@ export function UnaPagina({ activo, children }: { activo: boolean; children: Rea
     const fit = () => {
       const box = root.querySelector(':scope > div') as HTMLElement | null, tb = root.querySelector('table'), body = tb?.tBodies[0];
       if (!box || !tb || !body) return;
-      tb.classList.remove('una-cols'); box.style.zoom = '1'; body.style.removeProperty('--una-h');
+      tb.classList.remove('una-cols', 'una-sup'); box.style.zoom = '1'; body.style.removeProperty('--una-h'); body.style.removeProperty('--sf');
       if (window.innerWidth < 1100) return;
       const top = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
       const avail = scroller.clientHeight - top - 10;
       if (box.getBoundingClientRect().height <= avail) return; // ya cabe
+      if (imgArriba) { // imagen arriba (lo más grande posible) y filas en dos columnas debajo; si no cabe, se reduce el zoom
+        tb.classList.add('una-sup'); let ok = false;
+        for (let z = 1; z >= 0.6 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
+          box.style.zoom = String(z);
+          for (let f = 1; f >= 0.5 && !ok; f = Math.round((f - 0.05) * 100) / 100) { body.style.setProperty('--sf', String(f)); ok = box.getBoundingClientRect().height <= avail; }
+        }
+        return;
+      }
       tb.classList.add('una-cols'); body.style.setProperty('--una-h', 'auto');
       // la imagen ocupa por completo su columna: ningún campo del formulario queda debajo de ella
       body.querySelectorAll('[data-una-img]').forEach(e => e.removeAttribute('data-una-img')); body.style.removeProperty('--una-top');
@@ -269,7 +287,7 @@ export function UnaPagina({ activo, children }: { activo: boolean; children: Rea
     const mo = new MutationObserver(plan); mo.observe(root, { childList: true, subtree: true, characterData: true });
     root.addEventListener('load', plan, true); window.addEventListener('resize', plan); plan();
     return () => { cancelAnimationFrame(raf); mo.disconnect(); root.removeEventListener('load', plan, true); window.removeEventListener('resize', plan); };
-  }, [activo]);
+  }, [activo, imgArriba]);
   return <div ref={ref} className={activo ? 'm6-una' : undefined}>{activo && <style>{CSS_UNA}</style>}{children}</div>;
 }
 
