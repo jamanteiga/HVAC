@@ -242,8 +242,8 @@ export function PenetracionTipo45() {
 }
 
 
-/** Valores de e1 de la lista desplegable de la ficha 6.14.7 (mm). */
-const E1_TUBO = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+/** Valores de e1 de la lista desplegable de la ficha 6.14.7 (mm): las filas de la tabla 3S-1. */
+const E1_TUBO = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11.5, 12, 14, 14.5];
 export function TuboAceroCompensacion() {
   const [dn, setDn] = useDn('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
   const e1v = parseNum(e1), res = tuboCompensacion(Number(dn), e1v);
