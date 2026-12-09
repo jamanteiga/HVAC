@@ -242,6 +242,8 @@ export function PenetracionTipo45() {
 }
 
 
+/** Valores de e1 de la lista desplegable de la ficha 6.14.7 (mm). */
+const E1_TUBO = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 export function TuboAceroCompensacion() {
   const [dn, setDn] = useDn('tub.dn', '100'), [e1, setE1] = usePS('tub.e1', '');
   const e1v = parseNum(e1), res = tuboCompensacion(Number(dn), e1v);
@@ -254,7 +256,7 @@ export function TuboAceroCompensacion() {
         <tbody>
           {fotoJ(<><img loading="lazy" decoding="async" src="./img/tubo-tabla.png" alt="Tabla 3S-1: selección de tubos" style={{ flex: '0 1 36%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/tubo-mat.png" alt="Tabla 3T-1: material (tubos de acero)" style={{ flex: '0 1 34%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/tubo-det.png" alt="Detalle 3T-1" style={{ flex: '0 1 13%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
           <Row label="Diámetro nominal del conducto (tubo de unión)" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{TUBO_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label="e1 · espesor de la estructura (valores intermedios: se elige el superior)" color={C.in} unit="mm">{pInp(e1, setE1)}</Row>
+          <Row label="e1 · espesor de la estructura (valores intermedios: se elige el superior)" color={C.in} unit="mm">{pSel(e1, setE1, E1_TUBO)}</Row>
           <Row label="e1 de la tabla (valor superior)" color={C.mid} unit="mm">{res && res !== 'fuera' ? f1(res.e1Tabla) : ''}</Row>
           <Row label="ØDe · diámetro exterior" color={C.out} unit="mm" bold>{t ? fmt(t.De, 2) : ''}</Row>
           <Row label="ØDi · diámetro interior" color={C.out} unit="mm" bold>{t ? fmt(t.Di, 2) : ''}</Row>
