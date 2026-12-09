@@ -1,1 +1,1 @@
-{"piezas":[{"k":"gajos","nombre":"Codo de acero 90°","D":114.3,"R":152.4,"Z":90,"n":10,"a":30,"color":"#9aa7b4"}],"nota":"Codo de 90° para soldar a tope (superficie exterior, sin espesor); radio R a la línea media, con 30 mm de tramo recto en cada extremo."}
+{"piezas":[{"k":"codoLiso","nombre":"Codo de acero 90°","De":114.3,"e":6.02,"R":152.4,"Z":90,"color":"#9aa7b4"}],"nota":"Codo de 90° para soldar a tope (det. 3U-1): curva lisa de diámetro exterior ØDe y espesor e, radio R medido a la línea media, con los extremos planos para la soldadura a tope."}
