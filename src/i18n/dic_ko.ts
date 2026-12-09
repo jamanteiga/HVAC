@@ -1,5 +1,7 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "Tubo de acero para compensaciones (hoja 3S)": "보상용 강관 (시트 3S)",
+  "Tubo de acero para compensaciones · tabla de materiales (hoja 3T)": "보상용 강관 · 자재표 (시트 3T)",
   "Lado A = valor de C": "A변 = C 값",
   "Lado B = valor de D": "B변 = D 값",
   "Ø exterior = valor de C": "외경 Ø = C 값",

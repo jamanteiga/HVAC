@@ -1,5 +1,7 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Tubo de acero para compensaciones (hoja 3S)": "Tubo de aço para compensações (folha 3S)",
+  "Tubo de acero para compensaciones · tabla de materiales (hoja 3T)": "Tubo de aço para compensações · tabela de materiais (folha 3T)",
   "Lado A = valor de C": "Lado A = valor de C",
   "Lado B = valor de D": "Lado B = valor de D",
   "Ø exterior = valor de C": "Ø exterior = valor de C",
