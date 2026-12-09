@@ -1,6 +1,7 @@
 // Utilidades compartidas por las fichas del módulo 6 (colores, filas, ampliar, 3D).
 import { useMontaje } from './montaje3d';
 import React from 'react';
+const SOLO6 = import.meta.env.MODE === 'solo6'; // PWA del apartado 6: exportar a INV3D y plano PDF desactivados
 import { createContext, useContext, useEffect, useRef, Suspense, useMemo, useState } from 'react';
 import { Button, Dialog, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger } from '@fluentui/react-components';
 import { parseNum } from './DataGrid';
@@ -87,8 +88,8 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
     <tr ref={fila}><td colSpan={3} style={{ background: '#fff', padding: '6px 8px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
       <Button appearance="primary" data-testid={'ver3d-' + id} onClick={() => setAbierto(true)}>Ver 3D</Button>
-      <Button className="no-print" data-testid={'inv3d-' + id} disabled={!escena && !inv3d} title={inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
-      <Button className="no-print" data-testid={'plano2d-' + id} disabled={!escena} title="Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)." onClick={() => void plano()}>Plano 2D (PDF)</Button>
+      <Button className="no-print" data-testid={'inv3d-' + id} disabled={SOLO6 || (!escena && !inv3d)} title={SOLO6 ? 'No disponible en la versión PWA' : inv3d ? 'Crea el componente en INV3D como pieza paramétrica (con sus bocas para unirlo en un ensamblaje). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.' : 'Crea el componente en INV3D como pieza (geometría de esta ficha). Si INV3D está abierto en otra pestaña se inserta en el documento activo; si no, se abre.'} onClick={() => void exportar()}>Exportar a INV3D</Button>
+      <Button className="no-print" data-testid={'plano2d-' + id} disabled={SOLO6 || !escena} title={SOLO6 ? 'No disponible en la versión PWA' : "Descarga un PDF A4 con alzado, perfil, planta e isométrica acotados de este componente (generado desde el modelo 3D)."} onClick={() => void plano()}>Plano 2D (PDF)</Button>
       <select className="no-print" data-testid={'plano-fmt-' + id} aria-label="Formato del plano" title="Formato de hoja" value={fmtP} onChange={e => setFmtP(e.target.value as 'a4' | 'a3')} style={{ padding: '3px 4px' }}><option value="a4">A4</option><option value="a3">A3</option></select>
       <select className="no-print" data-testid={'plano-vistas-' + id} aria-label="Vistas del plano" title="Vistas incluidas en la hoja" value={vistasP} onChange={e => setVistasP(e.target.value as 'todas' | 'alzpl' | 'orto')} style={{ padding: '3px 4px' }}><option value="todas">4 vistas</option><option value="orto">Alzado, perfil y planta</option><option value="alzpl">Alzado y planta</option></select>
       <Button className="no-print" data-testid={'dxf-' + id} disabled={!escena} title="Descarga un DXF (mm, escala 1:1) con alzado, perfil y planta, con capas VISIBLE, OCULTA, COTAS y TEXTO." onClick={() => void planoDxf()}>Plano DXF</Button>
