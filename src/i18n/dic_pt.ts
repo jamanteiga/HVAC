@@ -1,5 +1,9 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Ducto de salida: ancho C2 (interior; vacío = igual que la penetración)": "Duto de saída: largura C2 (interior; vazio = igual à penetração)",
+  "Ducto de salida: alto D2 (interior; vacío = igual que la penetración)": "Duto de saída: altura D2 (interior; vazio = igual à penetração)",
+  "Ducto de salida: espesor de material Thk2 (vacío = Thk)": "Duto de saída: espessura de material Thk2 (vazio = Thk)",
+  "C exterior · D exterior del ducto de salida": "C exterior · D exterior do duto de saída",
   "Conjunto de montaje: penetración estanca + brida + junta + contrabrida": "Conjunto de montagem: penetração estanque + flange + junta + contraflange",
   "CONJUNTO DE MONTAJE: PENETRACIÓN ESTANCA + BRIDA + JUNTA + CONTRABRIDA + DUCTO RECTANGULAR": "CONJUNTO DE MONTAGEM: PENETRAÇÃO ESTANQUE + FLANGE + JUNTA + CONTRAFLANGE + DUTO RETANGULAR",
   "Penetración estanca (rectangular)": "Penetração estanque (retangular)",
@@ -14,7 +18,7 @@ export const PT: Record<string, string> = {
   "L = máx(mínimo, L introducida)": "L = máx(mínimo, L informada)",
   "Peso de las bridas (penetración: 2 ud + contrabrida: 1 ud)": "Peso das flanges (penetração: 2 un + contraflange: 1 un)",
   "① Material · chapa de acero de la compensación, espesor e": "① Material · chapa de aço da compensação, espessura e",
-  "La penetración estanca es rectangular (las penetraciones estancas no son circulares). La brida de la penetración es siempre estanca y va soldada al ducto (det. 6F-2); la contrabrida es estanca o no según el ducto elegido. Junta bridada 2F-1: sellador ④ y cinta ⑤ no evaluables. Para las bridas ver hojas 6A y 7A.": "A penetração estanque é retangular (as penetrações estanques não são circulares). A flange da penetração é sempre estanque e vai soldada ao duto (det. 6F-2); a contraflange é estanque ou não conforme o duto escolhido. Junta flangeada 2F-1: selante ④ e fita ⑤ não avaliáveis. Para as flanges ver folhas 6A e 7A.",
+  "La penetración estanca es rectangular (las penetraciones estancas no son circulares). La brida de la penetración es siempre estanca y va soldada al ducto (det. 6F-2); la contrabrida es estanca o no según el ducto elegido, con el exterior y los taladros de la brida estanca y el hueco interior ajustado al ducto de salida. Junta bridada 2F-1: sellador ④ y cinta ⑤ no evaluables. Para las bridas ver hojas 6A y 7A.": "A penetração estanque é retangular (as penetrações estanques não são circulares). A flange da penetração é sempre estanque e vai soldada ao duto (det. 6F-2); a contraflange é estanque ou não conforme o duto escolhido, com o exterior e os furos da flange estanque e o vão interno ajustado ao duto de saída. Junta flangeada 2F-1: selante ④ e fita ⑤ não avaliáveis. Para as flanges ver folhas 6A e 7A.",
   "Ducto rectangular estanco": "Duto retangular estanque",
   "Ducto rectangular no estanco": "Duto retangular não estanque",
   "Contrabrida": "Contraflange",

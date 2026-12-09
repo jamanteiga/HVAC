@@ -1,5 +1,9 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "Ducto de salida: ancho C2 (interior; vacío = igual que la penetración)": "출구 덕트: 폭 C2 (내부; 비움 = 관통부와 동일)",
+  "Ducto de salida: alto D2 (interior; vacío = igual que la penetración)": "출구 덕트: 높이 D2 (내부; 비움 = 관통부와 동일)",
+  "Ducto de salida: espesor de material Thk2 (vacío = Thk)": "출구 덕트: 재료 두께 Thk2 (비움 = Thk)",
+  "C exterior · D exterior del ducto de salida": "출구 덕트의 C 외부 · D 외부",
   "Conjunto de montaje: penetración estanca + brida + junta + contrabrida": "조립 세트: 수밀 관통부 + 플랜지 + 조인트 + 맞플랜지",
   "CONJUNTO DE MONTAJE: PENETRACIÓN ESTANCA + BRIDA + JUNTA + CONTRABRIDA + DUCTO RECTANGULAR": "조립 세트: 수밀 관통부 + 플랜지 + 조인트 + 맞플랜지 + 사각 덕트",
   "Penetración estanca (rectangular)": "수밀 관통부 (사각)",
@@ -14,7 +18,7 @@ export const KO: Record<string, string> = {
   "L = máx(mínimo, L introducida)": "L = max(최소, 입력 L)",
   "Peso de las bridas (penetración: 2 ud + contrabrida: 1 ud)": "플랜지 중량 (관통부 2개 + 맞플랜지 1개)",
   "① Material · chapa de acero de la compensación, espesor e": "① 재료 · 보정 부재 강판, 두께 e",
-  "La penetración estanca es rectangular (las penetraciones estancas no son circulares). La brida de la penetración es siempre estanca y va soldada al ducto (det. 6F-2); la contrabrida es estanca o no según el ducto elegido. Junta bridada 2F-1: sellador ④ y cinta ⑤ no evaluables. Para las bridas ver hojas 6A y 7A.": "수밀 관통부는 사각형입니다(수밀 관통부는 원형이 아닙니다). 관통부 플랜지는 항상 수밀이며 덕트에 용접됩니다(상세 6F-2). 맞플랜지는 선택한 덕트에 따라 수밀 여부가 정해집니다. 플랜지 접합 2F-1: 실란트 ④와 테이프 ⑤는 수량 산정 대상이 아닙니다. 플랜지는 시트 6A 및 7A 참조.",
+  "La penetración estanca es rectangular (las penetraciones estancas no son circulares). La brida de la penetración es siempre estanca y va soldada al ducto (det. 6F-2); la contrabrida es estanca o no según el ducto elegido, con el exterior y los taladros de la brida estanca y el hueco interior ajustado al ducto de salida. Junta bridada 2F-1: sellador ④ y cinta ⑤ no evaluables. Para las bridas ver hojas 6A y 7A.": "수밀 관통부는 사각형입니다(수밀 관통부는 원형이 아닙니다). 관통부 플랜지는 항상 수밀이며 덕트에 용접됩니다(상세 6F-2). 맞플랜지는 선택한 덕트에 따라 수밀 여부가 정해지며, 외형과 볼트 구멍은 수밀 플랜지와 같고 내부 개구는 출구 덕트에 맞춥니다. 플랜지 접합 2F-1: 실란트 ④와 테이프 ⑤는 수량 산정 대상이 아닙니다. 플랜지는 시트 6A 및 7A 참조.",
   "Ducto rectangular estanco": "수밀 사각 덕트",
   "Ducto rectangular no estanco": "비수밀 사각 덕트",
   "Contrabrida": "맞플랜지",

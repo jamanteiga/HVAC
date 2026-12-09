@@ -202,13 +202,15 @@ export function escenaJuntaBridaFab(p: { dn: number }): Escena {
     { k: 'tronco', nombre: 'Conducto fabricado NWT', s1: { t: 'circ', d: Dd, cy: 0 }, s2: { t: 'circ', d: Dd, cy: 0 }, z1: e / 2 + Lc + Lcono, z2: e / 2 + Lc + Lcono + Ld, color: DUCTO },
   ], nota: 'Esquema (det. 2A-3): unión bridada entre conducto/equipo ØDN y conducto fabricado NWT; la transformación empieza a ≥ 35 mm de la brida (dibujo simplificado).' };
 }
-/** Conjunto de montaje: penetración estanca (tipo 2) con brida estanca en ambos extremos + junta bridada 2F-1 + contrabrida + ducto rectangular. */
-export function escenaConjuntoPen(p: { pen: Parameters<typeof escenaPenetracion>[0]; contra: Escena; estancoDucto: boolean }): Escena {
-  const base = escenaPenetracion(p.pen), L = p.pen.L, ext: Forma = { t: 'rect', w: p.pen.cExt, h: p.pen.dExt, r: (p.pen.R ?? 0) + p.pen.thk };
+/** Conjunto de montaje: penetración estanca (tipo 2) con brida estanca en ambos extremos + junta bridada 2F-1 + contrabrida + ducto rectangular.
+ *  La contrabrida tiene el exterior y los taladros de la brida estanca; su hueco interior se ajusta al ducto de salida (cExt × dExt). */
+export function escenaConjuntoPen(p: { pen: Parameters<typeof escenaPenetracion>[0]; contra: { D: number; E: number; B: number; C: number; M: number; N: number; t: number }; duct: { cExt: number; dExt: number; thk: number }; estancoDucto: boolean }): Escena {
+  const base = escenaPenetracion(p.pen), L = p.pen.L, k = p.contra, ext: Forma = { t: 'rect', w: p.duct.cExt, h: p.duct.dExt, r: (p.pen.R ?? 0) + p.duct.thk };
   const piezas = base.piezas.filter(q => !(q.k === 'tubo' && q.nombre === 'Conducto' && q.z > 0));
-  piezas.push({ k: 'grupo', nombre: 'Contrabrida', piezas: p.contra.piezas.filter(q => q.nombre !== 'Conducto'), dz: L / 2, giro: false });
-  piezas.push({ k: 'tubo', nombre: p.estancoDucto ? 'Ducto rectangular estanco' : 'Ducto rectangular no estanco', forma: ext, pared: p.pen.thk, largo: 260, z: L / 2 + 130, color: DUCTO });
-  return { piezas, nota: `Esquema: penetración estanca tipo 2 con brida estanca en cada extremo (det. 6F-2); en el extremo + se une, con la junta bridada 2F-1 (sellador y cinta), la contrabrida ${p.estancoDucto ? 'estanca' : 'no estanca'} del ducto rectangular.` };
+  const cb = escenaBridaRect({ D: k.D, E: k.E, B: k.B, C: k.C, M: k.M, N: k.N, t: k.t, dTal: 12, alto: p.duct.dExt, ancho: p.duct.cExt, R: null, collar: p.estancoDucto ? 0 : 35 });
+  piezas.push({ k: 'grupo', nombre: 'Contrabrida', piezas: cb.piezas.filter(q => q.nombre !== 'Conducto'), dz: L / 2, giro: false });
+  piezas.push({ k: 'tubo', nombre: p.estancoDucto ? 'Ducto rectangular estanco' : 'Ducto rectangular no estanco', forma: ext, pared: p.duct.thk, largo: 260, z: L / 2 + 130, color: DUCTO });
+  return { piezas, nota: `Esquema: penetración estanca tipo 2 con brida estanca en cada extremo (det. 6F-2); en el extremo + se une, con la junta bridada 2F-1 (sellador y cinta), la contrabrida ${p.estancoDucto ? 'estanca' : 'no estanca'}: mismo exterior y taladros que la brida estanca, hueco interior ajustado al ducto.` };
 }
 const MANGUITO_ANCHO = 60;
 
