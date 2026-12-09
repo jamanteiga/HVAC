@@ -68,7 +68,7 @@ export const RENDER3D: Record<string, string> = {
  'mallaCirc': 'mallaCirc',
  'mallaRect': 'mallaRect',
  'pCod': 'codoAcero',
- 'pT1': 'pT1',
+ 'pT1': 'pen1',
  'pT2': 'pT2',
  'pT3': 'pT3',
  'pT45': 'pT45',
