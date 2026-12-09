@@ -79,8 +79,8 @@ describe('pérdidas de carga', () => {
 describe('conductos y rejillas', () => {
   const d = defaultDesign();
   const row = (p: Partial<DuctRow>): DuctRow => ({ uid: 'x', id: 1, sistema: 1, tipo: 1, plenum: false, eAlto: 254, eAncho: 508, eDiam: null, eCaudal: 1000 * CFM_TO_M3H, fAlto: null, fAncho: null, fDiam: null, longitud: null, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, ...p });
-  it('velocidad teórica tipo 1 = 3000 fpm = 15,24 m/s', () => expect(calcDuct(row({}), d).velTeor).toBeCloseTo(15.24, 2));
-  it('caudal teórico esquema', () => expect(calcDuct(row({}), d).qTeor).toBeCloseTo(0.129032 * 15.24 * 3600, 1));
+  it('velocidad teórica tipo 1 = 15 m/s', () => expect(calcDuct(row({}), d).velTeor).toBeCloseTo(15, 2));
+  it('caudal teórico esquema', () => expect(calcDuct(row({}), d).qTeor).toBeCloseTo(0.129032 * 15 * 3600, 1));
   it('colores', () => {
     expect(calcDuct(row({ fAlto: 100, fAncho: 100 }), d).state).toBe('high');
     expect(calcDuct(row({ fAlto: 1000, fAncho: 1000 }), d).state).toBe('low');

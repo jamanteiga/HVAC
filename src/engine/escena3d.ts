@@ -6,13 +6,13 @@ export type Forma = { t: 'rect'; w: number; h: number; r?: number } | { t: 'circ
 export type SecT = { t: 'circ'; d: number; cy: number } | { t: 'rect'; h: number; w: number; cy: number };
 export interface Agujero { x: number; y: number; d: number }
 export type Pieza =
-  | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string }
+  | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string; /** perpendicular al eje X (el eje de los loft) en lugar del Z; z pasa a ser la posición en X */ ejeX?: boolean }
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
   | { k: 'cil'; nombre: string; d: number; largo: number; eje: 'x' | 'y' | 'z'; c: [number, number, number]; tapas?: boolean; di?: number; color: string }
   | { k: 'codoRect'; nombre: string; W: number; H: number; R: number; X: number; pared: number; color: string }
   | { k: 'alabe'; nombre: string; r: number; c: number; X: number; H: number; e: number; color: string }
   | { k: 'deriv'; nombre: string; tipo: 'rr' | 'rc' | 'cc' | 'ccr'; X: number; A: number; B: number; D1: number; D2: number; L: number; A1: number; B1: number; D3: number; color: string; a?: number; H?: number; color2: string; /** tronco cónico excéntrico con la generatriz superior recta (det. 4E-3) */ exc?: boolean }
-  | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean; color: string }
+  | { k: 'loft'; nombre: string; s1: SecT; s2: SecT; L: number; stub: number; stub2?: number; cordones?: boolean | 'mayor'; color: string }
   | { k: 'espiral'; nombre: string; d: number; pared: number; largo: number; z: number; paso: number; color: string }
   | { k: 'cordon'; nombre: string; d: number; z: number; ancho: number; color: string }
   | { k: 'secciones'; nombre: string; secs: { s: SecT; z: number }[]; eje?: 'x'; color: string }
@@ -302,10 +302,10 @@ const interior = (d: number, D: number, L: number, z = 0, ext = 20): Pieza[] => 
 /** Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2, topes separados L y 30 mm de parte recta tras cada tope. */
 export function escenaReduccionHH(p: { d1: number; d2: number; D1: number; D2: number; L: number }): Escena {
   return { piezas: [
-    { k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: true, color: GALV },
+    { k: 'loft', nombre: 'Reducción hembra-hembra', s1: { t: 'circ', d: p.D1, cy: 0 }, s2: { t: 'circ', d: p.D2, cy: 0 }, L: p.L, stub: 40, stub2: 40, cordones: 'mayor', color: GALV },
     { k: 'loft', nombre: 'Conducto interior', s1: { t: 'circ', d: p.d1, cy: 0 }, s2: { t: 'circ', d: p.d2, cy: 0 }, L: p.L, stub: 50, stub2: 50, color: DUCTO },
-    { k: 'placa', nombre: 'Aislamiento (extremo mayor)', forma: { t: 'circ', d: p.D1 - 2 }, hueco: { t: 'circ', d: p.d1 }, t: 2, z: -39, color: AISL },
-    { k: 'placa', nombre: 'Aislamiento (extremo menor)', forma: { t: 'circ', d: p.D2 - 2 }, hueco: { t: 'circ', d: p.d2 }, t: 2, z: p.L + 39, color: AISL },
+    { k: 'placa', nombre: 'Aislamiento (extremo mayor)', forma: { t: 'circ', d: p.D1 - 2 }, hueco: { t: 'circ', d: p.d1 }, t: 2, z: -39, ejeX: true, color: AISL },
+    { k: 'placa', nombre: 'Aislamiento (extremo menor)', forma: { t: 'circ', d: p.D2 - 2 }, hueco: { t: 'circ', d: p.d2 }, t: 2, z: p.L + 39, ejeX: true, color: AISL },
   ], nota: 'Reducción hembra-hembra aislada (hoja 4Ñ): envolvente exterior ØD1 → ØD2 con el conducto interior Ød1 → Ød2 y el aislamiento entre ambos (visible en las caras de los extremos), topes separados L y 30 mm de parte recta tras cada tope.' };
 }
 

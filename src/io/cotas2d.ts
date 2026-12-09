@@ -36,6 +36,7 @@ export function circulosDe(e: Escena): Circulo[] {
   e.piezas.forEach((p: Pieza) => {
     if (p.k === 'placa') {
       const d = circ(p.forma), h = circ(p.hueco); const z = p.z;
+      if (p.ejeX) { if (d) out.push({ c: [z, 0, 0], eje: 'x', d, tipo: 'ext', pieza: p.nombre }); if (h) out.push({ c: [z, 0, 0], eje: 'x', d: h, tipo: 'int', pieza: p.nombre }); return; }
       if (d) out.push({ c: [0, 0, z], eje: 'z', d, tipo: 'ext', pieza: p.nombre });
       if (h) out.push({ c: [0, 0, z], eje: 'z', d: h, tipo: 'int', pieza: p.nombre });
       (p.agujeros ?? []).forEach(a => out.push({ c: [a.x, a.y, z], eje: 'z', d: a.d, tipo: 'taladro', pieza: p.nombre }));

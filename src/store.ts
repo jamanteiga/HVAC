@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { DuctRow, GrilleRow, LossRow, Project, DesignData, CambioLinea, CAMPOS_TRAZA } from './engine/types';
-import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, uid } from './engine/defaults';
+import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from './engine/defaults';
 import { renumber } from './engine/ducts';
 import { renumberG } from './engine/grilles';
 
@@ -44,7 +44,7 @@ export function conTraza(r: any, patch: Record<string, unknown>, autor: string):
 }
 
 const KEY = 'hvac.current';
-const load = (): Project => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch { /* */ } return newProject(); };
+const load = (): Project => { try { const s = localStorage.getItem(KEY); if (s) return migrarVelocidades(JSON.parse(s)); } catch { /* */ } return newProject(); };
 
 export const useStore = create<S>((set) => ({
   project: load(),

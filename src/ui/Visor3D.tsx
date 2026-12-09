@@ -36,6 +36,7 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     if (p.hueco) holes.push(hueco(p.hueco));
     (p.agujeros ?? []).forEach(a => { const h = new THREE.Path(); h.absarc(a.x, a.y, a.d / 2, 0, Math.PI * 2, true); holes.push(h); });
     const geo = extrusion(shapeDe(p.forma), holes, p.t); geo.translate(0, 0, p.z - p.t / 2);
+    if (p.ejeX) geo.rotateY(Math.PI / 2); // eje X: z → x
     g.add(new THREE.Mesh(geo, mat(p.color)), borde(geo));
   } else if (p.k === 'tubo') {
     const geo = extrusion(shapeDe(p.forma), [hueco(reducir(p.forma, p.pared))], p.largo); geo.translate(0, 0, p.z - p.largo / 2);
@@ -140,7 +141,7 @@ function loft3d(p: Extract<Pieza, { k: 'loft' }>): THREE.Object3D {
   g.add(eje(p.s1.cy, p.s2.cy));
   if (p.cordones && p.s1.t === 'circ' && p.s2.t === 'circ') {
     const b1 = cordon(p.s1.d / 2, 10, p.color), b2 = cordon(p.s2.d / 2, 10, p.color);
-    b1.rotation.z = -Math.PI / 2; b1.position.set(-5, p.s1.cy, 0); b2.rotation.z = -Math.PI / 2; b2.position.set(p.L + 5, p.s2.cy, 0); g.add(b1, b2);
+    b1.rotation.z = -Math.PI / 2; b1.position.set(-5, p.s1.cy, 0); b2.rotation.z = -Math.PI / 2; b2.position.set(p.L + 5, p.s2.cy, 0); g.add(b1); if (p.cordones !== 'mayor') g.add(b2); // 'mayor': solo el cordón del tope del extremo mayor
   }
   return g;
 }

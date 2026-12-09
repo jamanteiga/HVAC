@@ -9,6 +9,14 @@ export const DUCT_TYPE_TABLE: { id: DuctTypeId; label: string; fpm: number }[] =
   { id: 4, label: 'Diffuser discharge opening', fpm: 1500 },
 ];
 
+/** Velocidades de diseño por tipo de conducto en m/s redondos (≈ 3000/2500/2000/1500 fpm). */
+export const VEL_TIPOS_MS: DesignData['velTipos'] = { 1: 15, 2: 12.5, 3: 10, 4: 7.5 };
+/** Valores antiguos (convertidos de fpm) que se sustituyen al abrir proyectos ya guardados. */
+export const VEL_ANTIGUA_A_NUEVA: Record<number, number> = { 15.24: 15, 12.7: 12.5, 10.16: 10, 7.62: 7.5 };
+export const migrarVelocidades = <T extends { design: DesignData; ducts: any[] }>(p: T): T => {
+  const vt: any = { ...p.design.velTipos }; for (const k of Object.keys(vt)) if (VEL_ANTIGUA_A_NUEVA[vt[k]] != null) vt[k] = VEL_ANTIGUA_A_NUEVA[vt[k]];
+  return { ...p, design: { ...p.design, velTipos: vt }, ducts: p.ducts.map(r => (r.velTeorica != null && VEL_ANTIGUA_A_NUEVA[r.velTeorica] != null ? { ...r, velTeorica: VEL_ANTIGUA_A_NUEVA[r.velTeorica] } : r)) };
+};
 export const defaultDesign = (): DesignData => ({
   nombre: '', codigo: '', cliente: '', ingeniero: '', fecha: new Date().toISOString().slice(0, 10), tipoBuque: 'Fragata',
   buque: '',
@@ -16,7 +24,7 @@ export const defaultDesign = (): DesignData => ({
   presion: 101325,
   buquePartida: '', buqueSimilar: '', notasHerencia: '',
   fricObjetivo: 1.0, regainFactor: 0.75, regainV1: 15.24, paso: 10, relacionAspecto: 2, tolVel: 1,
-  velTipos: Object.fromEntries(DUCT_TYPE_TABLE.map(t => [t.id, +(t.fpm * FPM_TO_MS).toFixed(3)])) as DesignData['velTipos'],
+  velTipos: { ...VEL_TIPOS_MS },
 });
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

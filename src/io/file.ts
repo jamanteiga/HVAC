@@ -1,7 +1,7 @@
 import { saveAs } from 'file-saver';
 import { Project } from '../engine/types';
 import { useStore, useSave } from '../store';
-import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, uid } from '../engine/defaults';
+import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from '../engine/defaults';
 
 const w: any = typeof window !== 'undefined' ? window : {};
 let handle: any = null; // fichero abierto/guardado (solo navegadores con File System Access: Chrome, Edge)
@@ -20,7 +20,7 @@ export function parseProject(text: string): Project {
   const raw = JSON.parse(text);
   const p = raw && raw.project ? raw.project : raw;
   if (!p || typeof p !== 'object' || !p.design || !Array.isArray(p.ducts) || !Array.isArray(p.grilles) || !Array.isArray(p.losses)) throw new Error('El fichero no es un proyecto HVAC válido.');
-  return { ...p, id: p.id || uid(), design: { ...defaultDesign(), ...p.design }, accessories: p.accessories ?? DEFAULT_ACCESSORIES.map(a => ({ ...a })), materials: p.materials ?? DEFAULT_MATERIALS.map(m => ({ ...m })), updatedAt: Date.now() };
+  return migrarVelocidades({ ...p, id: p.id || uid(), design: { ...defaultDesign(), ...p.design }, accessories: p.accessories ?? DEFAULT_ACCESSORIES.map(a => ({ ...a })), materials: p.materials ?? DEFAULT_MATERIALS.map(m => ({ ...m })), updatedAt: Date.now() });
 }
 
 /** Guarda el proyecto en un .json. Devuelve el nombre del fichero ('' si se cancela). */
