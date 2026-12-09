@@ -252,7 +252,7 @@ export function TuboAceroCompensacion() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TUBO DE ACERO PARA COMPENSACIONES (TABLAS 3S-1 Y 3T-1)</th></tr></thead>
         <tbody>
-          {fotoJ(<><img loading="lazy" decoding="async" src="./img/tubo-tabla.png" alt="Tabla 3S-1: selección de tubos" style={{ flex: '0 1 68%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/tubo-det.png" alt="Detalle 3T-1" style={{ flex: '0 1 28%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
+          {fotoJ(<><img loading="lazy" decoding="async" src="./img/tubo-tabla.png" alt="Tabla 3S-1: selección de tubos" style={{ flex: '0 1 36%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/tubo-mat.png" alt="Tabla 3T-1: material (tubos de acero)" style={{ flex: '0 1 34%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/tubo-det.png" alt="Detalle 3T-1" style={{ flex: '0 1 13%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /></>)}
           <Row label="Diámetro nominal del conducto (tubo de unión)" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{TUBO_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="e1 · espesor de la estructura (valores intermedios: se elige el superior)" color={C.in} unit="mm">{pInp(e1, setE1)}</Row>
           <Row label="e1 de la tabla (valor superior)" color={C.mid} unit="mm">{res && res !== 'fuera' ? f1(res.e1Tabla) : ''}</Row>
@@ -280,7 +280,7 @@ export function CodoAcero() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>CODOS DE ACERO PARA COMPENSACIONES · 90° (TABLA 3U-2)</th></tr></thead>
         <tbody>
-          {fotoJ(<img loading="lazy" decoding="async" src="./img/codo-acero.png" alt="Detalle 3U-1: codo de 90° para soldar a tope" style={{ flex: '0 1 55%', minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
+          {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}><img loading="lazy" decoding="async" src="./img/codo-acero.png" alt="Detalle 3U-1: codo de 90° para soldar a tope" style={{ flex: '0 1 30%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><div style={{ flex: '0 1 70%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}><img loading="lazy" decoding="async" src="./img/codo-mat.png" alt="Tabla 3U-1: material" style={{ width: '100%', height: 'auto' }} /><img loading="lazy" decoding="async" src="./img/codo-tabla.png" alt="Tabla 3U-2: codos de 90°" style={{ width: '100%', height: 'auto' }} /></div></div>)}
           <Row label="ØDN" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{CODOS_ACERO_DN.map(x => <option key={x} value={x}>{x}</option>)}</select></Row>
           <Row label="Radio del codo (se prefiere el largo)" color={C.in} unit=""><select value={rad} onChange={e => setRad(e.target.value as any)} style={selJ}><option value="largo">Radio largo (1,5 · ØDN)</option><option value="corto">Radio corto</option></select></Row>
           <Row label="ØDe · diámetro exterior" color={C.out} unit="mm" bold>{fmt(d.De, 1)}</Row>
