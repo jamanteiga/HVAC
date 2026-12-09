@@ -1,5 +1,8 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Lado A = C = {}", "Lado A = C = {}", "Side A = C = {}"],
+  ["Lado B = D = {}", "Lado B = D = {}", "Side B = D = {}"],
+  ["Ø exterior = C = {}", "Ø exterior = C = {}", "Outside Ø = C = {}"],
   ["Lado A = ancho nominal del conducto + 2·espesor ducto = {}", "Lado A = ancho nominal do conduto + 2·espesor ducto = {}", "Side A = nominal duct width + 2·duct thickness = {}"],
   ["Lado B = alto nominal del ducto + 2·espesor ducto = {}", "Lado B = alto nominal do ducto + 2·espesor ducto = {}", "Side B = nominal duct height + 2·duct thickness = {}"],
   ["Lado A = {}", "Lado A = {}", "Side A = {}"],
