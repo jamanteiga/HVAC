@@ -4,7 +4,7 @@ import { Card } from '@fluentui/react-components';
 import { JUNTA_DN, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, JUNTA_COPIC, REMACHE_SEP_MAX, MANGUITO, ACOPLAMIENTO, BRIDADA, METU_ALTURA, METU_COPIC, METU_SEP_MAX, METU_PRESION, type MatRemache, type SerieMetu, aEmbocadura } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
-import { escenaJuntaCircNoAc, escenaJuntaRectNoAc } from '../engine/escena3d';
+import { escenaJuntaCircNoAc, escenaJuntaRectNoAc, escenaJuntaBridaFab } from '../engine/escena3d';
 import { SECCIONES } from './seccionesM6';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoJ, notaJ, selJ } from './m6common';
 import { useDa, useDb, useDn } from './dimTrabajo';
@@ -121,6 +121,28 @@ export function JuntaRectNoAcustica() {
   );
 }
 
+
+export function JuntaBridaFab() {
+  const [dn, setDn] = useDn('jnb.dn', ''), dnv = parseNum(dn), ok = dnv != null && dnv > 0;
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>UNIÓN BRIDADA CON CONDUCTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)</th></tr></thead>
+        <tbody>
+          {fotoJ(<FotoCotas cfg={COTAS['jn-flanged']} alt="Unión bridada con conducto fabricado (det. 2A-3)" style={{ flex: '0 1 90%' }} v={{ DN: ok ? cn(dnv) : null }} />)}
+          <Row label="ØDN · diámetro nominal del conducto / equipo" color={C.in} unit="mm"><input value={dn} onChange={e => setDn(e.target.value)} inputMode="decimal" style={field} /></Row>
+          <Row label="Distancia mínima desde la brida hasta el inicio de la transformación (35 MIN)" color={C.mid} unit="mm">{BRIDADA.minManguito}</Row>
+          <Row label="Distancia mínima desde la brida (10 MIN)" color={C.mid} unit="mm">{BRIDADA.minBrida}</Row>
+          {filasMat(4, 5)}
+          {notaJ('Unión bridada entre conducto/equipamiento estanco o no estanco (WT o NWT) y conducto fabricado NWT. Para las bridas ver hojas 6A y 7A (apartado 6.2). El sellador ④ y la cinta ⑤ no son evaluables (no se cuantifican). Materiales tabla 2D-1.')}
+          <Fila3D id="jnb" escena={ok ? escenaJuntaBridaFab({ dn: dnv! }) : null} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}
 
 export function JuntaManguito() {
   const [circ, setCirc] = usePS<'circular' | 'rectangular'>('jnm.tipo', 'circular'), [dn, setDn] = useDn('jnm.dn', ''), [a, setA] = useDa('jnm.a', ''), [b, setB] = useDb('jnm.b', '');

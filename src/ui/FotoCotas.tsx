@@ -57,6 +57,7 @@ export const COTAS: Record<string, CotasCfg> = {
   'jn-acopl': { src: './img/jn-acopl.png', w: 589, h: 541, fs: 3.6, etq: [{ k: 'GxH', x: 508, y: 250, rot: true, t: val => val ?? 'G × H' }, { k: 'JxK', x: 541, y: 250, rot: true, t: val => val ?? 'J × K' }] },
   'jn-sold': { src: './img/jn-sold.png', w: 567, h: 251, fs: 4, etq: [{ k: 'AxB', x: 497, y: 165, rot: true, t: val => val ?? 'A × B' }] },
   'jn-bushed': { src: './img/jn-bushed.png', w: 834, h: 584, fs: 2.8, etq: [{ k: 'dim', x: 745, y: 250, rot: true, t: val => val ?? 'DN / A × B' }] },
+  'jn-flanged': { src: './img/jn-flanged.png', w: 622, h: 388, fs: 3.6, etq: [{ k: 'DN', l: 'ØDN', x: 72, y: 217, rot: true }] },
   'jn-metu': { src: './img/jn-metu.png', w: 734, h: 393, fs: 3.4, etq: [{ k: 'AxB', x: 370, y: 197, rot: true, t: val => val ?? 'A × B' }] },
   'pen1-rect': { src: './img/pen1.png', w: 1429, h: 520, fs: 2.1, etq: [{ k: 'E', x: 602, y: 41 }, { k: 'C', x: 606, y: 76 }, { k: 'A', x: 605, y: 103 }, { k: 'B', x: 543, y: 206, rot: true }, { k: 'D', x: 576, y: 206, rot: true }, { k: 'F', x: 606, y: 206, rot: true }] },
   'pen1-oval': { src: './img/pen1.png', w: 1429, h: 520, fs: 2.1, etq: [{ k: 'E', x: 968, y: 41 }, { k: 'C', x: 967, y: 68 }, { k: 'A', x: 965, y: 93 }, { k: 'B', x: 908, y: 203, rot: true }, { k: 'D', x: 941, y: 203, rot: true }, { k: 'F', x: 981, y: 203, rot: true }] },

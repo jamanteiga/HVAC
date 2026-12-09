@@ -191,6 +191,17 @@ export function escenaJuntaRectNoAc(p: { tipo: 'bridada' | 'acoplamiento' | 'sol
   if (p.tipo === 'metu') return { piezas: [duct(-L / 2 - t, L), duct(L / 2 + t, L), marco(-t / 2 - 0.5), marco(t / 2 + 0.5)], nota: `Esquema: unión de dos conductos con perfil METU de ${f} mm de altura (dibujo simplificado).` };
   return { piezas: [duct(-L / 2, L, PIEZA, 'Conducto / equipo'), marco(t / 2), duct(L / 2 + t, L, DUCTO, 'Conducto fabricado')], nota: 'Esquema: brida entre conducto/equipo y conducto fabricado (mín. 10 mm y 35 mm a cada lado según el detalle; dibujo simplificado).' };
 }
+/** Det. 2A-3: conducto/equipo ØDN con brida plana + conducto fabricado NWT con transformación cónica (35 mín. y 10 mín. desde la brida). */
+export function escenaJuntaBridaFab(p: { dn: number }): Escena {
+  const dn = p.dn, e = 4, Df = dn + 80, L1 = 250, Lc = 35, Lcono = 120, Dd = dn + 120, Ld = 200;
+  return { piezas: [
+    { k: 'tubo', nombre: 'Conducto / equipo (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: L1, z: -L1 / 2 - e / 2, color: PIEZA },
+    { k: 'placa', nombre: 'Brida', forma: { t: 'circ', d: Df }, hueco: { t: 'circ', d: dn }, t: e, z: 0, color: ACERO },
+    { k: 'tubo', nombre: 'Collar del conducto fabricado', forma: { t: 'circ', d: dn + 4 }, pared: 1, largo: Lc, z: e / 2 + Lc / 2, color: DUCTO },
+    { k: 'tronco', nombre: 'Transformación del conducto fabricado', s1: { t: 'circ', d: dn + 4, cy: 0 }, s2: { t: 'circ', d: Dd, cy: 0 }, z1: e / 2 + Lc, z2: e / 2 + Lc + Lcono, color: DUCTO },
+    { k: 'tronco', nombre: 'Conducto fabricado NWT', s1: { t: 'circ', d: Dd, cy: 0 }, s2: { t: 'circ', d: Dd, cy: 0 }, z1: e / 2 + Lc + Lcono, z2: e / 2 + Lc + Lcono + Ld, color: DUCTO },
+  ], nota: 'Esquema (det. 2A-3): unión bridada entre conducto/equipo ØDN y conducto fabricado NWT; la transformación empieza a ≥ 35 mm de la brida (dibujo simplificado).' };
+}
 const MANGUITO_ANCHO = 60;
 
 const lado3d = (a: number, b: number) => Math.max(a, b) * 2.2 + 120;

@@ -54,6 +54,7 @@ export const RENDER3D: Record<string, string> = {
  'jnHembra': 'jnHembra',
  'jnRect': 'jnRect',
  'jnManguito': 'jnManguito',
+ 'jnBridaFab': 'jnBridaFab',
  'jnMetu': 'jnMetu',
  'jnMat': 'jnMat',
  'juntas': 'jnFlex',

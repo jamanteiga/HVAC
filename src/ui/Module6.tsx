@@ -77,6 +77,7 @@ const JuntaCircMacho = lazyRetry(() => import('./m6_juntas').then(m => ({ defaul
 const JuntaCircHembra = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircHembra })));
 const MaterialesJuntasNoAcusticas = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.MaterialesJuntasNoAcusticas })));
 const JuntaRectNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaRectNoAcustica })));
+const JuntaBridaFab = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaBridaFab })));
 const JuntaManguito = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaManguito })));
 const UnionMetu = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.UnionMetu })));
 const ComprobadorNotas = lazyRetry(() => import('./m6_notas').then(m => ({ default: m.ComprobadorNotas })));
@@ -135,7 +136,7 @@ const IMG_PORTADA: Record<string, string> = {
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
   sopTipos: 'sop-17v', sopReglas: 'sop-17u', sonda18h: 'sonda-18h', term18j: 'term-18j', sonda18r: 'sonda-18r', walA: 'wal-19a', walBC: 'wal-19b', ais1: 'ais-23a', ais2: 'ais-23b', ais3: 'ais-23c', emc1: 'emc-28a', emc2: 'emc-28b', emc3: 'emc-28c', cfSel: 'cf-29a', cfMA1: 'cf-29a', cfMA2: 'cf-29b', cfMA3: 'cf-29c', cfCA1: 'cf-29d', cfCA2: 'cf-29e', cfCA3: 'cf-29f', cfMB: 'cf-29g', cfComp: 'cf-29a',
-  jnFlex: 'jn-flex', jnMacho: 'jn-male', jnHembra: 'jn-female', jnRect: 'jn-brida', jnManguito: 'jn-bushed', jnMetu: 'jn-metu', jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
+  jnFlex: 'jn-flex', jnMacho: 'jn-male', jnHembra: 'jn-female', jnRect: 'jn-brida', jnManguito: 'jn-bushed', jnBridaFab: 'jn-flanged', jnMetu: 'jn-metu', jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
   transCirc: 'trans-circ',
   transCircRect: 'trans-circrect',
   transRect: 'trans-rect',
@@ -426,6 +427,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'jnMacho' && <div style={{ maxWidth: 1000 }}><JuntaCircMacho /></div>}
       {sub === 'jnHembra' && <div style={{ maxWidth: 1000 }}><JuntaCircHembra /></div>}
       {sub === 'jnRect' && <div style={{ maxWidth: 1000 }}><JuntaRectNoAcustica /></div>}
+      {sub === 'jnBridaFab' && <div style={{ maxWidth: 1000 }}><JuntaBridaFab /></div>}
       {sub === 'jnManguito' && <div style={{ maxWidth: 1000 }}><JuntaManguito /></div>}
       {sub === 'jnMetu' && <div style={{ maxWidth: 1000 }}><UnionMetu /></div>}
       {sub === 'jnMat' && <div style={{ maxWidth: 1000 }}><MaterialesJuntasNoAcusticas /></div>}
