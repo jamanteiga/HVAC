@@ -26,8 +26,15 @@ import { Idioma } from './ui/Idioma';
 
 const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVertical24Filled, DataBarVertical24Regular), I3 = bundleIcon(Document24Filled, Document24Regular), I4 = bundleIcon(Database24Filled, Database24Regular), I5 = bundleIcon(Flash24Filled, Flash24Regular), I6 = bundleIcon(Scales24Filled, Scales24Regular);
 
+const SOLO6 = import.meta.env.MODE === 'solo6'; // versión PWA de solo el apartado 6
+
 export default function App() {
-  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(false); const [cerr, setCerr] = useState<string[]>([]); useEffect(() => { setCerr(c => (c.includes(m) ? c.filter(z => z !== m) : c)); }, [m]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
+  const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(SOLO6); const [cerr, setCerr] = useState<string[]>([]); useEffect(() => { setCerr(c => (c.includes(m) ? c.filter(z => z !== m) : c)); }, [m]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
+  useEffect(() => { if (SOLO6 && !m.startsWith('6')) setM('6'); }, [m, setM]);
+  // PWA del apartado 6 en móvil: el menú es un panel que se abre con ☰ y se cierra al elegir una ficha.
+  const [estrecho, setEstrecho] = useState(() => SOLO6 && window.innerWidth < 800); const [navAbierto, setNavAbierto] = useState(false);
+  useEffect(() => { if (!SOLO6) return; const f = () => setEstrecho(window.innerWidth < 800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  useEffect(() => { const sec = SECCIONES.find(x => x.num === m); if (m !== '6' && !sec?.conHijos) setNavAbierto(false); }, [m]);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme, custom } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
@@ -54,22 +61,22 @@ export default function App() {
   return (
     <FluentProvider theme={fluentTheme(theme, custom)} style={{ height: '100%', background: 'var(--bg)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', height: '100%' }}>
-        <nav className="no-print" style={{ width: navW, flex: `0 0 ${navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)' }}>
+        <nav className="no-print" style={{ width: estrecho ? 'min(85vw, 320px)' : navW, flex: `0 0 ${estrecho ? 0 : navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: estrecho && !navAbierto ? 'none' : 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)', ...(estrecho ? { position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 30, boxShadow: '4px 0 16px rgba(0,0,0,.3)' } : {}) }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación</Text></div>
           {open6 && <Input size="small" placeholder="Buscar componente (ej. PRA, 22C, brida)…" value={q6} onChange={(_, d) => setQ6(d.value)} contentAfter={q6 ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ6('')}>✕</span> : undefined} data-testid="buscar6" />}
           <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v.startsWith('6.') && SECCIONES.find(z => z.num === v)?.conHijos && m === v) { setCerr(c => (c.includes(v) ? c.filter(z => z !== v) : [...c, v])); return; } if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
-            <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>
-            <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>
-            <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>
-            <Tab value="3" icon={<I3 />}>3 · Reportes</Tab>
-            <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>
-            <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>
+            {!SOLO6 && <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>}
+            {!SOLO6 && <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>}
+            {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>}
+            {!SOLO6 && <Tab value="3" icon={<I3 />}>3 · Reportes</Tab>}
+            {!SOLO6 && <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>}
+            {!SOLO6 && <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>}
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
             {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
-            <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>
-            <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>
-            <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>
+            {!SOLO6 && <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>}
+            {!SOLO6 && <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>}
+            {!SOLO6 && <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>}
           </TabList>
           <div style={{ marginTop: 'auto', padding: '0 8px' }}>
             <Text size={200} style={{ color: 'var(--subtle)' }}>Visualización</Text>
@@ -79,15 +86,17 @@ export default function App() {
             <Personalizar />
           </div>
         </nav>
-        <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />
+        {estrecho && navAbierto && <div onClick={() => setNavAbierto(false)} style={{ position: 'fixed', inset: 0, zIndex: 20, background: 'rgba(0,0,0,.25)' }} />}
+        {!estrecho && <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />}
         <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
           <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {estrecho && <Button size="small" appearance="primary" aria-label="Menú" onClick={() => setNavAbierto(true)}>☰ Menú</Button>}
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
               <BarraSuperior />
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
-              <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>
-              <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>
+              {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
+              {!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
               <Idioma />
             </div>
           </div>

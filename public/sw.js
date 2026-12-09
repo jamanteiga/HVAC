@@ -2,7 +2,7 @@
 // __V__ lo sustituye la compilación (una caché nueva por versión; las antiguas se borran).
 const V = 'hvac-__V__';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.startsWith(V.split('-')[0] + '-')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const guarda = (r, res) => { if (res && res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; };
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
