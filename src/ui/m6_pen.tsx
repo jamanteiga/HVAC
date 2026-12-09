@@ -33,9 +33,9 @@ export function FotoPen({ tipo, v, mal }: { tipo: PenTipo; v: Record<string, str
 
 export function PenetracionTipo2() {
   const g = useContext(Grande);
-  const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = useDa('pen2.' + 'c', ''), [d, setD] = useDb('pen2.' + 'd', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
+  const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = useDa('pen2.' + 'c', ''), [d, setD] = useDb('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
   const circ = tipo === 'circular';
-  const cc = parseNum(c), dd = parseNum(d), e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
+  const cc = parseNum(c), dd = parseNum(d), tv = thk ? Number(thk) : null, ladoA = cc != null && cc > 0 && tv != null ? cc + 2 * tv : null, ladoB = circ ? ladoA : dd != null && dd > 0 && tv != null ? dd + 2 * tv : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, e1: e1v, e: eev, l: lv });
   const cd = r.cMenorD;
   const brPz = useBridaPen('pen2', tipo, r.cExt, circ ? r.cExt : r.dExt);
@@ -51,11 +51,12 @@ export function PenetracionTipo2() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>PENETRACIONES TIPO 2</th></tr></thead>
         <tbody>
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><img loading="lazy" decoding="async" src="./img/penetracion-tipo2.png" alt="Penetración tipo 2 (Det. 3D-1): C, D, E, F, R1, ØD2, ØD3, e, e1, L" style={{ flex: '0 1 62%', minWidth: 0, maxWidth: '100%', height: 'auto' }} /><div style={{ flex: '0 1 250px', minWidth: 0 }}><FotoPen tipo={tipo} v={{ E: v(r.E), C: v(r.cExt), D: v(r.dExt), F: v(r.F), R: v(r.R), R1: v(r.R1), 'ØD2': v(r.D2), 'ØD3': v(r.D3) }} mal={cd} /></div></div></td></tr>
-          <tr><td colSpan={3} style={{ ...cell, fontSize: 13, textAlign: 'center' }}>{`E × F${r.E != null && r.F != null ? ` = ${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}: medidas del corte en el mamparo · C × D${r.cExt != null && r.dExt != null ? ` = ${fmt(r.cExt, 1)} × ${fmt(r.dExt, 1)}` : ''}: medidas exteriores del anillo`}</td></tr>
+          <tr><td colSpan={3} style={{ ...cell, fontSize: 13, textAlign: 'center' }}>{`E × F${r.E != null && r.F != null ? ` = ${fmt(r.E, 1)} × ${fmt(r.F, 1)}` : ''}: medidas del corte en el mamparo · C × D${r.cExt != null && r.dExt != null ? ` = ${fmt(r.cExt, 1)} × ${fmt(r.dExt, 1)}` : ''}: medidas exteriores del anillo`}<br />{circ ? (ladoA != null ? `Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto = ${fmt(ladoA, 1)}` : 'Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto') : ladoA != null && ladoB != null ? `Lado A = ancho del conducto + 2·espesor del ducto = ${fmt(ladoA, 1)} · Lado B = alto nominal del ducto + 2·espesor del ducto = ${fmt(ladoB, 1)}` : 'Lado A = ancho del conducto + 2·espesor del ducto · Lado B = alto nominal del ducto + 2·espesor del ducto'}</td></tr>
           {cd && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: debe cumplirse ancho ≥ alto. Valores incorrectos en rojo: corrige el ancho y el alto.</td></tr>}
           <Row label="Tipo de conducto" color={C.in} unit=""><select value={tipo} onChange={x => setTipo(x.target.value as PenTipo)} style={field}><option value="rectangular" style={{ color: '#111' }}>Rectangular</option><option value="oval" style={{ color: '#111' }}>Oval</option><option value="circular" style={{ color: '#111' }}>Circular</option></select></Row>
           <Row label={circ ? 'Diámetro del conducto (medida nominal)' : 'Ancho del conducto (medida nominal)'} color={C.in} unit="mm">{inp(c, setC, cd)}</Row>
           <Row label="Alto del conducto (medida nominal)" color={C.in} unit="mm">{circ ? inp('', () => {}, false, true) : inp(d, setD, cd)}</Row>
+          <Row label="Espesor del ducto" color={C.in} unit="mm">{sel(thk, setThk, PEN_THK)}</Row>
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{sel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor de la compensación (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{sel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
           <Row label={`L · longitud de penetración (opcional, mínimo ${PEN_L_MIN})`} color={C.in} unit="mm">{inp(l, setL)}</Row>
@@ -83,7 +84,7 @@ export function PenetracionTipo2() {
             (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
-          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && e1v != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: e1v, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
+          <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && e1v != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tv ?? e1v, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
       </table>
     </Card>

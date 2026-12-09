@@ -1,5 +1,12 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Espesor del ducto": "Espessura do duto",
+  "Lado A = ancho del conducto + 2·espesor del ducto = {} · Lado B = alto nominal del ducto + 2·espesor del ducto = {}": "Lado A = largura do duto + 2·espessura do duto = {} · Lado B = altura nominal do duto + 2·espessura do duto = {}",
+  "Lado A = ancho del conducto + 2·espesor del ducto · Lado B = alto nominal del ducto + 2·espesor del ducto": "Lado A = largura do duto + 2·espessura do duto · Lado B = altura nominal do duto + 2·espessura do duto",
+  "Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto = {}": "Ø exterior do duto = diâmetro do duto + 2·espessura do duto = {}",
+  "Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto": "Ø exterior do duto = diâmetro do duto + 2·espessura do duto",
+  "Lado A = E = {} · Lado B = F = {}": "Lado A = E = {} · Lado B = F = {}",
+  "Lado A = valor de E · Lado B = valor de F": "Lado A = valor de E · Lado B = valor de F",
   "ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto": "ØD1 = diâmetro externo do duto = C + 2·espessura do duto",
   "Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)": "Lado A = C + 2·espessura do duto · Lado B = D + 2·espessura do duto (A × B, exterior)",
   "Ø exterior del conducto = C + 2·espesor del conducto": "Ø exterior do duto = C + 2·espessura do duto",

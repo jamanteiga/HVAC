@@ -1,5 +1,12 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Espesor del ducto", "Grosor do ducto", "Duct thickness"],
+  ["Lado A = ancho del conducto + 2·espesor del ducto = {} · Lado B = alto nominal del ducto + 2·espesor del ducto = {}", "Lado A = ancho do conduto + 2·espesor do ducto = {} · Lado B = alto nominal do ducto + 2·espesor do ducto = {}", "Side A = duct width + 2·duct thickness = {} · Side B = nominal duct height + 2·duct thickness = {}"],
+  ["Lado A = ancho del conducto + 2·espesor del ducto · Lado B = alto nominal del ducto + 2·espesor del ducto", "Lado A = ancho do conduto + 2·espesor do ducto · Lado B = alto nominal do ducto + 2·espesor do ducto", "Side A = duct width + 2·duct thickness · Side B = nominal duct height + 2·duct thickness"],
+  ["Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto = {}", "Ø exterior do ducto = diámetro do conduto + 2·espesor do ducto = {}", "Outside Ø of the duct = duct diameter + 2·duct thickness = {}"],
+  ["Ø exterior del ducto = diámetro del conducto + 2·espesor del ducto", "Ø exterior do ducto = diámetro do conduto + 2·espesor do ducto", "Outside Ø of the duct = duct diameter + 2·duct thickness"],
+  ["Lado A = E = {} · Lado B = F = {}", "Lado A = E = {} · Lado B = F = {}", "Side A = E = {} · Side B = F = {}"],
+  ["Lado A = valor de E · Lado B = valor de F", "Lado A = valor de E · Lado B = valor de F", "Side A = value of E · Side B = value of F"],
   ["ØD1 = diámetro exterior del conducto = C + 2·espesor del conducto", "ØD1 = diámetro exterior do conduto = C + 2·espesor do conduto", "ØD1 = outside diameter of the duct = C + 2·duct thickness"],
   ["Lado A = C + 2·espesor del conducto · Lado B = D + 2·espesor del conducto (A × B, exterior)", "Lado A = C + 2·espesor do conduto · Lado B = D + 2·espesor do conduto (A × B, exterior)", "Side A = C + 2·duct thickness · Side B = D + 2·duct thickness (A × B, outside)"],
   ["Ø exterior del conducto = C + 2·espesor del conducto", "Ø exterior do conduto = C + 2·espesor do conduto", "Outside Ø of the duct = C + 2·duct thickness"],
