@@ -8,6 +8,8 @@ import { escenaJuntaCircNoAc, escenaJuntaRectNoAc } from '../engine/escena3d';
 import { SECCIONES } from './seccionesM6';
 import { Ampliable, C, Fila3D, Row, field, fmt, fotoJ, notaJ, selJ } from './m6common';
 import { useDa, useDb, useDn } from './dimTrabajo';
+import { tablaMat } from './m6common';
+import { REMACHES, ABRAZADERA, JUNTA_ESPIRO } from '../engine/components';
 
 // ---- 6.4 Juntas (conductos no estancos, no acústicas) ----
 export const MAT_REM: Record<MatRemache, string> = { 'al-al': 'Aluminio – aluminio', 'ac-ac': 'Acero – acero', 'ac-al': 'Acero – aluminio' };
@@ -32,27 +34,32 @@ export const filasMat = (...ids: (3 | 4 | 5)[]) => (<>
 </>);
 
 
-export function JuntaCircularNoAcustica() {
-  const [tipo, setTipo] = usePS<'flex' | 'macho' | 'hembra'>('jnc.tipo', 'flex'), [dn, setDn] = useDn('jnc.dn', String(JUNTA_DN[0]));
-  const dnv = Number(dn), r = juntaCircularNoAcustica(dnv), rem = useRemache('jnc');
+type TipoCirc = 'flex' | 'macho' | 'hembra';
+const TIT_CIRC: Record<TipoCirc, string> = {
+  flex: 'JUNTA CIRCULAR NO ACÚSTICA: ESPIROTUBO FLEXIBLE CON ABRAZADERA (DET. 2A-2)',
+  macho: 'JUNTA CIRCULAR NO ACÚSTICA: MALE SOCKET ASSY (DET. 2A-1)',
+  hembra: 'JUNTA CIRCULAR NO ACÚSTICA: FEMALE SOCKET SOBRE PIEZA, «FITTING» (DET. 2A-4)',
+};
+function JuntaCircBase({ tipo }: { tipo: TipoCirc }) {
+  const [dn, setDn] = useDn('jnc.dn', String(JUNTA_DN[0]));
+  const dnv = Number(dn), r = juntaCircularNoAcustica(dnv), rem = useRemache('jnc.' + tipo);
   const img = tipo === 'flex' ? <FotoCotas cfg={COTAS['jn-flex']} alt="Junta entre espirotubo y conducto no estanco (det. 2A-2)" style={{ flex: '0 1 85%' }} v={{ DN: cn(dnv) }} />
     : tipo === 'macho' ? <FotoCotas cfg={COTAS['jn-male']} alt="Male socket (det. 2A-1)" style={{ flex: '0 1 55%' }} v={{ DN: cn(dnv), De: cn(r.De) }} />
-    : <FotoCotas cfg={COTAS['jn-female']} alt="Female socket (det. 2A-3)" style={{ flex: '0 1 58%' }} v={{ DN: cn(dnv), Di: cn(r.Di) }} />;
+    : <FotoCotas cfg={COTAS['jn-female']} alt="Female socket (det. 2A-4)" style={{ flex: '0 1 58%' }} v={{ DN: cn(dnv), Di: cn(r.Di) }} />;
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>JUNTAS CIRCULARES NO ACÚSTICAS</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{TIT_CIRC[tipo]}</th></tr></thead>
         <tbody>
           {fotoJ(img)}
-          <Row label="Tipo de junta" color={C.in} unit=""><select value={tipo} onChange={e => setTipo(e.target.value as any)} style={selJ}><option value="flex">Flexible + abrazadera (2A-2)</option><option value="macho">Male socket (2A-1)</option><option value="hembra">Female socket (2A-3)</option></select></Row>
           <Row label="ØDN · diámetro nominal" color={C.in} unit="mm"><select value={dn} onChange={e => setDn(e.target.value)} style={selJ}>{JUNTA_DN.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label="ØDe = ØDN − 2 (extremo macho)" color={C.out} unit="mm" bold>{fmt(r.De, 0)}</Row>
-          <Row label="ØDi = ØDN + 2 (manguito hembra)" color={C.out} unit="mm" bold>{fmt(r.Di, 0)}</Row>
-          <Row label={tipo === 'hembra' ? 'a · longitud mínima de inserción (tabla 4G-2)' : 'Longitud de solape / inserción'} color={C.mid} unit="mm">{tipo === 'hembra' ? String(aEmbocadura(dnv)) : '50'}</Row>
+          {tipo !== 'hembra' && <Row label={tipo === 'macho' ? 'ØDe = ØDN − 2 (extremo macho)' : 'ØDe = ØDN − 2 (extremo del conducto)'} color={C.out} unit="mm" bold>{fmt(r.De, 0)}</Row>}
+          {tipo !== 'flex' && tipo !== 'macho' && <Row label="ØDi = ØDN + 2 (manguito hembra)" color={C.out} unit="mm" bold>{fmt(r.Di, 0)}</Row>}
+          <Row label={tipo === 'hembra' ? '(1) a · longitud mínima de inserción (tabla 4G-2)' : 'Longitud de solape / inserción'} color={C.mid} unit="mm">{tipo === 'hembra' ? String(aEmbocadura(dnv)) : '50'}</Row>
           {tipo === 'flex'
             ? <>
-              <Row label="⑥ Material · espirotubo flexible (tabla 2D-5)" color={C.mid} unit="">{null}</Row>
+              <Row label="⑥ Material · espirotubo flexible de fibra de vidrio con PVC y refuerzo helicoidal de acero (tabla 2D-5)" color={C.mid} unit="">{null}</Row>
               <Row label="② Abrazadera · espesor de unión (tabla 2D-3)" color={C.mid} unit="mm">{r.abrazadera?.espesor ?? ''}</Row>
               <Row label="② Material · abrazadera (acero, zincada)" color={C.mid} unit="">{null}</Row>
             </>
@@ -60,14 +67,19 @@ export function JuntaCircularNoAcustica() {
               {rem.filas(Math.PI * (tipo === 'macho' ? r.De : r.Di))}
               {filasMat(4, 5, ...(tipo === 'hembra' ? [3 as const] : []))}
             </>}
-          {notaJ(tipo === 'flex' ? 'Para soldaduras ver hoja 1B. Para materiales tabla 2D-1; valores tabla 2D-4.' : 'Para soldaduras ver hoja 1B. (1) Valor mínimo «a» según tabla 4G-2 (30 mm hasta ØDN 125, 40 mm para ØDN 160 o más). Usar cuando no se requiere desmontaje. Medidas ØDe/ØDi según tabla 2D-4; para el female socket se toma ØD = ØDi.')}
-          <Fila3D id="jnc" escena={escenaJuntaCircNoAc({ dn: dnv, tipo, a: tipo === 'hembra' ? aEmbocadura(dnv) : undefined })} />
+          {notaJ(tipo === 'flex' ? 'Para soldaduras ver hoja 1B. Para materiales tabla 2D-1; valores tabla 2D-4.'
+            : tipo === 'macho' ? 'Para soldaduras ver hoja 1B. Usar cuando no se requiere desmontaje. Medidas ØDe = ØDN − 2 según tabla 2D-4; materiales tabla 2D-1. Remaches ≤ 40 mm entre centros.'
+            : 'Para soldaduras ver hoja 1B. (1) Valor mínimo «a» según tabla 4G-2 (30 mm hasta ØDN 125, 40 mm para ØDN 160 o más). Usar cuando no se requiere desmontaje. El manguito hembra (chapa galvanizada de 3 mm, ③) se monta sobre la pieza («fitting», p. ej. un codo comercial); medidas ØDi = ØDN + 2 según tabla 2D-4. Remaches ≤ 40 mm entre centros.')}
+          <Fila3D id={'jnc-' + tipo} escena={escenaJuntaCircNoAc({ dn: dnv, tipo, a: tipo === 'hembra' ? aEmbocadura(dnv) : undefined })} />
         </tbody>
       </table>
     </Card>
     </Ampliable>
   );
 }
+export const JuntaCircFlex = () => <JuntaCircBase tipo="flex" />;
+export const JuntaCircMacho = () => <JuntaCircBase tipo="macho" />;
+export const JuntaCircHembra = () => <JuntaCircBase tipo="hembra" />;
 
 
 export function JuntaRectNoAcustica() {
@@ -176,3 +188,39 @@ export function UnionMetu() {
   );
 }
 
+
+
+// ---- Materiales y valores de las juntas no acústicas (tablas 2D-1 a 2D-5) ----
+export function MaterialesJuntasNoAcusticas() {
+  const unionTxt = (m: MatRemache) => MAT_REM[m];
+  return (
+    <Ampliable>
+    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>JUNTAS NO ACÚSTICAS: MATERIALES Y VALORES (TABLAS 2D-1 A 2D-5)</th></tr></thead>
+        <tbody>
+          {tablaMat(['VALOR (TABLA 2D-4)', 'DEFINICIÓN'], [
+            ['ØDN', 'Diámetro nominal'], ['ØDe', 'ØDN − 2'], ['ØDi', 'ØDN + 2'],
+            ['A × B', 'Dimensión nominal'], ['E × F', 'Dimensión interior = (A + 2) × (B + 2)'],
+            ['G × H', 'Dimensión exterior'], ['J × K', 'Dimensión interior = (G + 2) × (H + 2)'],
+          ])}
+          {tablaMat(['ID', 'DESCRIPCIÓN (TABLA 2D-1)', 'REFERENCIA'], [
+            [1, 'Remache pop cerrado Ø4,8 (1)', 'Tabla 2D-2'],
+            [2, 'Abrazadera de tornillo sin fin, acero zincado', 'Tabla 2D-3'],
+            [3, 'Chapa de acero galvanizado de 3 mm', ''],
+            [4, 'Sellador EC-750 «3M»', ''],
+            [5, 'Cinta adhesiva Tesaband-655 de 38 mm', ''],
+            [6, 'Tubo flexible de fibra de vidrio con PVC y refuerzo helicoidal de acero', 'Tabla 2D-5'],
+          ])}
+          {tablaMat(['ID', 'ØDN (TABLA 2D-5)', 'DESCRIPCIÓN'], Object.keys(JUNTA_ESPIRO).map((d, i) => [i === 0 ? 6 : '', d, i === 0 ? 'Tubo flexible disponible' : '']))}
+          {tablaMat(['ID', 'UNIÓN (TABLA 2D-2)', 'ESPESOR DE LA UNIÓN (mm)'], REMACHES.map((r, i) => [i === 0 ? 1 : '', unionTxt(r.mat), `${r.min > 0 ? r.min + ' – ' : '≤ '}${r.max}`]))}
+          {tablaMat(['ID', 'ØDN (TABLA 2D-3)', 'ESPESOR DE LA UNIÓN (mm)'], Object.entries(ABRAZADERA).map(([d, x], i) => [i === 0 ? 2 : '', d, x.espesor]))}
+          <Row label="(1) Separación máxima entre centros de remaches" color={C.mid} unit="mm">{String(REMACHE_SEP_MAX)}</Row>
+          {notaJ('(1) Los remaches se separarán como máximo 40 mm entre centros. Materiales: tabla 2D-1; remaches: tabla 2D-2; abrazaderas: tabla 2D-3; valores: tabla 2D-4; tubo flexible: tabla 2D-5.')}
+          <Fila3D id="jnmat" escena={escenaJuntaCircNoAc({ dn: 160, tipo: 'flex' })} />
+        </tbody>
+      </table>
+    </Card>
+    </Ampliable>
+  );
+}

@@ -1,0 +1,1 @@
+{"piezas":[{"k":"tubo","nombre":"Conducto comercial (ØDN)","forma":{"t":"circ","d":80},"pared":1,"largo":200,"z":-100,"color":"#d5dbe1"},{"k":"tubo","nombre":"Conducto fabricado (extremo macho ØDe)","forma":{"t":"circ","d":78},"pared":1,"largo":300,"z":100,"color":"#8fb4d9"}],"nota":"Esquema: el extremo macho ØDe = ØDN − 2 entra 50 mm en el conducto comercial ØDN."}

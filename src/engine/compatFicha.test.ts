@@ -40,3 +40,15 @@ describe('brida en la penetración', () => {
     expect(s.piezas.filter(p => p.k === 'grupo').length).toBe(2);
   });
 });
+
+import { SECCIONES } from '../ui/seccionesM6';
+import { RENDER3D } from '../ui/render3d';
+describe('6.9 Juntas', () => {
+  it('tiene siete fichas hijas con miniatura 3D, incluidas 2A-1, 2A-4 y los materiales 2D', () => {
+    const h = SECCIONES.filter(x => x.padre === SECCIONES.find(y => y.sub === 'juntas')!.num);
+    expect(h.length).toBe(7);
+    expect(h.every(x => x.num.startsWith('6.9.') && RENDER3D[x.sub])).toBe(true);
+    const tit = h.map(x => x.titulo).join('|');
+    expect(tit).toMatch(/2A-1/); expect(tit).toMatch(/2A-4/); expect(tit).toMatch(/2D-1 a 2D-5/);
+  });
+});

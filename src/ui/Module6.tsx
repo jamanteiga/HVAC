@@ -72,7 +72,10 @@ const CfCompuerta = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: 
 const ValvulaGPD = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.ValvulaGPD })));
 const DrenajePlenum = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.DrenajePlenum })));
 const SeparadorAgua = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.SeparadorAgua })));
-const JuntaCircularNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircularNoAcustica })));
+const JuntaCircFlex = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircFlex })));
+const JuntaCircMacho = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircMacho })));
+const JuntaCircHembra = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaCircHembra })));
+const MaterialesJuntasNoAcusticas = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.MaterialesJuntasNoAcusticas })));
 const JuntaRectNoAcustica = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaRectNoAcustica })));
 const JuntaManguito = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.JuntaManguito })));
 const UnionMetu = lazyRetry(() => import('./m6_juntas').then(m => ({ default: m.UnionMetu })));
@@ -132,7 +135,7 @@ const IMG_PORTADA: Record<string, string> = {
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
   sopTipos: 'sop-17v', sopReglas: 'sop-17u', sonda18h: 'sonda-18h', term18j: 'term-18j', sonda18r: 'sonda-18r', walA: 'wal-19a', walBC: 'wal-19b', ais1: 'ais-23a', ais2: 'ais-23b', ais3: 'ais-23c', emc1: 'emc-28a', emc2: 'emc-28b', emc3: 'emc-28c', cfSel: 'cf-29a', cfMA1: 'cf-29a', cfMA2: 'cf-29b', cfMA3: 'cf-29c', cfCA1: 'cf-29d', cfCA2: 'cf-29e', cfCA3: 'cf-29f', cfMB: 'cf-29g', cfComp: 'cf-29a',
-  jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
+  jnFlex: 'jn-flex', jnMacho: 'jn-male', jnHembra: 'jn-female', jnRect: 'jn-brida', jnManguito: 'jn-bushed', jnMetu: 'jn-metu', jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
   transCirc: 'trans-circ',
   transCircRect: 'trans-circrect',
   transRect: 'trans-rect',
@@ -240,7 +243,7 @@ const SERIES_DN: { sub: SubM6; nom: string; dn: number[] }[] = [
   { sub: 'espirotubo', nom: 'Espirotubo comercial (4A-2)', dn: ENG.ESPIRO_DIAMETROS }, { sub: 'espiroAis', nom: 'Espirotubo aislado (4S-1)', dn: ENG.ESPIRO_AIS_DN }, { sub: 'espiroAc', nom: 'Espirotubo con aislamiento acústico (4T-1)', dn: ENG.ESPIRO_AC_DN },
   { sub: 'estanco', nom: 'Conducto estanco al agua (4U-2)', dn: ENG.DUCTO_ESTANCO_DN }, { sub: 'ce0', nom: 'Codos y derivaciones espirotubo (NWT 4G-2)', dn: ENG.NWT_DN }, { sub: 'cAis45', nom: 'Codos aislados', dn: ENG.CODO_AIS_DN },
   { sub: 'cSold90', nom: 'Codos de radio corto soldables', dn: ENG.CODO_SOLD_DN }, { sub: 'acopMacho', nom: 'Acoplamiento macho aislado', dn: ENG.ACOP_MACHO_DN }, { sub: 'acopHembra', nom: 'Acoplamiento hembra aislado', dn: ENG.ACOP_HEMBRA_DN },
-  { sub: 'taponM', nom: 'Tapón macho aislado', dn: ENG.TAPON_MACHO_DN }, { sub: 'taponH', nom: 'Tapón hembra aislado', dn: ENG.TAPON_HEMBRA_DN }, { sub: 'juntas', nom: 'Juntas circulares', dn: ENG.JUNTA_DN },
+  { sub: 'taponM', nom: 'Tapón macho aislado', dn: ENG.TAPON_MACHO_DN }, { sub: 'taponH', nom: 'Tapón hembra aislado', dn: ENG.TAPON_HEMBRA_DN }, { sub: 'jnFlex', nom: 'Juntas circulares', dn: ENG.JUNTA_DN },
   { sub: 'dmpReg', nom: 'Dampers (hojas 20)', dn: ENG.DAMPER_DN }, { sub: 'difPKA', nom: 'Difusor PKA (22B)', dn: ENG.DIF_PKA_DN }, { sub: 'plenumMBB', nom: 'Plenum MBB, ØDN1 (22A)', dn: ENG.PLENUM_DN1 },
   { sub: 'vmValvula', nom: 'Válvula de mariposa, ND (24B)', dn: ENG.VALVULA_ND }, { sub: 'pTub', nom: 'Tubo de acero para compensaciones', dn: ENG.TUBO_DN }, { sub: 'pCod', nom: 'Codos de acero para compensaciones', dn: ENG.CODOS_ACERO_DN },
 ];
@@ -306,7 +309,7 @@ const Portada6 = ({ ir }: { ir?: (num: string) => void }) => {
 
 
 /** Todas las fichas (hojas sin subapartados, salvo 6.9 que agrupa cuatro tablas) se ajustan al alto de la ventana, sin scroll vertical. */
-const UNA = new Set<SubM6>(SECCIONES.filter(x => !x.conHijos && x.sub !== 'juntas' && x.sub !== 'montaje3d').map(x => x.sub));
+const UNA = new Set<SubM6>(SECCIONES.filter(x => !x.conHijos && x.sub !== 'montaje3d').map(x => x.sub));
 
 /** Buscador de componentes (arriba de todas las páginas del apartado 6); admite * y ? como comodines. */
 function Buscador({ ir }: { ir?: (num: string) => void }) {
@@ -419,7 +422,13 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'transCirc' && <div style={{ maxWidth: 1000 }}><TransicionCircular /></div>}
       {sub === 'transCircRect' && <div style={{ maxWidth: 1000 }}><TransicionCircRect /></div>}
       {sub === 'transRect' && <div style={{ maxWidth: 1000 }}><TransicionRectangular /></div>}
-      {sub === 'juntas' && <div style={{ maxWidth: 1850, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(520px, calc(50% - 8px)), 1fr))', gap: 16, alignItems: 'start' }}><JuntaCircularNoAcustica /><JuntaRectNoAcustica /><JuntaManguito /><UnionMetu /></div>}
+      {sub === 'jnFlex' && <div style={{ maxWidth: 1000 }}><JuntaCircFlex /></div>}
+      {sub === 'jnMacho' && <div style={{ maxWidth: 1000 }}><JuntaCircMacho /></div>}
+      {sub === 'jnHembra' && <div style={{ maxWidth: 1000 }}><JuntaCircHembra /></div>}
+      {sub === 'jnRect' && <div style={{ maxWidth: 1000 }}><JuntaRectNoAcustica /></div>}
+      {sub === 'jnManguito' && <div style={{ maxWidth: 1000 }}><JuntaManguito /></div>}
+      {sub === 'jnMetu' && <div style={{ maxWidth: 1000 }}><UnionMetu /></div>}
+      {sub === 'jnMat' && <div style={{ maxWidth: 1000 }}><MaterialesJuntasNoAcusticas /></div>}
       {sub === 'jfCirc' && <div style={{ maxWidth: 1000 }}><JuntaFlexCirc /></div>}
       {sub === 'jfRect' && <div style={{ maxWidth: 1000 }}><JuntaFlexRect /></div>}
       {sub === 'jfEstCirc' && <div style={{ maxWidth: 1000 }}><JuntaFlexEstCirc /></div>}
