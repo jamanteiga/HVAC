@@ -1,5 +1,7 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Tubo de acero para compensaciones (hoja 3S)", "Tubo de aceiro para compensacións (folla 3S)", "Steel pipe for compensations (sheet 3S)"],
+  ["Tubo de acero para compensaciones · tabla de materiales (hoja 3T)", "Tubo de aceiro para compensacións · táboa de materiais (folla 3T)", "Steel pipe for compensations · material table (sheet 3T)"],
   ["Lado A = valor de C", "Lado A = valor de C", "Side A = value of C"],
   ["Lado B = valor de D", "Lado B = valor de D", "Side B = value of D"],
   ["Ø exterior = valor de C", "Ø exterior = valor de C", "Outside Ø = value of C"],
