@@ -238,7 +238,7 @@ table.una-cols>tbody>tr:has(img)>td>div>*{width:calc(100% / var(--pn,1) - 8px)!i
 table.una-sup{display:block;width:100%}
 table.una-sup>thead,table.una-sup>thead>tr,table.una-sup>thead th{display:block;width:100%;box-sizing:border-box}
 table.una-sup>tbody{display:block;column-count:2;column-gap:8px}
-table.una-sup>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) 150px 50px;width:100%;box-sizing:border-box;break-inside:avoid}
+table.una-sup>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) var(--vc,150px) 50px;width:100%;box-sizing:border-box;break-inside:avoid}
 table.una-sup>tbody>tr>td[colspan]{grid-column:1/-1}
 table.una-sup>tbody>tr>td>input,table.una-sup>tbody>tr>td>select{width:130px!important}
 table.una-sup>tbody>tr>td:nth-child(2),table.una-sup>tbody>tr>td:nth-child(3){width:auto!important}
@@ -257,16 +257,20 @@ export function UnaPagina({ activo, children, imgArriba = false }: { activo: boo
     const fit = () => {
       const box = root.querySelector(':scope > div') as HTMLElement | null, tb = root.querySelector('table'), body = tb?.tBodies[0];
       if (!box || !tb || !body) return;
-      tb.classList.remove('una-cols', 'una-sup'); box.style.zoom = '1'; body.style.removeProperty('--una-h'); body.style.removeProperty('--sf');
+      tb.classList.remove('una-cols', 'una-sup'); box.style.zoom = '1'; body.style.removeProperty('--una-h'); body.style.removeProperty('--sf'); body.style.removeProperty('--vc');
       if (window.innerWidth < 1100) return;
       const top = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
       const avail = scroller.clientHeight - top - 10;
       if (box.getBoundingClientRect().height <= avail) return; // ya cabe
       if (imgArriba) { // imagen arriba (lo más grande posible) y filas en dos columnas debajo; si no cabe, se reduce el zoom
         tb.classList.add('una-sup'); let ok = false;
-        for (let z = 1; z >= 0.6 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
+        for (let z = 1; z >= 0.55 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
           box.style.zoom = String(z);
-          for (let f = 1; f >= 0.5 && !ok; f = Math.round((f - 0.05) * 100) / 100) { body.style.setProperty('--sf', String(f)); ok = box.getBoundingClientRect().height <= avail; }
+          for (const vc of ['150px', 'minmax(150px, 42%)']) { // columna de valores más ancha: los textos largos no se parten en muchas líneas
+            body.style.setProperty('--vc', vc);
+            for (let f = 1; f >= 0.4 && !ok; f = Math.round((f - 0.05) * 100) / 100) { body.style.setProperty('--sf', String(f)); ok = box.getBoundingClientRect().height <= avail; }
+            if (ok) break;
+          }
         }
         return;
       }
