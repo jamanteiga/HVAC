@@ -1,5 +1,6 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "Estanco · brida estanca soldada al ducto (det. 6F-2)": "수밀 · 덕트에 용접된 수밀 플랜지 (상세 6F-2)",
   "UNIÓN BRIDADA CON CONDUCTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)": "NWT 제작 덕트와의 플랜지 접합 (FLANGED JOINT ASSY, 상세 2A-3)",
   "Unión bridada con conducto fabricado (2A-3)": "제작 덕트와의 플랜지 접합 (2A-3)",
   "Unión bridada con conducto fabricado (det. 2A-3)": "제작 덕트와의 플랜지 접합 (상세 2A-3)",

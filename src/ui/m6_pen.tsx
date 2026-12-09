@@ -71,7 +71,7 @@ export function PenetracionTipo2() {
           <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r.lCorregido)}>{fmt(r.L, 0)}</span></Row>
           <Row label="Reparto de L a partes iguales: (L − e1) / 2 a cada lado de la estructura" color={C.out} unit="mm" bold>{r.lado != null ? fmt(r.lado, 1) : ''}</Row>
           <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
-          <FilasBrida pre="pen2" tipo={tipo} cExt={r.cExt} dExt={circ ? r.cExt : r.dExt} />
+          <FilasBrida pre="pen2" fijo tipo={tipo} cExt={r.cExt} dExt={circ ? r.cExt : r.dExt} />
           <Row label="Material · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
           {r.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
           {r.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
@@ -369,7 +369,7 @@ export function SpoolCompensacion() {
           <Row label="① Chapa de acero de la compensación, espesor e" color={C.out} unit="" bold>{du.circ ? na : r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
           <Row label="① Tubo de acero (circular): ØDN · ØDe × e · tipo" color={C.out} unit="" bold>{!du.circ ? na : tub === 'fuera' ? 'e1 fuera de tabla (máx. 14,5)' : t ? `${dnTubo} · Ø${fmt(t.De, 1)}×${fmt(t.e, 2)} · ${t.tipo === 'tubo' ? 'Sch ' + t.sch : 'barra hueca'}` : dnTubo != null ? 'Sin tubo en la tabla 3S-1' : ''}</Row>
           <Row label="② Codo de acero 90° (circular, si el spool cambia de dirección): ØDN · radio largo / corto" color={C.out} unit="" bold>{!du.circ ? na : codo ? `${dnCodo} · R ${fmt(codo.largo.R, 1)} / R ${fmt(codo.corto.R, 1)}` : dnTubo != null ? 'Sin codo normalizado para ese ØDN' : ''}</Row>
-          <FilasBrida pre="spoolb" tipo={du.tipo} cExt={r.cExt} dExt={du.circ ? r.cExt : r.dExt} />
+          <FilasBrida pre="spoolb" fijo tipo={du.tipo} cExt={r.cExt} dExt={du.circ ? r.cExt : r.dExt} />
           {NOTA_PEN('Vista de conjunto de las fichas «Penetraciones tipo 2», «Tubo de acero para compensaciones», «Codos de acero para compensaciones» y las bridas 6A/7A. El spool lleva bridas en ambos extremos, una de ellas suelta para fijar a la estructura (longitud mínima 200 mm). El tubo y el codo se eligen con el primer ØDN normalizado ≥ el Ø del conducto; revisar si el proyecto fija otro.')}
           <Fila3D id="spool" escena={r.cExt != null && r.dExt != null && du.thk != null && r.e != null ? escenaPenetracion({ tipo: du.tipo, cExt: r.cExt, dExt: r.dExt, thk: du.thk, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>

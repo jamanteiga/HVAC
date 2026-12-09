@@ -15,8 +15,8 @@ import { useDa, useDb } from './dimTrabajo';
  * Brida que corresponde a un ducto según sea estanco o no (hojas 6A y 7A). Se calcula con las medidas EXTERIORES del ducto.
  * Con `pedirDucto` pide el tipo de ducto y sus medidas en la propia ficha; si no, se las pasa la ficha (cExt = Ø o ancho, dExt = alto).
  */
-export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = false, tipo0 = 'rectangular' }: { pre: string; tipo?: PenTipo; cExt?: number | null; dExt?: number | null; est0?: 'no' | 'si'; pedirDucto?: boolean; tipo0?: PenTipo }) {
-  const [est, setEst] = usePS<'no' | 'si'>(pre + '.est', est0), [f, setF] = usePS(pre + '.f', '35');
+export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = false, tipo0 = 'rectangular', fijo = false }: { fijo?: boolean; pre: string; tipo?: PenTipo; cExt?: number | null; dExt?: number | null; est0?: 'no' | 'si'; pedirDucto?: boolean; tipo0?: PenTipo }) {
+  const [est0s, setEst] = usePS<'no' | 'si'>(pre + '.est', est0), est = fijo ? 'si' : est0s, [f, setF] = usePS(pre + '.f', '35');
   const [tp, setTp] = usePS<PenTipo>(pre + '.tp', tipo0), [c, setC] = useDa(pre + '.c', ''), [d, setD] = useDb(pre + '.d', '');
   const forma = pedirDucto ? tp : tipo ?? 'rectangular';
   const cc = pedirDucto ? parseNum(c) : cExt ?? null, dd = pedirDucto ? parseNum(d) : dExt ?? null;
@@ -48,7 +48,9 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
     {pedirDucto && <Row label="Ducto de la unión: tipo" color={C.in} unit="">{sel(tp, setTp as never, [['rectangular', 'Rectangular'], ['circular', 'Circular'], ['oval', 'Oval']])}</Row>}
     {pedirDucto && <Row label={circ ? 'ØDe · diámetro exterior del ducto' : 'Ancho exterior del ducto'} color={C.in} unit="mm">{inp(c, setC)}</Row>}
     {pedirDucto && !circ && <Row label="Alto exterior del ducto" color={C.in} unit="mm">{inp(d, setD)}</Row>}
-    <Row label="Ducto de la unión (define la brida)" color={C.in} unit="">{sel(est, setEst as never, [['no', 'No estanco'], ['si', 'Estanco']])}</Row>
+    {fijo
+      ? <Row label="Ducto de la unión (define la brida)" color={C.mid} unit="">Estanco · brida estanca soldada al ducto (det. 6F-2)</Row>
+      : <Row label="Ducto de la unión (define la brida)" color={C.in} unit="">{sel(est, setEst as never, [['no', 'No estanco'], ['si', 'Estanco']])}</Row>}
     <Row label={`F · ancho de la brida (mínimo ${F_MIN})`} color={C.in} unit="mm">{inp(f, setF)}</Row>
     <Row label="Brida correspondiente" color={C.out} unit="" bold>{hoja ?? 'Los ductos ovales no tienen hoja de brida'}</Row>
     {bc && <Row label="ØD1/ØDi · ØDe · ØDb · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(d1 ?? 0, 0)} · ${fmt(bc.De, 0)} · ${fmt(bc.Db, 0)} · ${bc.n}`}</Row>}
@@ -62,7 +64,7 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
 
 /** Placas de la brida que corresponde a la unión (para el 3D de las penetraciones); null si no hay hoja de brida o faltan medidas. */
 export function useBridaPen(pre: string, tipo: PenTipo, cExt: number | null, dExt: number | null) {
-  const [est] = usePS<'no' | 'si'>(pre + '.est', 'no'), [f] = usePS(pre + '.f', '35');
+  const [f] = usePS(pre + '.f', '35'); // la brida de una penetración es estanca (det. 6F-2)
   if (tipo === 'oval' || cExt == null || cExt <= 0) return null;
-  return escenaBridaUnion({ forma: tipo === 'circular' ? 'circular' : 'rectangular', cExt, dExt: dExt ?? 0, estanco: est === 'si', f: parseNum(f) ?? F_MIN });
+  return escenaBridaUnion({ forma: tipo === 'circular' ? 'circular' : 'rectangular', cExt, dExt: dExt ?? 0, estanco: true, f: parseNum(f) ?? F_MIN });
 }

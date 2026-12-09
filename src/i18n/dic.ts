@@ -1,5 +1,6 @@
 /** Diccionario [español, gallego, inglés]. En las claves, «{}» = un número y «{*}» = un texto libre (se traduce si está en el diccionario). */
 export const DIC: [string, string, string][] = [
+  ["Estanco · brida estanca soldada al ducto (det. 6F-2)", "Estanco · brida estanca soldada ao conduto (det. 6F-2)", "Watertight · watertight flange welded to the duct (det. 6F-2)"],
   ["UNIÓN BRIDADA CON CONDUCTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)", "UNIÓN BRIDADA CON CONDUCTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)", "FLANGED JOINT WITH FABRICATED NWT DUCT (FLANGED JOINT ASSY, DET. 2A-3)"],
   ["Unión bridada con conducto fabricado (2A-3)", "Unión con brida con conduto fabricado (2A-3)", "Flanged joint with fabricated duct (2A-3)"],
   ["Unión bridada con conducto fabricado (det. 2A-3)", "Unión con brida con conduto fabricado (det. 2A-3)", "Flanged joint with fabricated duct (det. 2A-3)"],

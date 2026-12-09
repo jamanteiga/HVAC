@@ -1,5 +1,6 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Estanco · brida estanca soldada al ducto (det. 6F-2)": "Estanque · flange estanque soldada ao duto (det. 6F-2)",
   "UNIÓN BRIDADA CON CONDUCTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)": "UNIÃO FLANGEADA COM DUTO FABRICADO NWT (FLANGED JOINT ASSY, DET. 2A-3)",
   "Unión bridada con conducto fabricado (2A-3)": "União flangeada com duto fabricado (2A-3)",
   "Unión bridada con conducto fabricado (det. 2A-3)": "União flangeada com duto fabricado (det. 2A-3)",
