@@ -1,5 +1,8 @@
 /** Traducciones al portugués de Brasil indexadas por el texto en español. Lo que falte cae a gallego. */
 export const PT: Record<string, string> = {
+  "Lado A = valor de C": "Lado A = valor de C",
+  "Lado B = valor de D": "Lado B = valor de D",
+  "Ø exterior = valor de C": "Ø exterior = valor de C",
   "Lado A = C = {}": "Lado A = C = {}",
   "Lado B = D = {}": "Lado B = D = {}",
   "Ø exterior = C = {}": "Ø exterior = C = {}",

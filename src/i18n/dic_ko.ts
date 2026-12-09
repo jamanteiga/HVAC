@@ -1,5 +1,8 @@
 /** Traducciones al coreano indexadas por el texto en español. Lo que falte cae a inglés. */
 export const KO: Record<string, string> = {
+  "Lado A = valor de C": "A변 = C 값",
+  "Lado B = valor de D": "B변 = D 값",
+  "Ø exterior = valor de C": "외경 Ø = C 값",
   "Lado A = C = {}": "A변 = C = {}",
   "Lado B = D = {}": "B변 = D = {}",
   "Ø exterior = C = {}": "외경 Ø = C = {}",
