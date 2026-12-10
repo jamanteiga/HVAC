@@ -897,8 +897,13 @@ export function cajaSuministro(nom: number, nom2: number, B: number, e: number =
   // Velocidad en la caja A × B (< 2 m/s) y B mínima que cumple a la vez A ≤ 3,5·B y v < 2 m/s (BminTotal, en mm enteros; el redondeo a 0 o 5 se aplica solo a las medidas finales con espesor).
   const q = Q != null && Q > 0 ? Q / 3600 : null, vCaja = q != null ? q / (A * B / 1e6) : null;
   const BminRel = Math.ceil(A / DIF_RELACION_MAX - 1e-9), BminVel = q != null ? Math.floor(q * 1e6 / (DIF_VEL_MAX * A) + 1e-9) + 1 : null;
+  // Transformación contra la caja: A final − 2·25 por B final − 2·25. Su velocidad también debe ser < 2 m/s; como At depende de A (fijo), se obtiene el Bt mínimo, de ahí el B final mínimo (a 0 o 5) y el B nominal mínimo que lo da.
+  const At = Aext - 2 * TRANSF_MENOS, Bt = Bext - 2 * TRANSF_MENOS;
+  const vTrans = q != null && At > 0 && Bt > 0 ? q / (At * Bt / 1e6) : null, okVelTrans = vTrans == null ? null : vTrans < DIF_VEL_MAX;
+  let BminTrans: number | null = null;
+  if (q != null && At > 0) { const BtMin = Math.floor(q * 1e6 / (DIF_VEL_MAX * At) + 1e-9) + 1, BextMin = c5(BtMin + 2 * TRANSF_MENOS); BminTrans = Math.floor(BextMin - 5 - 2 * e + 1e-9) + 1; }
   const okB = B >= A / DIF_RELACION_MAX - 1e-9, okVelCaja = vCaja == null ? null : vCaja < DIF_VEL_MAX;
-  return { CD, C, mayor, menor, A, fondo, At: Aext - 2 * TRANSF_MENOS, Bt: Bext - 2 * TRANSF_MENOS, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.max(BminRel, BminVel ?? 0), okTotal: okB && okVelCaja !== false, e, Aext, Bext, fondoExt };
+  return { CD, C, mayor, menor, A, fondo, At, Bt, Bmin: BminRel, okB, vCaja, okVelCaja, vTrans, okVelTrans, BminVel, BminTrans, BminTotal: Math.max(BminRel, BminVel ?? 0, BminTrans ?? 0), okTotal: okB && okVelCaja !== false && okVelTrans !== false, e, Aext, Bext, fondoExt };
 }
 /** Tabla 15J-1: materiales del aislamiento de las cajas (hoja 15G). */
 export const MAT_15J: { id: number; desc: string; nota?: string }[] = [

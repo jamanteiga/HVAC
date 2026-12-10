@@ -333,10 +333,12 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           <Row label={sum ? 'Fondo de la caja = 100 + C + 100 (nominal)' : 'Fondo de la caja = 25 + C + 25 (nominal)'} color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
           <Row label="B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
           <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
-          <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
+          <Row label="B mínima por velocidad en la transformación (v < 2 m/s; transformación = A final − 50 × B final − 50)" color={C.mid} unit="mm">{cj && cj.BminTrans != null ? String(cj.BminTrans) : ''}</Row>
+          <Row label="B mínima de la caja (A ≤ 3,5·B, v caja < 2 m/s y v transformación < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
           <Row label="B · adoptada para la caja (comprueba A/B y v)" color={C.out} unit="mm" bold>{cj && B != null ? `${B} · ${ok(cj.okTotal)}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
+          <Row label="v · velocidad en la transformación = Q / (ancho·alto) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vTrans != null ? `${fmt(cj.vTrans, 4)} · ${ok(cj.okVelTrans)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
 <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, fontWeight: 700 }}>MEDIDAS FINALES DE LA CAJA PARA FABRICACIÓN (NOMINAL + 2·e, REDONDEADAS HACIA ARRIBA A 0 O 5)</td></tr>
           <Row label="A final · lado de la caja (A + 2·e, a 0 o 5)" color={cFin} unit="mm" bold>{cj ? `${cj.Aext} (calculada ${cj.A})` : ''}</Row>
