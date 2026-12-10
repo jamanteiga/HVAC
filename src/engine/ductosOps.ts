@@ -144,3 +144,22 @@ export function filtrarDuctos(rows: DuctRow[], f: FiltroDuctos, conAviso: Set<st
   }
   return ok;
 }
+
+
+/** Estado de cumplimiento de cada línea para colorear el árbol: rojo (no cumple), azul (de acuerdo a Cliente: velocidad alta pero ØDh del diagrama cumplido), verde (OK). */
+export type ColorArbol = 'rojo' | 'azul' | 'verde';
+const PESO: Record<ColorArbol, number> = { verde: 1, azul: 2, rojo: 3 };
+export function colorPropio(c: { state: string; dhOk: boolean | null }): ColorArbol | null {
+  if (c.dhOk === false || (c.state === 'high' && c.dhOk !== true)) return 'rojo';
+  if (c.state === 'high') return 'azul';
+  return c.state !== 'none' || c.dhOk != null ? 'verde' : null;
+}
+/** Color de cada nodo: el peor entre el suyo y el de todos sus descendientes (rojo > azul > verde), de modo que una rama con un tramo rojo queda en rojo. */
+export function coloresArbol(rows: DuctRow[], design: Parameters<typeof calcDuct>[1]): Map<string, ColorArbol> {
+  const enl = (r: DuctRow) => r.continuaDe || r.padre || null;
+  const byId = new Map(rows.map(r => [r.uid, r]));
+  const out = new Map<string, ColorArbol>();
+  const sube = (uid: string | null, col: ColorArbol) => { const vis = new Set<string>(); while (uid && byId.has(uid) && !vis.has(uid)) { vis.add(uid); const a = out.get(uid); if (!a || PESO[col] > PESO[a]) out.set(uid, col); uid = enl(byId.get(uid)!); } };
+  for (const r of rows) { const c = colorPropio(calcDuct(r, design)); if (c) sube(r.uid, c); }
+  return out;
+}

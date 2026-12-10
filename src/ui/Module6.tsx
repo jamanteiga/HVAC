@@ -334,6 +334,20 @@ function Buscador({ ir }: { ir?: (num: string) => void }) {
   );
 }
 
+/** Cabecera con migas de pan: 6 · Componentes › 6.15 · Reducciones › 6.15.1 · …; cada nivel anterior es un enlace. */
+function Migas({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
+  const me = SECCIONES.find(x => x.sub === sub)!;
+  const cadena: { num: string; texto: string }[] = [{ num: '6', texto: '6 · Componentes' }];
+  if (me.padre) { const pa = SECCIONES.find(x => x.num === me.padre)!; cadena.push({ num: pa.num, texto: `${pa.num} · ${pa.titulo}` }); }
+  const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
+  return (
+    <nav aria-label="Ruta" data-testid="migas6" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
+      {cadena.map(c => <React.Fragment key={c.num}><button type="button" style={enlace} title="Ir a este nivel" onClick={() => ir?.(c.num)}>{c.texto}</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span></React.Fragment>)}
+      <Title3 aria-current="page">{`${me.num} · ${me.titulo}`}</Title3>
+    </nav>
+  );
+}
+
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const favs = useFavM6(); const esFav = favs.fav.includes(sub);
   useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -351,7 +365,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
     <TituloCtx.Provider value={tituloPag}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} />
-      <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Title3>{(() => { const i = SECCIONES.findIndex(x => x.sub === sub); return `${SECCIONES[i].num} · ${SECCIONES[i].titulo}`; })()}</Title3>
+      <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Migas sub={sub} ir={ir} />
         <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}

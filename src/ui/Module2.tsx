@@ -22,7 +22,7 @@ import type { ImportResult } from '../io/importExcel';
 import { importDucts, importDuctosExportados, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
 import { sizeDuct, Method } from '../engine/sizing';
 import { incumplimientos } from '../engine/incumplimientos';
-import { duplicarRama, filtrarDuctos, FILTRO_VACIO, hayFiltro, FiltroDuctos } from '../engine/ductosOps';
+import { duplicarRama, coloresArbol, filtrarDuctos, FILTRO_VACIO, hayFiltro, FiltroDuctos } from '../engine/ductosOps';
 import { BarraFiltros, DialogoLote, DialogoRedim } from './m2_ops';
 
 const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
@@ -167,6 +167,7 @@ function Ducts() {
   useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
   const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
   const filasGrid = rows.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
+  const colArb = useMemo(() => coloresArbol(p.ducts, d), [p.ducts, d]);
   const orden = ordenArbol(p.ducts).filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
   const anchoMin = 322 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
@@ -199,7 +200,7 @@ function Ducts() {
             draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.uid); setArr(r.uid); }} onDragEnd={() => { setArr(null); setDz(null); }}
             onDragOver={e => { if (!arr || arr === r.uid || descendientes(p.ducts, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
             onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona); setArr(null); setDz(null); }}
-            style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, fontWeight: on ? 600 : 400 }}>
+            style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: colArb.get(r.uid) ? FONDO_ARBOL[colArb.get(r.uid)!] : on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, borderLeft: colArb.get(r.uid) ? `4px solid ${BORDE_ARBOL[colArb.get(r.uid)!]}` : undefined, outline: on && colArb.get(r.uid) ? '2px solid var(--brand, #0067c0)' : undefined, outlineOffset: -2, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
             {conHijos.has(r.uid)
               ? <span role="button" aria-label={cerr.has(r.uid) ? 'Expandir' : 'Contraer'} title={cerr.has(r.uid) ? 'Expandir ramales (también en la tabla)' : 'Contraer ramales (también en la tabla)'} onClick={e => { e.stopPropagation(); alternar(r.uid); }}
@@ -440,6 +441,9 @@ function Tables() {
   );
 }
 
+/** Colores del árbol: rojo no cumple · azul de acuerdo a Cliente · verde OK (el peor de la rama). */
+const FONDO_ARBOL = { rojo: 'rgba(255,90,90,.28)', azul: 'rgba(90,160,240,.32)', verde: 'rgba(60,200,90,.24)' } as const;
+const BORDE_ARBOL = { rojo: '#dc2626', azul: '#2f7fd8', verde: '#16a34a' } as const;
 /** Hasta este nº de filas la tabla de ductos crece con su contenido; por encima, altura fija con scroll interno. */
 const MAX_FILAS_AUTO = 60;
 export function Module2() {

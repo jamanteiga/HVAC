@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { duplicarRama, subarbol, propuestaRedimension, aplicarRedimension, filtrarDuctos, FILTRO_VACIO } from './ductosOps';
+import { duplicarRama, coloresArbol, subarbol, propuestaRedimension, aplicarRedimension, filtrarDuctos, FILTRO_VACIO } from './ductosOps';
 import { normalizarDuctos } from './ducts';
 import { newDuct } from '../store';
 import { defaultDesign } from './defaults';
@@ -64,5 +64,18 @@ describe('filtros', () => {
     expect([...filtrarDuctos(rows, { ...FILTRO_VACIO, estado: 'aprobado' }, new Set())].sort()).toEqual(['p', 'r']);
     expect([...filtrarDuctos(rows, { ...FILTRO_VACIO, soloAvisos: true }, new Set(['t']))]).toEqual(['t']);
     expect(filtrarDuctos(rows, FILTRO_VACIO, new Set()).size).toBe(4);
+  });
+});
+
+describe('coloresArbol', () => {
+  it('rojo > azul > verde y sube por la rama', () => {
+    const base = { uid: '', id: 1, bloque: '', sistema: '', forma: 'Circular-espiro', eCaudal: 3000, padre: null, continuaDe: null } as any;
+    const rows = [
+      { ...base, uid: 'a', fDiam: 600, dhDiagrama: 600 },            // verde
+      { ...base, uid: 'b', padre: 'a', fDiam: 200, dhDiagrama: 200 }, // v alta, ØDh cumplido → azul
+      { ...base, uid: 'c', padre: 'a', fDiam: 150, dhDiagrama: 300 }, // ØDh menor → rojo
+    ];
+    const m = coloresArbol(rows, defaultDesign());
+    expect(m.get('b')).toBe('azul'); expect(m.get('c')).toBe('rojo'); expect(m.get('a')).toBe('rojo');
   });
 });
