@@ -877,8 +877,10 @@ export const REJ_EXT_NOM = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 70
 export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: number, Q?: number | null, nom2: number = nom) {
   const lista = tipo === 'sum' ? REJ_SUM_NOM : REJ_EXT_NOM;
   if (!lista.includes(nom) || !lista.includes(nom2) || !(A > 0) || !(B > 0)) return null;
-  const CD = nom - 8, C = nom2 - 8;
-  return { CD, C, EF: nom + 28, E: nom2 + 28, ...comprobacionesDifusor(CD, A, B, Q, tipo === 'sum' ? 100 : 25, C) };
+  const CD = nom - 8, C = nom2 - 8, extremo = tipo === 'sum' ? 100 : 25;
+  // La caja (conducto NWT) se dimensiona con el mayor de C y D: A ≥ mayor + 2·25; B ≥ A/3,5 (con A como mínimo Amin); longitud ≥ mayor + 2·extremo.
+  const mayor = Math.max(CD, C), Amin = mayor + 2 * DIF_HOLGURA, Bmin = Math.ceil(Math.max(A, Amin) / DIF_RELACION_MAX - 1e-9);
+  return { CD, C, EF: nom + 28, E: nom2 + 28, ...comprobacionesDifusor(CD, A, B, Q, extremo, C), mayor, Amin, Bmin, okHolg: A >= Amin, largoMin: mayor + 2 * extremo };
 }
 /** Tabla 12D-1: materiales de los terminales no comerciales con rejilla o difusor (hoja 12D). */
 export const MAT_12D: { id: number; copic: string; desc: string; nota?: string }[] = [

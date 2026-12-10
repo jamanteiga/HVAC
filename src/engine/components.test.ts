@@ -432,6 +432,16 @@ describe('AVR: velocidad y selección', () => {
 });
 
 describe('terminal con rejilla rectangular', () => {
+  it('rejilla 600 × 400 (hoja 12B): cuello 592 × 392, marco 628 × 428; la caja se dimensiona con el mayor de C y D', () => {
+    const r = terminalRejilla('sum', 600, 600, 250, null, 400)!;
+    expect([r.CD, r.C, r.EF, r.E]).toEqual([592, 392, 628, 428]);
+    expect([r.mayor, r.Amin, r.Bmin, r.largoMin]).toEqual([592, 642, 184, 792]);
+    expect(r.okHolg).toBe(false); expect(terminalRejilla('sum', 600, 642, 250, null, 400)!.okHolg).toBe(true);
+    // el orden en que se escriban no cambia la caja
+    const q = terminalRejilla('sum', 400, 642, 250, null, 600)!; expect([q.CD, q.C, q.Amin, q.largoMin]).toEqual([392, 592, 642, 792]);
+    // B mínima parte de la A introducida si ya supera la mínima
+    expect(terminalRejilla('sum', 600, 700, 250, null, 400)!.Bmin).toBe(200);
+  });
   it('nominal 300 × 100: cuello 292 × 92 (D × C), marco 328 × 128; sin nom2 queda cuadrada', () => {
     const r = terminalRejilla('ext', 300, 370, 150, 600, 100)!;
     expect([r.CD, r.C, r.EF, r.E]).toEqual([292, 92, 328, 128]);

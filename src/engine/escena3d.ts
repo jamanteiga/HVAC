@@ -474,8 +474,8 @@ export function escenaDifusor(p: { N: number; EF: number; GH: number; A: number;
 const TRAMO3 = '#8fb4d9';
 
 /** Terminal con rejilla no comercial (hojas 12B y 12C): conducto NWT A×B (eje X), cuello C×D y marco de rejilla E×F con panel perforado. */
-export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number; C?: number; E?: number }): Escena {
-  const C = p.C ?? p.N, E = p.E ?? p.EF, L = C + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, h = E - 24, g = 10, gy = Math.max(2, Math.round(g * h / w)), d = (Math.min(w / g, h / gy)) * 0.55;
+export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number; C?: number; E?: number; L?: number }): Escena {
+  const C = p.C ?? p.N, E = p.E ?? p.EF, L = p.L ?? C + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, h = E - 24, g = 10, gy = Math.max(2, Math.round(g * h / w)), d = (Math.min(w / g, h / gy)) * 0.55;
   const ag = Array.from({ length: g * gy }, (_, i) => ({ x: ((i % g) - (g - 1) / 2) * (w / g), y: (Math.floor(i / g) - (gy - 1) / 2) * (h / gy), d }));
   return { piezas: [
     { k: 'secciones', nombre: 'Conducto NWT', secs: [{ s: { t: 'rect', w: p.A, h: p.B, cy }, z: -L / 2 }, { s: { t: 'rect', w: p.A, h: p.B, cy }, z: L / 2 }], eje: 'x', color: TRAMO3 },

@@ -317,18 +317,20 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
               {!mismo && <span><span style={{ display: 'inline-block', width: 12, height: 12, background: cLargo, border: '1px solid #888', verticalAlign: 'middle', marginRight: 4 }} />Columna del largo (C y E){` · ${N2}`}</span>}
             </div>
           </td></tr>
-          <Row label={`Dimensión nominal a lo ancho, lado D y F (tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label="Dimensión nominal a lo largo del conducto, lado C y E (vacío = igual: rejilla cuadrada)" color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label={`Ancho de la rejilla (lado D y F, tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
+          <Row label={`Largo de la rejilla (lado C y E, tabla ${tab}; vacío = igual: rejilla cuadrada)`} color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
           <Row label="B · altura del conducto NWT" color={C.in} unit="mm">{inp(bs, setB)}</Row>
           <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
           <Row label="C – D · cuello (= nominal − 8)" color={C.out} unit="mm" bold>{r ? `${r.C} × ${r.CD}` : ''}</Row>
           <Row label="E – F · marco de la rejilla (= nominal + 28)" color={C.out} unit="mm" bold>{r ? `${r.E} × ${r.EF}` : ''}</Row>
+          <Row label="A mínima del conducto NWT = mayor de C y D + 2·25" color={C.out} unit="mm" bold>{r ? String(r.Amin) : ''}</Row>
+          <Row label="B mínima del conducto NWT = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{r ? String(r.Bmin) : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
-          <Row label="Holgura mínima de 25 mm a cada lado del cuello (A ≥ D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
+          <Row label="Holgura mínima de 25 mm a cada lado del cuello mayor (A ≥ mayor de C y D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
           <Row label="Velocidad en el conducto A × B (informativa)" color={C.mid} unit="m/s">{r && r.v != null ? fmt(r.v, 2) : ''}</Row>
-          <Row label={`Longitud mínima del conducto en el tramo del terminal (C + 2·${sum ? 100 : 25})`} color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
+          <Row label={`Longitud mínima del conducto en el tramo del terminal (mayor de C y D + 2·${sum ? 100 : 25})`} color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
@@ -336,9 +338,9 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
             </table>
           </td></tr>
           <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
-          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: en una rejilla rectangular (p. ej. 600×400) cada lado entra en su columna (ancho → D y F; largo → C y E).`)}
+          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: en una rejilla rectangular (p. ej. 600×400) cada lado entra en su columna (ancho → D y F; largo → C y E); la caja se dimensiona con el mayor de C y D.`)}
           {sum && notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
-          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, C: r.C, E: r.E, A, B, extremo: sum ? 100 : 25 }) : null} />
+          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, C: r.C, E: r.E, A, B, extremo: sum ? 100 : 25, L: r.largoMin }) : null} />
         </tbody>
       </table>
     </Card>
