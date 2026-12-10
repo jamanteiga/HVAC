@@ -296,7 +296,7 @@ export function CajaSuministro() {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL (DET. 12B-1 Y 12B-2, TABLA 12B-1)</th></tr></thead>
         <tbody>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-            <FotoCotas cfg={COTAS.rej12b1} alt="Terminal con rejilla (det. 12B-1)" style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
+            <FotoCotas cfg={COTAS.rej12b1} alt="Terminal con rejilla (det. 12B-1)" style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj && B != null ? `A = ${cj.A}\nB = ${B}\nC = ${cj.mayor}\nFondo = ${cj.fondo}` : null }} mal={['T']} />
             <FotoCotas cfg={COTAS.rej12b2} alt="Terminal con rejilla (det. 12B-2)" style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
           </div>)}
           <tr className="una-ancho"><td colSpan={3} style={{ padding: 8, background: '#fff' }}>
