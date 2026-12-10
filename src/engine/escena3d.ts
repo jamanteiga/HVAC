@@ -19,7 +19,7 @@ export type Pieza =
   | { k: 'revol'; nombre: string; perfil: [number, number][]; color: string }
   | { k: 'tronco'; nombre: string; s1: SecT; s2: SecT; z1: number; z2: number; color: string; cx?: number }
   | { k: 'codo2r'; nombre: string; A: number; B: number; A1: number; R1: number; color: string }
-  | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean }
+  | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean; /** giro alrededor de X (rad) y desplazamiento en Y, aplicados antes de dz */ rotX?: number; dy?: number }
   | { k: 'codoLiso'; nombre: string; De: number; e: number; R: number; Z: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
 export interface Escena { piezas: Pieza[]; nota?: string }
@@ -474,15 +474,26 @@ export function escenaDifusor(p: { N: number; EF: number; GH: number; A: number;
 const TRAMO3 = '#8fb4d9';
 
 /** Terminal con rejilla no comercial (hojas 12B y 12C): conducto NWT A×B (eje X), cuello C×D y marco de rejilla E×F con panel perforado. */
-export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number; C?: number; E?: number; L?: number }): Escena {
-  const C = p.C ?? p.N, E = p.E ?? p.EF, L = p.L ?? C + 2 * p.extremo, neck = 40, ALU = '#c9d1d9', cy = -p.B / 2, w = p.EF - 24, h = E - 24, g = 10, gy = Math.max(2, Math.round(g * h / w)), d = (Math.min(w / g, h / gy)) * 0.55;
+export function escenaRejilla(p: { N: number; EF: number; A: number; B: number; extremo: number; C?: number; E?: number; L?: number; e?: number; At?: number; Bt?: number }): Escena {
+  const C = p.C ?? p.N, E = p.E ?? p.EF, L = p.L ?? C + 2 * p.extremo, e = p.e ?? 1.5, neck = 40, ALU = '#c9d1d9', w = p.EF - 24, h = E - 24, g = 10, gy = Math.max(2, Math.round(g * h / w)), d = (Math.min(w / g, h / gy)) * 0.55;
+  const At = p.At ?? p.A - 50, Bt = p.Bt ?? p.B - 50, yt = p.B / 2;
   const ag = Array.from({ length: g * gy }, (_, i) => ({ x: ((i % g) - (g - 1) / 2) * (w / g), y: (Math.floor(i / g) - (gy - 1) / 2) * (h / gy), d }));
+  // Caja A (x) × B (y) × fondo L (z), centrada; la rejilla va en la cara superior A × fondo y la transformación en el extremo z = −L/2.
+  const cara = { t: 'rect' as const, w: p.A, h: L };
   return { piezas: [
-    { k: 'secciones', nombre: 'Conducto NWT', secs: [{ s: { t: 'rect', w: p.A, h: p.B, cy }, z: -L / 2 }, { s: { t: 'rect', w: p.A, h: p.B, cy }, z: L / 2 }], eje: 'x', color: TRAMO3 },
-    { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: C }, pared: 1.5, largo: neck, z: neck / 2, color: GALV },
-    { k: 'placa', nombre: 'Marco E×F', forma: { t: 'rect', w: p.EF, h: E }, hueco: { t: 'rect', w, h }, t: 3, z: neck + 1.5, color: ALU },
-    { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h }, agujeros: ag, t: 1.5, z: neck + 1.5, color: ALU },
-  ], nota: 'Terminal con rejilla no comercial (hojas 12B/12C): conducto NWT A × B (dibujado detrás), cuello C × D, marco E × F y rejilla de aletas, representada como panel perforado. Esquemático.' };
+    { k: 'placa', nombre: 'Lateral de la caja (x +)', forma: { t: 'rect', w: L, h: p.B }, t: e, z: p.A / 2 - e / 2, color: GALV, ejeX: true },
+    { k: 'placa', nombre: 'Lateral de la caja (x −)', forma: { t: 'rect', w: L, h: p.B }, t: e, z: -p.A / 2 + e / 2, color: GALV, ejeX: true },
+    { k: 'placa', nombre: 'Fondo cerrado de la caja', forma: { t: 'rect', w: p.A, h: p.B }, t: e, z: L / 2 - e / 2, color: GALV },
+    { k: 'placa', nombre: 'Extremo de la caja con la transformación', forma: { t: 'rect', w: p.A, h: p.B }, hueco: { t: 'rect', w: At, h: Bt }, t: e, z: -L / 2 + e / 2, color: GALV },
+    { k: 'tubo', nombre: 'Transformación a la caja (A − 50 × B − 50)', forma: { t: 'rect', w: At, h: Bt }, pared: 1.5, largo: 150, z: -L / 2 - 75, color: TRAMO3 },
+    { k: 'grupo', nombre: 'Cara inferior y superior con la rejilla', dz: 0, dy: 0, giro: false, rotX: -Math.PI / 2, piezas: [
+      { k: 'placa', nombre: 'Cara inferior de la caja', forma: cara, t: e, z: -yt + e / 2, color: GALV },
+      { k: 'placa', nombre: 'Cara superior de la caja', forma: cara, hueco: { t: 'rect', w: p.N, h: C }, t: e, z: yt - e / 2, color: GALV },
+      { k: 'tubo', nombre: 'Cuello C×D', forma: { t: 'rect', w: p.N, h: C }, pared: 1.5, largo: neck, z: yt + neck / 2, color: GALV },
+      { k: 'placa', nombre: 'Marco E×F', forma: { t: 'rect', w: p.EF, h: E }, hueco: { t: 'rect', w, h }, t: 3, z: yt + neck + 1.5, color: ALU },
+      { k: 'placa', nombre: 'Rejilla', forma: { t: 'rect', w, h }, agujeros: ag, t: 1.5, z: yt + neck + 1.5, color: ALU },
+    ] },
+  ], nota: `Terminal con rejilla no comercial (hojas 12B/12C): caja ${p.A} × ${p.B} × ${L} mm (A × B × fondo finales, con chapa de ${e} mm), rejilla de aletas en la cara A × fondo (cuello C × D, marco E × F; aletas como panel perforado) y transformación ${At} × ${Bt} mm en un extremo. Esquemático.` };
 }
 
 /** Rejilla Koolair 21SVC sobre conducto circular (hoja 12E): conducto ØD (eje X) con la rejilla L×H de espesor A en su generatriz superior. */

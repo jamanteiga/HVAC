@@ -370,7 +370,7 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           </td></tr>
           {notaJ('Notas: para los materiales, ver la tabla 15J-1. Para la fabricación de los terminales, ver las hojas 12A, 12B y 12C. Para el aislamiento acústico de conductos fabricados, ver la hoja 15C.')}
           {notaJ('(1) El adhesivo se aplicará así: ID 1 – para pegar el ID 4 a la chapa de acero del conducto o tronco. (2) Para usar con el aislamiento de la hoja 15H.')}
-          <Fila3D id={pre} escena={r && cj && B != null ? escenaRejilla({ N: cj.mayor, EF: Math.max(N, N2), C: cj.menor, E: Math.min(N, N2), A: cj.Aext, B: cj.Bext, extremo, L: cj.fondoExt }) : null} />
+          <Fila3D id={pre} escena={r && cj && B != null ? escenaRejilla({ N: cj.mayor, EF: Math.max(N, N2), C: cj.menor, E: Math.min(N, N2), A: cj.Aext, B: cj.Bext, extremo, L: cj.fondoExt, e: E ?? undefined, At: cj.At, Bt: cj.Bt }) : null} />
         </tbody>
       </table>
     </Card>

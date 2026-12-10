@@ -109,7 +109,7 @@ function objetoPieza(p: Pieza): THREE.Object3D {
   } else if (p.k === 'loft') {
     return loft3d(p);
   } else if (p.k === 'grupo') {
-    p.piezas.forEach(q => g.add(objetoPieza(q))); g.rotation.y = p.giro ? Math.PI : 0; g.position.z = p.dz;
+    p.piezas.forEach(q => g.add(objetoPieza(q))); g.rotation.y = p.giro ? Math.PI : 0; if (p.rotX) g.rotation.x = p.rotX; g.position.z = p.dz; if (p.dy) g.position.y = p.dy;
   } else if (p.k === 'codo2r') {
     return codo2r3d(p);
   }
