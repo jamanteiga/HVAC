@@ -885,11 +885,15 @@ export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: 
 /** Caja del terminal de suministro con rejilla (hoja 12B). Solo cuentan los valores C–D de la tabla 12B-1 (E–F son para conducto circular) y se toma el mayor de los dos:
  *  A = 25 + D + 25 (lado), fondo = 100 + C + 100, B ≥ A/3,5. Son medidas nominales; a ellas se suma el espesor de la chapa (1,5 mm en cajas) por cada lado. */
 export const CAJA_ESP = 1.5;
-export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP) {
+export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP, Q?: number | null) {
   if (!REJ_SUM_NOM.includes(nom) || !REJ_SUM_NOM.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
   const CD = nom - 8, C = nom2 - 8, mayor = Math.max(CD, C), A = mayor + 2 * DIF_HOLGURA, fondo = mayor + 2 * DIF_EXTREMO;
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  return { CD, C, mayor, A, fondo, Bmin: Math.ceil(A / DIF_RELACION_MAX - 1e-9), okB: B >= A / DIF_RELACION_MAX - 1e-9, e, Aext: r2(A + 2 * e), Bext: r2(B + 2 * e), fondoExt: r2(fondo + 2 * e) };
+  // Velocidad en la caja A × B (< 2 m/s) y B mínima que cumple a la vez A ≤ 3,5·B y v < 2 m/s.
+  const q = Q != null && Q > 0 ? Q / 3600 : null, vCaja = q != null ? q / (A * B / 1e6) : null;
+  const BminRel = Math.ceil(A / DIF_RELACION_MAX - 1e-9), BminVel = q != null ? Math.floor(q * 1e6 / (DIF_VEL_MAX * A) + 1e-9) + 1 : null;
+  const okB = B >= A / DIF_RELACION_MAX - 1e-9, okVelCaja = vCaja == null ? null : vCaja < DIF_VEL_MAX;
+  return { CD, C, mayor, A, fondo, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.max(BminRel, BminVel ?? 0), okTotal: okB && okVelCaja !== false, e, Aext: r2(A + 2 * e), Bext: r2(B + 2 * e), fondoExt: r2(fondo + 2 * e) };
 }
 /** Tabla 15J-1: materiales del aislamiento de las cajas (hoja 15G). */
 export const MAT_15J: { id: number; desc: string; nota?: string }[] = [

@@ -278,7 +278,7 @@ export function CajaSuministro() {
   const noms = REJ_SUM_NOM, tab = '12B-1';
   const [nom, setNom] = usePS('rjs.n', '300'), [nom2s, setNom2] = usePS('rjs.n2', ''), [bs, setB] = usePS('rjs.b', '250'), [es, setE] = usePS('rjs.e', '1.5'), [qs, setQ] = usePS('rjs.q', '');
   const B = parseNum(bs), E = parseNum(es), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
-  const cj = B != null && E != null ? cajaSuministro(N, N2, B, E) : null;
+  const cj = B != null && E != null ? cajaSuministro(N, N2, B, E, Q) : null;
   const r = cj && B != null ? terminalRejilla('sum', N, cj.A, B, Q, N2) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
@@ -330,7 +330,9 @@ export function CajaSuministro() {
           <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="Velocidad en el conducto A × B (informativa)" color={C.mid} unit="m/s">{r && r.v != null ? fmt(r.v, 2) : ''}</Row>
+          <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 2)} · ${ok(cj.okVelCaja)}` : ''}</Row>
+          <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
+          <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
@@ -338,7 +340,7 @@ export function CajaSuministro() {
             </table>
           </td></tr>
           <FilasVelTerminal k="rjs.vel" def={CRIT_DIF} v={r && r.v != null ? r.v : null} sinMin />
-          {notaJ('Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.')}
+          {notaJ('Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.')}
           {notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
           {notaJ('Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con C y D iguales al mayor valor C–D de la tabla 12B-1; a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
           <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, textAlign: 'center', fontWeight: 700 }}>AISLAMIENTO DE LA CAJA (HOJA 15G: DET. 15G-1, 15G-2 Y 15G-3; TABLA 15J-1)</td></tr>
