@@ -36,7 +36,8 @@ interface Props {
   onChange: (id: string, field: string, value: any) => void;
   sinBotonesFila?: boolean; onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
-  onReady?: (api: any) => void; fit?: boolean; zebra?: boolean; /** Relleno horizontal de celda y cabecera (px); por defecto el del tema. */ pad?: number;
+  onReady?: (api: any) => void; autoAlto?: boolean;  // la tabla crece con sus filas (sin scroll interno); el scroll lo hace el contenedor
+  fit?: boolean; zebra?: boolean; /** Relleno horizontal de celda y cabecera (px); por defecto el del tema. */ pad?: number;
   menu?: { label: string; onClick: (id: string) => void }[];
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
@@ -97,7 +98,7 @@ export function DataGrid(p: Props) {
   const mostrar = () => { const a = api.current; if (!a || !sel) return; const n = a.getRowNode(sel); if (n) { if (!n.isSelected()) n.setSelected(true, true); a.ensureNodeVisible(n, 'middle'); } };
   useEffect(() => { mostrar(); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: p.autoAlto ? 'auto' : '100%', gap: 6 }}>
       <Toolbar size="small" style={{ background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', flexWrap: 'wrap' }}>
         {!p.sinBotonesFila && p.onAdd && <Tooltip content="Añadir línea al final" relationship="label"><ToolbarButton icon={<Add24Regular />} onClick={p.onAdd}>Añadir</ToolbarButton></Tooltip>}
         {!p.sinBotonesFila && p.onInsert && <ToolbarButton icon={<ArrowUp24Regular />} disabled={!sel} onClick={() => sel && p.onInsert!(sel, 'above')}>Insertar encima</ToolbarButton>}
@@ -114,8 +115,9 @@ export function DataGrid(p: Props) {
         {hit && <span style={{ fontSize: 12, color: hit.n ? 'var(--subtle)' : 'var(--err)' }}>{hit.n ? `${hit.n}/${hit.de}` : 'Sin resultados'}</span>}
         <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--subtle)', paddingRight: 8 }}>{p.message ?? `${p.rows.length} filas`}</span>
       </Toolbar>
-      <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
+      <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={p.autoAlto ? undefined : { flex: 1, minHeight: 0 }}>
         <AgGridReact
+          domLayout={p.autoAlto ? 'autoHeight' : undefined}
           onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
           theme={p.pad != null ? gridThemeFor(theme, custom).withParams({ cellHorizontalPadding: p.pad }) : gridThemeFor(theme, custom)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={p.multi ? { mode: 'multiRow', checkboxes: true, headerCheckbox: true, enableClickSelection: true } : { mode: 'singleRow', checkboxes: false, enableClickSelection: true }}

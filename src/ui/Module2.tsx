@@ -166,6 +166,7 @@ function Ducts() {
   const ocultas = useMemo(() => { const o = new Set<string>(); cerr.forEach(u => { if (conHijos.has(u)) descendientes(p.ducts, u).forEach(d => o.add(d)); }); return o; }, [cerr, conHijos, p.ducts]);
   useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
   const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
+  const filasGrid = rows.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
   const orden = ordenArbol(p.ducts).filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
   const anchoMin = 322 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
@@ -178,9 +179,10 @@ function Ducts() {
   };
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
-    <div style={{ display: 'flex', gap: 0, height: '100%' }}>
+    <div style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
+    <div style={{ display: 'flex', gap: 0, minHeight: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
-      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8 }}>
+      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, ...(orden.length > MAX_FILAS_AUTO ? { alignSelf: 'stretch', maxHeight: '85vh' } : {}) }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
@@ -222,8 +224,8 @@ function Ducts() {
           <b>Relación de aspecto superior a {MAX_ASPECTO.toString().replace('.', ',')}:1</b> en {avisosAspecto.length === 1 ? 'la línea' : 'las líneas'}:{' '}
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
-        <div style={{ flex: 1, minHeight: 0 }}>
-        <DataGrid fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={rows.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)))} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <div style={filasGrid.length > MAX_FILAS_AUTO ? { height: '85vh' } : undefined}>
+        <DataGrid autoAlto={filasGrid.length <= MAX_FILAS_AUTO} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
@@ -245,6 +247,7 @@ function Ducts() {
       </div>}
       {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
         onSave={patch => { if ((patch.padre ?? null) !== (r.padre ?? null)) { const pp = p.ducts.find(x => x.uid === patch.padre); patch = { ...patch, codigo: nuevaLinea(p.ducts, pp ? (niveles.get(pp.uid) ?? 1) + 1 : 1) }; } update('ducts', r.uid, patch); setDlg(null); }} />; })()}
+    </div>
     </div>
   );
 }
@@ -433,6 +436,8 @@ function Tables() {
   );
 }
 
+/** Hasta este nº de filas la tabla de ductos crece con su contenido; por encima, altura fija con scroll interno. */
+const MAX_FILAS_AUTO = 60;
 export function Module2() {
   const tab = useNav(x => x.tab2), setTab = useNav(x => x.setTab2);
   return (
