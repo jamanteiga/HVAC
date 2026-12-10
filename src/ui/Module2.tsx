@@ -46,7 +46,9 @@ function IndicadorDh(p: any) {
 const MAX_ASPECTO = 3.5;
 
 /** Anchos de columna (px) de la tabla de Conductos. */
-const ANCHOS: Record<string, number> = { id: 36, bloque: 64, sistema: 64, Nivel: 51, codigo: 56, linea: 108, forma: 103, dhDiagrama: 105, velTeorica: 104, eCaudal: 102, fAlto: 78, fAncho: 78, fDiam: 80, 'V calculada en ducto (m/s)': 100, 'ØDh calculado (mm)': 114 };
+const ANCHOS: Record<string, number> = { id: 36, bloque: 56, sistema: 56, Nivel: 46, codigo: 50, linea: 120, forma: 96, dhDiagrama: 92, velTeorica: 92, eCaudal: 92, fAlto: 66, fAncho: 66, fDiam: 70, 'V calculada en ducto (m/s)': 88, 'ØDh calculado (mm)': 100 };
+/** Ancho mínimo (px) al ajustar la tabla a la ventana; Nº línea nunca se estrecha para que se lea completo. */
+const MIN_ANCHO: Record<string, number> = { id: 26, bloque: 28, sistema: 28, Nivel: 24, codigo: 28, linea: 120, forma: 36, dhDiagrama: 40, velTeorica: 40, eCaudal: 40, fAlto: 32, fAncho: 32, fDiam: 32, estado: 44, comentario: 44, Terminal: 44, 'V calculada en ducto (m/s)': 40, 'ØDh calculado (mm)': 42 };
 
 /* ---------------- Conductos ---------------- */
 function Ducts() {
@@ -73,7 +75,7 @@ function Ducts() {
     { headerName: 'Terminal', width: 150, minWidth: 80, editable: false, valueGetter: (x: any) => (x.data?._t ? `${x.data._t.con.estado === 'ok' ? '✔' : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '⚠' : '·'} ${x.data._t.nombre}` : ''), tooltipValueGetter: (x: any) => x.data?._t?.con.texto, cellStyle: (x: any) => paint(x.data?._t ? (x.data._t.con.estado === 'ok' ? COLORS.green : x.data._t.con.estado === 'transicion' || x.data._t.con.estado === 'prioridad' ? '#fde68a' : undefined) : undefined, false), headerTooltip: 'Terminal al final del tramo (se elige en el árbol de la izquierda) y si sus medidas encajan' },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(stateColor(x.data._c.state)) }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
-  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string], minWidth: 36 } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
@@ -148,7 +150,7 @@ function Ducts() {
   useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
   const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
   const orden = ordenArbol(p.ducts).filter(r => !ocultas.has(r.uid));
-  const anchoMin = 394 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
+  const anchoMin = 322 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
   const anchoArbol = anchoUsr ?? anchoMin;
   const arrastrar = (e: React.MouseEvent) => {
@@ -163,7 +165,7 @@ function Ducts() {
       <AvisosImport r={imp} onClose={() => setImp(null)} />
       <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8 }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
-        <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
           <Button size="small" disabled={!sel} onClick={() => ramal()} title="Ramal de la línea seleccionada">+ Ramal</Button>
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
@@ -185,13 +187,13 @@ function Ducts() {
               : <span style={{ width: 14, flex: '0 0 auto' }} />}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
-              style={{ width: 98, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
+              style={{ width: 92, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
               onChange={e => setCaudal(r.uid, e.target.value === '' ? null : Number(e.target.value))}
               style={{ width: 54, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
-            <Button size="small" appearance="subtle" title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
-            <Button size="small" appearance="subtle" title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
+            <Button size="small" appearance="subtle" style={{ minWidth: 24, padding: '0 4px' }} title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
+            <Button size="small" appearance="subtle" style={{ minWidth: 24, padding: '0 4px' }} title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
       </Card>
       <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
@@ -202,7 +204,7 @@ function Ducts() {
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
         <div style={{ flex: 1, minHeight: 0 }}>
-        <DataGrid fit zebra onReady={a => { gridApi.current = a; }} rows={rows.filter(r => !ocultas.has(r.uid))} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid fit pad={4} zebra onReady={a => { gridApi.current = a; }} rows={rows.filter(r => !ocultas.has(r.uid))} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>

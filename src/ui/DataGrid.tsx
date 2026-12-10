@@ -34,7 +34,7 @@ interface Props {
   onChange: (id: string, field: string, value: any) => void;
   sinBotonesFila?: boolean; onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
-  onReady?: (api: any) => void; fit?: boolean; zebra?: boolean;
+  onReady?: (api: any) => void; fit?: boolean; zebra?: boolean; /** Relleno horizontal de celda y cabecera (px); por defecto el del tema. */ pad?: number;
   menu?: { label: string; onClick: (id: string) => void }[];
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
@@ -115,12 +115,22 @@ export function DataGrid(p: Props) {
       <div ref={caja} className={p.zebra ? 'zebra' : undefined} style={{ flex: 1, minHeight: 0 }}>
         <AgGridReact
           onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
-          theme={gridThemeFor(theme, custom)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
+          theme={p.pad != null ? gridThemeFor(theme, custom).withParams({ cellHorizontalPadding: p.pad }) : gridThemeFor(theme, custom)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
           getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
           onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVerticallyAfterEdit
-          onGridSizeChanged={p.fit ? (e => { const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0); if (e.clientWidth < tot) e.api.sizeColumnsToFit(); }) : undefined}
+          onGridSizeChanged={p.fit ? (e => {
+            const tot = e.api.getAllGridColumns().reduce((a, c) => a + (c.getColDef().width ?? 100), 0);
+            if (e.clientWidth < tot) {
+              e.api.sizeColumnsToFit();
+              // El redondeo de sizeColumnsToFit puede pasarse 1-2 px y aparecer el scroll horizontal: se descuenta de la columna más ancha.
+              setTimeout(() => {
+                const cs = e.api.getAllGridColumns(); const ex = cs.reduce((a, c) => a + c.getActualWidth(), 0) - (e.clientWidth - 2);
+                if (ex > 0) { const m = cs.filter(c => !c.getColDef().suppressSizeToFit).sort((a, b) => b.getActualWidth() - a.getActualWidth())[0]; if (m) e.api.setColumnWidths([{ key: m, newWidth: Math.max(m.getMinWidth(), m.getActualWidth() - ex) }]); }
+              }, 60);
+            }
+          }) : undefined}
           onCellKeyDown={(e: any) => {
             const ev = e.event as KeyboardEvent | null; if (!ev) return;
             const inp = ev.target as HTMLInputElement;
