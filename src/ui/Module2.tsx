@@ -92,6 +92,18 @@ function Ducts() {
   // La continuación (2B → 2BC) se coloca justo debajo de su tramo, no al final de la tabla ni tras sus ramales.
   const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(p.ducts, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) }); };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
+  /** Trifurcación: del tramo salen dos ramales distintos y una tercera salida que es su continuación (3B → 3BC); el caudal se reparte a tercios y el tramo suma las tres salidas. */
+  const trifurcar = (base: DuctRow | undefined = sel) => {
+    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, t = q != null ? red(q / 3) : null;
+    const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); continuacion(base);
+    const c = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); // la continuación lleva el resto, de modo que las tres salidas suman exactamente el caudal del tramo
+    if (c && q != null) update('ducts', c.uid, { eCaudal: red(q - 2 * (t as number)) });
+    for (let k = 0; k < 2; k++) {
+      const P = useStore.getState().project.ducts; const b = P.find(r => r.uid === base.uid)!; const nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1; const ds = descendientes(P, b.uid);
+      const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b;
+      crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b) });
+    }
+  };
   const bifurcar = (base: DuctRow | undefined = sel) => {
     if (!base) return; const q = base.eCaudal ?? null; const antes = new Set(useStore.getState().project.ducts.map(r => r.uid));
     continuacion(base);
@@ -167,6 +179,7 @@ function Ducts() {
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>
           <Button size="small" disabled={!conHijos.size} title="Expandir o contraer todos los nodos con ramales" onClick={() => guardaCerr(cerr.size ? new Set() : new Set(conHijos))}>{cerr.size ? 'Expandir todo' : 'Contraer todo'}</Button>
           <Button size="small" disabled={!sel} onClick={() => bifurcar()} title="Bifurca la línea seleccionada: crea su continuación (3B → 3BC) y dos ramales que se reparten su caudal">+ Bifurcar</Button>
+          <Button size="small" disabled={!sel} onClick={() => trifurcar()} title="Trifurca la línea seleccionada: dos ramales y su continuación (3B → 3BC) como tercera salida; el caudal se reparte a tercios">+ Trifurcar</Button>
         </div>
         {sel && <EnlacesComp r={sel} />}
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
@@ -212,7 +225,7 @@ function Ducts() {
       {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
-          {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)], ['Bifurcar (continuación + 2 ramales)', () => bifurcar(mn.r)]].map(([t, f]: any) =>
+          {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)], ['Bifurcar (continuación + 2 ramales)', () => bifurcar(mn.r)], ['Trifurcar (2 ramales + continuación)', () => trifurcar(mn.r)]].map(([t, f]: any) =>
             <div key={t} onClick={() => { setMn(null); f(); }} style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 4 }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>)}
         </div>
       </div>}

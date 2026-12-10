@@ -366,6 +366,8 @@ export const PT: Record<string, string> = {
   "+ Contin.": "+ Contin.",
   "Bifurca la línea seleccionada: crea su continuación ({}B → {}BC) y dos ramales que se reparten su caudal": "Bifurca a linha selecionada: cria sua continuação ({}B → {}BC) e dois ramais que dividem sua vazão",
   "+ Bifurcar": "+ Bifurcar",
+  "Trifurca la línea seleccionada: dos ramales y su continuación ({}B → {}BC) como tercera salida; el caudal se reparte a tercios": "Trifurca a linha selecionada: dois ramais e sua continuação ({}B → {}BC) como terceira saída; a vazão é dividida em terços",
+  "+ Trifurcar": "+ Trifurcar",
   "Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.": "Escreva o Nº da linha e a vazão e clique em «+ Principal». Depois selecione uma linha e adicione seus ramais.",
   "Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)": "Arraste para alterar a largura da árvore (duplo clique: ajuste automático)",
   "Importar Excel…": "Importar Excel…",

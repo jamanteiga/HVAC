@@ -366,6 +366,8 @@ export const KO: Record<string, string> = {
   "+ Contin.": "+ 연장",
   "Bifurca la línea seleccionada: crea su continuación ({}B → {}BC) y dos ramales que se reparten su caudal": "선택한 라인을 분기: 연장({}B → {}BC)과 풍량을 나누는 분기 2개를 생성합니다",
   "+ Bifurcar": "+ 분기하기",
+  "Trifurca la línea seleccionada: dos ramales y su continuación ({}B → {}BC) como tercera salida; el caudal se reparte a tercios": "선택한 라인을 3분기: 분기 2개와 연장({}B → {}BC)이 세 번째 출구이며 풍량은 3등분됩니다",
+  "+ Trifurcar": "+ 3분기하기",
   "Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.": "라인 번호와 풍량을 입력하고 «+ 주관»을 누르세요. 그런 다음 라인을 선택하여 분기를 추가합니다.",
   "Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)": "드래그하여 트리 너비 변경 (더블클릭: 자동 맞춤)",
   "Importar Excel…": "Excel 가져오기…",

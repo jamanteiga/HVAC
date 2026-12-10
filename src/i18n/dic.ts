@@ -366,6 +366,8 @@ export const DIC: [string, string, string][] = [
   ["+ Contin.", "+ Contin.", "+ Contin."],
   ["Bifurca la línea seleccionada: crea su continuación ({}B → {}BC) y dos ramales que se reparten su caudal", "Bifurca a liña seleccionada: crea a súa continuación ({}B → {}BC) e dous ramais que reparten o seu caudal", "Splits the selected line: creates its continuation ({}B → {}BC) and two branches that share its flow"],
   ["+ Bifurcar", "+ Bifurcar", "+ Split"],
+  ["Trifurca la línea seleccionada: dos ramales y su continuación ({}B → {}BC) como tercera salida; el caudal se reparte a tercios", "Trifurca a liña seleccionada: dous ramais e a súa continuación ({}B → {}BC) como terceira saída; o caudal repártese a terzos", "Splits the selected line in three: two branches and its continuation ({}B → {}BC) as the third outlet; the flow is shared in thirds"],
+  ["+ Trifurcar", "+ Trifurcar", "+ Split in 3"],
   ["Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.", "Escribe o Nº de liña e o caudal e preme «+ Principal». Despois selecciona unha liña e engade os seus ramais.", "Enter the line No. and the flow and press \"+ Main\". Then select a line and add its branches."],
   ["Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)", "Arrastra para cambiar o ancho da árbore (dobre clic: axuste automático)", "Drag to resize the tree (double-click: auto fit)"],
   ["Importar Excel…", "Importar Excel…", "Import Excel…"],
