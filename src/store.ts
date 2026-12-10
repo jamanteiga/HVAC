@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { DuctRow, GrilleRow, LossRow, Project, DesignData, CambioLinea, CAMPOS_TRAZA } from './engine/types';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from './engine/defaults';
-import { renumber } from './engine/ducts';
+import { renumber, normalizarDuctos } from './engine/ducts';
 import { renumberG } from './engine/grilles';
 
 export const newDuct = (): DuctRow => ({ uid: uid(), id: 0, sistema: 5141, tipo: 3, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: 1000, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, forma: 'Circular', linea: '', codigo: '', continuaDe: null, dhDiagrama: null, padre: null, velTeorica: null });
@@ -14,7 +14,7 @@ export const newProject = (): Project => ({
 });
 
 type Coll = 'ducts' | 'grilles' | 'losses';
-const fixes = { ducts: renumber, grilles: renumberG, losses: (r: LossRow[]) => r } as const;
+const fixes = { ducts: (r: DuctRow[]) => normalizarDuctos(renumber(r)), grilles: renumberG, losses: (r: LossRow[]) => r } as const;
 const makers = { ducts: newDuct, grilles: newGrille, losses: newLoss } as const;
 
 interface S {
@@ -51,9 +51,9 @@ export const useStore = create<S>((set) => ({
   selected: { ducts: null, grilles: null, losses: null },
   setSelected: (c, id) => set(s => ({ selected: { ...s.selected, [c]: id } })),
   setDesign: p => set(s => ({ project: { ...s.project, design: { ...s.project.design, ...p }, updatedAt: Date.now() } })),
-  setProject: p => set({ project: p }),
+  setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []) } }),
   reset: () => set({ project: newProject() }),
-  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: (s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r), updatedAt: Date.now() } })),
+  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {
@@ -87,4 +87,5 @@ export const hayCambiosSinArchivo = (): boolean => {
 };
 
 let t: any;
+useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []) } }));
 useStore.subscribe(s => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });

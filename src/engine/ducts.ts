@@ -90,4 +90,42 @@ export function ordenArbol(rows: DuctRow[]): DuctRow[] {
   return out;
 }
 
+/** Ø hidráulico del diagrama = cifras iniciales del Nº de línea (p. ej. 400ACON5564 → 400); null si no empieza por cifras. */
+export function dhDeLinea(linea?: string | null): number | null {
+  const m = /^\s*(\d+)/.exec(linea ?? ''); const n = m ? Number(m[1]) : NaN; return n > 0 ? n : null;
+}
+/** Un tramo es contenedor si de él cuelgan ramales o continuaciones: su caudal es la suma de los suyos. */
+export const esContenedor = (rows: DuctRow[], uid: string) => rows.some(h => h.uid !== uid && enlace(h) === uid);
+/**
+ * Reglas automáticas de la tabla de conductos:
+ *  · Nº de línea siempre en mayúsculas.
+ *  · ØDh del diagrama = cifras iniciales del Nº de línea (si las tiene).
+ *  · Caudal de un tramo con ramales/continuaciones = suma de los suyos (de abajo arriba, a cualquier profundidad).
+ * Devuelve las mismas filas (misma referencia) si no hay nada que cambiar.
+ */
+export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
+  const hijos = new Map<string, DuctRow[]>();
+  for (const r of rows) { const e = enlace(r); if (e && e !== r.uid) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } }
+  const memo = new Map<string, number | null>(); const en = new Set<string>();
+  const red = (x: number) => Math.round(x * 100) / 100;
+  const Q = (r: DuctRow): number | null => {
+    if (memo.has(r.uid)) return memo.get(r.uid)!;
+    if (en.has(r.uid)) return r.eCaudal ?? null;           // ciclo: se corta
+    en.add(r.uid);
+    const hs = hijos.get(r.uid) ?? []; let q = r.eCaudal ?? null;
+    if (hs.length) { const v = hs.map(Q).filter((x): x is number => x != null); if (v.length) q = red(v.reduce((a, b) => a + b, 0)); }
+    en.delete(r.uid); memo.set(r.uid, q); return q;
+  };
+  let cambio = false;
+  const out = rows.map(r => {
+    const linea = r.linea != null ? r.linea.toUpperCase() : r.linea, dh = dhDeLinea(linea), q = Q(r);
+    const patch: Partial<DuctRow> = {};
+    if (linea !== r.linea) patch.linea = linea;
+    if (dh != null && r.dhDiagrama !== dh) patch.dhDiagrama = dh;
+    if (q !== (r.eCaudal ?? null) && !(q == null && r.eCaudal == null)) patch.eCaudal = q;
+    if (!Object.keys(patch).length) return r; cambio = true; return { ...r, ...patch };
+  });
+  return cambio ? out : rows;
+}
+
 export { esCirc };

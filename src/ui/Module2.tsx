@@ -12,7 +12,7 @@ import { useStore, useSave } from '../store';
 import { useNav } from '../nav';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
+import { esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 import { calcLosses } from '../engine/losses';
@@ -57,6 +57,7 @@ function Ducts() {
   const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
   const cat = useMemo(() => catalogoTerminales(p.grilles), [p.grilles]);
   const rows = useMemo(() => p.ducts.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello, !!ct.op.comercial) } : null }; }), [p.ducts, d, niveles, cat]);
+  const hijosRef = useRef<Set<string>>(new Set());
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
@@ -65,9 +66,9 @@ function Ducts() {
     { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
     { field: 'linea', headerName: 'Nº línea', width: 110, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
-    numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110 }),
+    numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110, editable: (x: any) => dhDeLinea(x.data?.linea) == null, headerTooltip: 'Automático: cifras iniciales del Nº de línea (400ACON5564 → 400). Solo se edita a mano si el Nº de línea no empieza por cifras' }),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
-    numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125 }),
+    numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125, editable: (x: any) => !hijosRef.current.has(x.data?.uid), headerTooltip: 'Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos' }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
     numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: ESPIRO_DIAMETROS } } : undefined }),
     { field: 'estado', headerName: 'Estado', width: 105, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ESTADOS_LINEA.map(e => e[1]) }, valueGetter: (x: any) => ESTADOS_LINEA.find(e => e[0] === (x.data?.estado ?? 'pendiente'))![1], headerTooltip: 'Estado de la línea frente al cliente: pendiente / enviado / aprobado. Los cambios quedan en el historial de la línea (Editar).' },
@@ -102,14 +103,8 @@ function Ducts() {
       crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
     }
   };
-  /** Cambia el caudal de una línea; en una bifurcación de dos ramales, el otro ramal toma el resto y, si cambia el tramo, se reparten en proporción. */
-  const setCaudal = (id: string, v: number | null) => {
-    update('ducts', id, { eCaudal: v }); if (v == null) return;
-    const P = () => useStore.getState().project.ducts; const r = P().find(x => x.uid === id); if (!r) return; const red = (x: number) => Math.round(x * 100) / 100;
-    const pa = r.padre ? P().find(x => x.uid === r.padre) : undefined;
-    if (pa?.bifurca && pa.eCaudal != null && !r.continuaDe) { const hs = P().filter(x => x.padre === pa.uid && !x.continuaDe); if (hs.length === 2) { const o = hs.find(x => x.uid !== id)!; update('ducts', o.uid, { eCaudal: Math.max(0, red(pa.eCaudal - v)) }); } }
-    if (r.bifurca) { const hs = P().filter(x => x.padre === r.uid && !x.continuaDe); if (hs.length === 2) { const s = hs.reduce((a, h) => a + (h.eCaudal ?? 0), 0); hs.forEach(h => update('ducts', h.uid, { eCaudal: red(s > 0 ? v * (h.eCaudal ?? 0) / s : v / 2) })); } }
-  };
+  /** Cambia el caudal de una línea. Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos (ver normalizarDuctos), de modo que al cambiar uno el total sube por todos sus ancestros. */
+  const setCaudal = (id: string, v: number | null) => { update('ducts', id, { eCaudal: v }); };
   /** Arrastrar y soltar en el árbol: mueve un tramo con todo lo que cuelga de él y recodifica los Nº de posición según el nuevo nivel. */
   const [arr, setArr] = useState<string | null>(null); const [dz, setDz] = useState<{ uid: string; zona: 'antes' | 'dentro' | 'despues' } | null>(null);
   const mover = (id: string, destino: string, zona: 'antes' | 'dentro' | 'despues') => {
@@ -146,6 +141,7 @@ function Ducts() {
   const [cerr, setCerr] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('hvac.arbolCerr') ?? '[]')); } catch { return new Set(); } });
   const guardaCerr = (n: Set<string>) => { setCerr(n); try { localStorage.setItem('hvac.arbolCerr', JSON.stringify([...n])); } catch { /* */ } };
   const conHijos = useMemo(() => new Set(p.ducts.flatMap(r => [r.padre, r.continuaDe]).filter((x): x is string => !!x)), [p.ducts]);
+  hijosRef.current = conHijos;
   const ocultas = useMemo(() => { const o = new Set<string>(); cerr.forEach(u => { if (conHijos.has(u)) descendientes(p.ducts, u).forEach(d => o.add(d)); }); return o; }, [cerr, conHijos, p.ducts]);
   useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
   const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
@@ -186,9 +182,9 @@ function Ducts() {
                 style={{ width: 14, height: 14, lineHeight: '12px', textAlign: 'center', border: '1px solid #888', borderRadius: 2, fontSize: 12, cursor: 'pointer', flex: '0 0 auto', userSelect: 'none' }}>{cerr.has(r.uid) ? '+' : '−'}</span>
               : <span style={{ width: 14, flex: '0 0 auto' }} />}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
-            <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => update('ducts', r.uid, { linea: e.target.value })}
+            <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => { const el = e.target, pos = el.selectionStart; update('ducts', r.uid, { linea: el.value.toUpperCase() }); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }}
               style={{ width: 92, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
-            <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} onClick={e => e.stopPropagation()}
+            <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} disabled={conHijos.has(r.uid)} title={conHijos.has(r.uid) ? 'Suma automática del caudal de sus ramales y continuaciones' : undefined} onClick={e => e.stopPropagation()}
               onChange={e => setCaudal(r.uid, e.target.value === '' ? null : Number(e.target.value))}
               style={{ width: 54, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
@@ -246,7 +242,7 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
     <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 440, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>{modo === 'editar' ? 'Editar' : 'Modificar'} línea {r.codigo} {r.linea}</Subtitle2>
-      {fila('Nº línea', <input style={inp} value={v.linea ?? ''} onChange={e => set('linea', e.target.value)} />)}
+      {fila('Nº línea', <input style={inp} value={v.linea ?? ''} onChange={e => { const el = e.target, pos = el.selectionStart; set('linea', el.value.toUpperCase()); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }} />)}
       {modo === 'modificar' && fila('Sale de', <select style={inp} value={v.padre ?? ''} onChange={e => set('padre', e.target.value || null)}>
         <option value="">— principal —</option>
         {todos.filter(x => !prohibidos.has(x.uid)).map(x => <option key={x.uid} value={x.uid}>{x.codigo} {x.linea}</option>)}</select>)}
@@ -255,7 +251,7 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
         {fila('Sistema', <input style={inp} type="number" value={v.sistema ?? ''} onChange={num('sistema')} />)}
         {fila('Tipo conducto', <select style={inp} value={v.forma ?? 'Circular'} onChange={e => setV(o => ({ ...o, forma: e.target.value as any, ...(e.target.value.startsWith('Circular') ? { fAlto: null, fAncho: null } : { fDiam: null }) }))}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(t => <option key={t}>{t}</option>)}</select>)}
         {fila('V teórica (m/s)', <input style={inp} type="number" step="any" value={v.velTeorica ?? ''} onChange={num('velTeorica')} />)}
-        {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} />)}
+        {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} disabled={esContenedor(todos, r.uid)} title={esContenedor(todos, r.uid) ? 'Suma automática de sus ramales y continuaciones' : undefined} />)}
         {esCirc(v as DuctRow)
           ? fila('Diámetro conducto (mm)', v.forma === 'Circular-espiro'
             ? <select style={inp} value={v.fDiam ?? ''} onChange={e => set('fDiam', e.target.value === '' ? null : Number(e.target.value))}><option value="">—</option>{[...new Set([...(v.fDiam != null && !ESPIRO_DIAMETROS.includes(v.fDiam) ? [v.fDiam] : []), ...ESPIRO_DIAMETROS])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select>
@@ -264,7 +260,7 @@ function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'ed
             {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
         {fila('Estado', <select style={inp} value={v.estado ?? 'pendiente'} onChange={e => set('estado', e.target.value)}>{ESTADOS_LINEA.map(e => <option key={e[0]} value={e[0]}>{e[1]}</option>)}</select>)}
         {fila('Comentario', <input style={inp} value={v.comentario ?? ''} onChange={e => set('comentario', e.target.value)} />)}
-        {fila('ØDh diagrama (mm)', <input style={inp} type="number" step="any" value={v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} />)}
+        {fila('ØDh diagrama (mm)', <input style={inp} type="number" step="any" value={dhDeLinea(v.linea) ?? v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} disabled={dhDeLinea(v.linea) != null} title={dhDeLinea(v.linea) != null ? 'Automático: cifras iniciales del Nº de línea' : undefined} />)}
 </>}
       {modo === 'editar' && (r.hist?.length ?? 0) > 0 && <details style={{ marginTop: 8, fontSize: 12 }}><summary style={{ cursor: 'pointer' }}>Historial de cambios ({r.hist!.length})</summary>
         <div style={{ maxHeight: 160, overflow: 'auto', marginTop: 4 }}>{[...r.hist!].reverse().map((h, i) => <div key={i} style={{ borderBottom: '1px solid var(--border, #ddd)', padding: '2px 0' }}>
