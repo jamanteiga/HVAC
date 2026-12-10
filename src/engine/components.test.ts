@@ -495,3 +495,9 @@ describe('cajaSuministro · hoja 12C (extracción)', () => {
     expect(cajaSuministro(700, 700, 300)).toBeNull(); expect(cajaSuministro(1650, 1650, 600, 1.5, null, 'ext')!.fondo).toBe(1692);
   });
 });
+
+describe('cajaSuministro · transformación contra la caja (A − 25, B − 25)', () => {
+  it('600×400, B=250: transformación 617 × 225 (12B y 12C)', () => {
+    for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.At, c.Bt]).toEqual([642, 617, 225]); }
+  });
+});
