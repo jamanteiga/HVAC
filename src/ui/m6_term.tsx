@@ -281,15 +281,42 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
   const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
-  const v = { A: A != null ? String(A) : null, D: r ? String(r.CD) : null, C: r ? String(r.C) : null, F: r ? String(r.EF) : null, E: r ? String(r.E) : null };
+  const v = { A: A != null ? String(A) : null, B: B != null ? String(B) : null, D: r ? String(r.CD) : null, C: r ? String(r.C) : null, F: r ? String(r.EF) : null, E: r ? String(r.E) : null };
+  const cAncho = '#ffd966', cLargo = '#9dc3e6', mismo = N === N2;
+  const tc: React.CSSProperties = { border: '1px solid #c9ced3', padding: '3px 2px', fontSize: noms.length > 16 ? 11.5 : 13, textAlign: 'center', background: '#fff', color: '#111', whiteSpace: 'nowrap' };
+  const fondoCol = (d: number): React.CSSProperties => d === N ? { background: cAncho, fontWeight: 700 } : d === N2 ? { background: cLargo, fontWeight: 700 } : {};
   return (
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{sum ? 'TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL' : 'TERMINAL DE EXTRACCIÓN CON REJILLA, NO COMERCIAL'} (DET. {hoja}-1 Y {hoja}-2, TABLA {tab})</th></tr></thead>
         <tbody>
-          {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b1' : 'rej12c1']} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '0 1 50%' }} v={v} />)}
-          {fotoJ(<FotoCotas cfg={COTAS[sum ? 'rej12b2' : 'rej12c2']} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '0 1 50%' }} v={v} />)}
+          {sum
+            ? fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                <FotoCotas cfg={COTAS.rej12b1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
+                <FotoCotas cfg={COTAS.rej12b2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
+              </div>)
+            : <>
+              {fotoJ(<FotoCotas cfg={COTAS.rej12c1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '0 1 50%' }} v={v} />)}
+              {fotoJ(<FotoCotas cfg={COTAS.rej12c2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '0 1 50%' }} v={v} />)}
+            </>}
+          <tr className="una-ancho"><td colSpan={3} style={{ padding: 8, background: '#fff' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead>
+                <tr><th colSpan={noms.length + 1} style={{ ...tc, textAlign: 'left', fontWeight: 700, background: C.head }}>{`TABLA ${tab}.– DIMENSIONES`}</th></tr>
+                <tr><th style={tc} /><th colSpan={noms.length} style={{ ...tc, fontWeight: 700 }}>DIMENSIÓN NOMINAL (mm)</th></tr>
+                <tr><th style={tc} />{noms.map(d => <th key={d} style={{ ...tc, ...fondoCol(d) }}>{d}</th>)}</tr>
+              </thead>
+              <tbody>
+                <tr><th style={{ ...tc, fontWeight: 700 }}>C – D</th>{noms.map(d => <td key={d} style={{ ...tc, ...fondoCol(d) }}>{d - 8}</td>)}</tr>
+                <tr><th style={{ ...tc, fontWeight: 700 }}>E – F</th>{noms.map(d => <td key={d} style={{ ...tc, ...fondoCol(d) }}>{d + 28}</td>)}</tr>
+              </tbody>
+            </table>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, marginTop: 6, color: '#111' }}>
+              <span><span style={{ display: 'inline-block', width: 12, height: 12, background: cAncho, border: '1px solid #888', verticalAlign: 'middle', marginRight: 4 }} />{mismo ? 'Columna del ancho y del largo (D, F, C y E)' : 'Columna del ancho (D y F)'}{` · ${N}`}</span>
+              {!mismo && <span><span style={{ display: 'inline-block', width: 12, height: 12, background: cLargo, border: '1px solid #888', verticalAlign: 'middle', marginRight: 4 }} />Columna del largo (C y E){` · ${N2}`}</span>}
+            </div>
+          </td></tr>
           <Row label={`Dimensión nominal a lo ancho, lado D y F (tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="Dimensión nominal a lo largo del conducto, lado C y E (vacío = igual: rejilla cuadrada)" color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
@@ -309,7 +336,8 @@ export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
             </table>
           </td></tr>
           <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
-          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: se han tomado cuadrados.`)}
+          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: en una rejilla rectangular (p. ej. 600×400) cada lado entra en su columna (ancho → D y F; largo → C y E).`)}
+          {sum && notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
           <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, C: r.C, E: r.E, A, B, extremo: sum ? 100 : 25 }) : null} />
         </tbody>
       </table>

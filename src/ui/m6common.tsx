@@ -242,13 +242,13 @@ table.una-sup>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) var(--vc
 table.una-sup>tbody>tr>td[colspan]{grid-column:1/-1}
 table.una-sup>tbody>tr>td>input,table.una-sup>tbody>tr>td>select{width:130px!important}
 table.una-sup>tbody>tr>td:nth-child(2),table.una-sup>tbody>tr>td:nth-child(3){width:auto!important}
-table.una-sup>tbody>tr:has(img){column-span:all;grid-template-columns:minmax(0,1fr)}
+table.una-sup>tbody>tr:has(img),table.una-sup>tbody>tr.una-ancho{column-span:all;grid-template-columns:minmax(0,1fr)}
 table.una-sup>tbody>tr:has(img)>td>div{display:flex!important;justify-content:center}
 table.una-sup>tbody>tr:has(img)>td>div>*{width:calc(100% * var(--sf,1) - 8px)!important;max-width:none!important;flex:none!important}
 }
 @media print{.m6-una>div{zoom:1!important}table.una-cols,table.una-sup{display:table}}`;
 /** Ajusta la ficha al alto de la ventana: si no cabe en una columna la reparte en dos y, si aún no cabe, reduce el zoom (mínimo 0,55). */
-export function UnaPagina({ activo, children, imgArriba = false }: { activo: boolean; children: React.ReactNode; /** imagen grande arriba y el resto de filas en dos columnas debajo, sin columna lateral */ imgArriba?: boolean }) {
+export function UnaPagina({ activo, children, imgArriba = false, minZoom = 0.55, minSf = 0.4 }: { activo: boolean; children: React.ReactNode; /** imagen grande arriba y el resto de filas en dos columnas debajo, sin columna lateral */ imgArriba?: boolean; /** con imgArriba: zoom y ancho relativo de las imágenes por debajo de los cuales no se reduce más (si no cabe, aparece el scroll vertical) */ minZoom?: number; minSf?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!activo) return;
@@ -264,14 +264,15 @@ export function UnaPagina({ activo, children, imgArriba = false }: { activo: boo
       if (box.getBoundingClientRect().height <= avail) return; // ya cabe
       if (imgArriba) { // imagen arriba (lo más grande posible) y filas en dos columnas debajo; si no cabe, se reduce el zoom
         tb.classList.add('una-sup'); let ok = false;
-        for (let z = 1; z >= 0.55 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
+        for (let z = 1; z >= minZoom - 1e-9 && !ok; z = Math.round((z - 0.05) * 100) / 100) {
           box.style.zoom = String(z);
           for (const vc of ['150px', 'minmax(150px, 42%)']) { // columna de valores más ancha: los textos largos no se parten en muchas líneas
             body.style.setProperty('--vc', vc);
-            for (let f = 1; f >= 0.4 && !ok; f = Math.round((f - 0.05) * 100) / 100) { body.style.setProperty('--sf', String(f)); ok = box.getBoundingClientRect().height <= avail; }
+            for (let f = 1; f >= minSf - 1e-9 && !ok; f = Math.round((f - 0.05) * 100) / 100) { body.style.setProperty('--sf', String(f)); ok = box.getBoundingClientRect().height <= avail; }
             if (ok) break;
           }
         }
+        if (!ok) { box.style.zoom = String(minZoom); body.style.setProperty('--sf', String(minSf)); body.style.setProperty('--vc', 'minmax(150px, 42%)'); }
         return;
       }
       tb.classList.add('una-cols'); body.style.setProperty('--una-h', 'auto');
@@ -292,7 +293,7 @@ export function UnaPagina({ activo, children, imgArriba = false }: { activo: boo
     const mo = new MutationObserver(plan); mo.observe(root, { childList: true, subtree: true, characterData: true });
     root.addEventListener('load', plan, true); window.addEventListener('resize', plan); plan();
     return () => { cancelAnimationFrame(raf); mo.disconnect(); root.removeEventListener('load', plan, true); window.removeEventListener('resize', plan); };
-  }, [activo, imgArriba]);
+  }, [activo, imgArriba, minZoom, minSf]);
   return <div ref={ref} className={activo ? 'm6-una' : undefined}>{activo && <style>{CSS_UNA}</style>}{children}</div>;
 }
 
