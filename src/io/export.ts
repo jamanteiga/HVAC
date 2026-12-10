@@ -81,6 +81,7 @@ export async function exportWord(p: Project, incluir?: SeccionId[]) {
   saveAs(await Packer.toBlob(doc), fname(p, 'docx'));
 }
 
+const AZUL_CLIENTE = 'FFBDD7EE';
 /** Exporta la tabla de Conductos (con valores numéricos) a un .xlsx. */
 export async function exportDuctosExcel(p: Project) {
   const niv = nivelesDuctos(p.ducts); const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC';
@@ -94,8 +95,12 @@ export async function exportDuctosExcel(p: Project) {
     const row = ws.addRow([k + 1, r.bloque || null, r.sistema, niv.get(r.uid) ?? 1, r.codigo || null, r.padre ? ref.get(r.padre) || null : null, r.continuaDe ? ref.get(r.continuaDe) || null : null, r.linea || null, r.forma ?? null, r.dhDiagrama ?? null, r2(c.velTeor, 2), r.eCaudal ?? null, r.fAlto ?? null, r.fAncho ?? null, r.fDiam ?? null, r2(c.velForan, 2), r2(c.dEq, 1)]);
     const dc = row.getCell(17); if (c.dhOk != null) dc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c.dhOk ? 'FFC6EFCE' : 'FFFFC7CE' } };
     row.outlineLevel = Math.min(7, (niv.get(r.uid) ?? 1) - 1);
-    const vc = row.getCell(16); if (c.state === 'low' || c.state === 'equal') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6EFCE' } }; else if (c.state === 'high') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC7CE' } };
+    const vc = row.getCell(16); if (c.state === 'low' || c.state === 'equal') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6EFCE' } }; else if (c.state === 'high') vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c.dhOk === true ? AZUL_CLIENTE : 'FFFFC7CE' } }; // velocidad alta pero ØDh del diagrama (cliente) cumplido: azul
   });
+  ws.addRow([]);
+  const ley = (argb: string, txt: string) => { const lr = ws.addRow([null, txt]); lr.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb } }; lr.getCell(1).border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }; };
+  const lt = ws.addRow(['Leyenda']); lt.font = { bold: true };
+  ley('FFC6EFCE', 'Verde: cumple (OK)'); ley('FFFFC7CE', 'Rojo: no cumple'); ley(AZUL_CLIENTE, 'Azul: de acuerdo a Cliente (ØDh del diagrama cumplido; la velocidad calculada supera la teórica, se mantiene por ser el ØDh indicado por el cliente)');
   ws.columns.forEach((c, i) => { c.width = i === 7 ? 18 : 14; }); ws.views = [{ state: 'frozen', ySplit: 1 }];
   saveAs(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname(p, 'xlsx').replace('HVAC_', 'Conductos_'));
 }
