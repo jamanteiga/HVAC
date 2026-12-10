@@ -285,6 +285,7 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
   const v = { A: cj ? String(cj.A) : null, B: B != null ? String(B) : null, D: cj ? String(cj.mayor) : null, C: cj ? String(cj.menor) : null };
+  const cFin = '#ffd8a8';
   const cAncho = '#ffd966', cLargo = '#9dc3e6', mismo = N === N2;
   const tc: React.CSSProperties = { border: '1px solid #c9ced3', padding: '3px 2px', fontSize: 13, textAlign: 'center', background: '#fff', color: '#111', whiteSpace: 'nowrap' };
   const fondoCol = (d: number): React.CSSProperties => d === N ? { background: cAncho, fontWeight: 700 } : d === N2 ? { background: cLargo, fontWeight: 700 } : {};
@@ -298,8 +299,8 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{sum ? 'TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL (DET. 12B-1 Y 12B-2, TABLA 12B-1)' : 'TERMINAL DE EXTRACCIÓN CON REJILLA, NO COMERCIAL (DET. 12C-1 Y 12C-2, TABLA 12C-1)'}</th></tr></thead>
         <tbody>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-            <FotoCotas cfg={sum ? COTAS.rej12b1 : COTAS.rej12c1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj && B != null ? `A = ${cj.A} mm\nB = ${B} mm\nC = ${cj.menor} mm\nFondo = ${cj.fondo} mm` : null }} mal={['T']} />
-            <FotoCotas cfg={sum ? COTAS.rej12b2 : COTAS.rej12c2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj ? `Transformación a la caja:\nA = ${cj.At} mm\nB = ${cj.Bt} mm` : null }} mal={['T']} />
+            <FotoCotas cfg={sum ? COTAS.rej12b1 : COTAS.rej12c1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj && B != null ? `Calculadas:\nA = ${cj.A} mm\nB = ${B} mm\nC = ${cj.menor} mm\nFondo = ${cj.fondo} mm` : null, T2: cj ? `Finales:\nA = ${cj.Aext} mm\nB = ${cj.Bext} mm\nFondo = ${cj.fondoExt} mm` : null }} mal={['T']} verde={['T2']} />
+            <FotoCotas cfg={sum ? COTAS.rej12b2 : COTAS.rej12c2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj ? `Transformación a la caja:\nA = ${cj.At} mm\nB = ${cj.Bt} mm` : null }} verde={['T']} />
           </div>)}
           <tr className="una-ancho"><td colSpan={3} style={{ padding: 8, background: '#fff' }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
@@ -324,6 +325,7 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           <Row label="B · altura de la caja (nominal; vacío = la mínima, automática)" color={C.in} unit="mm"><input value={bs} onChange={e => setB(e.target.value)} inputMode="decimal" placeholder={Bauto != null ? String(Bauto) : 'auto'} style={{ ...selJ, textAlign: 'right' }} /></Row>
           <Row label="e · espesor de la chapa de la caja" color={C.in} unit="mm">{inp(es, setE)}</Row>
           <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
+          <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, fontWeight: 700 }}>MEDIDAS CALCULADAS (REALES: NOMINALES, SIN ESPESOR NI REDONDEO)</td></tr>
           <Row label="C – D · valores de la tabla (= nominal − 8)" color={C.mid} unit="mm">{cj ? (cj.CD === cj.C ? String(cj.CD) : `${cj.CD} y ${cj.C}`) : ''}</Row>
           <Row label="D · lado mayor de la rejilla, C–D de la tabla (para A)" color={C.out} unit="mm" bold>{cj ? String(cj.mayor) : ''}</Row>
           <Row label="C · lado menor de la rejilla, C–D de la tabla (para el fondo)" color={C.out} unit="mm" bold>{cj ? String(cj.menor) : ''}</Row>
@@ -336,7 +338,11 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="Medidas finales de la caja A × B × fondo (nominal + 2·e, redondeadas hacia arriba a 0 o 5)" color={C.out} unit="mm" bold>{cj ? `${cj.Aext} × ${cj.Bext} × ${cj.fondoExt}` : ''}</Row>
+<tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, fontWeight: 700 }}>MEDIDAS FINALES DE LA CAJA PARA FABRICACIÓN (NOMINAL + 2·e, REDONDEADAS HACIA ARRIBA A 0 O 5)</td></tr>
+          <Row label="A final · lado de la caja (A + 2·e, a 0 o 5)" color={cFin} unit="mm" bold>{cj ? `${cj.Aext} (calculada ${cj.A})` : ''}</Row>
+          <Row label="B final · altura de la caja (B + 2·e, a 0 o 5)" color={cFin} unit="mm" bold>{cj && B != null ? `${cj.Bext} (calculada ${B})` : ''}</Row>
+          <Row label="Fondo final de la caja (fondo + 2·e, a 0 o 5)" color={cFin} unit="mm" bold>{cj ? `${cj.fondoExt} (calculado ${cj.fondo})` : ''}</Row>
+          <Row label="Caja final A × B × fondo (para introducir en el software)" color={cFin} unit="mm" bold>{cj ? `${cj.Aext} × ${cj.Bext} × ${cj.fondoExt}` : ''}</Row>
           <Row label="Transformación contra la caja · ancho = A final − 2·25" color={C.out} unit="mm" bold>{cj ? String(cj.At) : ''}</Row>
           <Row label="Transformación contra la caja · alto = B final − 2·25" color={C.out} unit="mm" bold>{cj ? String(cj.Bt) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>

@@ -5,15 +5,15 @@ export interface Cota { k: string; l?: string; x: number; y: number; rot?: boole
 export interface CotasCfg { src: string; w: number; h: number; fs: number; etq: Cota[]; pad?: number /* px nativos de espacio extra bajo la imagen */ }
 
 /** Imagen con los valores calculados escritos encima de las letras de cota (E = valor, C = valor…). */
-export function FotoCotas({ cfg, v, mal = [], alt, style, maxWidth }: { cfg: CotasCfg; v: Record<string, string | null | undefined>; mal?: string[]; alt: string; style?: CSSProperties; maxWidth?: number }) {
+export function FotoCotas({ cfg, v, mal = [], verde = [], alt, style, maxWidth }: { cfg: CotasCfg; v: Record<string, string | null | undefined>; mal?: string[]; verde?: string[]; alt: string; style?: CSSProperties; maxWidth?: number }) {
   return (
     <div style={{ width: '100%', maxWidth, containerType: 'inline-size', minWidth: 0, paddingBottom: cfg.pad ? `${(cfg.pad / cfg.w) * 100}%` : undefined, ...style }}>
       <div style={{ position: 'relative' }}>
       <img loading="lazy" decoding="async" src={cfg.src} alt={alt} style={{ width: '100%', height: 'auto', display: 'block' }} />
       {cfg.etq.map((e, i) => {
-        const val = v[e.k] ?? null; const rojo = mal.includes(e.k);
+        const val = v[e.k] ?? null; const rojo = mal.includes(e.k), vd = verde.includes(e.k);
         return (
-          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(${e.izq ? '0' : '-50%'},-58%)${e.rot ? ' rotate(-90deg)' : e.ang ? ` rotate(${e.ang}deg)` : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'pre', textAlign: e.izq ? 'left' : 'center', color: val ? (rojo ? '#b00020' : '#0b3d91') : '#111' }}>
+          <span key={e.k + i} style={{ position: 'absolute', left: `${(e.x / cfg.w) * 100}%`, top: `${(e.y / cfg.h) * 100}%`, transform: `translate(${e.izq ? '0' : '-50%'},-58%)${e.rot ? ' rotate(-90deg)' : e.ang ? ` rotate(${e.ang}deg)` : ''}`, background: '#fff', padding: '0 0.8cqw 0.4cqw', fontSize: `${cfg.fs}cqw`, lineHeight: 1, fontWeight: 700, whiteSpace: 'pre', textAlign: e.izq ? 'left' : 'center', color: val ? (rojo ? '#b00020' : vd ? '#1b6e2f' : '#0b3d91') : '#111' }}>
             {e.t ? e.t(val) : `${e.l ?? e.k}${val ? ` = ${val}` : ''}`}
           </span>
         );
@@ -100,9 +100,9 @@ export const COTAS: Record<string, CotasCfg> = {
   bellrect2: { src: './img/bellrect2.png', w: 756, h: 792, fs: 2.8, etq: [{ k: 'A', x: 370, y: 570, t: v => `A = ${v ?? ''}` }, { k: 'C', x: 360, y: 631, t: v => `C = ${v ?? ''}` }, { k: 'B', x: 612, y: 318, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'D', x: 675, y: 305, rot: true, t: v => `D = ${v ?? ''}` }] },
   dif12a1: { src: './img/dif12a1.png', w: 859, h: 518, fs: 3.2, etq: [{ k: 'A', x: 267, y: 10, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 275, y: 48, t: v => `D = ${v ?? ''}` }, { k: 'F', x: 267, y: 376, t: v => `F = ${v ?? ''}` }, { k: 'H', x: 267, y: 427, t: v => `H = ${v ?? ''}` }] },
   dif12a2: { src: './img/dif12a2.png', w: 759, h: 476, fs: 3.2, etq: [{ k: 'C', x: 490, y: 18, t: v => `C = ${v ?? ''}` }, { k: 'E', x: 490, y: 336, t: v => `E = ${v ?? ''}` }, { k: 'G', x: 490, y: 380, t: v => `G = ${v ?? ''}` }] },
-  rej12b1: { src: './img/rej12b-1.png', w: 705, h: 424, fs: 3.2, etq: [{ k: 'A', x: 255, y: 26, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 262, y: 112, t: v => `D = ${v ?? ''}` }, { k: 'B', x: 558, y: 116, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'T', x: 4, y: 362, izq: true, t: v => v ?? '' }] },
+  rej12b1: { src: './img/rej12b-1.png', w: 705, h: 424, fs: 3.2, etq: [{ k: 'A', x: 255, y: 26, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 262, y: 112, t: v => `D = ${v ?? ''}` }, { k: 'B', x: 558, y: 116, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'T', x: 4, y: 385, izq: true, t: v => v ?? '' }, { k: 'T2', x: 345, y: 385, izq: true, t: v => v ?? '' }], pad: 40 },
   rej12b2: { src: './img/rej12b-2.png', w: 692, h: 425, fs: 3.2, etq: [{ k: 'C', x: 423, y: 113, t: v => `C = ${v ?? ''}` }, { k: 'T', x: 4, y: 372, izq: true, t: v => v ?? '' }] },
-  rej12c1: { src: './img/rej12c-1.png', w: 710, h: 411, fs: 3.2, etq: [{ k: 'A', x: 258, y: 26, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 262, y: 111, t: v => `D = ${v ?? ''}` }, { k: 'B', x: 566, y: 116, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'T', x: 4, y: 348, izq: true, t: v => v ?? '' }] },
+  rej12c1: { src: './img/rej12c-1.png', w: 710, h: 411, fs: 3.2, etq: [{ k: 'A', x: 258, y: 26, t: v => `A = ${v ?? ''}` }, { k: 'D', x: 262, y: 111, t: v => `D = ${v ?? ''}` }, { k: 'B', x: 566, y: 116, rot: true, t: v => `B = ${v ?? ''}` }, { k: 'T', x: 4, y: 371, izq: true, t: v => v ?? '' }, { k: 'T2', x: 345, y: 371, izq: true, t: v => v ?? '' }], pad: 40 },
   rej12c2: { src: './img/rej12c-2.png', w: 728, h: 416, fs: 3.2, etq: [{ k: 'C', x: 460, y: 114, t: v => `C = ${v ?? ''}` }, { k: 'T', x: 4, y: 368, izq: true, t: v => v ?? '' }] },
   dmp20f: { src: './img/dmp20f.png', w: 527, h: 538, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 489, y: 250, rot: true }, { k: 'L', x: 242, y: 452 }] },
   dmp20g: { src: './img/dmp20g.png', w: 491, h: 547, fs: 4, etq: [{ k: 'd', l: 'Ød', x: 453, y: 250, rot: true }, { k: 'L', x: 207, y: 452 }] },
