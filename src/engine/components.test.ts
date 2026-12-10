@@ -469,14 +469,14 @@ describe('plenum MBB: prolongación MBZ (tabla 22A-2)', () => {
 describe('cajaSuministro · velocidad en la caja (< 2 m/s)', () => {
   it('600×400, A=642: Q=1135 cumple con B=250 (v=1,964) y pide B ≥ 246; Q=1500 no cumple con B=250', () => {
     const a = cajaSuministro(600, 400, 250, 1.5, 1135)!;
-    expect(a.vCaja).toBeCloseTo(1.964, 3); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(246); expect(a.BminTotal).toBe(250); expect(a.okTotal).toBe(true);
+    expect(a.vCaja).toBeCloseTo(1.964, 3); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(246); expect(a.BminTotal).toBe(246); expect(a.okTotal).toBe(true);
     const b = cajaSuministro(600, 400, 250, 1.5, 1500)!;
     expect(b.vCaja).toBeCloseTo(2.596, 3); expect(b.okVelCaja).toBe(false); expect(b.BminVel).toBe(325); expect(b.okTotal).toBe(false);
     expect(cajaSuministro(600, 400, 325, 1.5, 1500)!.okTotal).toBe(true);
   });
   it('sin caudal: sin comprobación de velocidad; B mínima = A/3,5', () => {
     const c = cajaSuministro(600, 400, 250)!;
-    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(185); expect(c.okTotal).toBe(true);
+    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(184); expect(c.okTotal).toBe(true);
   });
   it('límite 2 m/s: Q=1155 cumple, Q=1156 no (A=642, B=250)', () => {
     expect(cajaSuministro(600, 400, 250, 1.5, 1155)!.okVelCaja).toBe(true);
@@ -485,9 +485,9 @@ describe('cajaSuministro · velocidad en la caja (< 2 m/s)', () => {
 });
 
 describe('cajaSuministro · hoja 12C (extracción)', () => {
-  it('600×400: D = 592, C = 392, A = 642, fondo = 25 + 392 + 25 = 442; B mínima 250 con Q = 1135', () => {
+  it('600×400: D = 592, C = 392, A = 642, fondo = 25 + 392 + 25 = 442; B mínima 246 con Q = 1135', () => {
     const c = cajaSuministro(600, 400, 250, 1.5, 1135, 'ext')!;
-    expect([c.mayor, c.menor, c.A, c.fondo, c.BminTotal, c.okTotal]).toEqual([592, 392, 642, 442, 250, true]);
+    expect([c.mayor, c.menor, c.A, c.fondo, c.BminTotal, c.okTotal]).toEqual([592, 392, 642, 442, 246, true]);
     expect([c.Aext, c.Bext, c.fondoExt]).toEqual([645, 255, 445]);
   });
   it('lista propia de 12C-1 (700 y 1650 sí; en 12B no)', () => {
@@ -499,5 +499,12 @@ describe('cajaSuministro · hoja 12C (extracción)', () => {
 describe('cajaSuministro · transformación contra la caja (A − 25, B − 25)', () => {
   it('600×400, B=250: transformación 620 × 230 (A y B finales − 25; 12B y 12C)', () => {
     for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.Aext, c.Bext, c.At, c.Bt]).toEqual([642, 645, 255, 620, 230]); }
+  });
+});
+
+describe('cajaSuministro · B automática sin redondear y medidas finales a 0 o 5', () => {
+  it('600×400, Q=1135, B = mínima exacta 246: finales 645 × 250 × 445 (12C); transformación 620 × 225', () => {
+    const c = cajaSuministro(600, 400, 246, 1.5, 1135, 'ext')!;
+    expect([c.BminTotal, c.okTotal, c.Aext, c.Bext, c.fondoExt, c.At, c.Bt]).toEqual([246, true, 645, 250, 445, 620, 225]);
   });
 });
