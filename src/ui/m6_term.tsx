@@ -336,9 +336,9 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
-          <Row label="Transformación contra la caja · ancho A = A − 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.At) : ''}</Row>
-          <Row label="Transformación contra la caja · alto B = B − 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.Bt) : ''}</Row>
+          <Row label="Medidas finales de la caja A × B × fondo (nominal + 2·e, redondeadas hacia arriba a 0 o 5)" color={C.out} unit="mm" bold>{cj ? `${cj.Aext} × ${cj.Bext} × ${cj.fondoExt}` : ''}</Row>
+          <Row label="Transformación contra la caja · ancho = A final − 25" color={C.out} unit="mm" bold>{cj ? String(cj.At) : ''}</Row>
+          <Row label="Transformación contra la caja · alto = B final − 25" color={C.out} unit="mm" bold>{cj ? String(cj.Bt) : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
@@ -347,7 +347,7 @@ export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
           </td></tr>
           {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, estos terminales se fabricarán acústicos, según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.`)}
           {notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
-          {notaJ('La caja se conecta al conducto con una transformación cuyo lado contra la caja mide 25 mm menos que A y que B (medidas nominales).')}
+          {notaJ('La caja se conecta al conducto con una transformación cuyo lado contra la caja mide 25 mm menos que A y que B finales (con espesor, redondeadas a 0 o 5).')}
           {notaJ(sum ? 'Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12B-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.' : 'Caja: A = 25 + D + 25 y fondo = 25 + C + 25 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12C-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
           <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, textAlign: 'center', fontWeight: 700 }}>AISLAMIENTO DE LA CAJA (HOJA 15G: DET. 15G-1, 15G-2 Y 15G-3; TABLA 15J-1)</td></tr>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>

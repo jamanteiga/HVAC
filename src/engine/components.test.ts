@@ -435,7 +435,7 @@ describe('terminal con rejilla rectangular', () => {
   it('caja 12B para rejilla 600 × 400: D = 592 (lado mayor), C = 392 (lado menor), A = 642, fondo = 592, espesor 1,5 mm', () => {
     const c = cajaSuministro(600, 400, 250)!;
     expect([c.CD, c.C, c.menor, c.mayor, c.A, c.fondo, c.Bmin]).toEqual([592, 392, 392, 592, 642, 592, 184]);
-    expect([c.e, c.Aext, c.Bext, c.fondoExt]).toEqual([1.5, 645, 253, 595]);
+    expect([c.e, c.Aext, c.Bext, c.fondoExt]).toEqual([1.5, 645, 255, 595]);
     expect(c.okB).toBe(true); expect(cajaSuministro(600, 400, 183)!.okB).toBe(false); expect(cajaSuministro(600, 400, 184)!.okB).toBe(true);
     const q = cajaSuministro(400, 600, 250)!; expect([q.A, q.fondo]).toEqual([642, 592]);
     expect(cajaSuministro(700, 400, 250)).toBeNull();
@@ -488,7 +488,7 @@ describe('cajaSuministro · hoja 12C (extracción)', () => {
   it('600×400: D = 592, C = 392, A = 642, fondo = 25 + 392 + 25 = 442; B mínima 250 con Q = 1135', () => {
     const c = cajaSuministro(600, 400, 250, 1.5, 1135, 'ext')!;
     expect([c.mayor, c.menor, c.A, c.fondo, c.BminTotal, c.okTotal]).toEqual([592, 392, 642, 442, 250, true]);
-    expect([c.Aext, c.Bext, c.fondoExt]).toEqual([645, 253, 445]);
+    expect([c.Aext, c.Bext, c.fondoExt]).toEqual([645, 255, 445]);
   });
   it('lista propia de 12C-1 (700 y 1650 sí; en 12B no)', () => {
     expect(cajaSuministro(700, 700, 300, 1.5, null, 'ext')).not.toBeNull(); expect(cajaSuministro(1650, 100, 600, 1.5, null, 'ext')).not.toBeNull();
@@ -497,7 +497,7 @@ describe('cajaSuministro · hoja 12C (extracción)', () => {
 });
 
 describe('cajaSuministro · transformación contra la caja (A − 25, B − 25)', () => {
-  it('600×400, B=250: transformación 617 × 225 (12B y 12C)', () => {
-    for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.At, c.Bt]).toEqual([642, 617, 225]); }
+  it('600×400, B=250: transformación 620 × 230 (A y B finales − 25; 12B y 12C)', () => {
+    for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.Aext, c.Bext, c.At, c.Bt]).toEqual([642, 645, 255, 620, 230]); }
   });
 });
