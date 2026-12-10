@@ -8,6 +8,14 @@ import { FotoCotas, COTAS, cotaNum as cn } from './FotoCotas';
 import { escenaBridaCircular, escenaBridaRect } from '../engine/escena3d';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, imgBasis2, imgBasis3 } from './m6common';
 import { useDn } from './dimTrabajo';
+import { useNav } from '../nav';
+import { SECCIONES } from './seccionesM6';
+
+/** Enlace de vuelta a la ficha de penetraciones tipo 2 (6.14.3), que usa esta brida. */
+function FilaPenetracion() {
+  const ir = useNav(x => x.setModule); const num = SECCIONES.find(x => x.sub === 'pT2')?.num;
+  return <Row label={`Se usa en penetraciones tipo 2 · ${num ?? ''}`} color={C.out} unit="" bold><Button size="small" appearance="primary" data-testid="abrir-penetracion" onClick={() => num && ir(num)}>Abrir la ficha de la penetración</Button></Row>;
+}
 
 export function BridaCircularNoEstanca({ t4 = false }: { t4?: boolean }) {
   const g = useContext(Grande);
@@ -72,6 +80,7 @@ export function BridaRectangular({ tipo }: { tipo: 1 | 2 | 3 }) {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{tipo === 1 ? 'BRIDA RECTANGULAR TIPO 1 PARA UNIÓN ENTRE DUCTO NO ESTANCO-DUCTO ESTANCO' : tipo === 2 ? 'BRIDA RECTANGULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO' : 'BRIDA RECTANGULAR CON RADIO DE CURVATURA INTERIOR PARA DUCTO ESTANCO-ESTANCO'}</th></tr></thead>
         <tbody>
+          {tipo === 3 && <FilaPenetracion />}
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><FotoCotas cfg={COTAS[tipo === 1 ? 'brida-rect' : tipo === 2 ? 'brida-rect2' : 'brida-radio']} alt="Brida rectangular: D, E, M, N, B, C, F1, F2" style={{ flex: `0 1 ${imgBasis2(g)}` }} mal={bc ? ['B', 'C'] : []} v={{ D: cn(r?.D), M: cn(r?.M), B: cn(r?.B), E: cn(r?.E), N: cn(r?.N), C: cn(r?.C), n: r ? String(r.n) : null, F1: cn(r?.F1), F2: cn(r?.F2), R: cn(R) }} />{tipo === 1 ? <FotoCotas cfg={COTAS['brida-rect-detalle']} alt="Detalle 6C-2: perfil, F, taladro Ø12" style={{ flex: `0 1 ${imgBasis3(g)}` }} mal={['esp']} v={{ esp: String(r?.espesor ?? 4) }} /> : <img loading="lazy" decoding="async" src={tipo === 2 ? './img/brida-rect2-detalle.png' : './img/brida-radio-detalle.png'} alt={tipo === 2 ? 'Detalle 6F-2: chapa, F, taladro Ø12' : 'Detalle 6H-2: chapa, F, taladro Ø12'} style={{ flex: `0 1 ${imgBasis3(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />}</div></td></tr>
           {bc && <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>⚠ AVISO: B debe ser ≥ C (ancho W ≥ alto A). Valores incorrectos en rojo: corrige A y W.</td></tr>}
           <Row label="Alto del conducto (A)" color={C.in} unit="mm">{inp(a, setA, bc)}</Row>
@@ -179,6 +188,7 @@ export function BridaCircularTipo2() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>BRIDA CIRCULAR TIPO 2 PARA DUCTO ESTANCO-ESTANCO</th></tr></thead>
         <tbody>
+          <FilaPenetracion />
           <tr><td colSpan={3} style={{ background: '#fff', padding: 8 }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}><FotoCotas cfg={COTAS.brida2} alt="Brida circular tipo 2: D1, Db, De y taladros" style={{ flex: `0 1 ${imgBasis2(g)}` }} v={{ D1: cn(r?.D1), Db: cn(r?.Db), De: cn(r?.De), n: r ? String(r.n) : null }} /><img loading="lazy" decoding="async" src="./img/brida2-detalle.png" alt="Detalle 6E-2: espesor 6, F, taladro Ø12" style={{ flex: `0 1 ${imgBasis3(g)}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} /></div></td></tr>
           <Row label="ØDe ducto" color={C.in} unit="mm"><input value={d} onChange={e => setD(e.target.value)} inputMode="decimal" style={field} /></Row>
           <Row label={`F (mínimo ${F_MIN} mm)`} color={C.in} unit="mm"><input value={f} onChange={e => setF(e.target.value)} inputMode="decimal" style={field} /></Row>
