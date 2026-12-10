@@ -432,12 +432,12 @@ describe('AVR: velocidad y selección', () => {
 });
 
 describe('terminal con rejilla rectangular', () => {
-  it('caja 12B para rejilla 600 × 400: D = C = 592, A = 642, fondo = 792, espesor 1,5 mm', () => {
+  it('caja 12B para rejilla 600 × 400: D = 392 (lado menor), C = 592 (lado mayor), A = 442, fondo = 792, espesor 1,5 mm', () => {
     const c = cajaSuministro(600, 400, 250)!;
-    expect([c.CD, c.C, c.mayor, c.A, c.fondo, c.Bmin]).toEqual([592, 392, 592, 642, 792, 184]);
-    expect([c.e, c.Aext, c.Bext, c.fondoExt]).toEqual([1.5, 645, 253, 795]);
-    expect(c.okB).toBe(true); expect(cajaSuministro(600, 400, 183)!.okB).toBe(false); expect(cajaSuministro(600, 400, 184)!.okB).toBe(true);
-    const q = cajaSuministro(400, 600, 250)!; expect([q.A, q.fondo]).toEqual([642, 792]);
+    expect([c.CD, c.C, c.menor, c.mayor, c.A, c.fondo, c.Bmin]).toEqual([592, 392, 392, 592, 442, 792, 127]);
+    expect([c.e, c.Aext, c.Bext, c.fondoExt]).toEqual([1.5, 445, 253, 795]);
+    expect(c.okB).toBe(true); expect(cajaSuministro(600, 400, 126)!.okB).toBe(false); expect(cajaSuministro(600, 400, 127)!.okB).toBe(true);
+    const q = cajaSuministro(400, 600, 250)!; expect([q.A, q.fondo]).toEqual([442, 792]);
     expect(cajaSuministro(700, 400, 250)).toBeNull();
     expect(MAT_15J.length).toBe(8);
   });
@@ -467,19 +467,19 @@ describe('plenum MBB: prolongación MBZ (tabla 22A-2)', () => {
 });
 
 describe('cajaSuministro · velocidad en la caja (< 2 m/s)', () => {
-  it('600×400, A=642, B=250: Q=1000 cumple; Q=1500 no cumple y pide B ≥ 325', () => {
-    const a = cajaSuministro(600, 400, 250, 1.5, 1000)!;
-    expect(a.vCaja).toBeCloseTo(1.73, 2); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(217); expect(a.BminTotal).toBe(217); expect(a.okTotal).toBe(true);
-    const b = cajaSuministro(600, 400, 250, 1.5, 1500)!;
-    expect(b.vCaja).toBeCloseTo(2.6, 2); expect(b.okVelCaja).toBe(false); expect(b.BminVel).toBe(325); expect(b.okTotal).toBe(false);
-    expect(cajaSuministro(600, 400, 325, 1.5, 1500)!.okTotal).toBe(true);
+  it('600×400, A=442, B=250: Q=700 cumple; Q=1135 no cumple y pide B ≥ 357', () => {
+    const a = cajaSuministro(600, 400, 250, 1.5, 700)!;
+    expect(a.vCaja).toBeCloseTo(1.76, 2); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(220); expect(a.BminTotal).toBe(220); expect(a.okTotal).toBe(true);
+    const b = cajaSuministro(600, 400, 250, 1.5, 1135)!;
+    expect(b.vCaja).toBeCloseTo(2.85, 2); expect(b.okVelCaja).toBe(false); expect(b.BminVel).toBe(357); expect(b.okTotal).toBe(false);
+    expect(cajaSuministro(600, 400, 357, 1.5, 1135)!.okTotal).toBe(true);
   });
   it('sin caudal: sin comprobación de velocidad; B mínima = A/3,5', () => {
     const c = cajaSuministro(600, 400, 250)!;
-    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(184); expect(c.okTotal).toBe(true);
+    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(127); expect(c.okTotal).toBe(true);
   });
-  it('límite 2 m/s: Q=1155 cumple, Q=1156 no (A=642, B=250)', () => {
-    expect(cajaSuministro(600, 400, 250, 1.5, 1155)!.okVelCaja).toBe(true);
-    expect(cajaSuministro(600, 400, 250, 1.5, 1156)!.okVelCaja).toBe(false);
+  it('límite 2 m/s: Q=795 cumple, Q=796 no (A=442, B=250)', () => {
+    expect(cajaSuministro(600, 400, 250, 1.5, 795)!.okVelCaja).toBe(true);
+    expect(cajaSuministro(600, 400, 250, 1.5, 796)!.okVelCaja).toBe(false);
   });
 });

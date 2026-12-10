@@ -273,7 +273,7 @@ export function Difusor234() {
 }
 
 
-/** Hoja 12B (impulsión): caja rectangular aislada con rejilla. Solo cuentan los C–D de la tabla 12B-1 (el mayor); E–F son para conducto circular. */
+/** Hoja 12B (impulsión): caja rectangular aislada con rejilla. Solo cuentan los C–D de la tabla 12B-1 (D = lado menor, C = lado mayor); E–F son para conducto circular. */
 export function CajaSuministro() {
   const noms = REJ_SUM_NOM, tab = '12B-1';
   const [nom, setNom] = usePS('rjs.n', '300'), [nom2s, setNom2] = usePS('rjs.n2', ''), [bs, setB] = usePS('rjs.b', '250'), [es, setE] = usePS('rjs.e', '1.5'), [qs, setQ] = usePS('rjs.q', '');
@@ -282,7 +282,7 @@ export function CajaSuministro() {
   const r = cj && B != null ? terminalRejilla('sum', N, cj.A, B, Q, N2) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
-  const v = { A: cj ? String(cj.A) : null, B: B != null ? String(B) : null, D: cj ? String(cj.mayor) : null, C: cj ? String(cj.mayor) : null };
+  const v = { A: cj ? String(cj.A) : null, B: B != null ? String(B) : null, D: cj ? String(cj.menor) : null, C: cj ? String(cj.mayor) : null };
   const cAncho = '#ffd966', cLargo = '#9dc3e6', mismo = N === N2;
   const tc: React.CSSProperties = { border: '1px solid #c9ced3', padding: '3px 2px', fontSize: 13, textAlign: 'center', background: '#fff', color: '#111', whiteSpace: 'nowrap' };
   const fondoCol = (d: number): React.CSSProperties => d === N ? { background: cAncho, fontWeight: 700 } : d === N2 ? { background: cLargo, fontWeight: 700 } : {};
@@ -322,8 +322,9 @@ export function CajaSuministro() {
           <Row label="B · altura de la caja (nominal)" color={C.in} unit="mm">{inp(bs, setB)}</Row>
           <Row label="e · espesor de la chapa de la caja" color={C.in} unit="mm">{inp(es, setE)}</Row>
           <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
-          <Row label="C – D · valores de la tabla (= nominal − 8; se toma el mayor)" color={C.mid} unit="mm">{cj ? (cj.CD === cj.C ? String(cj.CD) : `${cj.CD} y ${cj.C}`) : ''}</Row>
-          <Row label="C = D · mayor valor C–D de la tabla (para la caja)" color={C.out} unit="mm" bold>{cj ? String(cj.mayor) : ''}</Row>
+          <Row label="C – D · valores de la tabla (= nominal − 8)" color={C.mid} unit="mm">{cj ? (cj.CD === cj.C ? String(cj.CD) : `${cj.CD} y ${cj.C}`) : ''}</Row>
+          <Row label="D · lado menor de la rejilla, C–D de la tabla (para A)" color={C.out} unit="mm" bold>{cj ? String(cj.menor) : ''}</Row>
+          <Row label="C · lado mayor de la rejilla, C–D de la tabla (para el fondo)" color={C.out} unit="mm" bold>{cj ? String(cj.mayor) : ''}</Row>
           <Row label="A · lado de la caja = 25 + D + 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.A) : ''}</Row>
           <Row label="Fondo de la caja = 100 + C + 100 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
           <Row label="B mínima de la caja = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
@@ -342,7 +343,7 @@ export function CajaSuministro() {
           <FilasVelTerminal k="rjs.vel" def={CRIT_DIF} v={r && r.v != null ? r.v : null} sinMin />
           {notaJ('Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.')}
           {notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
-          {notaJ('Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con C y D iguales al mayor valor C–D de la tabla 12B-1; a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
+          {notaJ('Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con D = lado menor y C = lado mayor de la rejilla (valores C–D de la tabla 12B-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
           <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, textAlign: 'center', fontWeight: 700 }}>AISLAMIENTO DE LA CAJA (HOJA 15G: DET. 15G-1, 15G-2 Y 15G-3; TABLA 15J-1)</td></tr>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
             {imgs.map(m => <img key={m.src} loading="lazy" decoding="async" src={m.src} alt={m.alt} style={{ flex: `${m.w} 1 0`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
