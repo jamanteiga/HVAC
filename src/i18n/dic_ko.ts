@@ -1613,6 +1613,7 @@ export const KO: Record<string, string> = {
   "Fondo de la caja = 100 + C + 100 (nominal)": "박스 깊이 = 100 + C + 100 (공칭)",
   "B mínima de la caja = A / {} (redondeada hacia arriba)": "박스 최소 B = A / {} (올림)",
   "v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)": "v · 박스 A × B 내 풍속 = Q / (A·B) (< 2 m/s)",
+  "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · 박스 높이 (공칭, 비워 두면 자동으로 최소값)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "풍속 기준 최소 B = Q / (2·A) (v < 2 m/s)",
   "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "박스 최소 B (A ≤ 3.5·B 및 v < 2 m/s)",
   "B mínima de la caja = A / 3,5 (redondeada hacia arriba)": "박스 최소 B = A / 3,5 (올림)",

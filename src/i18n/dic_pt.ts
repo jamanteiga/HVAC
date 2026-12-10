@@ -1613,6 +1613,7 @@ export const PT: Record<string, string> = {
   "Fondo de la caja = 100 + C + 100 (nominal)": "Fundo da caixa = 100 + C + 100 (nominal)",
   "B mínima de la caja = A / {} (redondeada hacia arriba)": "B mínima da caixa = A / {} (arredondada para cima)",
   "v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)": "v · velocidade na caixa A × B = Q / (A·B) (< 2 m/s)",
+  "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · altura da caixa (nominal; vazio = a mínima, automática)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "B mínima por velocidade = Q / (2·A) (v < 2 m/s)",
   "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s)",
   "B mínima de la caja = A / 3,5 (redondeada hacia arriba)": "B mínima da caixa = A / 3,5 (arredondada para cima)",

@@ -276,8 +276,10 @@ export function Difusor234() {
 /** Hoja 12B (impulsión): caja rectangular aislada con rejilla. Solo cuentan los C–D de la tabla 12B-1 (D = lado menor, C = lado mayor); E–F son para conducto circular. */
 export function CajaSuministro() {
   const noms = REJ_SUM_NOM, tab = '12B-1';
-  const [nom, setNom] = usePS('rjs.n', '300'), [nom2s, setNom2] = usePS('rjs.n2', ''), [bs, setB] = usePS('rjs.b', '250'), [es, setE] = usePS('rjs.e', '1.5'), [qs, setQ] = usePS('rjs.q', '');
-  const B = parseNum(bs), E = parseNum(es), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
+  const [nom, setNom] = usePS('rjs.n', '300'), [nom2s, setNom2] = usePS('rjs.n2', ''), [bs, setB] = usePS('rjs.b2', ''), [es, setE] = usePS('rjs.e', '1.5'), [qs, setQ] = usePS('rjs.q', '');
+  const E = parseNum(es), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
+  // B vacío = automática: la B mínima (A ≤ 3,5·B y v < 2 m/s), que se recalcula al cambiar la rejilla o el caudal.
+  const auto = bs.trim() === '', Bauto = E != null ? cajaSuministro(N, N2, 1, E, Q)?.BminTotal ?? null : null, B = auto ? Bauto : parseNum(bs);
   const cj = B != null && E != null ? cajaSuministro(N, N2, B, E, Q) : null;
   const r = cj && B != null ? terminalRejilla('sum', N, cj.A, B, Q, N2) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
@@ -319,7 +321,7 @@ export function CajaSuministro() {
           </td></tr>
           <Row label={`Ancho de la rejilla (lado D, tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
           <Row label={`Largo de la rejilla (lado C, tabla ${tab}; vacío = igual: rejilla cuadrada)`} color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label="B · altura de la caja (nominal)" color={C.in} unit="mm">{inp(bs, setB)}</Row>
+          <Row label="B · altura de la caja (nominal; vacío = la mínima, automática)" color={C.in} unit="mm"><input value={bs} onChange={e => setB(e.target.value)} inputMode="decimal" placeholder={Bauto != null ? String(Bauto) : 'auto'} style={{ ...selJ, textAlign: 'right' }} /></Row>
           <Row label="e · espesor de la chapa de la caja" color={C.in} unit="mm">{inp(es, setE)}</Row>
           <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
           <Row label="C – D · valores de la tabla (= nominal − 8)" color={C.mid} unit="mm">{cj ? (cj.CD === cj.C ? String(cj.CD) : `${cj.CD} y ${cj.C}`) : ''}</Row>
@@ -331,7 +333,7 @@ export function CajaSuministro() {
           <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 2)} · ${ok(cj.okVelCaja)}` : ''}</Row>
+          <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
           <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
           <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
