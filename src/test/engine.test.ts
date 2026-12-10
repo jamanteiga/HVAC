@@ -525,12 +525,12 @@ describe('Penetraciones tipo 2', () => {
   it('rectangular: exterior = interior + 2·Thk, E, F, R1', () => {
     const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 200, thk: 2, e1: 10 });
     expect(r.cExt).toBe(404); expect(r.dExt).toBe(204); expect(r.E).toBe(409); expect(r.F).toBe(209);
-    expect(r.R).toBe(50); expect(r.e).toBe(10); expect(r.R1).toBe(62.5); expect(r.L).toBe(150); expect(r.cMenorD).toBe(false);
+    expect(r.R).toBe(50); expect(r.e).toBe(10); expect(r.R1).toBe(62.5); expect(r.L).toBe(210); expect(r.cMenorD).toBe(false);
   });
-  it('C < D se avisa; e ≥ e1; L ≥ 150', () => {
+  it('C < D se avisa; e ≥ e1; L ≥ 200 + e1 (e1 = 8 → 208)', () => {
     expect(penetracionTipo2({ tipo: 'oval', c: 100, d: 200, thk: 1 }).cMenorD).toBe(true);
     const r = penetracionTipo2({ tipo: 'rectangular', c: 300, d: 300, thk: 1, e1: 8, e: 5, l: 100 });
-    expect(r.e).toBe(8); expect(r.eCorregido).toBe(true); expect(r.L).toBe(150); expect(r.lCorregido).toBe(true);
+    expect(r.e).toBe(8); expect(r.eCorregido).toBe(true); expect(r.L).toBe(208); expect(r.lMin).toBe(208); expect(r.lCorregido).toBe(true);
     expect(penetracionTipo2({ tipo: 'rectangular', c: 300, d: 300, thk: 1, e1: 8, l: 220 }).L).toBe(220);
   });
   it('circular: ØD2 = Ø+2·Thk, ØD3 = ØD2+5, sin E/F/R1', () => {

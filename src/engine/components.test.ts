@@ -90,7 +90,7 @@ describe('juntas no acústicas (6.4)', () => {
 
 describe('penetraciones 1, 3, 4/5 y tubos de acero', () => {
   it('tipo 2: L repartida a partes iguales a cada lado de la estructura', () => {
-    const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 250, thk: 2, e1: 10, e: 10, l: null }); expect(r.L).toBe(150); expect(r.lado).toBe(70);
+    const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 250, thk: 2, e1: 10, e: 10, l: null }); expect(r.L).toBe(210); expect(r.lado).toBe(100); // 200 + e1 (det. 3D-1)
   });
   it('tipo 1 rectangular: C×D, E×F, R y R1', () => {
     const r = penetracionTipo1({ tipo: 'rectangular', c: 400, d: 250, thk: 2, gap: 10, e1: 8, e: 8 });

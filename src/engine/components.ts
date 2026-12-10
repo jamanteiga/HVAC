@@ -159,6 +159,9 @@ export function juntaRectangular(alto: number, ancho: number) { const G = alto, 
 export const PEN_THK = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6]; // espesor del conducto (mm)
 export const PEN_E1 = [0.5, 0.8, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
 export const PEN_L_MIN = 150;
+/** Penetración tipo 2 (det. 3D-1): longitud mínima del anillo = 200 mm + espesor e1 de la estructura que atraviesa (con e1 = 8 → 208 mm). La brida queda a ≥ 100 mm de la estructura: (L − e1)/2 ≥ 100. */
+export const PEN2_L_BASE = 200, PEN2_DIST_BRIDA_MIN = 100;
+export const penLMinTipo2 = (e1?: number | null) => PEN2_L_BASE + (e1 ?? 0);
 /** R (radio de corte) según D exterior: 25 (D ≤ 200), 50 (200 < D ≤ 400), D/8 (D > 400); siempre múltiplo de 5 (se redondea hacia arriba). */
 export function radioPenetracion(dExt: number): number {
   const r = dExt <= 200 ? 25 : dExt <= 400 ? 50 : dExt / 8;
@@ -168,7 +171,7 @@ export type PenTipo = 'rectangular' | 'oval' | 'circular';
 /**
  * Penetración tipo 2. Ancho y alto son medidas nominales del conducto: C = ancho + 2·e1, D = alto + 2·e1 (exterior del anillo; si se indica `thk`, se usa 2·thk, p. ej. en el spool).
  * E = C + 5, F = D + 5 (corte en el mamparo) (rect./oval); R1 = R + e + 2,5 (rect.); ØD2 = Cext, ØD3 = ØD2 + 5 (circular).
- * e = máx(e1, e introducido); L = máx(150, L introducido). Rect./oval exigen C ≥ D.
+ * e = máx(e1, e introducido); L = máx(200 + e1, L introducido) (det. 3D-1). Rect./oval exigen C ≥ D.
  */
 export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo; c?: number | null; d?: number | null; thk?: number | null; e1?: number | null; e?: number | null; l?: number | null }) {
   const circ = tipo === 'circular';
@@ -178,14 +181,15 @@ export function penetracionTipo2({ tipo, c, d, thk, e1, e, l }: { tipo: PenTipo;
   const cMenorD = !circ && c != null && d != null && c < d;
   const eAp = e1 != null ? Math.max(e1, e ?? 0) : null; // por defecto e = e1
   const R = tipo === 'rectangular' && dExt != null ? radioPenetracion(dExt) : null; // radio interior: solo rectangular
+  const lMin = penLMinTipo2(e1), L = Math.max(lMin, l ?? 0);
   return {
     cExt, dExt, cMenorD,
     E: circ || cExt == null ? null : cExt + 5, F: circ || dExt == null ? null : dExt + 5,
     R, e: eAp, eCorregido: e1 != null && e != null && e < e1,
     R1: R != null && eAp != null ? R + eAp + 2.5 : null,
     D2: circ ? cExt : null, D3: circ && cExt != null ? cExt + 5 : null,
-    L: Math.max(PEN_L_MIN, l ?? 0), lCorregido: l != null && l < PEN_L_MIN,
-    lado: e1 != null ? (Math.max(PEN_L_MIN, l ?? 0) - e1) / 2 : null, // L repartida a partes iguales a cada lado de la estructura
+    L, lMin, lCorregido: l != null && l < lMin,
+    lado: e1 != null ? (L - e1) / 2 : null, // L repartida a partes iguales a cada lado de la estructura
   };
 }
 

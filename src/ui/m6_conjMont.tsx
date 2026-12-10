@@ -1,7 +1,7 @@
 import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
-import { penetracionTipo2, bridaRectangularTipo1, bridaRectangularTipo2, pesoBridaRectangular, PEN_E1, PEN_L_MIN, F_MIN, F_MIN_RECT } from '../engine/components';
+import { penetracionTipo2, bridaRectangularTipo1, bridaRectangularTipo2, pesoBridaRectangular, PEN_E1, F_MIN, F_MIN_RECT } from '../engine/components';
 import { escenaBridaUnion, escenaConjuntoPen } from '../engine/escena3d';
 import { parseNum } from './DataGrid';
 import { Ampliable, C, Fila3D, Row, field, fmt, notaJ } from './m6common';
@@ -37,7 +37,7 @@ export function ConjuntoMontaje() {
           <Row label="Alto del ducto (medida nominal)" color={C.in} unit="mm">{pInp(d, setD, r.cMenorD)}</Row>
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{pSel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor de la compensación (por defecto = e1)" color={C.in} unit="mm">{pSel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
-          <Row label={`L · longitud de la penetración (opcional, mínimo ${PEN_L_MIN})`} color={C.in} unit="mm">{pInp(l, setL)}</Row>
+          <Row label={`L · longitud de la penetración (opcional, mínimo ${r.lMin} = 200 + e1)`} color={C.in} unit="mm">{pInp(l, setL)}</Row>
           <Row label={`F · ancho de las bridas (mínimo ${F_MIN})`} color={C.in} unit="mm">{pInp(f, setF)}</Row>
           <Row label="Ducto de la unión (define la contrabrida)" color={C.in} unit=""><select value={est} onChange={x => setEst(x.target.value as 'no' | 'si')} style={field}><option value="no" style={{ color: '#111' }}>No estanco</option><option value="si" style={{ color: '#111' }}>Estanco</option></select></Row>
           <Row label="Ducto de salida: ancho (medida nominal; vacío = igual que la penetración)" color={C.in} unit="mm">{pInp(c2, setC2, mal2)}</Row>

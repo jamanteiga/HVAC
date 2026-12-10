@@ -9,6 +9,8 @@ import { escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaPenTipo1, es
 import { FilasBrida, useBridaPen } from './m6_rel';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, fotoJ, nd, selJ } from './m6common';
 import { useDa, useDb, useDn } from './dimTrabajo';
+import { SECCIONES } from './seccionesM6';
+import { BridaRectangular } from './m6_bridas';
 
 // Foto del conducto elegido con los valores calculados superpuestos (posiciones en px sobre la imagen original).
 export const FOTOS: Record<PenTipo, { src: string; w: number; h: number; fs: number; etq: { k: string; x: number; y: number; rot?: boolean }[] }> = {
@@ -37,6 +39,7 @@ export function FotoPen({ tipo, v, mal, notas }: { tipo: PenTipo; v: Record<stri
 export function PenetracionTipo2() {
   const g = useContext(Grande);
   const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = useDa('pen2.' + 'c', ''), [d, setD] = useDb('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
+  const [verBr, setVerBr] = usePS('pen2.verBr', '0');
   const circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d), tv = thk ? Number(thk) : null, ladoA = cc != null && cc > 0 && tv != null ? cc + 2 * tv : null, ladoB = circ ? ladoA : dd != null && dd > 0 && tv != null ? dd + 2 * tv : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, e1: e1v, e: eev, l: lv });
@@ -48,6 +51,7 @@ export function PenetracionTipo2() {
   const rojo = (x?: boolean) => ({ color: x ? '#b00020' : undefined });
   const na = <span style={{ opacity: 0.5 }}>—</span>;
   return (
+    <>
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
@@ -62,7 +66,7 @@ export function PenetracionTipo2() {
           <Row label="Espesor del ducto" color={C.in} unit="mm">{sel(thk, setThk, PEN_THK)}</Row>
           <Row label="e1 · espesor de la estructura" color={C.in} unit="mm">{sel(e1, x => { setE1(x); setEe(x); }, PEN_E1)}</Row>
           <Row label="e · espesor de la compensación (por defecto = e1; mínimo e1)" color={C.in} unit="mm">{sel(ee, setEe, PEN_E1.filter(n => e1v == null || n >= e1v), e1v == null ? '—' : String(e1v))}</Row>
-          <Row label={`L · longitud de penetración (opcional, mínimo ${PEN_L_MIN})`} color={C.in} unit="mm">{inp(l, setL)}</Row>
+          <Row label={`L · longitud del anillo de penetración (opcional; mínimo ${fmt(r.lMin, 0)} = 200 + e1, det. 3D-1)`} color={C.in} unit="mm">{inp(l, setL)}</Row>
           <Row label="C = ancho del conducto + 2·e1 (exterior del anillo)" color={C.mid} unit="mm"><span style={rojo(cd)}>{r.cExt != null ? fmt(r.cExt, 1) : ''}</span></Row>
           <Row label={circ ? 'D = C (circular)' : 'D = alto del conducto + 2·e1 (exterior del anillo)'} color={C.mid} unit="mm"><span style={rojo(cd)}>{r.dExt != null ? fmt(r.dExt, 1) : ''}</span></Row>
           <Row label="E = C + 5 · corte en el mamparo" color={C.mid} unit="mm">{circ ? na : r.E != null ? fmt(r.E, 1) : ''}</Row>
@@ -72,29 +76,60 @@ export function PenetracionTipo2() {
           <Row label="R1 = R + e + 2,5 · radio de corte, solo rectangular" color={C.mid} unit="mm">{tipo !== 'rectangular' ? na : r.R1 != null ? fmt(r.R1, 1) : ''}</Row>
           <Row label="ØD2 = ØD nominal + 2·e1 · diámetro exterior del anillo, solo circular" color={C.mid} unit="mm">{!circ ? na : r.D2 != null ? fmt(r.D2, 1) : ''}</Row>
           <Row label="ØD3 = ØD2 + 5" color={C.mid} unit="mm">{!circ ? na : r.D3 != null ? fmt(r.D3, 1) : ''}</Row>
-          <Row label={`L = máx(${PEN_L_MIN}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r.lCorregido)}>{fmt(r.L, 0)}</span></Row>
-          <Row label="Reparto de L a partes iguales: (L − e1) / 2 a cada lado de la estructura" color={C.out} unit="mm" bold>{r.lado != null ? fmt(r.lado, 1) : ''}</Row>
+          <Row label={`L = máx(200 + e1 = ${fmt(r.lMin, 0)}, L introducida)`} color={C.mid} unit="mm"><span style={rojo(r.lCorregido)}>{fmt(r.L, 0)}</span></Row>
+          <Row label="Reparto de L a partes iguales: (L − e1) / 2 a cada lado de la estructura (la brida queda a ≥ 100 mm de ella)" color={C.out} unit="mm" bold>{r.lado != null ? fmt(r.lado, 1) : ''}</Row>
           <Row label="ID 1 · chapa de acero de la compensación, espesor e" color={C.mid} unit="">{r.e != null ? `${fmt(r.e, 1)} mm` : ''}</Row>
-          <FilasBrida pre="pen2" fijo tipo={tipo} cExt={r.cExt} dExt={circ ? r.cExt : r.dExt} />
+          <FilasBrida pre="pen2" fijo radio tipo={tipo} cExt={r.cExt} dExt={circ ? r.cExt : r.dExt} />
           <Row label="Material · tubo (circular): ASTM A-106 Gr.B · ANSI B36.10" color={C.mid} unit="">{null}</Row>
           {r.eCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>e inferior a e1: se aplica e = e1 (nota 1: el espesor de compensación y el de la estructura serán, como mínimo, iguales).</td></tr>}
-          {r.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo: se aplica L = {PEN_L_MIN} mm.</td></tr>}
+          {r.lCorregido && <tr><td colSpan={3} style={{ ...cell, color: '#b00020', fontSize: 13 }}>L inferior al mínimo (200 mm + espesor e1 de la estructura): se aplica L = {fmt(r.lMin, 0)} mm.</td></tr>}
           <tr><td colSpan={3} style={{ ...cell, fontSize: 12, lineHeight: 1.5 }}>
             <b>Notas del plano</b><br />
             (4) Salvo indicación en el Penetration Control Plan, R será múltiplo de 5.<br />
             (3) Si el spool atraviesa un componente estructural fuerte, el valor lo fija el plano «Penetration Control Plan» (E, F, ØD3, R).<br />
             (1) El espesor de compensación «e» y el de la estructura serán, como mínimo, iguales; en anillos de refuerzo que atraviesan un componente fuerte, espesor y calidad según el Penetration Control Plan.<br />
-            (8)(6)(3) Longitud mínima de compensación 80 mm; spool con bridas en ambos extremos, mínimo 200 mm; una brida irá suelta para fijar a la estructura. Se adopta L ≥ {PEN_L_MIN} mm.<br />
+            (8)(6)(3) Longitud mínima del anillo de penetración (det. 3D-1): 200 mm más el espesor e1 de la estructura que atraviesa (e1 = 8 → 208 mm), de modo que la brida quede a 100 mm como mínimo de la estructura; una brida irá suelta para fijar a la estructura.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
+          {tipo !== 'oval' && <tr><td colSpan={3} style={{ ...cell, fontSize: 14 }}><label style={{ cursor: 'pointer' }}><input type="checkbox" data-testid="pen2-ver-brida" checked={verBr === '1'} onChange={x => setVerBr(x.target.checked ? '1' : '0')} /> <b>Mostrar la brida {SECCIONES.find(x => x.sub === (circ ? 'brCirc2' : 'brRect3'))?.num} y el detalle de instalación (det. 3D-1)</b> · medidas de la brida, soldadura y posición respecto a la estructura</label></td></tr>}
           <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && e1v != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tv ?? e1v, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
       </table>
     </Card>
     </Ampliable>
+    {verBr === '1' && tipo !== 'oval' && <InstalacionBridaPen2 circ={circ} cExt={r.cExt} dExt={r.dExt} lado={r.lado} />}
+    </>
   );
 }
 
+
+
+/** Bloque opcional de 6.14.3: brida correspondiente (6.2.6 rectangular tipo 3 / 6.2.2 circular tipo 2) con sus medidas, y detalle de soldadura y posición (det. 3D-1). */
+function InstalacionBridaPen2({ circ, cExt, dExt, lado }: { circ: boolean; cExt: number | null; dExt: number | null; lado: number | null }) {
+  const [, setA] = usePS('br3.a', ''), [, setW] = usePS('br3.w', '');
+  const [, setD2] = usePS('bc2.d', '');
+  // la brida se calcula sobre las medidas exteriores del anillo de penetración
+  React.useEffect(() => {
+    if (cExt == null) return;
+    if (circ) setD2(String(cExt)); else if (dExt != null) { setA(String(dExt)); setW(String(cExt)); }
+  }, [circ, cExt, dExt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const num = SECCIONES.find(x => x.sub === (circ ? 'brCirc2' : 'brRect3'))?.num;
+  return (
+    <div data-testid="pen2-instalacion" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10, maxWidth: 1000 }}>
+      <Card style={{ padding: 8 }}>
+        <div style={{ fontWeight: 700, marginBottom: 6 }}>Instalación de la brida (det. 3D-1) · ficha {num}</div>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <img loading="lazy" decoding="async" src="./img/pen-tipo2-instalacion.png" alt="Det. 3D-1: soldadura y posición de la brida en el anillo de penetración" style={{ width: 380, maxWidth: '100%', background: '#fff' }} />
+          <div style={{ flex: 1, minWidth: 240, fontSize: 13, lineHeight: 1.5 }}>
+            Soldadura y posicionado de la brida según el detalle: la brida va en el extremo del anillo de penetración, a <b>100 mm como mínimo</b> de la estructura{lado != null ? <> (con la L adoptada: <b>{fmt(lado, 1)} mm</b>)</> : null}.
+            {lado != null && lado < 100 - 1e-9 && <div style={{ color: '#b00020', fontWeight: 700 }}>⚠ Distancia a la estructura inferior a 100 mm.</div>}
+          </div>
+        </div>
+      </Card>
+      {circ ? <Card style={{ padding: 8, fontSize: 13 }}>Ducto circular: consulta la ficha {num} (brida circular tipo 2).</Card> : <BridaRectangular tipo={3} />}
+    </div>
+  );
+}
 
 // ---- 6.7 Penetraciones: tipos 1, 3, 4/5, tubos y codos de acero ----
 export const pInp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;

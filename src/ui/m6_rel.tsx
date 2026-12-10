@@ -1,5 +1,5 @@
 import { usePS } from '../calcState';
-import { bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, F_MIN, PenTipo } from '../engine/components';
+import { bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio, F_MIN, PenTipo } from '../engine/components';
 import { parseNum } from './DataGrid';
 import { C, Row, field, fmt } from './m6common';
 import { Button } from '@fluentui/react-components';
@@ -15,7 +15,7 @@ import { useDa, useDb } from './dimTrabajo';
  * Brida que corresponde a un ducto según sea estanco o no (hojas 6A y 7A). Se calcula con las medidas EXTERIORES del ducto.
  * Con `pedirDucto` pide el tipo de ducto y sus medidas en la propia ficha; si no, se las pasa la ficha (cExt = Ø o ancho, dExt = alto).
  */
-export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = false, tipo0 = 'rectangular', fijo = false }: { fijo?: boolean; pre: string; tipo?: PenTipo; cExt?: number | null; dExt?: number | null; est0?: 'no' | 'si'; pedirDucto?: boolean; tipo0?: PenTipo }) {
+export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = false, tipo0 = 'rectangular', fijo = false, radio = false }: { fijo?: boolean; /** rectangular estanca con radio de curvatura interior (tipo 3, 6.2.6): penetraciones tipo 2 */ radio?: boolean; pre: string; tipo?: PenTipo; cExt?: number | null; dExt?: number | null; est0?: 'no' | 'si'; pedirDucto?: boolean; tipo0?: PenTipo }) {
   const [est0s, setEst] = usePS<'no' | 'si'>(pre + '.est', est0), est = fijo ? 'si' : est0s, [f, setF] = usePS(pre + '.f', '35');
   const [tp, setTp] = usePS<PenTipo>(pre + '.tp', tipo0), [c, setC] = useDa(pre + '.c', ''), [d, setD] = useDb(pre + '.d', '');
   const forma = pedirDucto ? tp : tipo ?? 'rectangular';
@@ -23,16 +23,16 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
   const ff = parseNum(f) ?? F_MIN, si = est === 'si';
   const circ = forma === 'circular', rect = forma === 'rectangular';
   const ok = cc != null && cc > 0 && (circ || (dd != null && dd > 0));
-  const hoja = circ ? (si ? 'Brida circular tipo 2 (ducto estanco-estanco) · hoja 6A' : 'Brida circular tipo 1 (ducto no estanco) · hoja 6A') : rect ? (si ? 'Brida rectangular tipo 2 (ducto estanco-estanco) · hoja 7A' : 'Brida rectangular tipo 1 (unión no estanco-estanco) · hoja 7A') : null;
+  const hoja = rect && si && radio ? `Brida rectangular tipo 3 con radio de curvatura interior (ducto estanco-estanco) · ${SECCIONES.find(x => x.sub === 'brRect3')?.num ?? '6.2.6'}` : circ ? (si ? 'Brida circular tipo 2 (ducto estanco-estanco) · hoja 6A' : 'Brida circular tipo 1 (ducto no estanco) · hoja 6A') : rect ? (si ? 'Brida rectangular tipo 2 (ducto estanco-estanco) · hoja 7A' : 'Brida rectangular tipo 1 (unión no estanco-estanco) · hoja 7A') : null;
   const bc = ok && circ ? (si ? bridaCircularTipo2({ dDucto: cc!, f: ff }) : bridaCircularNoEstanca({ dDucto: cc!, espiro: false, f: ff })) : null;
-  const br = ok && rect ? (si ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: dd!, ancho: cc!, f1: ff, f2: ff }) : null;
+  const br = ok && rect ? (si && radio ? (i: any) => bridaRectangularRadio({ ...i, rExt: 14 }) : si ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: dd!, ancho: cc!, f1: ff, f2: ff }) : null;
   const d1 = bc ? ('D1' in bc ? bc.D1 : bc.Di) : null;
   // ficha completa de la brida (6.2.x) y coherencia con el tipo de ducto de trabajo
-  const subBr = circ ? (si ? 'brCirc2' : 'brCirc1') : rect ? (si ? 'brRect2' : 'brRect1') : null;
+  const subBr = circ ? (si ? 'brCirc2' : 'brCirc1') : rect ? (si ? (radio ? 'brRect3' : 'brRect2') : 'brRect1') : null;
   const irA = useNav(x => x.setModule); const [tipoT] = useTipoTrab(); const tT = TIPOS.find(x => x.id === tipoT);
   const abrirFicha = () => {
     const num = SECCIONES.find(x => x.sub === subBr)?.num; if (!num || !ok) return;
-    const k = `br${si ? 2 : 1}.`, F = String(ff);
+    const k = `br${si ? (radio ? 3 : 2) : 1}.`, F = String(ff);
     const v: Record<string, string> = circ ? (si ? { 'bc2.d': String(cc), 'bc2.f': F } : { 'bcne1.d': String(cc), 'bcne1.tipo': 'circular', 'bcne1.f': F }) : { [k + 'a']: String(dd), [k + 'w']: String(cc), [k + 'f1']: F, [k + 'f2']: F };
     useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, ...v }, updatedAt: Date.now() } }));
     irA(num);
