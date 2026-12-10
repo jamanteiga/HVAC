@@ -885,9 +885,10 @@ export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: 
 /** Caja del terminal de suministro con rejilla (hoja 12B). Solo cuentan los valores C–D de la tabla 12B-1 (E–F son para conducto circular). Lado mayor de la rejilla → D (a lo ancho de la caja); lado menor → C (a lo largo del conducto):
  *  A = 25 + D + 25 (lado), fondo = 100 + C + 100, B ≥ A/3,5. Son medidas nominales; a ellas se suma el espesor de la chapa (1,5 mm en cajas) por cada lado. */
 export const CAJA_ESP = 1.5;
-export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP, Q?: number | null) {
-  if (!REJ_SUM_NOM.includes(nom) || !REJ_SUM_NOM.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
-  const CD = nom - 8, C = nom2 - 8, mayor = Math.max(CD, C), menor = Math.min(CD, C), A = mayor + 2 * DIF_HOLGURA, fondo = menor + 2 * DIF_EXTREMO;
+export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP, Q?: number | null, tipo: 'sum' | 'ext' = 'sum') {
+  const lista = tipo === 'sum' ? REJ_SUM_NOM : REJ_EXT_NOM, extremo = tipo === 'sum' ? DIF_EXTREMO : 25; // hoja 12B: 100 mm a cada extremo; hoja 12C: 25 mm
+  if (!lista.includes(nom) || !lista.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
+  const CD = nom - 8, C = nom2 - 8, mayor = Math.max(CD, C), menor = Math.min(CD, C), A = mayor + 2 * DIF_HOLGURA, fondo = menor + 2 * extremo;
   const r2 = (x: number) => Math.round(x * 100) / 100;
   // Velocidad en la caja A × B (< 2 m/s) y B mínima que cumple a la vez A ≤ 3,5·B y v < 2 m/s (BminTotal, redondeada hacia arriba a múltiplo de 5).
   const q = Q != null && Q > 0 ? Q / 3600 : null, vCaja = q != null ? q / (A * B / 1e6) : null;

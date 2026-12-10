@@ -115,7 +115,6 @@ const TerminalComercial = lazyRetry(() => import('./m6_term').then(m => ({ defau
 const BellmouthCircular = lazyRetry(() => import('./m6_term').then(m => ({ default: m.BellmouthCircular })));
 const BellmouthRectangular = lazyRetry(() => import('./m6_term').then(m => ({ default: m.BellmouthRectangular })));
 const Difusor234 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.Difusor234 })));
-const TerminalRejilla = lazyRetry(() => import('./m6_term').then(m => ({ default: m.TerminalRejilla })));
 const CajaSuministro = lazyRetry(() => import('./m6_term').then(m => ({ default: m.CajaSuministro })));
 const MaterialesNoComerciales = lazyRetry(() => import('./m6_term').then(m => ({ default: m.MaterialesNoComerciales })));
 const Koolair21 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.Koolair21 })));
@@ -361,7 +360,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       <BarraDim sub={sub} serie={SERIES_DN.find(x => x.sub === sub)?.dn} />
       {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
-      <UnaPagina activo={UNA.has(sub)} minZoom={sub === 'rejSum' ? 0.8 : undefined} minSf={sub === 'rejSum' ? 0.6 : undefined} imgArriba={sub === 'pT3' || sub === 'pT1' || sub === 'pT2' || sub === 'pT45' || sub === 'pCod' || sub === 'pTub' || sub === 'rejSum'}>
+      <UnaPagina activo={UNA.has(sub)} minZoom={sub === 'rejSum' || sub === 'rejExt' ? 0.8 : undefined} minSf={sub === 'rejSum' || sub === 'rejExt' ? 0.6 : undefined} imgArriba={sub === 'pT3' || sub === 'pT1' || sub === 'pT2' || sub === 'pT45' || sub === 'pCod' || sub === 'pTub' || sub === 'rejSum' || sub === 'rejExt'}>
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
       {sub === 'cGajos' && <div style={{ maxWidth: 1000 }}><CodoGajos /></div>}
       {sub === 'cDoble' && <div style={{ maxWidth: 1000 }}><CodoDosRadios /></div>}
@@ -375,7 +374,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'rejAVR' && <div style={{ maxWidth: 1000 }}><RejillaAVR /></div>}
       {sub === 'koolair' && <div style={{ maxWidth: 1000 }}><Koolair21 /></div>}
       {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><CajaSuministro /></div>}
-      {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="ext" /></div>}
+      {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><CajaSuministro tipo="ext" /></div>}
       {sub === 'difus234' && <div style={{ maxWidth: 1000 }}><Difusor234 /></div>}
       {sub === 'bellCirc' && <div style={{ maxWidth: 1000 }}><BellmouthCircular /></div>}
       {sub === 'bellRect' && <div style={{ maxWidth: 1000 }}><BellmouthRectangular /></div>}

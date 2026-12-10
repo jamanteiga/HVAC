@@ -273,15 +273,15 @@ export function Difusor234() {
 }
 
 
-/** Hoja 12B (impulsión): caja rectangular aislada con rejilla. Solo cuentan los C–D de la tabla 12B-1 (D = lado mayor, C = lado menor); E–F son para conducto circular. */
-export function CajaSuministro() {
-  const noms = REJ_SUM_NOM, tab = '12B-1';
-  const [nom, setNom] = usePS('rjs.n', '300'), [nom2s, setNom2] = usePS('rjs.n2', ''), [bs, setB] = usePS('rjs.b2', ''), [es, setE] = usePS('rjs.e', '1.5'), [qs, setQ] = usePS('rjs.q', '');
+/** Hojas 12B (impulsión) y 12C (extracción): caja rectangular aislada con rejilla. Solo cuentan los C–D de la tabla 12B-1 / 12C-1 (D = lado mayor, C = lado menor); E–F son para conducto circular. */
+export function CajaSuministro({ tipo = 'sum' }: { tipo?: 'sum' | 'ext' }) {
+  const sum = tipo === 'sum', pre = sum ? 'rjs' : 'rje', noms = sum ? REJ_SUM_NOM : REJ_EXT_NOM, hoja = sum ? '12B' : '12C', tab = hoja + '-1', extremo = sum ? 100 : 25;
+  const [nom, setNom] = usePS(pre + '.n', '300'), [nom2s, setNom2] = usePS(pre + '.n2', ''), [bs, setB] = usePS(pre + '.b2', ''), [es, setE] = usePS(pre + '.e', '1.5'), [qs, setQ] = usePS(pre + '.q', '');
   const E = parseNum(es), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
   // B vacío = automática: la B mínima (A ≤ 3,5·B y v < 2 m/s), que se recalcula al cambiar la rejilla o el caudal.
-  const auto = bs.trim() === '', Bauto = E != null ? cajaSuministro(N, N2, 1, E, Q)?.BminTotal ?? null : null, B = auto ? Bauto : parseNum(bs);
-  const cj = B != null && E != null ? cajaSuministro(N, N2, B, E, Q) : null;
-  const r = cj && B != null ? terminalRejilla('sum', N, cj.A, B, Q, N2) : null;
+  const auto = bs.trim() === '', Bauto = E != null ? cajaSuministro(N, N2, 1, E, Q, tipo)?.BminTotal ?? null : null, B = auto ? Bauto : parseNum(bs);
+  const cj = B != null && E != null ? cajaSuministro(N, N2, B, E, Q, tipo) : null;
+  const r = cj && B != null ? terminalRejilla(tipo, N, cj.A, B, Q, N2) : null;
   const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
   const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
   const v = { A: cj ? String(cj.A) : null, B: B != null ? String(B) : null, D: cj ? String(cj.mayor) : null, C: cj ? String(cj.menor) : null };
@@ -295,11 +295,11 @@ export function CajaSuministro() {
     <Ampliable>
     <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL (DET. 12B-1 Y 12B-2, TABLA 12B-1)</th></tr></thead>
+        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{sum ? 'TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL (DET. 12B-1 Y 12B-2, TABLA 12B-1)' : 'TERMINAL DE EXTRACCIÓN CON REJILLA, NO COMERCIAL (DET. 12C-1 Y 12C-2, TABLA 12C-1)'}</th></tr></thead>
         <tbody>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-            <FotoCotas cfg={COTAS.rej12b1} alt="Terminal con rejilla (det. 12B-1)" style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj && B != null ? `A = ${cj.A} mm\nB = ${B} mm\nC = ${cj.menor} mm\nFondo = ${cj.fondo} mm` : null }} mal={['T']} />
-            <FotoCotas cfg={COTAS.rej12b2} alt="Terminal con rejilla (det. 12B-2)" style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
+            <FotoCotas cfg={sum ? COTAS.rej12b1 : COTAS.rej12c1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '1 1 0', minWidth: 0 }} v={{ ...v, T: cj && B != null ? `A = ${cj.A} mm\nB = ${B} mm\nC = ${cj.menor} mm\nFondo = ${cj.fondo} mm` : null }} mal={['T']} />
+            <FotoCotas cfg={sum ? COTAS.rej12b2 : COTAS.rej12c2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
           </div>)}
           <tr className="una-ancho"><td colSpan={3} style={{ padding: 8, background: '#fff' }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
@@ -328,7 +328,7 @@ export function CajaSuministro() {
           <Row label="D · lado mayor de la rejilla, C–D de la tabla (para A)" color={C.out} unit="mm" bold>{cj ? String(cj.mayor) : ''}</Row>
           <Row label="C · lado menor de la rejilla, C–D de la tabla (para el fondo)" color={C.out} unit="mm" bold>{cj ? String(cj.menor) : ''}</Row>
           <Row label="A · lado de la caja = 25 + D + 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.A) : ''}</Row>
-          <Row label="Fondo de la caja = 100 + C + 100 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
+          <Row label={sum ? 'Fondo de la caja = 100 + C + 100 (nominal)' : 'Fondo de la caja = 25 + C + 25 (nominal)'} color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
           <Row label="B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
           <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
           <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s; múltiplo de 5 hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
@@ -340,12 +340,12 @@ export function CajaSuministro() {
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === 6).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
+              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === (sum ? 6 : 7)).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
-          {notaJ('Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.')}
+          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, estos terminales se fabricarán acústicos, según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.`)}
           {notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
-          {notaJ('Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12B-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
+          {notaJ(sum ? 'Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12B-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.' : 'Caja: A = 25 + D + 25 y fondo = 25 + C + 25 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12C-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}
           <tr className="una-ancho"><td colSpan={3} style={{ background: C.head, color: '#111', padding: 6, textAlign: 'center', fontWeight: 700 }}>AISLAMIENTO DE LA CAJA (HOJA 15G: DET. 15G-1, 15G-2 Y 15G-3; TABLA 15J-1)</td></tr>
           {fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
             {imgs.map(m => <img key={m.src} loading="lazy" decoding="async" src={m.src} alt={m.alt} style={{ flex: `${m.w} 1 0`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />)}
@@ -361,90 +361,13 @@ export function CajaSuministro() {
           </td></tr>
           {notaJ('Notas: para los materiales, ver la tabla 15J-1. Para la fabricación de los terminales, ver las hojas 12A, 12B y 12C. Para el aislamiento acústico de conductos fabricados, ver la hoja 15C.')}
           {notaJ('(1) El adhesivo se aplicará así: ID 1 – para pegar el ID 4 a la chapa de acero del conducto o tronco. (2) Para usar con el aislamiento de la hoja 15H.')}
-          <Fila3D id="rjs" escena={r && cj && B != null ? escenaRejilla({ N: cj.mayor, EF: Math.max(N, N2), C: cj.menor, E: Math.min(N, N2), A: cj.Aext, B: cj.Bext, extremo: 100, L: cj.fondoExt }) : null} />
+          <Fila3D id={pre} escena={r && cj && B != null ? escenaRejilla({ N: cj.mayor, EF: Math.max(N, N2), C: cj.menor, E: Math.min(N, N2), A: cj.Aext, B: cj.Bext, extremo, L: cj.fondoExt }) : null} />
         </tbody>
       </table>
     </Card>
     </Ampliable>
   );
 }
-
-
-export function TerminalRejilla({ tipo }: { tipo: 'sum' | 'ext' }) {
-  const sum = tipo === 'sum', pre = sum ? 'rjs' : 'rje', noms = sum ? REJ_SUM_NOM : REJ_EXT_NOM, hoja = sum ? '12B' : '12C', tab = sum ? '12B-1' : '12C-1', item = sum ? 6 : 7;
-  const [nom, setNom] = usePS(pre + '.n', '300'), [nom2s, setNom2] = usePS(pre + '.n2', ''), [as, setA] = usePS(pre + '.a', '600'), [bs, setB] = usePS(pre + '.b', '250'), [qs, setQ] = usePS(pre + '.q', '');
-  const A = parseNum(as), B = parseNum(bs), Q = parseNum(qs), N = noms.includes(Number(nom)) ? Number(nom) : noms[0], N2 = noms.includes(Number(nom2s)) ? Number(nom2s) : N;
-  const r = A != null && B != null ? terminalRejilla(tipo, N, A, B, Q, N2) : null;
-  const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
-  const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={{ ...selJ, textAlign: 'right' }} />;
-  const ok = (b: boolean | null) => b == null ? '' : b ? 'Cumple' : 'NO CUMPLE';
-  const v = { A: A != null ? String(A) : null, B: B != null ? String(B) : null, D: r ? String(r.CD) : null, C: r ? String(r.C) : null, F: r ? String(r.EF) : null, E: r ? String(r.E) : null };
-  const cAncho = '#ffd966', cLargo = '#9dc3e6', mismo = N === N2;
-  const tc: React.CSSProperties = { border: '1px solid #c9ced3', padding: '3px 2px', fontSize: noms.length > 16 ? 11.5 : 13, textAlign: 'center', background: '#fff', color: '#111', whiteSpace: 'nowrap' };
-  const fondoCol = (d: number): React.CSSProperties => d === N ? { background: cAncho, fontWeight: 700 } : d === N2 ? { background: cLargo, fontWeight: 700 } : {};
-  return (
-    <Ampliable>
-    <Card style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
-        <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>{sum ? 'TERMINAL DE SUMINISTRO CON REJILLA, NO COMERCIAL' : 'TERMINAL DE EXTRACCIÓN CON REJILLA, NO COMERCIAL'} (DET. {hoja}-1 Y {hoja}-2, TABLA {tab})</th></tr></thead>
-        <tbody>
-          {sum
-            ? fotoJ(<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-                <FotoCotas cfg={COTAS.rej12b1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
-                <FotoCotas cfg={COTAS.rej12b2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '1 1 0', minWidth: 0 }} v={v} />
-              </div>)
-            : <>
-              {fotoJ(<FotoCotas cfg={COTAS.rej12c1} alt={`Terminal con rejilla (det. ${hoja}-1)`} style={{ flex: '0 1 50%' }} v={v} />)}
-              {fotoJ(<FotoCotas cfg={COTAS.rej12c2} alt={`Terminal con rejilla (det. ${hoja}-2)`} style={{ flex: '0 1 50%' }} v={v} />)}
-            </>}
-          <tr className="una-ancho"><td colSpan={3} style={{ padding: 8, background: '#fff' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead>
-                <tr><th colSpan={noms.length + 1} style={{ ...tc, textAlign: 'left', fontWeight: 700, background: C.head }}>{`TABLA ${tab}.– DIMENSIONES`}</th></tr>
-                <tr><th style={tc} /><th colSpan={noms.length} style={{ ...tc, fontWeight: 700 }}>DIMENSIÓN NOMINAL (mm)</th></tr>
-                <tr><th style={tc} />{noms.map(d => <th key={d} style={{ ...tc, ...fondoCol(d) }}>{d}</th>)}</tr>
-              </thead>
-              <tbody>
-                <tr><th style={{ ...tc, fontWeight: 700 }}>C – D</th>{noms.map(d => <td key={d} style={{ ...tc, ...fondoCol(d) }}>{d - 8}</td>)}</tr>
-                <tr><th style={{ ...tc, fontWeight: 700 }}>E – F</th>{noms.map(d => <td key={d} style={{ ...tc, ...fondoCol(d) }}>{d + 28}</td>)}</tr>
-              </tbody>
-            </table>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, marginTop: 6, color: '#111' }}>
-              <span><span style={{ display: 'inline-block', width: 12, height: 12, background: cAncho, border: '1px solid #888', verticalAlign: 'middle', marginRight: 4 }} />{mismo ? 'Columna del ancho y del largo (D, F, C y E)' : 'Columna del ancho (D y F)'}{` · ${N}`}</span>
-              {!mismo && <span><span style={{ display: 'inline-block', width: 12, height: 12, background: cLargo, border: '1px solid #888', verticalAlign: 'middle', marginRight: 4 }} />Columna del largo (C y E){` · ${N2}`}</span>}
-            </div>
-          </td></tr>
-          <Row label={`Ancho de la rejilla (lado D y F, tabla ${tab})`} color={C.in} unit="mm"><select value={String(N)} onChange={e => setNom(e.target.value)} style={selJ}>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label={`Largo de la rejilla (lado C y E, tabla ${tab}; vacío = igual: rejilla cuadrada)`} color={C.in} unit="mm"><select value={nom2s === '' ? '' : String(N2)} onChange={e => setNom2(e.target.value)} style={selJ}><option value="">= igual (cuadrada)</option>{noms.map(d => <option key={d} value={d}>{d}</option>)}</select></Row>
-          <Row label="A · anchura del conducto NWT" color={C.in} unit="mm">{inp(as, setA)}</Row>
-          <Row label="B · altura del conducto NWT" color={C.in} unit="mm">{inp(bs, setB)}</Row>
-          <Row label="Q · caudal (opcional, para la velocidad)" color={C.in} unit="m³/h">{inp(qs, setQ)}</Row>
-          <Row label="C – D · cuello (= nominal − 8)" color={C.out} unit="mm" bold>{r ? `${r.C} × ${r.CD}` : ''}</Row>
-          <Row label="E – F · marco de la rejilla (= nominal + 28)" color={C.out} unit="mm" bold>{r ? `${r.E} × ${r.EF}` : ''}</Row>
-          <Row label="A mínima del conducto NWT = mayor de C y D + 2·25" color={C.out} unit="mm" bold>{r ? String(r.Amin) : ''}</Row>
-          <Row label="B mínima del conducto NWT = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{r ? String(r.Bmin) : ''}</Row>
-          <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
-          <Row label="Holgura mínima de 25 mm a cada lado del cuello mayor (A ≥ mayor de C y D + 50)" color={C.mid} unit="">{r ? ok(r.okHolg) : ''}</Row>
-          <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="Velocidad en el conducto A × B (informativa)" color={C.mid} unit="m/s">{r && r.v != null ? fmt(r.v, 2) : ''}</Row>
-          <Row label={`Longitud mínima del conducto en el tramo del terminal (mayor de C y D + 2·${sum ? 100 : 25})`} color={C.mid} unit="mm">{r ? String(r.largoMin) : ''}</Row>
-          <tr><td colSpan={3} style={{ padding: 0 }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === item).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
-            </table>
-          </td></tr>
-          <FilasVelTerminal k={pre + '.vel'} def={sum ? CRIT_DIF : CRIT_EXT} v={r && r.v != null ? r.v : null} sinMin />
-          {notaJ(`Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (calculada en el cuello). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. ${sum ? 'Rejilla de deflexión simple o doble (ítem 6). ' : 'Rejilla de deflexión simple (ítem 7). Salvo indicación expresa, se fabricarán acústicos según la hoja 15G. '}(1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar. La tabla da C–D y E–F con un único valor por dimensión nominal: en una rejilla rectangular (p. ej. 600×400) cada lado entra en su columna (ancho → D y F; largo → C y E); la caja se dimensiona con el mayor de C y D.`)}
-          {sum && notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
-          <Fila3D id={pre} escena={r && A != null && B != null ? escenaRejilla({ N: r.CD, EF: r.EF, C: r.C, E: r.E, A, B, extremo: sum ? 100 : 25, L: r.largoMin }) : null} />
-        </tbody>
-      </table>
-    </Card>
-    </Ampliable>
-  );
-}
-
 
 export function MaterialesNoComerciales() {
   const cell: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };

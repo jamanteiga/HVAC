@@ -483,3 +483,15 @@ describe('cajaSuministro · velocidad en la caja (< 2 m/s)', () => {
     expect(cajaSuministro(600, 400, 250, 1.5, 1156)!.okVelCaja).toBe(false);
   });
 });
+
+describe('cajaSuministro · hoja 12C (extracción)', () => {
+  it('600×400: D = 592, C = 392, A = 642, fondo = 25 + 392 + 25 = 442; B mínima 250 con Q = 1135', () => {
+    const c = cajaSuministro(600, 400, 250, 1.5, 1135, 'ext')!;
+    expect([c.mayor, c.menor, c.A, c.fondo, c.BminTotal, c.okTotal]).toEqual([592, 392, 642, 442, 250, true]);
+    expect([c.Aext, c.Bext, c.fondoExt]).toEqual([645, 253, 445]);
+  });
+  it('lista propia de 12C-1 (700 y 1650 sí; en 12B no)', () => {
+    expect(cajaSuministro(700, 700, 300, 1.5, null, 'ext')).not.toBeNull(); expect(cajaSuministro(1650, 100, 600, 1.5, null, 'ext')).not.toBeNull();
+    expect(cajaSuministro(700, 700, 300)).toBeNull(); expect(cajaSuministro(1650, 1650, 600, 1.5, null, 'ext')!.fondo).toBe(1692);
+  });
+});
