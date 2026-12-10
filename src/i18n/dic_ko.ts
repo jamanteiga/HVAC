@@ -1621,7 +1621,7 @@ export const KO: Record<string, string> = {
   "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · 박스 높이 (공칭, 비워 두면 자동으로 최소값)",
   "B · adoptada para la caja (comprueba A/B y v)": "B · 박스 적용값 (A/B 및 v 확인)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "풍속 기준 최소 B = Q / (2·A) (v < 2 m/s)",
-  "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "박스 최소 B (A ≤ 3.5·B 및 v < 2 m/s)",
+  "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s; múltiplo de 5 hacia arriba)": "박스 최소 B (A ≤ 3.5·B 및 v < 2 m/s, 5의 배수로 올림)",
   "B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)": "종횡비 기준 최소 B = A / 3,5 (올림)",
   "Medidas exteriores de la caja A × B × fondo (nominal + 2·e)": "박스 외형 치수 A × B × 깊이 (공칭 + 2·e)",
   "E–F: solo para conducto circular; no se usan en la caja": "E–F: 원형 덕트 전용이며 박스에는 사용하지 않음",

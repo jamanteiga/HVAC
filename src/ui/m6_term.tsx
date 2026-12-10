@@ -331,7 +331,7 @@ export function CajaSuministro() {
           <Row label="Fondo de la caja = 100 + C + 100 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
           <Row label="B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
           <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
-          <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
+          <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s; múltiplo de 5 hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
           <Row label="B · adoptada para la caja (comprueba A/B y v)" color={C.out} unit="mm" bold>{cj && B != null ? `${B} · ${ok(cj.okTotal)}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>

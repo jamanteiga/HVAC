@@ -1621,7 +1621,7 @@ export const PT: Record<string, string> = {
   "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · altura da caixa (nominal; vazio = a mínima, automática)",
   "B · adoptada para la caja (comprueba A/B y v)": "B · adotada para a caixa (verifica A/B e v)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "B mínima por velocidade = Q / (2·A) (v < 2 m/s)",
-  "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s)",
+  "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s; múltiplo de 5 hacia arriba)": "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s; múltiplo de 5 para cima)",
   "B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)": "B mínima por relação de aspeto = A / 3,5 (arredondada para cima)",
   "Medidas exteriores de la caja A × B × fondo (nominal + 2·e)": "Medidas externas da caixa A × B × fundo (nominal + 2·e)",
   "E–F: solo para conducto circular; no se usan en la caja": "E–F: só para duto circular; não são usados na caixa",

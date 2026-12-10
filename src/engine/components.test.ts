@@ -469,14 +469,14 @@ describe('plenum MBB: prolongación MBZ (tabla 22A-2)', () => {
 describe('cajaSuministro · velocidad en la caja (< 2 m/s)', () => {
   it('600×400, A=642: Q=1135 cumple con B=250 (v=1,964) y pide B ≥ 246; Q=1500 no cumple con B=250', () => {
     const a = cajaSuministro(600, 400, 250, 1.5, 1135)!;
-    expect(a.vCaja).toBeCloseTo(1.964, 3); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(246); expect(a.BminTotal).toBe(246); expect(a.okTotal).toBe(true);
+    expect(a.vCaja).toBeCloseTo(1.964, 3); expect(a.okVelCaja).toBe(true); expect(a.BminVel).toBe(246); expect(a.BminTotal).toBe(250); expect(a.okTotal).toBe(true);
     const b = cajaSuministro(600, 400, 250, 1.5, 1500)!;
     expect(b.vCaja).toBeCloseTo(2.596, 3); expect(b.okVelCaja).toBe(false); expect(b.BminVel).toBe(325); expect(b.okTotal).toBe(false);
     expect(cajaSuministro(600, 400, 325, 1.5, 1500)!.okTotal).toBe(true);
   });
   it('sin caudal: sin comprobación de velocidad; B mínima = A/3,5', () => {
     const c = cajaSuministro(600, 400, 250)!;
-    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(184); expect(c.okTotal).toBe(true);
+    expect(c.vCaja).toBeNull(); expect(c.okVelCaja).toBeNull(); expect(c.BminVel).toBeNull(); expect(c.BminTotal).toBe(185); expect(c.okTotal).toBe(true);
   });
   it('límite 2 m/s: Q=1155 cumple, Q=1156 no (A=642, B=250)', () => {
     expect(cajaSuministro(600, 400, 250, 1.5, 1155)!.okVelCaja).toBe(true);

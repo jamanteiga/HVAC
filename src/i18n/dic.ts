@@ -1621,7 +1621,7 @@ export const DIC: [string, string, string][] = [
   ["B · altura de la caja (nominal; vacío = la mínima, automática)", "B · altura da caixa (nominal; baleiro = a mínima, automática)", "B · box height (nominal; empty = the minimum, automatic)"],
   ["B · adoptada para la caja (comprueba A/B y v)", "B · adoptada para a caixa (comproba A/B e v)", "B · adopted for the box (checks A/B and v)"],
   ["B mínima por velocidad = Q / (2·A) (v < 2 m/s)", "B mínima por velocidade = Q / (2·A) (v < 2 m/s)", "Minimum B for velocity = Q / (2·A) (v < 2 m/s)"],
-  ["B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)", "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s)", "Minimum B of the box (A ≤ 3.5·B and v < 2 m/s)"],
+  ["B mínima de la caja (A ≤ 3,5·B y v < 2 m/s; múltiplo de 5 hacia arriba)", "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s; múltiplo de 5 cara arriba)", "Minimum B of the box (A ≤ 3.5·B and v < 2 m/s; multiple of 5, rounded up)"],
   ["B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)", "B mínima por relación de aspecto = A / 3,5 (arredondada cara arriba)", "Minimum B by aspect ratio = A / 3.5 (rounded up)"],
   ["Medidas exteriores de la caja A × B × fondo (nominal + 2·e)", "Medidas exteriores da caixa A × B × fondo (nominal + 2·e)", "External box dimensions A × B × depth (nominal + 2·e)"],
   ["E–F: solo para conducto circular; no se usan en la caja", "E–F: só para conduto circular; non se usan na caixa", "E–F: for circular ducts only; not used for the box"],

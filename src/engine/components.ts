@@ -889,11 +889,11 @@ export function cajaSuministro(nom: number, nom2: number, B: number, e: number =
   if (!REJ_SUM_NOM.includes(nom) || !REJ_SUM_NOM.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
   const CD = nom - 8, C = nom2 - 8, mayor = Math.max(CD, C), menor = Math.min(CD, C), A = mayor + 2 * DIF_HOLGURA, fondo = menor + 2 * DIF_EXTREMO;
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  // Velocidad en la caja A × B (< 2 m/s) y B mínima que cumple a la vez A ≤ 3,5·B y v < 2 m/s.
+  // Velocidad en la caja A × B (< 2 m/s) y B mínima que cumple a la vez A ≤ 3,5·B y v < 2 m/s (BminTotal, redondeada hacia arriba a múltiplo de 5).
   const q = Q != null && Q > 0 ? Q / 3600 : null, vCaja = q != null ? q / (A * B / 1e6) : null;
   const BminRel = Math.ceil(A / DIF_RELACION_MAX - 1e-9), BminVel = q != null ? Math.floor(q * 1e6 / (DIF_VEL_MAX * A) + 1e-9) + 1 : null;
   const okB = B >= A / DIF_RELACION_MAX - 1e-9, okVelCaja = vCaja == null ? null : vCaja < DIF_VEL_MAX;
-  return { CD, C, mayor, menor, A, fondo, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.max(BminRel, BminVel ?? 0), okTotal: okB && okVelCaja !== false, e, Aext: r2(A + 2 * e), Bext: r2(B + 2 * e), fondoExt: r2(fondo + 2 * e) };
+  return { CD, C, mayor, menor, A, fondo, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.ceil(Math.max(BminRel, BminVel ?? 0) / 5) * 5, okTotal: okB && okVelCaja !== false, e, Aext: r2(A + 2 * e), Bext: r2(B + 2 * e), fondoExt: r2(fondo + 2 * e) };
 }
 /** Tabla 15J-1: materiales del aislamiento de las cajas (hoja 15G). */
 export const MAT_15J: { id: number; desc: string; nota?: string }[] = [
