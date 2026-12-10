@@ -19,6 +19,15 @@ describe('copia automática', () => {
   });
 });
 
+describe('intervalo', () => {
+  it('cambiarPeriodo aplica el nuevo intervalo sin escribir al momento', async () => {
+    vi.useFakeTimers(); let p: object = {}; let n = 0;
+    const m = crearAutoCopia({ periodoMs: 120000, proyecto: () => p, escribir: async () => { n++; }, alEstado: () => {} });
+    m.arrancar(); await vi.advanceTimersByTimeAsync(10); expect(n).toBe(1);
+    m.cambiarPeriodo(300000); p = {}; await vi.advanceTimersByTimeAsync(299000); expect(n).toBe(1);
+    await vi.advanceTimersByTimeAsync(2000); expect(n).toBe(2); m.parar(); vi.useRealTimers();
+  });
+});
 describe('nombre del archivo', () => {
   it('NOMBRE_PROYECTO_CALCULOS_CONDUCTOS_EXCEL_AAAA-MM-DD-HH-MM', () => {
     expect(nombreAutoCopia({ design: { nombre: 'Proyecto A/1' } } as any, new Date(2026, 11, 10, 15, 8))).toBe('Proyecto_A_1_CALCULOS_CONDUCTOS_EXCEL_2026-12-10-15-08.json');
