@@ -885,8 +885,8 @@ export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: 
 /** Caja del terminal de suministro con rejilla (hoja 12B). Solo cuentan los valores C–D de la tabla 12B-1 (E–F son para conducto circular). Lado mayor de la rejilla → D (a lo ancho de la caja); lado menor → C (a lo largo del conducto):
  *  A = 25 + D + 25 (lado), fondo = 100 + C + 100, B ≥ A/3,5. Son medidas nominales; a ellas se suma el espesor de la chapa (1,5 mm en cajas) por cada lado. */
 export const CAJA_ESP = 1.5;
-/** La transformación que entra en la caja es 25 mm menor que A y que B finales (con espesor, redondeadas a 0 o 5) en el lado de la caja. */
-export const TRANSF_MENOS = 25;
+/** La transformación que entra en la caja es 25 mm menor por cada lado que A y que B finales (con espesor, redondeadas a 0 o 5) en el lado de la caja. */
+export const TRANSF_MENOS = 25; // por cada lado: la transformación mide A final − 2·25 y B final − 2·25
 export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP, Q?: number | null, tipo: 'sum' | 'ext' = 'sum') {
   const lista = tipo === 'sum' ? REJ_SUM_NOM : REJ_EXT_NOM, extremo = tipo === 'sum' ? DIF_EXTREMO : 25; // hoja 12B: 100 mm a cada extremo; hoja 12C: 25 mm
   if (!lista.includes(nom) || !lista.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
@@ -898,7 +898,7 @@ export function cajaSuministro(nom: number, nom2: number, B: number, e: number =
   const q = Q != null && Q > 0 ? Q / 3600 : null, vCaja = q != null ? q / (A * B / 1e6) : null;
   const BminRel = Math.ceil(A / DIF_RELACION_MAX - 1e-9), BminVel = q != null ? Math.floor(q * 1e6 / (DIF_VEL_MAX * A) + 1e-9) + 1 : null;
   const okB = B >= A / DIF_RELACION_MAX - 1e-9, okVelCaja = vCaja == null ? null : vCaja < DIF_VEL_MAX;
-  return { CD, C, mayor, menor, A, fondo, At: Aext - TRANSF_MENOS, Bt: Bext - TRANSF_MENOS, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.max(BminRel, BminVel ?? 0), okTotal: okB && okVelCaja !== false, e, Aext, Bext, fondoExt };
+  return { CD, C, mayor, menor, A, fondo, At: Aext - 2 * TRANSF_MENOS, Bt: Bext - 2 * TRANSF_MENOS, Bmin: BminRel, okB, vCaja, okVelCaja, BminVel, BminTotal: Math.max(BminRel, BminVel ?? 0), okTotal: okB && okVelCaja !== false, e, Aext, Bext, fondoExt };
 }
 /** Tabla 15J-1: materiales del aislamiento de las cajas (hoja 15G). */
 export const MAT_15J: { id: number; desc: string; nota?: string }[] = [

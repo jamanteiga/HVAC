@@ -497,14 +497,14 @@ describe('cajaSuministro · hoja 12C (extracción)', () => {
 });
 
 describe('cajaSuministro · transformación contra la caja (A − 25, B − 25)', () => {
-  it('600×400, B=250: transformación 620 × 230 (A y B finales − 25; 12B y 12C)', () => {
-    for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.Aext, c.Bext, c.At, c.Bt]).toEqual([642, 645, 255, 620, 230]); }
+  it('600×400, B=250: transformación 595 × 205 (A y B finales − 2·25; 12B y 12C)', () => {
+    for (const t of ['sum', 'ext'] as const) { const c = cajaSuministro(600, 400, 250, 1.5, 1135, t)!; expect([c.A, c.Aext, c.Bext, c.At, c.Bt]).toEqual([642, 645, 255, 595, 205]); }
   });
 });
 
 describe('cajaSuministro · B automática sin redondear y medidas finales a 0 o 5', () => {
-  it('600×400, Q=1135, B = mínima exacta 246: finales 645 × 250 × 445 (12C); transformación 620 × 225', () => {
+  it('600×400, Q=1135, B = mínima exacta 246: finales 645 × 250 × 445 (12C); transformación 595 × 200', () => {
     const c = cajaSuministro(600, 400, 246, 1.5, 1135, 'ext')!;
-    expect([c.BminTotal, c.okTotal, c.Aext, c.Bext, c.fondoExt, c.At, c.Bt]).toEqual([246, true, 645, 250, 445, 620, 225]);
+    expect([c.BminTotal, c.okTotal, c.Aext, c.Bext, c.fondoExt, c.At, c.Bt]).toEqual([246, true, 645, 250, 445, 595, 200]);
   });
 });
