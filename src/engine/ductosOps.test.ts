@@ -115,3 +115,15 @@ describe('componentes desde una línea de Ductos', () => {
     expect(opcionesComponentes({ ...base, forma: 'Circular', fDiam: 100 } as any, null)).toEqual([]);
   });
 });
+
+import { lineaDesdeDuctos, avisosComponentes, dimDeFila } from './componentesLinea';
+describe('Ductos ↔ montaje de línea', () => {
+  const mk = (o: Record<string, unknown>) => ({ uid: 'x', id: 1, sistema: 1, tipo: 1, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: null, elemento: '', equipo: '', bloque: '', funcional: true, detalle: false, soportado: false, ...o }) as never;
+  it('cadena con reducción y terminal', () => {
+    const a = mk({ uid: 'a', forma: 'Circular-espiro', fDiam: 300, longitud: 2000 }), b = mk({ uid: 'b', forma: 'Circular-espiro', fDiam: 200, longitud: 1000, padre: 'a', terminal: 'PKA:200' });
+    const r = lineaDesdeDuctos([a, b], 'b')!; expect(r.base).toBe('espiro');
+    expect(r.els.map((e: { kind: string }) => e.kind)).toEqual(['ducto', 'reduccion', 'ducto', 'terminal']); expect(r.els[0].dim).toBe('300'); expect(r.els[1].dim2).toBe('200');
+  });
+  it('rectangular: dim A×B', () => { expect(dimDeFila(mk({ forma: 'Rectangular', fAncho: 400, fAlto: 300 }))).toBe('400×300'); });
+  it('sin sección no genera avisos', () => { expect(avisosComponentes(mk({ forma: 'Circular-espiro' }))).toEqual([]); });
+});

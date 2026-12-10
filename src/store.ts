@@ -92,3 +92,5 @@ export const hayCambiosSinArchivo = (): boolean => {
 let t: any;
 useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []) } }));
 useStore.subscribe(s => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
+// Solo para pruebas de verificación (Playwright).
+if (typeof window !== 'undefined') (window as unknown as { __store?: typeof useStore }).__store = useStore;

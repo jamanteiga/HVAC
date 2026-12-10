@@ -51,7 +51,16 @@ const VACIA: ElLinea[] = [{ kind: 'ducto', dim: '200', dim2: '' }, { kind: 'brid
 /** Montaje de una línea completa: secuencia de elementos validada unión a unión, con masa y 3D. */
 export function MontajeLinea() {
   const [base, setBase] = usePS<TipoId>('m6.lin.tipo', 'espiro');
-  const [els, setEls] = usePS<ElLinea[]>('m6.lin.els', VACIA);
+  const [els, setElsRaw] = usePS<ElLinea[]>('m6.lin.els', VACIA);
+  // historial para deshacer / rehacer (en esta sesión de la ficha)
+  const pasado = React.useRef<ElLinea[][]>([]), futuro = React.useRef<ElLinea[][]>([]); const [, fuerza] = React.useState(0);
+  const setEls = (x: ElLinea[] | ((p: ElLinea[]) => ElLinea[])) => { const nv = typeof x === 'function' ? x(els) : x; if (JSON.stringify(nv) === JSON.stringify(els)) return; pasado.current = [...pasado.current.slice(-49), els]; futuro.current = []; setElsRaw(nv); };
+  const deshacer = () => { const p = pasado.current; if (!p.length) return; futuro.current = [els, ...futuro.current]; const v = p[p.length - 1]; pasado.current = p.slice(0, -1); setElsRaw(v); fuerza(n => n + 1); };
+  const rehacer = () => { const f = futuro.current; if (!f.length) return; pasado.current = [...pasado.current, els]; const v = f[0]; futuro.current = f.slice(1); setElsRaw(v); fuerza(n => n + 1); };
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return; if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); deshacer(); } else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); rehacer(); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
   const res = useMemo(() => validarLinea(base, els), [base, els]);
   const escena = useMemo(() => escenaLinea(res.filas.map(f => ({ kind: f.kind, entrada: f.entrada, salida: f.salida, largo: f.largo }))), [res]);
   const bom = useMemo(() => bomLinea(res.filas), [res]); const [verBom, setVerBom] = React.useState(false);
@@ -63,6 +72,8 @@ export function MontajeLinea() {
         <label>Tipo de ducto base <select data-testid="lin-tipo" style={inp} value={base} onChange={e => setBase(e.target.value as TipoId)}>{TIPOS.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
         <Button size="small" data-testid="lin-add" onClick={() => setEls(a => [...a, { kind: 'ducto', dim: '', dim2: '' }])}>+ Elemento</Button>
         <Button size="small" onClick={() => setEls(VACIA)}>Restablecer</Button>
+        <Button size="small" data-testid="lin-undo" disabled={!pasado.current.length} title="Deshacer el último cambio de la línea (Ctrl+Z)" onClick={deshacer}>↶ Deshacer</Button>
+        <Button size="small" data-testid="lin-redo" disabled={!futuro.current.length} title="Rehacer (Ctrl+Y)" onClick={rehacer}>↷ Rehacer</Button>
         <AsistenteConjunto etiqueta="Asistente…" />
         <Button size="small" data-testid="lin-bom" onClick={() => setVerBom(v => !v)}>{verBom ? 'Ocultar lista de materiales' : 'Lista de materiales'}</Button>
       </div>
