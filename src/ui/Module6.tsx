@@ -128,6 +128,8 @@ const MaterialesValvulas = lazyRetry(() => import('./m6_valv').then(m => ({ defa
 import { RENDER3D } from './render3d';
 import { Giro3D } from './Giro3D';
 import { BarraDim } from './dimTrabajo';
+import { HerramientasFicha } from './m6_herram';
+import { buscarPorMedida } from '../engine/buscaMedidas';
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
   juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
@@ -316,15 +318,22 @@ const UNA = new Set<SubM6>(SECCIONES.filter(x => !x.conHijos && x.sub !== 'monta
 /** Buscador de componentes (arriba de todas las páginas del apartado 6); admite * y ? como comodines. */
 function Buscador({ ir }: { ir?: (num: string) => void }) {
   const [q, setQ] = React.useState(''); const res = React.useMemo(() => buscarSecciones(q), [q]);
+  const med = React.useMemo(() => buscarPorMedida(q), [q]);
+  const numDe = (sub: string) => SECCIONES.find(x => x.sub === sub)?.num;
   const ver = (num: string) => { ir?.(num); setQ(''); };
   return (
     <div className="no-print" style={{ position: 'relative', flexShrink: 0, maxWidth: 560 }}>
-      <Input size="medium" style={{ width: '100%' }} placeholder="Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, 22?, PK?)…" value={q} onChange={(_, d) => setQ(d.value)} data-testid="buscador-m6"
-        onKeyDown={e => { if (e.key === 'Enter' && res.length) ver(res[0].num); else if (e.key === 'Escape') setQ(''); }}
+      <Input size="medium" style={{ width: '100%' }} placeholder="Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, 22?) o medida (Ø200, 300×200 estanco)…" value={q} onChange={(_, d) => setQ(d.value)} data-testid="buscador-m6"
+        onKeyDown={e => { if (e.key === 'Enter') { const n = res.length ? res[0].num : med?.res.length ? numDe(med.res[0].d.comp.sub) : undefined; if (n) ver(n); } else if (e.key === 'Escape') setQ(''); }}
         contentAfter={q ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ('')}>✕</span> : undefined} />
       {q.trim() !== '' && (
         <div data-testid="buscador-m6-res" style={{ position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, background: '#fff', border: '1px solid #bbb', borderRadius: 4, boxShadow: '0 4px 12px rgba(0,0,0,.2)', maxHeight: 360, overflow: 'auto' }}>
-          {res.length === 0 ? <div style={{ padding: 8, color: '#666' }}>Sin resultados.</div> : res.map(x => (
+          {med && med.res.length > 0 && <div data-testid="buscador-medidas">
+            <div style={{ padding: '4px 10px', background: '#eef3f8', fontWeight: 700, fontSize: 12 }}>{`Componentes para ${med.medida.dn ? `Ø${med.medida.dn}` : `${med.medida.rect![0]}×${med.medida.rect![1]}`} (${med.medida.tipos.map(t => TIPOS.find(y => y.id === t)!.nombre).join(' / ')})`}</div>
+            {med.res.map(r => { const n = numDe(r.d.comp.sub); return n ? <div key={r.tipo + r.d.comp.id} role="button" data-testid={`busmed-${r.d.comp.id}`} onClick={() => ver(n)} style={{ padding: '5px 10px', cursor: 'pointer', borderBottom: '1px solid #eee' }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#e8f1fb')} onMouseLeave={e => (e.currentTarget.style.background = '')}><b>{n}</b> · {r.d.comp.nombre} <span style={{ color: r.d.estado === 'si' ? '#107c10' : '#8a6d00' }}>{r.d.estado === 'si' ? '●' : '◐'}</span> <span style={{ color: '#555', fontSize: 12 }}>{r.d.texto}</span></div> : null; })}
+          </div>}
+          {res.length === 0 && !(med && med.res.length) ? <div style={{ padding: 8, color: '#666' }}>Sin resultados.</div> : res.map(x => (
             <div key={x.num} role="button" data-testid={`bus-${x.num}`} onClick={() => ver(x.num)} style={{ padding: '6px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', paddingLeft: 10 + x.nivel * 14 }}
               onMouseEnter={e => (e.currentTarget.style.background = '#e8f1fb')} onMouseLeave={e => (e.currentTarget.style.background = '')}><b>{x.num}</b> · {x.titulo}</div>
           ))}
@@ -366,13 +375,14 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Migas sub={sub} ir={ir} />
-        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
+        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><HerramientasFicha sub={sub} titulo={tituloPag} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>
       <AvisoCompat sub={sub} />
       <BarraDim sub={sub} serie={SERIES_DN.find(x => x.sub === sub)?.dn} />
       {(() => { const me = SECCIONES.find(x => x.sub === sub); return me?.conHijos ? <><Text size={300} style={{ color: 'var(--subtle)' }}>Elige un subapartado (clic en la imagen o en el menú de la izquierda).</Text><Tiles items={SECCIONES.filter(y => y.padre === me.num)} ir={ir} /></> : null; })()}
+      <div data-ficha-m6 style={{ display: 'contents' }}>
       <Suspense fallback={<Text size={300} style={{ color: 'var(--subtle)' }}>Cargando ficha…</Text>}>
       <UnaPagina activo={UNA.has(sub)} minZoom={sub === 'rejSum' || sub === 'rejExt' ? 0.8 : undefined} minSf={sub === 'rejSum' || sub === 'rejExt' ? 0.6 : undefined} imgArriba={sub === 'pT3' || sub === 'pT1' || sub === 'pT2' || sub === 'pT45' || sub === 'pCod' || sub === 'pTub' || sub === 'rejSum' || sub === 'rejExt'}>
       {sub === 'cRect' && <div style={{ maxWidth: 1000 }}><CodosRectangulares /></div>}
@@ -506,6 +516,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'brRect6' && <div style={{ maxWidth: 1000 }}><BridaRectangularMallas t6 /></div>}
       </UnaPagina>
       </Suspense>
+      </div>
     </div>
     </TituloCtx.Provider>
   );

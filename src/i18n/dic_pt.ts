@@ -791,7 +791,7 @@ export const PT: Record<string, string> = {
   "Terminales": "Terminais",
   "Transiciones": "Transições",
   "Válvulas de mariposa": "Válvulas borboleta",
-  "Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?, PK?)…": "Buscar componente: nome ou parte (aceita * e ?, p. ex. dam*isol, {}?, PK?)…",
+  "Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?) o medida (Ø{}, {}×{} estanco)…": "Buscar componente: nome ou parte (aceita * e ?, p. ex. dam*isol, {}?) ou medida (Ø{}, {}×{} estanco)…",
   "Usar bajo su responsabilidad": "Usar sob sua responsabilidade",
   "Elige un apartado (clic en la imagen o en el menú de la izquierda).": "Escolha uma seção (clique na imagem ou no menu à esquerda).",
   "{} subapartados": "{} subseções",

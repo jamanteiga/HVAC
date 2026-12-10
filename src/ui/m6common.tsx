@@ -31,7 +31,7 @@ export const BtnConj = ({ masa }: { masa: number }) => {
 
 export const Row = ({ label, color, children, unit, bold }: any) => {
   const m = typeof label === 'string' && /^[mM] · masa/.test(label) && unit === 'kg' && color === C.out && typeof children === 'string' ? pn(children) : NaN;
-  return (<tr style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 160 }}>{Number.isFinite(m) && m > 0 && <BtnConj masa={m} />}{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
+  return (<tr data-rol={color === C.in ? 'in' : color === C.mid ? 'mid' : color === C.out ? 'out' : undefined} style={{ background: color, fontWeight: bold ? 700 : 400 }}><td style={cell}>{label}</td><td style={{ ...cell, textAlign: 'right', width: 160 }}>{Number.isFinite(m) && m > 0 && <BtnConj masa={m} />}{children}</td><td style={{ ...cell, textAlign: 'center', width: 60 }}>{unit}</td></tr>);
 };
 
 export const field: React.CSSProperties = { width: 140, background: 'transparent', color: '#111', border: 'none', borderBottom: '1px solid #555', textAlign: 'right', fontSize: 16, padding: '2px 0' };

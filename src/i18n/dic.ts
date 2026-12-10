@@ -832,7 +832,7 @@ export const DIC: [string, string, string][] = [
   ["Terminales", "Terminais", "Terminals"],
   ["Transiciones", "Transicións", "Transitions"],
   ["Válvulas de mariposa", "Válvulas de bolboreta", "Butterfly valves"],
-  ["Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?, PK?)…", "Buscar compoñente: nome ou parte (admite * e ?, p. ex. dam*aisl, {}?, PK?)…", "Search component: name or part (accepts * and ?, e.g. dam*insul, {}?, PK?)…"],
+  ["Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?) o medida (Ø{}, {}×{} estanco)…", "Buscar compoñente: nome ou parte (admite * e ?, p. ex. dam*aisl, {}?) ou medida (Ø{}, {}×{} estanco)…", "Search component: name or part (accepts * and ?, e.g. dam*insul, {}?) or size (Ø{}, {}×{} estanco)…"],
   ["Usar bajo su responsabilidad", "Usar baixo a súa responsabilidade", "Use at your own responsibility"],
   ["Elige un apartado (clic en la imagen o en el menú de la izquierda).", "Elixe un apartado (clic na imaxe ou no menú da esquerda).", "Choose a section (click the picture or the menu on the left)."],
   ["{} subapartados", "{} subapartados", "{} subsections"],

@@ -791,7 +791,7 @@ export const KO: Record<string, string> = {
   "Terminales": "터미널",
   "Transiciones": "트랜지션",
   "Válvulas de mariposa": "버터플라이 밸브",
-  "Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?, PK?)…": "구성품 검색: 이름 또는 부품 (* 및 ? 사용 가능, 예: dam*isol, {}?, PK?)…",
+  "Buscar componente: nombre o parte (admite * y ?, p. ej. dam*aisl, {}?) o medida (Ø{}, {}×{} estanco)…": "구성품 검색: 이름 또는 부품 (* 및 ? 사용 가능, 예: dam*isol, {}?) 또는 치수 (Ø{}, {}×{} estanco)…",
   "Usar bajo su responsabilidad": "사용자 책임하에 사용",
   "Elige un apartado (clic en la imagen o en el menú de la izquierda).": "항목을 선택하세요 (이미지 또는 왼쪽 메뉴 클릭).",
   "{} subapartados": "하위 항목 {}개",
