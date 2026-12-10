@@ -329,7 +329,7 @@ export function CajaSuministro() {
           <Row label="C · lado menor de la rejilla, C–D de la tabla (para el fondo)" color={C.out} unit="mm" bold>{cj ? String(cj.menor) : ''}</Row>
           <Row label="A · lado de la caja = 25 + D + 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.A) : ''}</Row>
           <Row label="Fondo de la caja = 100 + C + 100 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
-          <Row label="B mínima de la caja = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
+          <Row label="B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
           <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
           <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
           <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>

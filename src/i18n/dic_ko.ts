@@ -1621,7 +1621,7 @@ export const KO: Record<string, string> = {
   "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · 박스 높이 (공칭, 비워 두면 자동으로 최소값)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "풍속 기준 최소 B = Q / (2·A) (v < 2 m/s)",
   "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "박스 최소 B (A ≤ 3.5·B 및 v < 2 m/s)",
-  "B mínima de la caja = A / 3,5 (redondeada hacia arriba)": "박스 최소 B = A / 3,5 (올림)",
+  "B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)": "종횡비 기준 최소 B = A / 3,5 (올림)",
   "Medidas exteriores de la caja A × B × fondo (nominal + 2·e)": "박스 외형 치수 A × B × 깊이 (공칭 + 2·e)",
   "E–F: solo para conducto circular; no se usan en la caja": "E–F: 원형 덕트 전용이며 박스에는 사용하지 않음",
   "Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.": "참고: 비율 A ≤ 3,5·B, 속도 < 2 m/s (박스 A × B 및 그릴 넥 C × D에서 확인). 재료 및 설치: 시트 12D. (2) 리벳은 터미널과 같은 재질로 합니다. 단일 또는 이중 편향 그릴 (항목 6). (1) 이 요소는 풍량 조절에 사용하지 않으며, 조절은 해당 분기의 PRA로 합니다. 반자가 없는 경우 그릴 높이는 해당 위치의 원하는 높이로 정합니다.",

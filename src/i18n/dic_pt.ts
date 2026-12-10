@@ -1621,7 +1621,7 @@ export const PT: Record<string, string> = {
   "B · altura de la caja (nominal; vacío = la mínima, automática)": "B · altura da caixa (nominal; vazio = a mínima, automática)",
   "B mínima por velocidad = Q / (2·A) (v < 2 m/s)": "B mínima por velocidade = Q / (2·A) (v < 2 m/s)",
   "B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)": "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s)",
-  "B mínima de la caja = A / 3,5 (redondeada hacia arriba)": "B mínima da caixa = A / 3,5 (arredondada para cima)",
+  "B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)": "B mínima por relação de aspeto = A / 3,5 (arredondada para cima)",
   "Medidas exteriores de la caja A × B × fondo (nominal + 2·e)": "Medidas externas da caixa A × B × fundo (nominal + 2·e)",
   "E–F: solo para conducto circular; no se usan en la caja": "E–F: só para duto circular; não são usados na caixa",
   "Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.": "Notas: relação A ≤ 3,5·B e velocidade < 2 m/s (verifica-se na caixa A × B e no pescoço C × D da grelha). Materiais e montagem: folha 12D. (2) Os rebites serão do material do terminal. Grelha de deflexão simples ou dupla (item 6). (1) Estes elementos não serão usados para regular a vazão: a regulagem é feita com o PRA do ramal correspondente. Sem forro falso, a altura da grelha é definida pela altura desejada no local.",
