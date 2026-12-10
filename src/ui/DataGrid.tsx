@@ -31,6 +31,8 @@ export const calcCol = (headerName: string, getter: (d: any) => any, o: Partial<
 interface Props {
   rows: any[]; columns: ColDef[]; selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Selección múltiple (casillas + Ctrl/Mayús); avisa de todos los uids seleccionados. */
+  multi?: boolean; onSelectMany?: (uids: string[]) => void;
   onChange: (id: string, field: string, value: any) => void;
   sinBotonesFila?: boolean; onAdd?: () => void; onInsert?: (id: string, where: 'above' | 'below') => void; onRemove?: (id: string) => void;
   onImport?: (file: File) => Promise<void>;
@@ -92,7 +94,7 @@ export function DataGrid(p: Props) {
   };
   const sel = p.selectedId; const theme = useUi(s => s.theme), custom = useUi(s => s.custom);
   // Selecciona y muestra en pantalla la fila indicada desde fuera (por ejemplo, al saltar desde el informe de incumplimientos).
-  const mostrar = () => { const a = api.current; if (!a || !sel) return; const n = a.getRowNode(sel); if (n) { if (!n.isSelected()) n.setSelected(true); a.ensureNodeVisible(n, 'middle'); } };
+  const mostrar = () => { const a = api.current; if (!a || !sel) return; const n = a.getRowNode(sel); if (n) { if (!n.isSelected()) n.setSelected(true, true); a.ensureNodeVisible(n, 'middle'); } };
   useEffect(() => { mostrar(); }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 }}>
@@ -116,8 +118,8 @@ export function DataGrid(p: Props) {
         <AgGridReact
           onGridReady={e => { api.current = e.api; p.onReady?.(e.api); setTimeout(mostrar, 0); }}
           theme={p.pad != null ? gridThemeFor(theme, custom).withParams({ cellHorizontalPadding: p.pad }) : gridThemeFor(theme, custom)} rowData={p.rows} columnDefs={p.columns} defaultColDef={defaultColDef}
-          getRowId={x => x.data.uid} rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
-          onSelectionChanged={e => p.onSelect(e.api.getSelectedRows()[0]?.uid ?? null)}
+          getRowId={x => x.data.uid} rowSelection={p.multi ? { mode: 'multiRow', checkboxes: true, headerCheckbox: true, enableClickSelection: true } : { mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
+          onSelectionChanged={e => { const sr = e.api.getSelectedRows(); p.onSelect(sr[0]?.uid ?? null); p.onSelectMany?.(sr.map((r: any) => r.uid)); }}
           onCellValueChanged={e => { if (e.colDef.field && e.newValue !== e.oldValue) p.onChange(e.data.uid, e.colDef.field, e.newValue); }}
           stopEditingWhenCellsLoseFocus enterNavigatesVerticallyAfterEdit
           onGridSizeChanged={p.fit ? (e => {

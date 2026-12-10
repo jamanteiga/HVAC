@@ -13,7 +13,9 @@ export function BarraSuperior() {
   const project = useStore(s => s.project); const setSelected = useStore(s => s.setSelected);
   const { canUndo, canRedo } = useHist(); const { autoAt, fileAt, fileRef } = useSave(); const goto = useNav(s => s.goto);
   const lista = useMemo(() => incumplimientos(project), [project]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); const [fg, setFg] = useState<'' | 'error' | 'aviso'>(''); const [fm, setFm] = useState(''); const [ft, setFt] = useState(''); const [fq, setFq] = useState('');
+  const tipos = useMemo(() => [...new Set(lista.map(i => i.tipo))].sort(), [lista]);
+  const vista = useMemo(() => { const q = fq.trim().toLowerCase(); return lista.filter(i => (!fg || i.gravedad === fg) && (!fm || i.modulo === fm) && (!ft || i.tipo === ft) && (!q || `${i.ref} ${i.linea} ${i.mensaje}`.toLowerCase().includes(q))); }, [lista, fg, fm, ft, fq]);
   const errores = lista.filter(i => i.gravedad === 'error').length, avisos = lista.length - errores;
   const sinArchivo = project !== fileRef && (fileRef != null || project.ducts.length + project.grilles.length + project.losses.length > 0 || !!project.design.nombre);
   const ir = (i: (typeof lista)[number]) => { setOpen(false); goto('2', i.modulo === 'ductos' ? 'ducts' : 'grilles'); setSelected(i.modulo === 'ductos' ? 'ducts' : 'grilles', i.uid); };
@@ -38,9 +40,17 @@ export function BarraSuperior() {
             {lista.length === 0 ? <Text>No hay incumplimientos ni avisos en conductos ni rejillas.</Text> : (
               <>
                 <Text size={200} style={{ color: 'var(--subtle)' }}>Haz clic en una línea para ir a ella. Rojo = incumple; naranja = aviso.</Text>
+                <div data-testid="filtros-informe" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0', fontSize: 13 }}>
+                  {([['', `Todos (${lista.length})`], ['error', `Incumplimientos (${errores})`], ['aviso', `Avisos (${avisos})`]] as const).map(([k, t]) =>
+                    <Button key={k} size="small" appearance={fg === k ? 'primary' : 'outline'} onClick={() => setFg(k)}>{t}</Button>)}
+                  <select value={fm} onChange={e => setFm(e.target.value)} title="Módulo" style={{ height: 26 }}><option value="">Módulo: todos</option><option value="ductos">Conductos</option><option value="rejillas">Rejillas</option></select>
+                  <select value={ft} onChange={e => setFt(e.target.value)} title="Tipo de aviso" style={{ height: 26 }}><option value="">Tipo: todos</option>{tipos.map(t => <option key={t} value={t}>{t}</option>)}</select>
+                  <input value={fq} onChange={e => setFq(e.target.value)} placeholder="Buscar…" style={{ height: 26, padding: '0 6px', width: 140 }} />
+                  <span style={{ color: 'var(--subtle)' }}>{vista.length} de {lista.length}</span>
+                </div>
                 <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13, marginTop: 8 }}>
                   <thead><tr>{['', 'Módulo', 'Ref.', 'Nº línea / ID', 'Detalle'].map(h => <th key={h} style={{ textAlign: 'left', padding: '4px 8px', background: 'var(--hdr)', borderBottom: '1px solid var(--border)' }}>{h}</th>)}</tr></thead>
-                  <tbody>{[...lista].sort((a, b) => (a.gravedad === b.gravedad ? 0 : a.gravedad === 'error' ? -1 : 1)).map((i, k) => (
+                  <tbody>{[...vista].sort((a, b) => (a.gravedad === b.gravedad ? 0 : a.gravedad === 'error' ? -1 : 1)).map((i, k) => (
                     <tr key={k} onClick={() => ir(i)} style={{ cursor: 'pointer' }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.15)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>
                       <td style={{ padding: '4px 8px', color: i.gravedad === 'error' ? 'var(--err)' : 'var(--warn)', fontWeight: 700 }}>{i.gravedad === 'error' ? '✖' : '⚠'}</td>
                       <td style={{ padding: '4px 8px' }}>{i.modulo === 'ductos' ? 'Conductos' : 'Rejillas'}</td>

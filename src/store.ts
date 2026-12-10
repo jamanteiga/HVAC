@@ -21,6 +21,8 @@ interface S {
   project: Project;
   selected: Record<Coll, string | null>;
   setSelected: (c: Coll, id: string | null) => void;
+  /** Aplica a varias filas de golpe (un solo cambio, un solo «deshacer») los parches indicados: { uid: parche }. */
+  patchMany: (c: Coll, parches: Record<string, Record<string, unknown>>) => void;
   setDesign: (p: Partial<DesignData>) => void;
   setProject: (p: Project) => void;
   reset: () => void;
@@ -54,6 +56,7 @@ export const useStore = create<S>((set) => ({
   setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []) } }),
   reset: () => set({ project: newProject() }),
   update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
+  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {

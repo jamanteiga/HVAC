@@ -56,3 +56,16 @@ describe('cumplimiento y coherencia', () => {
   });
   it('proyecto vacío: sin filas ni avisos', async () => { const { cumplimiento, coherencia } = await import('./cumplimiento'); expect(cumplimiento(newProject())).toEqual([]); expect(coherencia(newProject())).toEqual([]); });
 });
+
+describe('avisos de Nº de línea y sobredimensionado', () => {
+  it('duplicados, formato y sección sobredimensionada', async () => {
+    const { newDuct } = await import('../store');
+    const p: any = newProject();
+    p.ducts = [{ ...newDuct(), uid: 'a', codigo: '1', linea: '400A1' }, { ...newDuct(), uid: 'b', codigo: '2', linea: '400a1' }, { ...newDuct(), uid: 'c', codigo: '2A', linea: '400A1', continuaDe: 'a' },
+      { ...newDuct(), uid: 'd', codigo: '3', linea: '200#X' }, { ...newDuct(), uid: 'e', codigo: '4', linea: '', forma: 'Circular', fDiam: 1000, eCaudal: 3600 }];
+    const l = incumplimientos(p);
+    expect(l.filter(i => i.tipo === 'duplicado').map(i => i.uid).sort()).toEqual(['a', 'b']);   // la continuación no cuenta
+    expect(l.filter(i => i.tipo === 'formato').map(i => i.uid)).toEqual(['d']);
+    expect(l.filter(i => i.tipo === 'sobredimensionado').map(i => i.uid)).toEqual(['e']);
+  });
+});

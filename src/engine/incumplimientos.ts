@@ -33,6 +33,19 @@ export function incumplimientos(p: Project): Incumplimiento[] {
     if (c.dEq == null) faltan.push(r.forma === 'Circular' || r.forma === 'Circular-espiro' ? 'diámetro' : 'alto/ancho');
     if (faltan.length && (r.linea || r.eCaudal || r.fAlto || r.fAncho || r.fDiam)) out.push({ ...base, gravedad: 'aviso', tipo: 'datos', mensaje: `No se puede comprobar completamente: falta ${faltan.join(', ')}` });
   });
+  // Nº de línea repetido (las continuaciones comparten el nombre de su tramo por diseño, así que no cuentan) y caracteres no admitidos.
+  const reps = new Map<string, string[]>();
+  p.ducts.filter(r => !r.continuaDe && (r.linea ?? '').trim()).forEach(r => { const k = r.linea!.trim().toUpperCase(); reps.set(k, [...(reps.get(k) ?? []), r.uid]); });
+  p.ducts.forEach(r => {
+    const k = (r.linea ?? '').trim().toUpperCase(); if (!k) return; const ref = r.codigo || String(r.id);
+    if (!r.continuaDe && (reps.get(k)?.length ?? 0) > 1) out.push({ modulo: 'ductos', uid: r.uid, ref, linea: r.linea ?? '', gravedad: 'aviso', tipo: 'duplicado', mensaje: `Nº de línea repetido en ${reps.get(k)!.length} tramos` });
+    if (/[^A-Z0-9\-_/. ]/.test(k)) out.push({ modulo: 'ductos', uid: r.uid, ref, linea: r.linea ?? '', gravedad: 'aviso', tipo: 'formato', mensaje: 'El Nº de línea contiene caracteres no habituales (solo letras, cifras y - _ / .)' });
+  });
+  // Tramos muy sobredimensionados: velocidad calculada por debajo de la mitad de la teórica.
+  p.ducts.forEach(r => {
+    const c = calcDuct(r, p.design);
+    if (c.velForan != null && c.velForan > 0 && c.velForan < 0.5 * c.velTeor) out.push({ modulo: 'ductos', uid: r.uid, ref: r.codigo || String(r.id), linea: r.linea ?? '', gravedad: 'aviso', tipo: 'sobredimensionado', mensaje: `Velocidad calculada ${n1(c.velForan)} m/s, menos de la mitad de la teórica ${n1(c.velTeor)} m/s (sección sobredimensionada)` });
+  });
   // Bifurcaciones: el caudal de los ramales que cuelgan de un tramo de bifurcación debe sumar el caudal del tramo (tolerancia 1 %).
   p.ducts.filter(r => r.bifurca && r.eCaudal).forEach(r => {
     const hijos = p.ducts.filter(h => h.padre === r.uid && !h.continuaDe); const suma = hijos.reduce((a, h) => a + (h.eCaudal ?? 0), 0);
