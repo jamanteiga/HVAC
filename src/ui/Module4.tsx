@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Button, Card, Input, Title3, Subtitle2, MessageBar, MessageBarBody, Field, TabList, Tab, Text } from '@fluentui/react-components';
 import { Save24Regular, FolderOpen24Regular, Copy24Regular, Delete24Regular, DocumentAdd24Regular } from '@fluentui/react-icons';
@@ -46,7 +47,7 @@ export function Module4() {
               <td style={{ ...td, whiteSpace: 'nowrap' }}>
                 <Button size="small" icon={<FolderOpen24Regular />} onClick={() => guard(async () => { const p = await repo.load(m.id); if (!p) throw new Error('No encontrado'); setProject(p); }, 'Proyecto recuperado')}>Abrir</Button>{' '}
                 <Button size="small" icon={<Copy24Regular />} onClick={() => { const n = prompt('Nombre del nuevo proyecto', `${m.nombre} (copia)`); if (n) guard(async () => { await repo.copy(m.id, n); }, 'Proyecto copiado'); }}>Copiar a nuevo</Button>{' '}
-                <Button size="small" icon={<Delete24Regular />} onClick={() => { if (confirm(`¿Eliminar «${m.nombre}»? Esta acción no se puede deshacer.`)) guard(() => repo.remove(m.id), 'Proyecto eliminado'); }}>Eliminar</Button></td></tr>))}
+                <Button size="small" icon={<Delete24Regular />} onClick={() => { if (confirm(tr(`¿Eliminar «${m.nombre}»? Esta acción no se puede deshacer.`))) guard(() => repo.remove(m.id), 'Proyecto eliminado'); }}>Eliminar</Button></td></tr>))}
             {!list.length && <tr><td colSpan={6} style={{ ...td, color: 'var(--subtle)' }}>{ready ? 'Sin proyectos guardados.' : 'Inicia sesión para ver tus proyectos.'}</td></tr>}</tbody>
         </table></Card>
     </div>

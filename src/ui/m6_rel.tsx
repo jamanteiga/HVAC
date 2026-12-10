@@ -64,8 +64,8 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
 }
 
 /** Placas de la brida que corresponde a la unión (para el 3D de las penetraciones); null si no hay hoja de brida o faltan medidas. */
-export function useBridaPen(pre: string, tipo: PenTipo, cExt: number | null, dExt: number | null) {
+export function useBridaPen(pre: string, tipo: PenTipo, cExt: number | null, dExt: number | null, rExt: number | null = null) {
   const [f] = usePS(pre + '.f', '35'); // la brida de una penetración es estanca (det. 6F-2)
   if (tipo === 'oval' || cExt == null || cExt <= 0) return null;
-  return escenaBridaUnion({ forma: tipo === 'circular' ? 'circular' : 'rectangular', cExt, dExt: dExt ?? 0, estanco: true, f: parseNum(f) ?? F_MIN });
+  return escenaBridaUnion({ forma: tipo === 'circular' ? 'circular' : 'rectangular', cExt, dExt: dExt ?? 0, estanco: true, f: parseNum(f) ?? F_MIN, rExt: tipo === 'rectangular' ? rExt : null });
 }

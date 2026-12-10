@@ -60,7 +60,7 @@ export function BarraDim({ sub, serie }: { sub: string; serie?: number[] }) {
   const fijar = () => {
     const d = ds.length ? num(valor(ds[0])) : null, a = as.length ? num(valor(as[0])) : null, b = bs.length ? num(valor(bs[0])) : null;
     setT(p => ({ ...p, ...(d != null ? { d: String(d) } : {}), ...(a != null && b != null ? { a: String(a), b: String(b) } : {}) }));
-    setMsg(`Dimensión de trabajo fijada${d != null ? ` Ø${d}` : ''}${a != null && b != null ? ` ${a}×${b}` : ''}.`);
+    setMsg(`Dimensión de trabajo fijada${d != null ? ` · Ø${d}` : ''}${a != null && b != null ? ` · ${a}×${b}` : ''}`);
   };
   const inp: React.CSSProperties = { width: 62, padding: '2px 5px', border: '1px solid #999', borderRadius: 3, background: '#fff', color: '#111', font: 'inherit' };
   const hay = num(t.d) != null || (num(t.a) != null && num(t.b) != null);

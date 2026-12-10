@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Subtitle2, Text, MessageBar, MessageBarBody, Divider } from '@fluentui/react-components';
 import { ColDef } from 'ag-grid-community';
@@ -23,7 +24,7 @@ import { importDucts, importDuctosExportados, importGrilles, importLosses, readW
 import { sizeDuct, Method } from '../engine/sizing';
 import { incumplimientos } from '../engine/incumplimientos';
 import { duplicarRama, coloresArbol, celdasAParches, filtrarDuctos, FILTRO_VACIO, hayFiltro, FiltroDuctos } from '../engine/ductosOps';
-import { BarraFiltros, DialogoLote, DialogoRedim } from './m2_ops';
+import { BarraFiltros, DialogoLote, DialogoRedim, DialogoComponentes } from './m2_ops';
 
 const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
 const boolCol = (field: string, h: string): ColDef => ({ field, headerName: h, width: 95, editable: true, cellDataType: 'boolean' });
@@ -56,7 +57,7 @@ const MIN_ANCHO: Record<string, number> = { id: 26, bloque: 28, sistema: 28, Niv
 /* ---------------- Conductos ---------------- */
 function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject, patchMany } = useStore();
-  const [filtro, setFiltro] = useState<FiltroDuctos>(FILTRO_VACIO); const [multi, setMulti] = useState<string[]>([]); const [lote, setLote] = useState(false); const [redim, setRedim] = useState(false); const [apiS, setApiS] = useState<any>(null);
+  const [filtro, setFiltro] = useState<FiltroDuctos>(FILTRO_VACIO); const [multi, setMulti] = useState<string[]>([]); const [lote, setLote] = useState(false); const [comp, setComp] = useState(false); const [redim, setRedim] = useState(false); const [apiS, setApiS] = useState<any>(null);
   const conAviso = useMemo(() => new Set(incumplimientos(p).filter(i => i.modulo === 'ductos').map(i => i.uid)), [p]);
   const pasan = useMemo(() => (hayFiltro(filtro) ? filtrarDuctos(p.ducts, filtro, conAviso) : null), [p.ducts, filtro, conAviso]);
   const d = p.design; const [msg, setMsg] = useState(''); const [imp, setImp] = useState<ImportResult<any> | null>(null); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
@@ -145,10 +146,10 @@ function Ducts() {
   const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
   // Si se salta a una línea que el filtro oculta (por ejemplo, desde el informe de incumplimientos), se quita el filtro.
   useEffect(() => { const u = selected.ducts; if (u && pasan && !pasan.has(u)) setFiltro(FILTRO_VACIO); }, [selected.ducts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const duplicar = () => { if (!sel) return; const r = duplicarRama(p.ducts, sel.uid); if (!r.nuevaRaiz) return; replaceRows('ducts', r.rows); setSelected('ducts', r.nuevaRaiz); setMsg(`Rama duplicada: ${r.copiadas} línea${r.copiadas === 1 ? '' : 's'} nuevas (nombres con sufijo «-n»)`); };
+  const duplicar = () => { if (!sel) return; const r = duplicarRama(p.ducts, sel.uid); if (!r.nuevaRaiz) return; replaceRows('ducts', r.rows); setSelected('ducts', r.nuevaRaiz); setMsg(`Rama duplicada · líneas nuevas: ${r.copiadas} · nombres con sufijo «-n»`); };
   const quitar = (id: string) => {
     const r = p.ducts.find(x => x.uid === id); if (!r) return; const ds = descendientes(p.ducts, id);
-    if (ds.length && !confirm(`Se eliminará la línea ${r.codigo || r.id} ${r.linea ?? ''} y sus ${ds.length} ramales dependientes. ¿Continuar?`)) return;
+    if (ds.length && !confirm(tr(`Se eliminará la línea ${r.codigo || r.id} ${r.linea ?? ''} y sus ${ds.length} ramales dependientes. ¿Continuar?`))) return;
     [...ds, id].forEach(u => remove('ducts', u)); setSelected('ducts', null);
   };
   const [dlg, setDlg] = useState<{ uid: string; modo: 'editar' | 'modificar' } | null>(null);
@@ -170,7 +171,7 @@ function Ducts() {
     });
     if (Object.keys(parches).length) patchMany('ducts', parches);
     const nF = Object.keys(parches).length;
-    setMsg(`${origen === 'pegar' ? 'Pegado' : 'Rellenado'}: ${r.aplicadas} celda${r.aplicadas === 1 ? '' : 's'} en ${nF} línea${nF === 1 ? '' : 's'}${r.nuevas.length ? ` (${r.nuevas.length} nueva${r.nuevas.length === 1 ? '' : 's'})` : ''}${r.omitidas ? ` · ${r.omitidas} omitida${r.omitidas === 1 ? '' : 's'} por valor no válido` : ''}`);
+    setMsg(`${origen === 'pegar' ? 'Pegado' : 'Rellenado'} · celdas: ${r.aplicadas} · líneas: ${nF}${r.nuevas.length ? ` · nuevas: ${r.nuevas.length}` : ''}${r.omitidas ? ` · omitidas (valor no válido): ${r.omitidas}` : ''}`);
   };
   const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
   const [cerr, setCerr] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('hvac.arbolCerr') ?? '[]')); } catch { return new Set(); } });
@@ -243,10 +244,10 @@ function Ducts() {
         <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= MAX_FILAS_AUTO} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
-          extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
-            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado: ${p.ducts.length} ${p.ducts.length === 1 ? "línea" : "líneas"} · ${dc.filter(c => c.state === 'high').length} con velocidad alta · ${dc.filter(c => c.dhOk === false).length} con ØDh menor que el del diagrama${avisosAspecto.length ? ` · ${avisosAspecto.length} con relación de aspecto > 3,5:1` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
-          message={msg || `${rows.length - ocultas.size} filas${ocultas.size ? ` (${ocultas.size} ocultas por nodos contraídos)` : ''} · ID renumerado automáticamente`}
-          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
+          extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => setComp(true)} title="Abre la ficha de codo, reducción o junta que corresponde a la sección de la línea seleccionada, con las medidas cargadas">Componentes…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado · líneas: ${p.ducts.length} · velocidad alta: ${dc.filter(c => c.state === 'high').length} · ØDh menor que el del diagrama: ${dc.filter(c => c.dhOk === false).length}${avisosAspecto.length ? ` · relación de aspecto > 3,5:1: ${avisosAspecto.length}` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
+          message={msg || `filas: ${rows.length - ocultas.size}${ocultas.size ? ` · ocultas por nodos contraídos: ${ocultas.size}` : ''} · ID renumerado automáticamente`}
+          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(tr(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
         <div data-testid="leyenda-velocidad" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', fontSize: 12, padding: '2px 4px' }}>
           <b>Leyenda:</b>
@@ -254,9 +255,10 @@ function Ducts() {
         </div>
       </div>
       {lote && (() => { const vis = p.ducts.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))); const objetivo = multi.length > 1 ? p.ducts.filter(r => multi.includes(r.uid)) : vis;
-        return <DialogoLote filas={objetivo} ambito={multi.length > 1 ? 'selección' : 'líneas visibles'} grilles={p.grilles} onClose={() => setLote(false)} onApply={pa => { patchMany('ducts', pa); setLote(false); setMsg(`Cambios en lote aplicados a ${objetivo.length} línea${objetivo.length === 1 ? '' : 's'}`); }} />; })()}
+        return <DialogoLote filas={objetivo} ambito={multi.length > 1 ? 'selección' : 'líneas visibles'} grilles={p.grilles} onClose={() => setLote(false)} onApply={pa => { patchMany('ducts', pa); setLote(false); setMsg(`Cambios en lote aplicados · líneas: ${objetivo.length}`); }} />; })()}
+      {comp && sel && <DialogoComponentes ducts={p.ducts} uid={sel.uid} onClose={() => setComp(false)} />}
       {redim && <DialogoRedim ducts={p.ducts} design={d} uidsSel={multi} uidsVisibles={p.ducts.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))).map(r => r.uid)} onClose={() => setRedim(false)}
-        onApply={(rowsNew, n) => { replaceRows('ducts', rowsNew); setRedim(false); setMsg(`Redimensionadas ${n} línea${n === 1 ? '' : 's'} por velocidad`); }} />}
+        onApply={(rowsNew, n) => { replaceRows('ducts', rowsNew); setRedim(false); setMsg(`Redimensionadas por velocidad · líneas: ${n}`); }} />}
       {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
@@ -345,7 +347,7 @@ function Grilles() {
     onChange={(id, f, v) => update('grilles', id, { [f]: v })}
     onAdd={() => add('grilles')} onInsert={(id, w) => add('grilles', { uid: id, where: w })} onRemove={id => remove('grilles', id)}
     message={msg || `${rows.length} filas`}
-    onImport={async f => { try { const r = importGrilles(await readWorkbook(f)); if (!p.grilles.length || confirm(`Se reemplazarán las ${p.grilles.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('grilles', r.rows); setImpG(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
+    onImport={async f => { try { const r = importGrilles(await readWorkbook(f)); if (!p.grilles.length || confirm(tr(`Se reemplazarán las ${p.grilles.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows('grilles', r.rows); setImpG(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
 }
 
 /* ---------------- Pérdidas de carga ---------------- */
@@ -380,7 +382,7 @@ function Losses() {
     onChange={(id, f, v) => update('losses', id, { [f]: v })}
     onAdd={() => add('losses')} onInsert={(id, w) => add('losses', { uid: id, where: w })} onRemove={id => remove('losses', id)}
     message={msg || `ΔP máx. = ${sum.max.toFixed(1)} Pa · ρ = ${sum.rho.toFixed(3)} kg/m³ · ν = ${(sum.nu * 1e6).toFixed(2)}e-6 m²/s`}
-    onImport={async f => { try { const r = importLosses(await readWorkbook(f)); if (!p.losses.length || confirm(`Se reemplazarán las ${p.losses.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`)) { replaceRows('losses', r.rows); setImpL(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
+    onImport={async f => { try { const r = importLosses(await readWorkbook(f)); if (!p.losses.length || confirm(tr(`Se reemplazarán las ${p.losses.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows('losses', r.rows); setImpL(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} /></>;
 }
 
 /* ---------------- Dimensionado ---------------- */

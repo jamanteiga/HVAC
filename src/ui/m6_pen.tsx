@@ -44,7 +44,7 @@ export function PenetracionTipo2() {
   const cc = parseNum(c), dd = parseNum(d), tv = thk ? Number(thk) : null, ladoA = cc != null && cc > 0 && tv != null ? cc + 2 * tv : null, ladoB = circ ? ladoA : dd != null && dd > 0 && tv != null ? dd + 2 * tv : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, e1: e1v, e: eev, l: lv });
   const cd = r.cMenorD;
-  const brPz = useBridaPen('pen2', tipo, r.cExt, circ ? r.cExt : r.dExt);
+  const brPz = useBridaPen('pen2', tipo, r.cExt, circ ? r.cExt : r.dExt, r.R != null && tv != null ? r.R + tv : null);
   const v = (x: number | null) => (x == null ? null : fmt(x, Number.isInteger(x) ? 0 : 1));
   const inp = (v: string, set: (s: string) => void, mal = false, dis = false) => <input value={v} disabled={dis} onChange={x => set(x.target.value)} inputMode="decimal" style={{ ...field, color: mal ? '#b00020' : '#111', fontWeight: mal ? 700 : 400, borderBottom: mal ? '2px solid #b00020' : field.borderBottom, opacity: dis ? 0.4 : 1 }} />;
   const sel = (v: string, set: (s: string) => void, vals: number[], vacio = '—') => <select value={v} onChange={x => set(x.target.value)} style={field}><option value="" style={{ color: '#111' }}>{vacio}</option>{vals.map(n => <option key={n} value={String(n)} style={{ color: '#111' }}>{fmt(n, Number.isInteger(n) ? 0 : 1)}</option>)}</select>;

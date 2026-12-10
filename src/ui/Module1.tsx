@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { Button, MessageBar, MessageBarBody, Card, Dropdown, Field, Input, Option, Textarea, Title3, Subtitle2, Text, Divider } from '@fluentui/react-components';
 import { useStore, useSave } from '../store';
 import { SHIP_TYPES, DesignData } from '../engine/types';
@@ -50,12 +51,12 @@ export function Module1() {
           <Text size={200} style={{ color: 'var(--subtle)' }}>Guarda los criterios de este proyecto (tipo de buque, condiciones, velocidades, parámetros de dimensionado, locales y datos importantes) para cargarlos en otro. No se guardan nombre, código, cliente, ingeniero ni fecha. Se almacenan en este navegador.</Text>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
             <Field label="Guardar como plantilla"><Input value={pNom} placeholder="p. ej. Fragata – criterios 5.4.0.1" onChange={(_, v) => setPNom(v.value)} /></Field>
-            <Button disabled={!pNom.trim()} onClick={() => { if (plant.some(x => x.nombre.toLowerCase() === pNom.trim().toLowerCase()) && !confirm(`Ya existe «${pNom.trim()}». ¿Sobrescribirla?`)) return; setPlant(guardarPlantilla(pNom, d)); setPSel(pNom.trim()); setPNom(''); setFmsg({ t: 'success', m: 'Plantilla guardada' }); }}>Guardar</Button></div>
+            <Button disabled={!pNom.trim()} onClick={() => { if (plant.some(x => x.nombre.toLowerCase() === pNom.trim().toLowerCase()) && !confirm(tr(`Ya existe «${pNom.trim()}». ¿Sobrescribirla?`))) return; setPlant(guardarPlantilla(pNom, d)); setPSel(pNom.trim()); setPNom(''); setFmsg({ t: 'success', m: 'Plantilla guardada' }); }}>Guardar</Button></div>
           {plant.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
             <Field label="Plantillas guardadas"><Dropdown value={pSel} selectedOptions={[pSel]} onOptionSelect={(_, o) => setPSel(o.optionValue as string)} placeholder="Elegir…">
               {plant.map(t => <Option key={t.nombre} value={t.nombre}>{t.nombre}</Option>)}</Dropdown></Field>
-            <Button appearance="primary" disabled={!pSel} onClick={() => { const t = plant.find(x => x.nombre === pSel); if (t && confirm(`Se sustituirán los criterios actuales por los de «${t.nombre}». ¿Continuar?`)) { set(aplicarPlantilla(t)); setFmsg({ t: 'success', m: `Plantilla «${t.nombre}» aplicada` }); } }}>Cargar en este proyecto</Button>
-            <Button disabled={!pSel} onClick={() => { if (confirm(`¿Borrar la plantilla «${pSel}»?`)) { setPlant(borrarPlantilla(pSel)); setPSel(''); } }}>Borrar</Button></div>}
+            <Button appearance="primary" disabled={!pSel} onClick={() => { const t = plant.find(x => x.nombre === pSel); if (t && confirm(tr(`Se sustituirán los criterios actuales por los de «${t.nombre}». ¿Continuar?`))) { set(aplicarPlantilla(t)); setFmsg({ t: 'success', m: `Plantilla «${t.nombre}» aplicada` }); } }}>Cargar en este proyecto</Button>
+            <Button disabled={!pSel} onClick={() => { if (confirm(tr(`¿Borrar la plantilla «${pSel}»?`))) { setPlant(borrarPlantilla(pSel)); setPSel(''); } }}>Borrar</Button></div>}
         </Card>
         <Card><Title3>Proyecto</Title3>
           <div style={grid}>{T('nombre', 'Nombre')}{T('codigo', 'Código')}{T('cliente', 'Cliente')}{T('ingeniero', 'Ingeniero')}{T('fecha', 'Fecha', 'date')}

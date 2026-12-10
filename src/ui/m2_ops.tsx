@@ -1,8 +1,13 @@
+import { tr } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Text } from '@fluentui/react-components';
 import { DuctRow, DesignData, ESTADOS_LINEA, GrilleRow } from '../engine/types';
 import { DUCT_TYPE_TABLE } from '../engine/defaults';
 import { catalogoTerminales } from '../engine/terminales';
+import { useStore } from '../store';
+import { useNav } from '../nav';
+import { SECCIONES } from './seccionesM6';
+import { opcionesComponentes, tramoAnterior } from '../engine/componentesLinea';
 import { FiltroDuctos, FILTRO_VACIO, hayFiltro, propuestaRedimension, aplicarRedimension, PropuestaRedim, OpcionesRedim } from '../engine/ductosOps';
 
 const sel: React.CSSProperties = { height: 26, fontSize: 13, border: '1px solid var(--border, #bbb)', borderRadius: 4, background: 'var(--surface, #fff)', color: 'inherit', maxWidth: 150 };
@@ -50,7 +55,7 @@ export function BarraFiltros({ ducts, filtro, setFiltro, api, nVisibles }: { duc
         <option value="">{`Vistas${vistas.length ? ` (${vistas.length})` : ''}…`}</option>{vistas.map(v => <option key={v.nombre} value={v.nombre}>{v.nombre}</option>)}</select>
       <input value={nombre} onChange={e => setNombre(e.target.value)} onKeyDown={e => e.key === 'Enter' && guardar()} placeholder="Nombre de la vista" style={{ ...sel, width: 120, padding: '0 6px' }} />
       <Button size="small" disabled={!nombre.trim()} onClick={guardar} title="Guarda los filtros y las columnas visibles actuales con ese nombre">Guardar vista</Button>
-      {vistas.length > 0 && <select style={sel} title="Borrar una vista guardada" value="" onChange={e => e.target.value && confirm(`¿Borrar la vista «${e.target.value}»?`) && borrar(e.target.value)}>
+      {vistas.length > 0 && <select style={sel} title="Borrar una vista guardada" value="" onChange={e => e.target.value && confirm(tr(`¿Borrar la vista «${e.target.value}»?`)) && borrar(e.target.value)}>
         <option value="">Borrar vista…</option>{vistas.map(v => <option key={v.nombre} value={v.nombre}>{v.nombre}</option>)}</select>}
     </div>
   );
@@ -145,6 +150,40 @@ export function DialogoRedim({ ducts, design, uidsSel, uidsVisibles, onClose, on
           <Button onClick={onClose}>Cancelar</Button>
           <Button appearance="primary" disabled={!elegidas.length} onClick={() => onApply(aplicarRedimension(ducts, elegidas), elegidas.length)}>{`Aplicar a ${elegidas.length} ${elegidas.length === 1 ? 'línea' : 'líneas'}`}</Button>
         </DialogActions>
+      </DialogBody></DialogSurface>
+    </Dialog>
+  );
+}
+
+/* ------------------------------------ Componentes de una línea (fichas del módulo 6) ------------------------------------ */
+/** Lista los componentes que corresponden a la sección de la línea seleccionada y abre su ficha con las medidas ya cargadas. */
+export function DialogoComponentes({ ducts, uid, onClose }: { ducts: DuctRow[]; uid: string; onClose: () => void }) {
+  const ir = useNav(x => x.setModule);
+  const r = ducts.find(x => x.uid === uid); if (!r) return null;
+  const ops = opcionesComponentes(r, tramoAnterior(ducts, r));
+  const abrir = (o: (typeof ops)[number]) => {
+    const num = SECCIONES.find(x => x.sub === o.sub)?.num; if (!num) return;
+    useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, ...o.valores }, updatedAt: Date.now() } }));
+    onClose(); ir(num);
+  };
+  return (
+    <Dialog open onOpenChange={(_, x) => { if (!x.open) onClose(); }}>
+      <DialogSurface style={{ maxWidth: 560 }}><DialogBody>
+        <DialogTitle>{`Componentes de la línea ${r.codigo || r.id} ${r.linea ?? ''}`}</DialogTitle>
+        <DialogContent>
+          <div data-testid="dlg-componentes" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+            {ops.length === 0 && <Text>Esta línea no tiene medidas finales suficientes (Ø o ancho × alto) o no hay componentes asociados a su sección.</Text>}
+            {ops.map(o => {
+              const num = SECCIONES.find(x => x.sub === o.sub)?.num;
+              return <div key={o.sub} style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
+                <span><b>{o.etiqueta}</b> · {num}<br /><span style={{ opacity: 0.8 }}>{o.detalle}</span></span>
+                <Button size="small" appearance="primary" data-testid={`comp-${o.sub}`} onClick={() => abrir(o)}>Abrir la ficha</Button>
+              </div>;
+            })}
+            {ops.length > 0 && <Text size={200} style={{ opacity: 0.75 }}>Medidas finales (Foran) de la línea. En el codo, A = lado menor y B = lado mayor. La reducción usa el diámetro del tramo anterior.</Text>}
+          </div>
+        </DialogContent>
+        <DialogActions><Button onClick={onClose}>Cerrar</Button></DialogActions>
       </DialogBody></DialogSurface>
     </Dialog>
   );

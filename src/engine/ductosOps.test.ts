@@ -95,3 +95,23 @@ describe('pegar desde Excel', () => {
     expect(r.nuevas).toEqual([{ linea: 'X1', eCaudal: 500 }]); expect(r.omitidas).toBe(1);
   });
 });
+
+import { opcionesComponentes, tramoAnterior } from './componentesLinea';
+describe('componentes desde una línea de Ductos', () => {
+  const base = { uid: 'x', id: 1, sistema: 1, tipo: 'a' as any, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: null, elemento: '', equipo: '', bloque: '', funcional: true, detalle: false, soportado: false };
+  it('rectangular: codo (A menor, B mayor) y junta (ancho × alto)', () => {
+    const o = opcionesComponentes({ ...base, forma: 'Rectangular', fAlto: 500, fAncho: 300 } as any, null);
+    expect(o.map(x => x.sub)).toEqual(['cRect', 'jnRect']);
+    expect(o[0].valores).toEqual({ 'cod.a': '300', 'cod.b': '500' });
+    expect(o[1].valores).toEqual({ 'jnr.a': '300', 'jnr.b': '500' });
+  });
+  it('circular con tramo anterior mayor: reducción con d1 = anterior y d2 = actual', () => {
+    const ant = { ...base, uid: 'p', forma: 'Circular-espiro', fDiam: 200 } as any, r = { ...base, forma: 'Circular-espiro', fDiam: 125, padre: 'p' } as any;
+    expect(tramoAnterior([ant, r], r)?.uid).toBe('p');
+    const o = opcionesComponentes(r, ant);
+    expect(o.some(x => x.sub === 'reducciones' && x.valores['nwr.d1'] === '200' && x.valores['nwr.d2'] === '125')).toBe(true);
+  });
+  it('sin medidas o sin reducción: no ofrece nada', () => {
+    expect(opcionesComponentes({ ...base, forma: 'Circular', fDiam: 100 } as any, null)).toEqual([]);
+  });
+});

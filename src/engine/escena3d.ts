@@ -1,5 +1,5 @@
 // Descripción geométrica (sin dependencias gráficas) de los componentes del módulo 6, para la vista 3D. Unidades: mm. Eje del conducto = Z.
-import { posicionesLado, posicionesLado4, espesorEspiro, bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2 } from './components';
+import { posicionesLado, posicionesLado4, espesorEspiro, bridaCircularNoEstanca, bridaCircularTipo2, bridaRectangularTipo1, bridaRectangularTipo2, bridaRectangularRadio } from './components';
 
 export type Forma = { t: 'rect'; w: number; h: number; r?: number } | { t: 'circ'; d: number } | { t: 'oval'; w: number; h: number };
 /** Sección de una transición: círculo (d) o rectángulo (h = vertical, w = horizontal), con el centro desplazado cy en vertical. */
@@ -73,7 +73,7 @@ export function escenaBridaRect(p: { D: number; E: number; B: number; C: number;
 
 /** Penetración tipo 2: plancha de la estructura (e) con paso E×F (esquinas R1) u ØD3, y conducto de espesor thk que lo atraviesa (L). */
 /** Brida que corresponde a una unión (hojas 6A/7A: tipo 1 no estanca, tipo 2 estanca) calculada con las medidas EXTERIORES del ducto; solo las placas (sin conducto), con la cara de acoplamiento en z = 0. */
-export function escenaBridaUnion(p: { forma: 'circular' | 'rectangular'; cExt: number; dExt: number; estanco: boolean; f: number }): Escena | null {
+export function escenaBridaUnion(p: { forma: 'circular' | 'rectangular'; cExt: number; dExt: number; estanco: boolean; f: number; /** radio exterior de la esquina del ducto: brida rectangular tipo 3 con radio interior (6.2.6) */ rExt?: number | null }): Escena | null {
   if (!(p.cExt > 0) || !(p.f > 0)) return null;
   let e: Escena;
   if (p.forma === 'circular') {
@@ -81,8 +81,9 @@ export function escenaBridaUnion(p: { forma: 'circular' | 'rectangular'; cExt: n
     e = escenaBridaCircular({ De: r.De, Di: 'D1' in r ? r.D1 : r.Di, Db: r.Db, n: r.n, t: p.estanco ? 6 : 3, dTal: 12, dDucto: p.cExt, collar: p.estanco ? 0 : 35 });
   } else {
     if (!(p.dExt > 0)) return null;
-    const r = (p.estanco ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: p.dExt, ancho: p.cExt, f1: p.f, f2: p.f });
-    e = escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: p.dExt, ancho: p.cExt, R: null, collar: p.estanco ? 0 : 35 });
+    const radio = p.estanco && p.rExt != null && p.rExt >= 0;
+    const r = radio ? bridaRectangularRadio({ alto: p.dExt, ancho: p.cExt, f1: p.f, f2: p.f, rExt: p.rExt! }) : (p.estanco ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: p.dExt, ancho: p.cExt, f1: p.f, f2: p.f });
+    e = escenaBridaRect({ D: r.D, E: r.E, B: r.B, C: r.C, M: r.M, N: r.N, t: r.espesor, dTal: 12, alto: p.dExt, ancho: p.cExt, R: radio ? (r as unknown as { R: number }).R : null, collar: p.estanco ? 0 : 35 });
   }
   return { piezas: e.piezas.filter(q => q.nombre !== 'Conducto') };
 }
@@ -103,7 +104,7 @@ export function escenaPenetracion(p: { tipo: 'rectangular' | 'oval' | 'circular'
       { k: 'grupo' as const, nombre: 'Brida (extremo +)', piezas: p.bridas.piezas, dz: p.L / 2, giro: true },
       { k: 'grupo' as const, nombre: 'Brida (extremo −)', piezas: p.bridas.piezas, dz: -p.L / 2, giro: false },
     ] : []),
-  ], nota: 'Compensación de longitud L centrada en la estructura (mitad a cada lado); conducto con radio interior R y exterior R + Thk; corte E×F con radio R1.' };
+  ], nota: `Compensación de longitud L = ${Math.round(p.L)} mm centrada en la estructura (mitad a cada lado): cada brida queda a (L − e1) / 2 = ${Math.round(((p.L - e1) / 2) * 10) / 10} mm de la cara de la estructura (mínimo 100 mm, det. 3D-1). Conducto con radio interior R y exterior R + Thk; corte E×F con radio R1.${p.bridas && !circ ? ' Brida rectangular tipo 3 con radio interior (6.2.6): R = radio exterior del conducto + 1.' : ''}` };
 }
 
 /** Junta para brida circular (hoja 6B, «flanged joint assy»): conducto WT/NWT con brida plana, collarín de ≥ 35 mm y conducto NWT fabricado con el extremo acampanado. */
