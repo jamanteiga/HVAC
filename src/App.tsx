@@ -18,6 +18,7 @@ const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.M
 const Module7 = lazyRetry(() => import('./ui/Module7').then(m => ({ default: m.Module7 })));
 const Module8 = lazyRetry(() => import('./ui/Module8').then(m => ({ default: m.Module8 })));
 const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.Module9 })));
+import { CopiaAuto } from './ui/CopiaAuto';
 import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
 import { LANGS, Lang, tr, useLang } from './i18n';
@@ -96,7 +97,7 @@ export default function App() {
               <BarraSuperior />
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
               {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
-              {!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
+              {!SOLO6 && <CopiaAuto />}{!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
               <Idioma />
             </div>
           </div>

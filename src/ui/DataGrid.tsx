@@ -39,6 +39,8 @@ interface Props {
   onReady?: (api: any) => void; autoAlto?: boolean;  // la tabla crece con sus filas (sin scroll interno); el scroll lo hace el contenedor
   fit?: boolean; zebra?: boolean; /** Relleno horizontal de celda y cabecera (px); por defecto el del tema. */ pad?: number;
   menu?: { label: string; onClick: (id: string) => void }[];
+  /** Pegado desde Excel (Ctrl+V) y relleno hacia abajo (Ctrl+D): celdas a cambiar; uid null = fila nueva (por debajo del final de la tabla). */
+  onCeldas?: (cambios: { uid: string | null; fila: number; campo: string; valor: any }[], origen: 'pegar' | 'rellenar') => void;
   extra?: React.ReactNode; message?: string; rowStyle?: (d: any) => any;
 }
 
@@ -67,6 +69,37 @@ export function DataGrid(p: Props) {
     }
   };
   useEffect(() => { const el = caja.current; if (!el) return; el.addEventListener('keydown', tabular, true); return () => el.removeEventListener('keydown', tabular, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pegado de un bloque copiado de Excel (TSV) a partir de la celda activa, y relleno hacia abajo con Ctrl+D.
+  const edit = (a: any, c: any, node: any) => { const e = c.getColDef().editable; return !!c.getColDef().field && (typeof e === 'function' ? !!e({ node, data: node.data, column: c, colDef: c.getColDef(), api: a }) : e !== false && !!e); };
+  const enEdicion = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input,textarea,select,[contenteditable=true]');
+  const pegar = (ev: ClipboardEvent) => {
+    const a = api.current; if (!a || !p.onCeldas || enEdicion(ev.target)) return;
+    const f = a.getFocusedCell(); const txt = ev.clipboardData?.getData('text/plain'); if (!f || !txt) return;
+    ev.preventDefault();
+    const m = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+    const cols = a.getAllDisplayedColumns(); const c0 = cols.findIndex((c: any) => c.getColId() === f.column.getColId()); if (c0 < 0) return;
+    const n = a.getDisplayedRowCount(); const out: { uid: string | null; fila: number; campo: string; valor: any }[] = [];
+    const sel = (a.getSelectedNodes() as any[]).sort((x, y) => x.rowIndex - y.rowIndex);
+    if (m.length === 1 && m[0].length === 1 && sel.length > 1) { // un valor y varias filas marcadas: se aplica a todas
+      sel.forEach(nd => { const c = cols[c0]; if (edit(a, c, nd)) out.push({ uid: nd.data.uid, fila: nd.rowIndex, campo: c.getColDef().field, valor: m[0][0] }); });
+    } else m.forEach((fila, i) => fila.forEach((v, j) => {
+      const c = cols[c0 + j]; if (!c) return; const r = f.rowIndex + i; const nd = r < n ? a.getDisplayedRowAtIndex(r) : null;
+      if (nd && !edit(a, c, nd)) return; const campo = c.getColDef().field; if (!campo) return;
+      out.push({ uid: nd ? nd.data.uid : null, fila: r, campo, valor: v });
+    }));
+    if (out.length) p.onCeldas(out, 'pegar');
+  };
+  const rellenar = (ev: KeyboardEvent) => {
+    const a = api.current; if (!a || !p.onCeldas || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.key.toLowerCase() !== 'd' || enEdicion(ev.target)) return;
+    const f = a.getFocusedCell(); if (!f) return; ev.preventDefault();
+    const col = f.column, campo = col.getColDef().field; if (!campo) return;
+    const sel = (a.getSelectedNodes() as any[]).sort((x, y) => x.rowIndex - y.rowIndex);
+    const out: { uid: string | null; fila: number; campo: string; valor: any }[] = [];
+    if (sel.length > 1) { const v = sel[0].data[campo]; sel.slice(1).forEach(nd => { if (edit(a, col, nd)) out.push({ uid: nd.data.uid, fila: nd.rowIndex, campo, valor: v }); }); }
+    else if (f.rowIndex > 0) { const nd = a.getDisplayedRowAtIndex(f.rowIndex), arriba = a.getDisplayedRowAtIndex(f.rowIndex - 1); if (nd && arriba && edit(a, col, nd)) out.push({ uid: nd.data.uid, fila: f.rowIndex, campo, valor: arriba.data[campo] }); }
+    if (out.length) p.onCeldas(out, 'rellenar');
+  };
+  useEffect(() => { const el = caja.current; if (!el) return; el.addEventListener('paste', pegar); el.addEventListener('keydown', rellenar, true); return () => { el.removeEventListener('paste', pegar); el.removeEventListener('keydown', rellenar, true); }; }); // eslint-disable-line react-hooks/exhaustive-deps
   const defaultColDef = useMemo<ColDef>(() => ({ resizable: true, sortable: false, minWidth: 60, wrapHeaderText: true, autoHeaderHeight: true }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [cm, setCm] = useState<{ x: number; y: number; id: string } | null>(null);
   const api = useRef<any>(null);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { duplicarRama, coloresArbol, subarbol, propuestaRedimension, aplicarRedimension, filtrarDuctos, FILTRO_VACIO } from './ductosOps';
+import { duplicarRama, coloresArbol, celdasAParches, convertirCelda, subarbol, propuestaRedimension, aplicarRedimension, filtrarDuctos, FILTRO_VACIO } from './ductosOps';
 import { normalizarDuctos } from './ducts';
 import { newDuct } from '../store';
 import { defaultDesign } from './defaults';
@@ -77,5 +77,21 @@ describe('coloresArbol', () => {
     ];
     const m = coloresArbol(rows, defaultDesign());
     expect(m.get('b')).toBe('azul'); expect(m.get('c')).toBe('rojo'); expect(m.get('a')).toBe('rojo');
+  });
+});
+
+describe('pegar desde Excel', () => {
+  const a = { ...newDuct(), uid: 'a', forma: 'Rectangular', fAlto: 300, fAncho: 200 } as DuctRow;
+  it('convierte coma decimal, mayúsculas, estado y forma', () => {
+    expect(convertirCelda('eCaudal', '1 234,5')?.patch).toEqual({ eCaudal: 1234.5 });
+    expect(convertirCelda('linea', ' 400acon1 ')?.patch).toEqual({ linea: '400ACON1' });
+    expect(convertirCelda('estado', 'Aprobado')?.patch).toEqual({ estado: 'aprobado' });
+    expect(convertirCelda('forma', 'circular espiro')?.patch).toEqual({ forma: 'Circular-espiro' });
+    expect(convertirCelda('eCaudal', 'abc')).toBeNull(); expect(convertirCelda('forma', 'cuadrado')).toBeNull(); expect(convertirCelda('codigo', '1')).toBeNull();
+  });
+  it('cambiar a circular borra alto/ancho y descarta medidas incompatibles; las filas sin uid son nuevas', () => {
+    const r = celdasAParches([a], [{ uid: 'a', fila: 0, campo: 'forma', valor: 'Circular' }, { uid: 'a', fila: 0, campo: 'fDiam', valor: '250' }, { uid: null, fila: 1, campo: 'linea', valor: 'x1' }, { uid: null, fila: 1, campo: 'eCaudal', valor: '500' }, { uid: null, fila: 2, campo: 'eCaudal', valor: 'mal' }]);
+    expect(r.parches.a).toMatchObject({ forma: 'Circular', fAlto: null, fAncho: null, fDiam: 250 });
+    expect(r.nuevas).toEqual([{ linea: 'X1', eCaudal: 500 }]); expect(r.omitidas).toBe(1);
   });
 });

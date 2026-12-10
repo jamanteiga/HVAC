@@ -1,4 +1,4 @@
-import { DesignData, DuctRow } from './types';
+import { DesignData, DuctRow, ESTADOS_LINEA } from './types';
 import { calcDuct, descendientes, nivelesDuctos, nuevaLinea, codigoContinuacion, esCirc, normalizarDuctos } from './ducts';
 import { sizeDuct } from './sizing';
 import { ESPIRO_DIAMETROS } from './components';
@@ -162,4 +162,41 @@ export function coloresArbol(rows: DuctRow[], design: Parameters<typeof calcDuct
   const sube = (uid: string | null, col: ColorArbol) => { const vis = new Set<string>(); while (uid && byId.has(uid) && !vis.has(uid)) { vis.add(uid); const a = out.get(uid); if (!a || PESO[col] > PESO[a]) out.set(uid, col); uid = enl(byId.get(uid)!); } };
   for (const r of rows) { const c = colorPropio(calcDuct(r, design)); if (c) sube(r.uid, c); }
   return out;
+}
+
+
+/** Pegado desde Excel / relleno hacia abajo: convierte el texto de una celda al valor del campo (null = no válido, se omite). */
+const CAMPOS_NUM = new Set(['sistema', 'tipo', 'dhDiagrama', 'velTeorica', 'eCaudal', 'fAlto', 'fAncho', 'fDiam']);
+const FORMAS = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
+const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s_-]+/g, '');
+export function convertirCelda(campo: string, valor: unknown): { patch: Partial<DuctRow> } | null {
+  const txt = valor == null ? '' : String(valor).trim();
+  if (CAMPOS_NUM.has(campo)) {
+    if (txt === '') return campo === 'sistema' || campo === 'tipo' ? null : { patch: { [campo]: null } };
+    const n = Number(txt.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? { patch: { [campo]: n } } : null;
+  }
+  if (campo === 'linea') return { patch: { linea: txt.toUpperCase() } };
+  if (campo === 'bloque' || campo === 'comentario') return { patch: { [campo]: txt } };
+  if (campo === 'forma') { const f = FORMAS.find(x => plano(x) === plano(txt)); return f ? { patch: { forma: f as any } } : null; }
+  if (campo === 'estado') { const e = ESTADOS_LINEA.find(x => plano(x[0]) === plano(txt) || plano(x[1]) === plano(txt)); return e ? { patch: { estado: e[0] as any } } : null; }
+  return null;
+}
+/** Agrupa los cambios por línea existente (uid) o por fila nueva, y deja coherentes las medidas con la forma. */
+export function celdasAParches(rows: DuctRow[], cambios: { uid: string | null; fila: number; campo: string; valor: unknown }[]) {
+  const byUid = new Map(rows.map(r => [r.uid, r]));
+  const parches: Record<string, Partial<DuctRow>> = {}; const nuevas = new Map<number, Partial<DuctRow>>(); let omitidas = 0, aplicadas = 0;
+  for (const c of cambios) {
+    const cv = convertirCelda(c.campo, c.valor); if (!cv) { omitidas++; continue; }
+    const base = c.uid ? (parches[c.uid] ??= {}) : (nuevas.get(c.fila) ?? nuevas.set(c.fila, {}).get(c.fila)!);
+    Object.assign(base, cv.patch); aplicadas++;
+  }
+  const coherente = (patch: Partial<DuctRow>, formaPrevia?: string | null) => {
+    const f = (patch.forma ?? formaPrevia) as string | null | undefined;
+    if (patch.forma && patch.forma !== formaPrevia) { if (patch.forma === 'Circular' || patch.forma === 'Circular-espiro') { patch.fAlto = patch.fAlto ?? null; patch.fAncho = patch.fAncho ?? null; } else patch.fDiam = patch.fDiam ?? null; }
+    if (f === 'Circular' || f === 'Circular-espiro') { if ('fAlto' in patch && patch.fAlto != null) { delete patch.fAlto; omitidas++; } if ('fAncho' in patch && patch.fAncho != null) { delete patch.fAncho; omitidas++; } }
+    else if (f === 'Rectangular' || f === 'Oval') { if ('fDiam' in patch && patch.fDiam != null) { delete patch.fDiam; omitidas++; } }
+  };
+  for (const [u, pt] of Object.entries(parches)) coherente(pt, byUid.get(u)?.forma);
+  for (const pt of nuevas.values()) coherente(pt, undefined);
+  return { parches, nuevas: [...nuevas.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]), omitidas, aplicadas };
 }

@@ -22,7 +22,7 @@ import type { ImportResult } from '../io/importExcel';
 import { importDucts, importDuctosExportados, importGrilles, importLosses, readWorkbook } from '../io/importExcel';
 import { sizeDuct, Method } from '../engine/sizing';
 import { incumplimientos } from '../engine/incumplimientos';
-import { duplicarRama, coloresArbol, filtrarDuctos, FILTRO_VACIO, hayFiltro, FiltroDuctos } from '../engine/ductosOps';
+import { duplicarRama, coloresArbol, celdasAParches, filtrarDuctos, FILTRO_VACIO, hayFiltro, FiltroDuctos } from '../engine/ductosOps';
 import { BarraFiltros, DialogoLote, DialogoRedim } from './m2_ops';
 
 const stateColor = (s: VelState) => (s === 'low' ? COLORS.green : s === 'equal' ? COLORS.green : s === 'high' ? COLORS.red : undefined);
@@ -158,6 +158,20 @@ function Ducts() {
     if (f === 'estado') { update('ducts', id, { estado: ESTADOS_LINEA.find(e => e[1] === v || e[0] === v)?.[0] ?? 'pendiente' }); return; }
     update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
   };
+  // Pegar desde Excel (Ctrl+V) y rellenar hacia abajo (Ctrl+D): un solo paso de «Deshacer». Las filas pegadas por debajo del final se crean como líneas principales.
+  const aplicarCeldas = (cambios: { uid: string | null; fila: number; campo: string; valor: any }[], origen: 'pegar' | 'rellenar') => {
+    const r = celdasAParches(useStore.getState().project.ducts, cambios);
+    const parches: Record<string, Record<string, unknown>> = { ...r.parches } as any;
+    r.nuevas.forEach(pt => {
+      const ducts = useStore.getState().project.ducts; const antes = new Set(ducts.map(x => x.uid)); add('ducts', null);
+      const st = useStore.getState().project.ducts; const nueva = st.find(x => !antes.has(x.uid)); if (!nueva) return;
+      const ult = ducts[ducts.length - 1];
+      parches[nueva.uid] = { padre: null, codigo: nuevaLinea(st, 1), ...heredar(ult), ...pt } as any;
+    });
+    if (Object.keys(parches).length) patchMany('ducts', parches);
+    const nF = Object.keys(parches).length;
+    setMsg(`${origen === 'pegar' ? 'Pegado' : 'Rellenado'}: ${r.aplicadas} celda${r.aplicadas === 1 ? '' : 's'} en ${nF} línea${nF === 1 ? '' : 's'}${r.nuevas.length ? ` (${r.nuevas.length} nueva${r.nuevas.length === 1 ? '' : 's'})` : ''}${r.omitidas ? ` · ${r.omitidas} omitida${r.omitidas === 1 ? '' : 's'} por valor no válido` : ''}`);
+  };
   const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
   const [cerr, setCerr] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('hvac.arbolCerr') ?? '[]')); } catch { return new Set(); } });
   const guardaCerr = (n: Set<string>) => { setCerr(n); try { localStorage.setItem('hvac.arbolCerr', JSON.stringify([...n])); } catch { /* */ } };
@@ -226,7 +240,7 @@ function Ducts() {
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
         <div style={filasGrid.length > MAX_FILAS_AUTO ? { height: '85vh' } : undefined}>
-        <DataGrid autoAlto={filasGrid.length <= MAX_FILAS_AUTO} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= MAX_FILAS_AUTO} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
