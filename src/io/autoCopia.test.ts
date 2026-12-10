@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { crearAutoCopia } from './autoCopia';
+import { crearAutoCopia, nombreAutoCopia } from './autoCopia';
 
 describe('copia automática', () => {
   it('escribe al arrancar y cada periodo solo si el proyecto cambió', async () => {
@@ -16,5 +16,12 @@ describe('copia automática', () => {
     const m = crearAutoCopia({ periodoMs: 1000, proyecto: () => ({}), escribir: async () => { n++; if (falla) throw new Error('sin permiso'); }, alEstado: e => est.push(e) });
     m.arrancar(); await vi.advanceTimersByTimeAsync(10); expect(est.at(-1).error).toBe('sin permiso');
     falla = false; await vi.advanceTimersByTimeAsync(1000); expect(est.at(-1).error).toBe(''); expect(n).toBe(2); m.parar(); vi.useRealTimers();
+  });
+});
+
+describe('nombre del archivo', () => {
+  it('NOMBRE_PROYECTO_CALCULOS_CONDUCTOS_EXCEL_AAAA-MM-DD-HH-MM', () => {
+    expect(nombreAutoCopia({ design: { nombre: 'Proyecto A/1' } } as any, new Date(2026, 11, 10, 15, 8))).toBe('Proyecto_A_1_CALCULOS_CONDUCTOS_EXCEL_2026-12-10-15-08.json');
+    expect(nombreAutoCopia({ design: {} } as any, new Date(2026, 0, 2, 3, 4))).toBe('PROYECTO_CALCULOS_CONDUCTOS_EXCEL_2026-01-02-03-04.json');
   });
 });

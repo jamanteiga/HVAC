@@ -23,9 +23,12 @@ export function parseProject(text: string): Project {
   return migrarVelocidades({ ...p, id: p.id || uid(), design: { ...defaultDesign(), ...p.design }, accessories: p.accessories ?? DEFAULT_ACCESSORIES.map(a => ({ ...a })), materials: p.materials ?? DEFAULT_MATERIALS.map(m => ({ ...m })), updatedAt: Date.now() });
 }
 
+/** Contenido del archivo de sesión (el mismo que «Guardar sesión»). */
+export const textoSesion = (p: Project) => JSON.stringify({ app: 'HVAC', version: 1, savedAt: new Date().toISOString(), project: p }, null, 2);
+
 /** Guarda el proyecto en un .json. Devuelve el nombre del fichero ('' si se cancela). */
 export async function saveToFile(p: Project, saveAsNew = false): Promise<string> {
-  const text = JSON.stringify({ app: 'HVAC', version: 1, savedAt: new Date().toISOString(), project: p }, null, 2);
+  const text = textoSesion(p);
   if (hasFileSystem()) {
     try {
       if (!handle || saveAsNew) handle = await w.showSaveFilePicker({ suggestedName: suggested(p), types: FILETYPES });

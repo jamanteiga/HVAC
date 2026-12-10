@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { useStore, useSave } from '../store';
 import type { Project } from '../engine/types';
+import { textoSesion } from './file';
 
-/** Copia automática: cada PERIODO escribe el proyecto en el mismo archivo elegido por el usuario (solo si ha cambiado desde la última copia). */
+/** Copia automática: cada PERIODO guarda una sesión de Ductos (igual que «Guardar sesión») en la carpeta elegida, con nombre NOMBRE_PROYECTO_CALCULOS_CONDUCTOS_EXCEL_AAAA-MM-DD-HH-MM.json (solo si ha cambiado desde la última copia). */
 export const PERIODO_AUTOCOPIA_MS = 2 * 60 * 1000;
 
 export interface OpcionesAuto { periodoMs: number; proyecto: () => unknown; escribir: (p: any) => Promise<void>; alEstado: (e: { ultimo: number | null; error: string }) => void }
@@ -24,8 +25,14 @@ export function crearAutoCopia(o: OpcionesAuto) {
 }
 
 const w: any = typeof window !== 'undefined' ? window : {};
-export const hayAutoCopia = () => typeof w.showSaveFilePicker === 'function';
-const FILETYPES = [{ description: 'Copia automática HVAC (.json)', accept: { 'application/json': ['.json'] } }];
+const slug = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
+const d2 = (n: number) => String(n).padStart(2, '0');
+/** NOMBRE_PROYECTO_CALCULOS_CONDUCTOS_EXCEL_AAAA-MM-DD-HH-MM.json */
+export function nombreAutoCopia(p: Project, f = new Date()) {
+  const nombre = slug(p.design.nombre || p.design.codigo || 'PROYECTO') || 'PROYECTO';
+  return `${nombre}_CALCULOS_CONDUCTOS_EXCEL_${f.getFullYear()}-${d2(f.getMonth() + 1)}-${d2(f.getDate())}-${d2(f.getHours())}-${d2(f.getMinutes())}.json`;
+}
+export const hayAutoCopia = () => typeof w.showDirectoryPicker === 'function';
 const LS = 'hvac.autoCopia';
 
 // El handle del archivo se conserva en IndexedDB para retomar la copia al reabrir la aplicación (Chrome pide confirmar el permiso con un clic).
@@ -37,8 +44,8 @@ export const useAuto = create<{ activo: boolean; pendiente: boolean; nombre: str
 
 let handle: any = null; let motor: ReturnType<typeof crearAutoCopia> | null = null;
 const escribir = async (p: Project) => {
-  const text = JSON.stringify({ app: 'HVAC', version: 1, tipo: 'backup', auto: true, savedAt: new Date().toISOString(), project: p }, null, 2);
-  const ws = await handle.createWritable(); await ws.write(text); await ws.close();
+  const fh = await handle.getFileHandle(nombreAutoCopia(p), { create: true });
+  const ws = await fh.createWritable(); await ws.write(textoSesion(p)); await ws.close();
   if (useStore.getState().project === p) useSave.getState().markFile(p);
 };
 const empezar = () => {
@@ -46,13 +53,11 @@ const empezar = () => {
   motor = crearAutoCopia({ periodoMs: PERIODO_AUTOCOPIA_MS, proyecto: () => useStore.getState().project, escribir, alEstado: e => useAuto.setState(s => ({ ultimo: e.ultimo ?? s.ultimo, error: e.error })) });
   useAuto.setState({ activo: true, pendiente: false, nombre: handle.name, error: '' }); motor.arrancar();
 };
-const slug = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
 
-/** Pide el archivo (una vez) y empieza a copiar cada 2 minutos. */
+/** Pide la carpeta (una vez) y empieza a copiar cada 2 minutos. */
 export async function activarAuto(): Promise<void> {
-  const p = useStore.getState().project;
   try {
-    handle = await w.showSaveFilePicker({ suggestedName: `HVAC_AUTOCOPIA_${slug(p.design.codigo || p.design.nombre || 'proyecto')}.json`, types: FILETYPES });
+    handle = await w.showDirectoryPicker({ mode: 'readwrite' });
     await idbPon(handle); try { localStorage.setItem(LS, '1'); } catch { /* */ } empezar();
   } catch (e: any) { if (e?.name !== 'AbortError') useAuto.setState({ error: e?.message || String(e) }); }
 }
