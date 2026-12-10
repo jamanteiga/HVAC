@@ -136,7 +136,7 @@ export const RENDER3D: Record<string, string> = {
  'difusores': 'difus234',
  'juntasFlex': 'jfEstCirc',
  'mallas': 'mallaCirc',
- 'penetraciones': 'codoAcero',
+ 'penetraciones': 'pT2',
  'reduccionesP': 'redHH',
  'tapas': 'inspMontaje',
  'soportes': 'sopReglas',
