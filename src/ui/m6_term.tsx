@@ -330,19 +330,19 @@ export function CajaSuministro() {
           <Row label="A · lado de la caja = 25 + D + 25 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.A) : ''}</Row>
           <Row label="Fondo de la caja = 100 + C + 100 (nominal)" color={C.out} unit="mm" bold>{cj ? String(cj.fondo) : ''}</Row>
           <Row label="B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)" color={C.out} unit="mm" bold>{cj ? `${cj.Bmin} · ${ok(cj.okB)}` : ''}</Row>
-          <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
-          <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
-          <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
-          <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
           <Row label="B mínima por velocidad = Q / (2·A) (v < 2 m/s)" color={C.mid} unit="mm">{cj && cj.BminVel != null ? String(cj.BminVel) : ''}</Row>
           <Row label="B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)" color={C.out} unit="mm" bold>{cj ? `${cj.BminTotal} · ${ok(cj.okTotal)}` : ''}</Row>
+          <Row label="B · adoptada para la caja (comprueba A/B y v)" color={C.out} unit="mm" bold>{cj && B != null ? `${B} · ${ok(cj.okTotal)}` : ''}</Row>
+          <Row label="A / B · relación de aspecto del conducto (A ≤ 3,5·B)" color={C.mid} unit="">{r ? `${fmt(r.rel, 2)} · ${ok(r.okRel)}` : ''}</Row>
+          <Row label="v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)" color={C.out} unit="m/s" bold>{cj && cj.vCaja != null ? `${fmt(cj.vCaja, 3)} · ${ok(cj.okVelCaja)}` : ''}</Row>
+          <Row label="v · velocidad en el cuello C × D = Q / (C·D) (< 2 m/s)" color={C.out} unit="m/s" bold>{r && r.vCuello != null ? `${fmt(r.vCuello, 2)} · ${ok(r.okVel)}` : ''}</Row>
+          <Row label="Medidas exteriores de la caja A × B × fondo (nominal + 2·e)" color={C.out} unit="mm" bold>{cj ? `${num(cj.Aext)} × ${num(cj.Bext)} × ${num(cj.fondoExt)}` : ''}</Row>
           <tr><td colSpan={3} style={{ padding: 0 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['ID', 'DESCRIPCIÓN (TABLA 12D-1)'].map(h => <th key={h} style={{ ...cell, background: C.head, fontWeight: 700, textAlign: 'left' }}>{h}</th>)}</tr></thead>
               <tbody>{MAT_12D.filter(m => (m.id >= 2 && m.id <= 5) || m.id === 6).map((m, i) => <tr key={i}><td style={cell}>{m.id}</td><td style={cell}>{m.desc}</td></tr>)}</tbody>
             </table>
           </td></tr>
-          <FilasVelTerminal k="rjs.vel" def={CRIT_DIF} v={r && r.v != null ? r.v : null} sinMin />
           {notaJ('Notas: relación A ≤ 3,5·B y velocidad < 2 m/s (se comprueba en la caja A × B y en el cuello C × D de la rejilla). Materiales y montaje: hoja 12D. (2) Los remaches serán del material del terminal. Rejilla de deflexión simple o doble (ítem 6). (1) Estos elementos no se usarán para regular el caudal: la regulación se hace con el PRA del ramal correspondiente. Sin falso techo, la altura de la rejilla la fija la altura deseada en ese lugar.')}
           {notaJ('Hoja 12D, tabla 12D-1: (1) el material será el indicado en la hoja 1A.')}
           {notaJ('Caja: A = 25 + D + 25 y fondo = 100 + C + 100 son medidas nominales, con D = lado mayor y C = lado menor de la rejilla (valores C–D de la tabla 12B-1); a ellas se suma el espesor de la chapa por cada lado (e = 1,5 mm en las cajas). Las cajas van siempre aisladas según los detalles 15G-1, 15G-2 y 15G-3.')}

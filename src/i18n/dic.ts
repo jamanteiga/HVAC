@@ -1619,6 +1619,7 @@ export const DIC: [string, string, string][] = [
   ["B mínima de la caja = A / {} (redondeada hacia arriba)", "B mínima da caixa = A / {} (arredondada cara arriba)", "Minimum B of the box = A / {} (rounded up)"],
   ["v · velocidad en la caja A × B = Q / (A·B) (< 2 m/s)", "v · velocidade na caixa A × B = Q / (A·B) (< 2 m/s)", "v · velocity in box A × B = Q / (A·B) (< 2 m/s)"],
   ["B · altura de la caja (nominal; vacío = la mínima, automática)", "B · altura da caixa (nominal; baleiro = a mínima, automática)", "B · box height (nominal; empty = the minimum, automatic)"],
+  ["B · adoptada para la caja (comprueba A/B y v)", "B · adoptada para a caixa (comproba A/B e v)", "B · adopted for the box (checks A/B and v)"],
   ["B mínima por velocidad = Q / (2·A) (v < 2 m/s)", "B mínima por velocidade = Q / (2·A) (v < 2 m/s)", "Minimum B for velocity = Q / (2·A) (v < 2 m/s)"],
   ["B mínima de la caja (A ≤ 3,5·B y v < 2 m/s)", "B mínima da caixa (A ≤ 3,5·B e v < 2 m/s)", "Minimum B of the box (A ≤ 3.5·B and v < 2 m/s)"],
   ["B mínima por relación de aspecto = A / 3,5 (redondeada hacia arriba)", "B mínima por relación de aspecto = A / 3,5 (arredondada cara arriba)", "Minimum B by aspect ratio = A / 3.5 (rounded up)"],
