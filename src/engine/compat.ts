@@ -105,7 +105,8 @@ export function validarLinea(base: TipoId, els: ElLinea[]): ResLinea {
     if (e.kind === 'transicion' && entrada && salida && entrada.t === salida.t) av.push('Una transición debe cambiar de forma (circular ↔ rectangular).');
     if (e.kind === 'reduccion' && entrada && salida && entrada.t !== salida.t) av.push('Una reducción mantiene la forma; usa «Transición» para cambiar de circular a rectangular.');
     if (prevSal && parseDim(e.dim) && !igual(prevSal, parseDim(e.dim)!)) av.push(`La entrada (${dimTxt(parseDim(e.dim))}) no coincide con la salida del elemento anterior (${dimTxt(prevSal)}).`);
-    if (i > 0 && e.kind === 'ducto' && els[i - 1].kind === 'ducto') { /* dos tramos seguidos: válido */ }
+    if (prevSal && entrada && i > 0) { const tp = tipoEfectivo(base, prevSal); if (tp !== tipo) { const [u, ut] = unionEntre(tp, tipo); if (u === 'no') av.push(`No hay unión definida entre ${TIPOS.find(t => t.id === tp)!.nombre.toLowerCase()} y ${TIPOS.find(t => t.id === tipo)!.nombre.toLowerCase()} (${ut}).`); } }
+    if ((e.kind === 'tapon' || e.kind === 'terminal') && i < els.length - 1) av.push(`${e.kind === 'tapon' ? 'Un tapón' : 'Un terminal'} cierra la línea: no debería haber elementos después.`);
     // COPIC y masa donde las tablas los dan
     let copic = '', masa: number | null = null; const d = entrada?.t === 'circ' ? entrada.d : null;
     if (d != null) {
@@ -135,4 +136,16 @@ export function compatFicha(subPrimerNivel: string, tipo: TipoId, dn?: number | 
   const comp = compDeSub(subPrimerNivel); if (!comp) return null;
   const d = disponibles(tipo, dn).find(x => x.comp.id === comp.id)!;
   return { estado: d.estado, texto: d.texto, serie: d.serie, comp, tipo };
+}
+
+/** Lista de materiales de una línea validada: agrupa por elemento y dimensión (sin códigos COPIC). */
+export interface LineaBom { nombre: string; dim: string; cantidad: number; longitud: number | null; masa: number | null }
+export function bomLinea(filas: ResEl[]): LineaBom[] {
+  const m = new Map<string, LineaBom>();
+  for (const f of filas) {
+    const dim = f.salida && f.entrada && JSON.stringify(f.entrada) !== JSON.stringify(f.salida) ? `${dimTxt(f.entrada)} → ${dimTxt(f.salida)}` : dimTxt(f.entrada);
+    const k = `${f.nombre}|${dim}`; const x = m.get(k) ?? { nombre: f.nombre, dim, cantidad: 0, longitud: null, masa: null };
+    x.cantidad++; if (f.kind === 'ducto') x.longitud = (x.longitud ?? 0) + f.largo; if (f.masa != null) x.masa = (x.masa ?? 0) + f.masa; m.set(k, x);
+  }
+  return [...m.values()];
 }

@@ -145,3 +145,14 @@ function pdfSistema(p: Project, sis: string) {
     doc.line(14, H - 10, W - 14, H - 10); doc.text(`${cab(p)} · ${hoy()}`, 14, H - 6); doc.text(`Página ${i} de ${n}`, W - 14, H - 6, { align: 'right' }); doc.setTextColor(0); }
   doc.save(`HVAC_${(p.design.codigo || p.design.nombre || 'proyecto').replace(/[^\w-]+/g, '_')}_sistema_${sis.replace(/[^\w-]+/g, '_')}.pdf`);
 }
+
+/** Lista de materiales de una línea del apartado 6 (sin códigos COPIC). */
+export async function exportBomExcel(titulo: string, filas: { nombre: string; dim: string; cantidad: number; longitud: number | null; masa: number | null }[]) {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'HVAC'; const ws = wb.addWorksheet('Lista de materiales');
+  const h = ws.addRow(['#', 'Elemento', 'Dimensión', 'Cantidad', 'Longitud total (mm)', 'Masa total (kg)']); h.font = { bold: true };
+  h.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E5E5' } }; });
+  filas.forEach((f, i) => ws.addRow([i + 1, f.nombre, f.dim, f.cantidad, f.longitud, f.masa == null ? null : Math.round(f.masa * 10) / 10]));
+  ws.addRow([]); ws.addRow([titulo]).font = { italic: true };
+  ws.columns.forEach((c, i) => { c.width = i === 1 ? 34 : 18; });
+  saveAs(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Lista_materiales_linea.xlsx');
+}

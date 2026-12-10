@@ -52,6 +52,8 @@ export const imgBasis3 = (g: boolean) => (g ? 'calc(38% - 4px)' : 'calc(44% - 4p
 export const Visor3D = lazyRetry(() => import('./Visor3D').then(m => ({ default: m.Visor3D })));
 
 /** Fila con checkbox «Ver 3D» al final de cada tabla; el visor three.js se carga solo al activarlo. */
+/** Indica si la nota del modelo 3D avisa de una simplificación, aproximación o elemento no modelado. */
+export const limitacionModelo = (e: Escena | null): boolean => !!e?.nota && /aproxim|esquem|simplific|no se (modela|representa|incluye|dibuja)|orientativ|referencia/i.test(e.nota);
 export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: string; /** especificación del generador de INV3D (pieza paramétrica); sin ella se envía la geometría */ inv3d?: Record<string, unknown> | null }) {
   const [abierto, setAbierto] = useState(false);
   const titulo = useContext(TituloCtx);
@@ -95,6 +97,7 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
       <Button className="no-print" data-testid={'dxf-' + id} disabled={!escena} title="Descarga un DXF (mm, escala 1:1) con alzado, perfil y planta, con capas VISIBLE, OCULTA, COTAS y TEXTO." onClick={() => void planoDxf()}>Plano DXF</Button>
       <Button className="no-print" data-testid={'addmontaje-' + id} disabled={!escena} title="Añade esta pieza al montaje 3D (apartado «Montaje 3D de fichas»), donde se alinea con otras por sus ejes." onClick={() => { if (!escena) return; const { tit } = datosFicha(); useMontaje.getState().add(tit, JSON.parse(JSON.stringify(escena))); setEnv(`Añadido al montaje (${useMontaje.getState().items.length})`); setTimeout(() => setEnv(''), 3500); }}>Añadir al montaje 3D</Button>
       {env && <span style={{ color: '#107c10', fontWeight: 600 }}>{env}</span>}
+      {limitacionModelo(escena) && <span className="no-print" data-testid={'aprox-' + id} title={escena?.nota} style={{ border: '1px solid #8a6d00', background: '#fff3cd', color: '#5c4700', borderRadius: 10, padding: '1px 8px', fontSize: 12, fontWeight: 600 }}>{'Modelo aproximado'}</span>}
       </div>
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
         <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>

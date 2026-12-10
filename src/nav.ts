@@ -7,3 +7,5 @@ export const useNav = create<N>(set => ({
   setModule: module => set({ module }), setTab2: tab2 => set({ tab2 }),
   goto: (module, tab2) => set(s => ({ module, tab2: tab2 ?? s.tab2 })),
 }));
+// Solo para herramientas de verificación (scripts/miniaturas.mjs, pruebas Playwright).
+if (typeof window !== 'undefined') (window as unknown as { __nav?: typeof useNav }).__nav = useNav;

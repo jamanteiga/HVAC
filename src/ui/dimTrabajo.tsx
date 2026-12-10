@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Button, Text } from '@fluentui/react-components';
-import { usePS } from '../calcState';
+import { usePS, ultimosActivos, fijarUltimosActivos } from '../calcState';
 import { useStore } from '../store';
 
 /** Dimensión de trabajo compartida entre fichas del módulo 6: se fija desde una ficha y se aplica a las demás. */
@@ -34,7 +34,7 @@ interface Trab { d: string; a: string; b: string; auto: boolean }
 /** Barra bajo el título de cada ficha: fijar la dimensión de esta ficha como de trabajo y aplicarla a otras. */
 export function BarraDim({ sub, serie }: { sub: string; serie?: number[] }) {
   const regs = useReg(s => s.regs);
-  const [t, setT] = usePS<Trab>('m6.trab', { d: '', a: '', b: '', auto: false });
+  const [t, setT] = usePS<Trab>('m6.trab', { d: '', a: '', b: '', auto: true });
   const [msg, setMsg] = useState('');
   const hechos = useRef(new Set<string>());
   const ds = regs.filter(r => r.kind === 'd'), as = regs.filter(r => r.kind === 'a'), bs = regs.filter(r => r.kind === 'b');
@@ -55,6 +55,15 @@ export function BarraDim({ sub, serie }: { sub: string; serie?: number[] }) {
     nuevos.forEach(r => hechos.current.add(r.key)); const m = aplicar({ d: true, r: true }, nuevos); if (m) setMsg(m);
   }, [regs, t.auto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMsg(''); }, [sub]);
+  // la primera dimensión que el usuario escribe (distinta de la inicial de la ficha) pasa a ser la de trabajo, si aún no hay ninguna
+  const vd = useStore(s => (ds[0] ? String((s.project.calc?.[ds[0].key] as string | undefined) ?? ds[0].init) : '')), va = useStore(s => (as[0] ? String((s.project.calc?.[as[0].key] as string | undefined) ?? as[0].init) : '')), vb = useStore(s => (bs[0] ? String((s.project.calc?.[bs[0].key] as string | undefined) ?? bs[0].init) : ''));
+  useEffect(() => {
+    if (!t.auto) return;
+    const nd = ds[0] && vd !== ds[0].init ? num(vd) : null, na = as[0] && va !== as[0].init ? num(va) : null, nb = bs[0] && vb !== bs[0].init ? num(vb) : null;
+    const ponD = nd != null && num(t.d) == null, ponR = na != null && nb != null && (num(t.a) == null || num(t.b) == null);
+    if (ponD || ponR) { setT(p => ({ ...p, ...(ponD ? { d: String(nd) } : {}), ...(ponR ? { a: String(na), b: String(nb) } : {}) })); setMsg(`Dimensión de trabajo tomada de esta ficha${ponD ? ` · Ø${nd}` : ''}${ponR ? ` · ${na}×${nb}` : ''}`); }
+  }, [vd, va, vb]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ult, setUlt] = useState(ultimosActivos());
   if (!regs.length) return null;
 
   const fijar = () => {
@@ -72,6 +81,7 @@ export function BarraDim({ sub, serie }: { sub: string; serie?: number[] }) {
       <Button size="small" data-testid="trab-fijar" title="Toma el valor de esta ficha como dimensión de trabajo del proyecto" onClick={fijar}>Usar el de esta ficha</Button>
       <Button size="small" appearance="primary" data-testid="trab-aplicar" disabled={!hay} title="Escribe la dimensión de trabajo en los campos de esta ficha" onClick={() => setMsg(aplicar({ d: true, r: true }) || 'Esta ficha no tiene campos para esa dimensión.')}>Aplicar a esta ficha</Button>
       <label style={{ fontSize: 12 }} title="Al abrir una ficha, rellena sus campos de Ø / A×B con la dimensión de trabajo (si existe en su serie)"><input data-testid="trab-auto" type="checkbox" checked={t.auto} onChange={e => setT(p => ({ ...p, auto: e.target.checked }))} /> Aplicar al abrir cada ficha</label>
+      <label style={{ fontSize: 12 }} title="Propone en cada ficha la última flecha (f, f1, f2) escrita en otra"><input data-testid="trab-ult" type="checkbox" checked={ult} onChange={e => { setUlt(e.target.checked); fijarUltimosActivos(e.target.checked); }} /> Recordar últimas flechas</label>
       {msg && <Text size={200} data-testid="trab-msg" style={{ color: msg.includes('no existe') ? '#b00020' : '#107c10', fontWeight: 600 }}>{msg}</Text>}
     </div>
   );

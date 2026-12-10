@@ -129,6 +129,7 @@ import { RENDER3D } from './render3d';
 import { Giro3D } from './Giro3D';
 import { BarraDim } from './dimTrabajo';
 import { HerramientasFicha } from './m6_herram';
+import { subsRelacionados } from '../engine/relaciones';
 import { buscarPorMedida } from '../engine/buscaMedidas';
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
@@ -357,12 +358,44 @@ function Migas({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   );
 }
 
+/** Selector de fichas para imprimir varias seguidas (cada una en su página). */
+function ImprimirVarias({ onImprimir }: { onImprimir: (subs: SubM6[]) => void }) {
+  const [abierto, setAbierto] = React.useState(false); const favs = useFavM6();
+  const [sel, setSel] = React.useState<Set<string>>(new Set()); const [f, setF] = React.useState('');
+  const abrir = () => { setSel(new Set(favs.fav.filter(x => SECCIONES.some(y => y.sub === x)))); setAbierto(true); };
+  const lista = SECCIONES.filter(x => !x.conHijos || x.nivel > 0 || true).filter(x => !f.trim() || `${x.num} ${x.titulo}`.toLowerCase().includes(f.trim().toLowerCase()));
+  const alt = (sub: string) => setSel(p => { const n = new Set(p); if (n.has(sub)) n.delete(sub); else n.add(sub); return n; });
+  return (
+    <>
+      <Button size="small" className="no-print" data-testid="imprimir-varias" title="Elige varias fichas y se imprimen seguidas, cada una en su página" onClick={abrir}>Imprimir varias fichas…</Button>
+      {abierto && <div role="dialog" aria-label="Imprimir varias fichas" data-testid="imprimir-varias-dlg" className="no-print" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: '#fff', color: '#111', borderRadius: 8, padding: 14, width: 'min(560px, 92vw)', maxHeight: '82vh', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <b>Imprimir varias fichas</b>
+          <Input size="small" placeholder="Filtrar por número o título…" value={f} onChange={(_, d) => setF(d.value)} data-testid="imprimir-filtro" />
+          <div style={{ overflow: 'auto', border: '1px solid #ccc', borderRadius: 4, flex: 1 }}>
+            {lista.map(x => <label key={x.sub} style={{ display: 'block', padding: '3px 8px', paddingLeft: 8 + x.nivel * 14, fontSize: 13, cursor: 'pointer' }}><input type="checkbox" checked={sel.has(x.sub)} onChange={() => alt(x.sub)} /> <b>{x.num}</b> · {x.titulo}</label>)}
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Text size={200}>{`${sel.size} ficha(s) seleccionada(s). Por defecto, tus favoritos.`}</Text>
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" onClick={() => setAbierto(false)}>Cancelar</Button><Button size="small" appearance="primary" disabled={!sel.size} data-testid="imprimir-varias-ok" onClick={() => { setAbierto(false); onImprimir(SECCIONES.filter(x => sel.has(x.sub)).map(x => x.sub)); }}>Preparar impresión</Button></span></div>
+        </div>
+      </div>}
+    </>
+  );
+}
+
+if (typeof window !== 'undefined') (window as unknown as { __seccionesM6?: typeof SECCIONES }).__seccionesM6 = SECCIONES; // para scripts/miniaturas.mjs
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
-  const favs = useFavM6(); const esFav = favs.fav.includes(sub);
+  const favs = useFavM6(); const esFav = favs.fav.includes(sub); const [lote, setLote] = React.useState<SubM6[] | null>(null);
   useEffect(() => { if (sub !== 'portada') favs.visto(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (lote) return (
+    <div data-testid="lote-impresion" style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+      <div className="no-print" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Text>{`${lote.length} ficha(s) preparadas: usa Imprimir (o guarda como PDF); cada ficha empieza en página nueva.`}</Text><Button size="small" appearance="primary" data-testid="lote-imprimir" onClick={() => window.print()}>Imprimir</Button><Button size="small" data-testid="lote-cerrar" onClick={() => setLote(null)}>Cerrar</Button></div>
+      {lote.map(x => <div key={x} style={{ breakAfter: 'page', pageBreakAfter: 'always' }}><Module6 sub={x} ir={ir} /></div>)}
+    </div>
+  );
   if (sub === 'portada') return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
-      <Buscador ir={ir} />
+      <Buscador ir={ir} /><div><ImprimirVarias onImprimir={setLote} /></div>
       <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><AvisoResp /><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
       <AccesosRapidos ir={ir} />
       <Portada6 ir={ir} />
@@ -376,6 +409,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Migas sub={sub} ir={ir} />
         <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><HerramientasFicha sub={sub} titulo={tituloPag} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
+        {(() => { const rel = subsRelacionados(sub).map(x => SECCIONES.find(y => y.sub === x)).filter(Boolean) as typeof SECCIONES; return rel.length > 0 && <div className="no-print" data-testid="se-usa-con" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}><Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Se usa con:</Text>{rel.map(r => <button key={r.sub} type="button" data-testid={`rel-${r.sub}`} title={r.titulo} onClick={() => ir?.(r.num)} style={{ border: '1px solid #9bb', background: '#f4f8fb', color: '#0b4a7a', borderRadius: 12, padding: '1px 10px', font: 'inherit', fontSize: 12, cursor: 'pointer' }}>{`${r.num} · ${r.titulo.length > 38 ? r.titulo.slice(0, 36) + '…' : r.titulo}`}</button>)}</div>; })()}
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}
       </Card>

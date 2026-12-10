@@ -2,11 +2,12 @@ import React, { useMemo } from 'react';
 import { Button, Text } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import { useNav } from '../nav';
-import { COMPONENTES, TIPOS, KINDS, disponibles, validarLinea, dimTxt, tipoEfectivo, parseDim, type TipoId, type KindEl, type ElLinea } from '../engine/compat';
+import { COMPONENTES, TIPOS, KINDS, disponibles, validarLinea, bomLinea, dimTxt, tipoEfectivo, parseDim, type TipoId, type KindEl, type ElLinea } from '../engine/compat';
 import { escenaLinea } from '../engine/escena3d_b';
 import { SECCIONES } from './seccionesM6';
 import { AsistenteConjunto } from './AsistenteConjunto';
 import { C, Fila3D, cell, fmt } from './m6common';
+import { exportBomExcel } from '../io/exportLazy';
 
 const COL = { si: '#d4f4d0', parcial: '#fff3a6', no: '#f8d0d0', sinDN: '#f8d0d0' } as const;
 const SIM = { si: '✓', parcial: '~', no: '✗', sinDN: '✗' } as const;
@@ -53,6 +54,7 @@ export function MontajeLinea() {
   const [els, setEls] = usePS<ElLinea[]>('m6.lin.els', VACIA);
   const res = useMemo(() => validarLinea(base, els), [base, els]);
   const escena = useMemo(() => escenaLinea(res.filas.map(f => ({ kind: f.kind, entrada: f.entrada, salida: f.salida, largo: f.largo }))), [res]);
+  const bom = useMemo(() => bomLinea(res.filas), [res]); const [verBom, setVerBom] = React.useState(false);
   const upd = (i: number, p: Partial<ElLinea>) => setEls(a => a.map((e, j) => (j === i ? { ...e, ...p } : e)));
   const cambio = (k: KindEl) => k === 'reduccion' || k === 'transicion';
   return (
@@ -62,6 +64,7 @@ export function MontajeLinea() {
         <Button size="small" data-testid="lin-add" onClick={() => setEls(a => [...a, { kind: 'ducto', dim: '', dim2: '' }])}>+ Elemento</Button>
         <Button size="small" onClick={() => setEls(VACIA)}>Restablecer</Button>
         <AsistenteConjunto etiqueta="Asistente…" />
+        <Button size="small" data-testid="lin-bom" onClick={() => setVerBom(v => !v)}>{verBom ? 'Ocultar lista de materiales' : 'Lista de materiales'}</Button>
       </div>
       <Text size={200} style={{ display: 'block', marginBottom: 6 }}>Deja la dimensión vacía para heredar la salida del elemento anterior (Ø225 o 400×300). Reducciones y transiciones piden también la dimensión de salida.</Text>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}>
@@ -82,6 +85,13 @@ export function MontajeLinea() {
           <Fila3D escena={escena} id="montajeLinea" />
         </tbody>
       </table>
+      {verBom && <div data-testid="lin-bom-tabla" style={{ marginTop: 10 }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead><tr>{['#', 'Elemento', 'Dimensión', 'Cantidad', 'Longitud total (mm)', 'Masa total (kg)'].map((h, i) => <th key={i} style={{ background: C.head, color: '#fff', padding: '4px 8px', textAlign: 'left' }}>{h}</th>)}</tr></thead>
+          <tbody>{bom.map((b, i) => <tr key={i}><td style={cell}>{i + 1}</td><td style={cell}>{b.nombre}</td><td style={cell}>{b.dim}</td><td style={cell}>{b.cantidad}</td><td style={cell}>{b.longitud ?? '—'}</td><td style={cell}>{b.masa != null ? fmt(b.masa, 1) : '—'}</td></tr>)}</tbody>
+        </table>
+        <Button size="small" appearance="primary" style={{ marginTop: 6 }} data-testid="lin-bom-xlsx" onClick={() => void exportBomExcel('Montaje de línea', bom)}>Exportar a Excel</Button>
+      </div>}
       <Text size={200} style={{ display: 'block', marginTop: 6, color: 'var(--subtle)' }}>Tipo efectivo por elemento según su sección: {[...new Set(res.filas.map(f => TIPOS.find(t => t.id === f.tipo)!.nombre))].join('; ')}.</Text>
     </div>
   );
