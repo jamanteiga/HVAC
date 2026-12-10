@@ -882,6 +882,27 @@ export function terminalRejilla(tipo: 'sum' | 'ext', nom: number, A: number, B: 
   const mayor = Math.max(CD, C), Amin = mayor + 2 * DIF_HOLGURA, Bmin = Math.ceil(Math.max(A, Amin) / DIF_RELACION_MAX - 1e-9);
   return { CD, C, EF: nom + 28, E: nom2 + 28, ...comprobacionesDifusor(CD, A, B, Q, extremo, C), mayor, Amin, Bmin, okHolg: A >= Amin, largoMin: mayor + 2 * extremo };
 }
+/** Caja del terminal de suministro con rejilla (hoja 12B). Solo cuentan los valores C–D de la tabla 12B-1 (E–F son para conducto circular) y se toma el mayor de los dos:
+ *  A = 25 + D + 25 (lado), fondo = 100 + C + 100, B ≥ A/3,5. Son medidas nominales; a ellas se suma el espesor de la chapa (1,5 mm en cajas) por cada lado. */
+export const CAJA_ESP = 1.5;
+export function cajaSuministro(nom: number, nom2: number, B: number, e: number = CAJA_ESP) {
+  if (!REJ_SUM_NOM.includes(nom) || !REJ_SUM_NOM.includes(nom2) || !(B > 0) || !(e >= 0)) return null;
+  const CD = nom - 8, C = nom2 - 8, mayor = Math.max(CD, C), A = mayor + 2 * DIF_HOLGURA, fondo = mayor + 2 * DIF_EXTREMO;
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return { CD, C, mayor, A, fondo, Bmin: Math.ceil(A / DIF_RELACION_MAX - 1e-9), okB: B >= A / DIF_RELACION_MAX - 1e-9, e, Aext: r2(A + 2 * e), Bext: r2(B + 2 * e), fondoExt: r2(fondo + 2 * e) };
+}
+/** Tabla 15J-1: materiales del aislamiento de las cajas (hoja 15G). */
+export const MAT_15J: { id: number; desc: string; nota?: string }[] = [
+  { id: 1, desc: 'Cinta adhesiva de aluminio, ignífuga «FN TAPE»', nota: '1' },
+  { id: 2, desc: 'Masilla plástica adhesiva «SIKAFLEX-211»', nota: '2' },
+  { id: 3, desc: 'Chapa perforada de acero galvanizado, 1 mm de espesor, taladros Ø5 mm a 10 mm entre centros' },
+  { id: 4, desc: 'Placa de espuma de poliamida, 25 mm de espesor' },
+  { id: 4, desc: 'Panel aislante de fibra de vidrio revestido con «VBDG» «Pelican Hull Board», 25 mm de espesor' },
+  { id: 5, desc: 'Espárrago de soldar de acero, sin ranuras, tipo «IS» (para fijar el aislamiento), D3×35 mm' },
+  { id: 6, desc: 'Arandela redonda con tapa de plástico para fijar el aislamiento, M3' },
+  { id: 7, desc: 'Cinta de aluminio «PELICAN» «USCG», ancho de 3 pulgadas' },
+];
+
 /** Tabla 12D-1: materiales de los terminales no comerciales con rejilla o difusor (hoja 12D). */
 export const MAT_12D: { id: number; copic: string; desc: string; nota?: string }[] = [
   { id: 1, copic: 'Catálogo', desc: 'Difusor de aluminio, serie 50 QF «Koolair» o similar', nota: '1' },

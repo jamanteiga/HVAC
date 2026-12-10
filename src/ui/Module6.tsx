@@ -116,6 +116,7 @@ const BellmouthCircular = lazyRetry(() => import('./m6_term').then(m => ({ defau
 const BellmouthRectangular = lazyRetry(() => import('./m6_term').then(m => ({ default: m.BellmouthRectangular })));
 const Difusor234 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.Difusor234 })));
 const TerminalRejilla = lazyRetry(() => import('./m6_term').then(m => ({ default: m.TerminalRejilla })));
+const CajaSuministro = lazyRetry(() => import('./m6_term').then(m => ({ default: m.CajaSuministro })));
 const MaterialesNoComerciales = lazyRetry(() => import('./m6_term').then(m => ({ default: m.MaterialesNoComerciales })));
 const Koolair21 = lazyRetry(() => import('./m6_term').then(m => ({ default: m.Koolair21 })));
 const RejillaAVR = lazyRetry(() => import('./m6_term').then(m => ({ default: m.RejillaAVR })));
@@ -373,7 +374,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'matNoCom' && <div style={{ maxWidth: 1000 }}><MaterialesNoComerciales /></div>}
       {sub === 'rejAVR' && <div style={{ maxWidth: 1000 }}><RejillaAVR /></div>}
       {sub === 'koolair' && <div style={{ maxWidth: 1000 }}><Koolair21 /></div>}
-      {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="sum" /></div>}
+      {sub === 'rejSum' && <div style={{ maxWidth: 1000 }}><CajaSuministro /></div>}
       {sub === 'rejExt' && <div style={{ maxWidth: 1000 }}><TerminalRejilla tipo="ext" /></div>}
       {sub === 'difus234' && <div style={{ maxWidth: 1000 }}><Difusor234 /></div>}
       {sub === 'bellCirc' && <div style={{ maxWidth: 1000 }}><BellmouthCircular /></div>}

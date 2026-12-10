@@ -1,7 +1,7 @@
 import { UNION_22D2, rejillaAVR, pkaRango, PKA_RANGO, velocidadCirc, avrParaCaudal } from './components';
 import { describe, it, expect } from 'vitest';
 
-import { notasConducto, PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
+import { notasConducto, PLENUM_MBB, plenumDn2, plenumMBB, DIF_PKA, difusorPKA, rejillaGS23, VALVULA_MAR, valvulaMariposa, DAMPER, damper, distanciasPRA, diafragmaRect, KOOLAIR_21SVC, koolairSeleccion, terminalRejilla, cajaSuministro, MAT_15J, REJ_SUM_NOM, REJ_EXT_NOM, difusorNoComercial, DIFUSOR_NOM, MAT_12D, chapa1A1, bellmouthCircular, bellmouthRectangular, TERM_ILKNF, TERM_ILRNU, TERM_ESNU, terminalComercial, terminalCircular, terminalRectangular, mallaRectangular, mallaRectangularDesdeEF, posicionesLado4, mallaCircular, codoSoldable, CODO_SOLD, espiroAcustico, ductoEstanco, DUCTO_ESTANCO, espiroAislado, taponMacho, taponHembra, acoplamientoHembra, acoplamientoMacho, ACOP_MACHO_DN, codoRectangular, codoGajos, derivacion, transicionCircular, transicionRectangular, transicionCircRect, codo2Radios, remache, juntaCircularNoAcustica, juntaRectNoAcustica, remachesPorFila, perfilMetu, metuIntermedias, penetracionTipo1, penetracionTipo2, penetracionTipo3, penetracionTipo45, tuboCompensacion, TUBOS_ACERO, reduccionNWT, derivacion45NWT, nwtValores, acoplamientoNWT, CODOS_ACERO, DERIV90, DERIV90_D1, deriv90D3, derivacion90Comercial, derivacion90Aislada, DERIV90A_D3, codoAislado, REDUC_HH, REDUC_HH_D1, reduccionHH, reduccionHHd2 } from './components';
 describe('codos', () => {
   it('rectangular: R por defecto = W y R/W = 1, con deflectores si X>44° y R/A<1,5', () => {
     const c = codoRectangular({ A: 300, B: 400, X: 90, R: null, plano: 'B', thk: 1.5, nAlabes: null });
@@ -432,6 +432,15 @@ describe('AVR: velocidad y selección', () => {
 });
 
 describe('terminal con rejilla rectangular', () => {
+  it('caja 12B para rejilla 600 × 400: D = C = 592, A = 642, fondo = 792, espesor 1,5 mm', () => {
+    const c = cajaSuministro(600, 400, 250)!;
+    expect([c.CD, c.C, c.mayor, c.A, c.fondo, c.Bmin]).toEqual([592, 392, 592, 642, 792, 184]);
+    expect([c.e, c.Aext, c.Bext, c.fondoExt]).toEqual([1.5, 645, 253, 795]);
+    expect(c.okB).toBe(true); expect(cajaSuministro(600, 400, 183)!.okB).toBe(false); expect(cajaSuministro(600, 400, 184)!.okB).toBe(true);
+    const q = cajaSuministro(400, 600, 250)!; expect([q.A, q.fondo]).toEqual([642, 792]);
+    expect(cajaSuministro(700, 400, 250)).toBeNull();
+    expect(MAT_15J.length).toBe(8);
+  });
   it('rejilla 600 × 400 (hoja 12B): cuello 592 × 392, marco 628 × 428; la caja se dimensiona con el mayor de C y D', () => {
     const r = terminalRejilla('sum', 600, 600, 250, null, 400)!;
     expect([r.CD, r.C, r.EF, r.E]).toEqual([592, 392, 628, 428]);
