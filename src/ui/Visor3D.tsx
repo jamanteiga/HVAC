@@ -47,6 +47,12 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     const R = p.d / 2, n = Math.max(40, Math.round(p.largo / p.paso * 48)), pts: THREE.Vector3[] = [];
     for (let i = 0; i <= n; i++) { const t = i / n, th = 2 * Math.PI * (t * p.largo) / p.paso; pts.push(new THREE.Vector3(R * Math.cos(th), R * Math.sin(th), p.z - p.largo / 2 + t * p.largo)); }
     const tubo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 2, 8, false); g.add(new THREE.Mesh(tubo, mat(p.color, true)));
+  } else if (p.k === 'barra') {
+    // pletina de sección ancho (a lo largo de Z) × espesor (en el plano XY, perpendicular al eje), de a a b
+    const dx = p.b[0] - p.a[0], dy = p.b[1] - p.a[1], dz = p.b[2] - p.a[2], len = Math.hypot(dx, dy, dz) || 1e-6;
+    const geo = new THREE.BoxGeometry(p.esp, len, p.ancho), me = new THREE.Mesh(geo, mat(p.color, true)), l = borde(geo);
+    [me, l].forEach(o => { o.rotation.z = Math.atan2(-dx, dy); o.position.set((p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2); });
+    g.add(me, l);
   } else if (p.k === 'cil') {
     const geo = p.di ? extrusion(shapeDe({ t: 'circ', d: p.d }), [hueco({ t: 'circ', d: p.di })], p.largo) : new THREE.CylinderGeometry(p.d / 2, p.d / 2, p.largo, 48, 1, !p.tapas);
     if (p.di) geo.translate(0, 0, -p.largo / 2); // extrusión a lo largo de Z, centrada

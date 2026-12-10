@@ -1771,4 +1771,8 @@ export const PT: Record<string, string> = {
   "Codo rectangular": "Curva retangular",
   "Junta rectangular no acústica": "Junta retangular não acústica",
   "(B/A fuera de límite)": "(B/A fora do limite)",
+  "Sección del conducto (para el 3D)": "Seção do duto (para o 3D)",
+  "Alto del conducto rectangular (el ancho es la dimensión mayor de arriba)": "Altura do duto retangular (a largura é a maior dimensão acima)",
+  "Ángulo A de las pletinas respecto a la vertical (apdo. 11: 5, 10, 15, 20, 25 o 30°)": "Ângulo A das chapas em relação à vertical (item 11: 5, 10, 15, 20, 25 ou 30°)",
+  "Distancia de la parte superior del conducto a la estructura (para el 3D)": "Distância do topo do duto à estrutura (para o 3D)",
 };

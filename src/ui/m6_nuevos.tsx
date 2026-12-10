@@ -19,6 +19,8 @@ const mat = (m: [string | number, string, string][]) => tablaMat(['ID', 'COPIC',
 export function SoportesTipos() {
   const [clase, setClase] = usePS<'normal' | 'acustico' | 'bridas'>('sop.clase', 'normal'), [est, setEst] = usePS('sop.est', 'no'), [dim, setDim] = usePS('sop.dim', '');
   const r = X.sopTipo({ clase, estanco: est === 'si', dim: num(dim) ?? 0 });
+  const [forma, setForma] = usePS<'circ' | 'rect'>('sop.forma', 'circ'), [alto, setAlto] = usePS('sop.alto', ''), [angS, setAngS] = usePS('sop.ang', '15'), [distS, setDistS] = usePS('sop.dist', '400');
+  const tipoN = r ? (Number(r.tipo.match(/Tipo (\d)/)?.[1]) as 1 | 2 | 3 | 4 | 5) : null;
   return (
     <Hoja titulo="SOPORTES DE CONDUCTOS: TIPOS, FIJACIÓN Y MATERIALES (HOJAS 17U–17X)">
       <tr><td colSpan={3} style={{ background: '#b00020', color: '#fff', fontWeight: 700, padding: '6px 8px' }}>Soportes para choque (Shock Class A)</td></tr>
@@ -27,6 +29,10 @@ export function SoportesTipos() {
         <Row label="Estanqueidad" color={C.in} unit=""><select value={est} onChange={e => setEst(e.target.value)} style={selJ}><option value="no">No estanco</option><option value="si">Estanco (WT)</option></select></Row>
         <Row label="DN / dimensión mayor del conducto" color={C.in} unit="mm">{inp(dim, setDim)}</Row>
       </>}
+      <Row label="Sección del conducto (para el 3D)" color={C.in} unit=""><select value={forma} onChange={e => setForma(e.target.value as 'circ' | 'rect')} style={selJ}><option value="circ">Circular</option><option value="rect">Rectangular</option></select></Row>
+      {forma === 'rect' && <Row label="Alto del conducto rectangular (el ancho es la dimensión mayor de arriba)" color={C.in} unit="mm">{inp(alto, setAlto)}</Row>}
+      <Row label="Ángulo A de las pletinas respecto a la vertical (apdo. 11: 5, 10, 15, 20, 25 o 30°)" color={C.in} unit="°"><select value={angS} onChange={e => setAngS(e.target.value)} style={selJ}>{X.SOP_ANGULOS.map(a => <option key={a} value={String(a)}>{a}</option>)}</select></Row>
+      <Row label="Distancia de la parte superior del conducto a la estructura (para el 3D)" color={C.in} unit="mm">{inp(distS, setDistS)}</Row>
       <Row label="Tipo de soporte" color={C.out} unit="" bold>{r?.tipo ?? ''}</Row>
       <Row label="Fijación del conducto al soporte" color={C.out} unit="" bold>{r?.fijacion ?? ''}</Row>
       {fotoJ(fotoImg('sop-17x2', 'Tabla 17X-2', '40%'))}
@@ -36,7 +42,7 @@ export function SoportesTipos() {
       {mat([[1, '—', 'Pletina de acero laminado 35×4, AE275B'], [2, '—', 'Pletina de acero laminado 25×3, AE275B'], [3, '—', 'Remache de acero 4,8×14 mm'], [4, '—', 'Tuerca M12 DIN 934-5, acero galvanizado / tuerca hexagonal de acero inoxidable M12 DIN 934 AISI 316'], [5, '—', 'Arandela plana M12 DIN 125 forma A, acero galvanizado'], [6, '—', 'Tornillo M10×30 DIN 933 5.6, acero galvanizado / tornillo de cabeza hexagonal de acero inoxidable M10×30 DIN 933 AISI 316'], [7, '—', 'Tuerca M10 DIN 934-5, acero galvanizado / tuerca hexagonal de acero inoxidable M10 DIN 934 AISI 316'], [8, '—', 'Arandela plana M10 DIN 125 forma A, acero galvanizado'], [9, '—', 'Espárrago soldado M12×25, acero galvanizado'], [10, '—', 'Chapa de acero EN 10029, 6 mm, S275JR'], [11, '—', 'Angular de lados iguales de acero laminado 140×4, S275JR']])}
       {tablaMat(['DETALLE', 'ID USADOS (tabla 17X-1)'], [['Tipo 1 (17V-1 a 17V-3)', '1 pletina 35×4; 3 remaches'], ['Tipo 4 no estanco (17V-4 a 17V-6)', '2 pletina 25×3; 3 remaches'], ['Tipo 4 estanco (17V-7 a 17V-9)', '2 pletina 25×3 (soldada)'], ['Tipo 3 (17V-10 a 17V-12)', '1 pletina 35×4 (soldada)'], ['Tipo 2 (17V-13, 17W-2)', '1 pletina; 6 tornillo M10; 7 tuerca M10; 8 arandela M10'], ['Tipo 5 (17V-14, 17V-15)', '1 pletina 35×4; 6, 7 y 8 (tornillo, tuerca y arandela M10)'], ['Soporte desmontable (17W-4)', '6, 7 y 8'], ['Fijación a estructura (17U-9, 17U-10)', '1/2 pletina; 4 tuerca M12; 5 arandela M12; 9 espárrago soldado M12×25'], ['ID 10 y 11', 'No aparecen en estas hojas (chapa de 6 mm y angular 140×4)']])}
       {lista([['(1)', 'Cuando el conducto es estanco (WT) y no es portátil, los soportes serán de una pieza, sin tornillos.'], ['(2)', 'La superficie de contacto entre aluminio y acero se trata con silicato de zinc.'], ['(3)', 'Las soldaduras se ejecutan según la normativa aplicable.'], ['(4)', 'La fijación de los conductos a los soportes tipo 1 a 5 se hace según la tabla 17X-2.'], ['(5)', 'Los agujeros de remache no se taladran sobredimensionados.'], ['(6)', 'El radio de doblado de la pletina del soporte es igual al espesor del soporte.'], ['(7)', 'Solo se usa en zonas de cubierta expuesta (weather decks) y exteriores.']])}
-          <Fila3D id="sop1" escena={escenaSoporte({ dim: num(dim) ?? 300, forma: 'circ', ancho: r?.tipo.startsWith('Tipo 4') ? 25 : 35, sep: 1500 })} />
+          <Fila3D id="sop1" escena={tipoN ? escenaSoporte({ tipo: tipoN, estanco: est === 'si' && clase === 'normal', forma, A: (forma === 'rect' ? num(dim) : num(dim)) ?? 300, B: forma === 'rect' ? num(alto) ?? num(dim) ?? 300 : null, ang: num(angS) ?? 15, dist: num(distS) ?? 400, n: 1 }) : null} />
     </Hoja>
   );
 }
@@ -78,7 +84,7 @@ export function SoportesReglas() {
         ['11.D', 'En cualquier caso, si una de las riostras está a 0°, se intentará que la otra esté al menos a 10°. Cuando la tracción sea insuficiente, se aplica una torsión de 90° en la zona intermedia de la pletina.'],
         ['12.A', 'Este tipo de soporte también vale para conductos circulares estancos, siempre que las dimensiones lo permitan. Para su uso correcto, ver el estándar de soportes de tuberías del proyecto (abrazaderas).'],
       ])}
-          <Fila3D id="sop2" escena={escenaSoporte({ dim: 300, forma: 'circ', ancho: 35, sep: sep ?? 2100 })} />
+          <Fila3D id="sop2" escena={escenaSoporte({ tipo: 1, forma: 'circ', A: 300, ang: ang ?? 15, dist: Math.max(80, (num(dcub) ?? 550) - 150), sep: sep ?? 2100, n: 2 })} />
     </Hoja>
   );
 }

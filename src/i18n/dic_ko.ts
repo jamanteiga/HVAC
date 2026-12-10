@@ -1771,4 +1771,8 @@ export const KO: Record<string, string> = {
   "Codo rectangular": "사각 엘보",
   "Junta rectangular no acústica": "비방음 사각 조인트",
   "(B/A fuera de límite)": "(B/A 한계 초과)",
+  "Sección del conducto (para el 3D)": "덕트 단면 (3D용)",
+  "Alto del conducto rectangular (el ancho es la dimensión mayor de arriba)": "사각 덕트 높이 (폭은 위의 큰 치수)",
+  "Ángulo A de las pletinas respecto a la vertical (apdo. 11: 5, 10, 15, 20, 25 o 30°)": "수직에 대한 플랫바 각도 A (11항: 5, 10, 15, 20, 25 또는 30°)",
+  "Distancia de la parte superior del conducto a la estructura (para el 3D)": "덕트 상단에서 구조물까지의 거리 (3D용)",
 };

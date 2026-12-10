@@ -5,7 +5,7 @@ import { vistasDe, ESCALAS } from '../io/plano2d';
 
 const ESCENAS: Record<string, import("../engine/escena3d").Escena> = {
   tapa: E.escenaTapaRapida({ A: 400, B: 300, C: 200, N: 4 } as never)!,
-  soporte: E.escenaSoporte({ dim: 300, forma: 'circ', ancho: 35, sep: 1500 } as never)!,
+  soporte: E.escenaSoporte({ tipo: 1, forma: 'circ', A: 300, ang: 15, dist: 400, sep: 1500, n: 2 })!,
   separador: E.escenaSeparador({ A: 1000, B: 800, R: 100 })!,
   brida: G.escenaBridaCircular({ De: 400, Di: 200, Db: 300, n: 8, t: 10, dTal: 14, dDucto: 200 }),
 };
