@@ -114,7 +114,9 @@ export function escenaJuntaCirc(dn: number): Escena {
   return { piezas: [
     { k: 'tubo', nombre: 'Conducto WT / NWT (ØDN)', forma: { t: 'circ', d: dn }, pared: 1, largo: 150, z: -col - t - 75, color: DUCTO },
     { k: 'placa', nombre: 'Brida plana', forma: { t: 'circ', d: dn + 70 }, hueco: { t: 'circ', d: De }, t, z: -col - t / 2, color: ACERO },
-    { k: 'loft', nombre: 'Collarín y conducto NWT acampanado', s1: { t: 'circ', d: Di, cy: 0 }, s2: { t: 'circ', d: Math.round(dn * 1.43), cy: 0 }, L: Math.round(dn * 0.83), stub: col, stub2: 60, color: DUCTO },
+    { k: 'cil', nombre: 'Collarín (ØDi = ØDN + 2)', d: Di + 2, di: Di, largo: col, eje: 'z', c: [0, 0, -col / 2], tapas: false, color: DUCTO },
+    { k: 'tronco', nombre: 'Conducto NWT acampanado', s1: { t: 'circ', d: Di, cy: 0 }, s2: { t: 'circ', d: Math.round(dn * 1.43), cy: 0 }, z1: 0, z2: Math.round(dn * 0.83), color: DUCTO },
+    { k: 'cil', nombre: 'Tramo recto NWT', d: Math.round(dn * 1.43), di: Math.round(dn * 1.43) - 2, largo: 60, eje: 'z', c: [0, 0, Math.round(dn * 0.83) + 30], tapas: false, color: DUCTO },
   ], nota: 'Junta para brida circular (det. «flanged joint assy»): conducto ØDN con brida plana, collarín de 35 mm (mín.) de ØDi = ØDN + 2 y conducto NWT fabricado que se acampana a continuación. Las proporciones del acampanado están tomadas del dibujo (sin cotas); ØDe = ØDN − 2 es el paso de la brida.' };
 }
 export function escenaJuntaRect(G: number, H: number, J: number, K: number): Escena {
