@@ -1,4 +1,5 @@
 // Comprueba si las miniaturas 3D (public/img/t3d/*.json) siguen coincidiendo con el modelo actual de cada ficha.
+// Con --estricto detecta también cambios de geometría (si son intencionados: --regenerar=<sub> actualiza el JSON y la imagen).
 // Uso:  npm run build && npx vite preview --port 4173 &   y luego:  node scripts/miniaturas.mjs [--url http://localhost:4173/]
 // Para cada JSON: abre la ficha de su miniatura, pulsa «Ver 3D», lee window.__escena3d y compara la estructura
 // (multiconjunto de «k»+«nombre» de las piezas). Informa de las desactualizadas y de las que requieren datos.
@@ -9,6 +10,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const url = (process.argv.find(a => a.startsWith('--url=')) ?? '--url=http://localhost:4173/').slice(6);
 const regen = (process.argv.find(a => a.startsWith('--regenerar=')) ?? '').slice(12).split(',').filter(Boolean); // p. ej. --regenerar=rejExt,rejSum (o =todas-desactualizadas)
+const estricto = process.argv.includes('--estricto'); // además de los nombres, compara la geometría completa (posiciones, medidas, ejes) redondeada a 0,01 mm
+const redondea = v => JSON.stringify(v, (_, x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x));
 const dir = new URL('../public/img/t3d/', import.meta.url).pathname;
 const lista = e => (e?.piezas ?? []).map(p => `${p.k}:${p.nombre ?? ''}`).sort();
 const firma = e => lista(e).join('|');
@@ -19,7 +22,7 @@ const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader',
 const pg = await b.newPage({ viewport: { width: 1400, height: 900 } });
 await pg.goto(url); await pg.waitForTimeout(1500);
 await pg.evaluate(() => window.__nav.getState().setModule('6')); await pg.waitForTimeout(800);
-const informe = { ok: [], desactualizadas: [], sinDatos: [], sinEscena: [] };
+const informe = { ok: [], desactualizadas: [], sinDatos: [], sinEscena: [], geometriaCambiada: [] };
 for (const [sub, mini] of pares) {
   if (!jsons.has(mini)) continue;
   const esperado = firma(JSON.parse(readFileSync(dir + mini + '.json', 'utf8')));
@@ -52,9 +55,9 @@ im=im.resize((420,max(1,round(im.size[1]*420/im.size[0]))),Image.LANCZOS); im.sa
   }
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
   if (!esc) { informe.sinDatos.push(sub); continue; }
-  if (firma(esc) === esperado) informe.ok.push(`${sub} → ${mini}`);
+  if (firma(esc) === esperado) { if (estricto && redondea(esc) !== redondea(JSON.parse(readFileSync(dir + mini + '.json', 'utf8')))) informe.geometriaCambiada.push(`${sub} → ${mini}`); else informe.ok.push(`${sub} → ${mini}`); }
   else { const a = lista(JSON.parse(readFileSync(dir + mini + '.json', 'utf8'))), c = lista(esc); informe.desactualizadas.push({ ficha: `${sub} → ${mini}`, faltan: a.filter(x => !c.includes(x)), sobran: c.filter(x => !a.includes(x)) }); }
 }
 await b.close();
 console.log(JSON.stringify(informe, null, 2));
-process.exit(informe.desactualizadas.length ? 1 : 0);
+process.exit(informe.desactualizadas.length || informe.geometriaCambiada.length ? 1 : 0);

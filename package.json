@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && npm run build:m6",
     "build:m6": "vite build --mode solo6",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:3d": "vitest run src/engine/escenas.sanity.test.ts",
+    "test:3d:vivo": "node scripts/miniaturas.mjs --estricto"
   },
   "keywords": [],
   "author": "",

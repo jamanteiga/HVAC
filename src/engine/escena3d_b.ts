@@ -162,7 +162,7 @@ export function escenaSondaTemp(L: number): Escena | null {
     { k: 'placa', nombre: 'Pared del conducto', forma: rect(200, 200), hueco: circ(14), t: 3, z: -1.5, color: DUCTO },
     { k: 'cil', nombre: 'Manguito para termopozo', d: 25, di: 14, largo: L, eje: 'z', c: [0, 0, L / 2], color: ACERO },
     { k: 'cil', nombre: 'Sonda de temperatura', d: 9.5, largo: L + 90, eje: 'z', c: [0, 0, (L + 90) / 2 - 20], tapas: true, color: INOX },
-    { k: 'cil', nombre: 'Cabeza de la sonda', d: 60, largo: 40, eje: 'z', c: [0, 0, L + 90 + 10], tapas: true, color: JUNTA },
+    { k: 'cil', nombre: 'Cabeza de la sonda', d: 60, largo: 40, eje: 'z', c: [0, 0, L + 70 + 20], tapas: true, color: JUNTA },
   ], nota: `Sonda de temperatura ETF-1199 tipo NTC (hoja 18H): manguito Ø25 × ${L} mm sobre taladro Ø14 y sonda con rosca 3/8″. Esquema.` };
 }
 export function escenaTermostato(): Escena {
@@ -278,7 +278,7 @@ export function escenaSeparador(p: SepIn): Escena | null {
   for (const [sg, lado] of [[1, 'derecha'], [-1, 'izquierda']] as const) {
     piezas.push({ k: 'placa', nombre: `Pletina de refuerzo ${lado} (D = ${c.D} mm, ${c.n} taladros M10)`, forma: rect(w, c.D), agujeros: ver.map(h => ({ x: 0, y: h.x, d: h.d })), t, z: 10, color: ACERO, ox: sg * (p.A / 2 - w / 2 - 2) });
   }
-  piezas.push({ k: 'placa', nombre: 'Separador de agua', forma: rect(p.A - 2 * w - 20, p.B - 2 * w - 20, Math.max(R - w, 5)), t: SEP.BRIDA_INOX * 2, z: 10 + t + SEP.BRIDA_INOX, color: INOX });
+  piezas.push({ k: 'placa', nombre: 'Separador de agua', forma: rect(p.A - 60, p.B - 60, Math.max(R - 30, 5)), t: SEP.BRIDA_INOX * 2, z: 10 + t / 2 + SEP.BRIDA_INOX, color: INOX });
   return { piezas, nota: `Marco para separadores de agua (hoja 34A): cuatro pletinas de refuerzo AH-36 de ${t} mm (C×D) soldadas al casco, con taladros M10 y separador atornillado. El ancho de pletina (${w} mm), la distancia al primer taladro (${SEP.BORDE} mm) y el paso orientativo (${SEP.PASO} mm) no figuran en el dibujo: son supuestos. Esquema.` };
 }
 
@@ -291,9 +291,9 @@ export function escenaLinea(els: { kind: string; entrada: { t: 'circ'; d: number
   for (const [i, e] of els.entries()) {
     if (!e.entrada || !(e.largo > 0)) return piezas.length ? { piezas, nota: 'Línea incompleta: solo se dibujan los elementos con dimensión.' } : null;
     const nombre = `${i + 1} ${e.kind}`, color = COLOR_EL[e.kind] ?? DUCTO;
-    if (e.kind === 'brida') { const f = e.entrada; const g = f.t === 'circ' ? { t: 'circ', d: f.d + 80 } as const : { t: 'rect', w: f.b + 80, h: f.a + 80 } as const; piezas.push({ k: 'placa', nombre, forma: g, hueco: forma(f), t: Math.max(e.largo, 6), z, color }); z += Math.max(e.largo, 6); continue; }
-    if ((e.kind === 'reduccion' || e.kind === 'transicion') && e.salida) { piezas.push({ k: 'loft', nombre, s1: sec(e.entrada), s2: sec(e.salida), L: e.largo, stub: 0, color }); z += e.largo; continue; }
-    piezas.push({ k: 'tubo', nombre, forma: forma(e.entrada), pared: 2, largo: e.largo, z, color }); z += e.largo;
+    if (e.kind === 'brida') { const f = e.entrada; const g = f.t === 'circ' ? { t: 'circ', d: f.d + 80 } as const : { t: 'rect', w: f.b + 80, h: f.a + 80 } as const; piezas.push({ k: 'placa', nombre, forma: g, hueco: forma(f), t: Math.max(e.largo, 6), z: z + Math.max(e.largo, 6) / 2, color }); z += Math.max(e.largo, 6); continue; }
+    if ((e.kind === 'reduccion' || e.kind === 'transicion') && e.salida) { piezas.push({ k: 'tronco', nombre, s1: sec(e.entrada), s2: sec(e.salida), z1: z, z2: z + e.largo, color }); z += e.largo; continue; }
+    piezas.push({ k: 'tubo', nombre, forma: forma(e.entrada), pared: 2, largo: e.largo, z: z + e.largo / 2, color }); z += e.largo;
   }
   return piezas.length ? { piezas, nota: 'Ensamblaje esquemático: los codos y derivaciones se dibujan rectos; es ilustrativo.' } : null;
 }
