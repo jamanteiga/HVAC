@@ -56,6 +56,7 @@ export const Visor3D = lazyRetry(() => import('./Visor3D').then(m => ({ default:
 export const limitacionModelo = (e: Escena | null): boolean => !!e?.nota && /aproxim|esquem|simplific|no se (modela|representa|incluye|dibuja)|orientativ|referencia/i.test(e.nota);
 export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: string; /** especificación del generador de INV3D (pieza paramétrica); sin ella se envía la geometría */ inv3d?: Record<string, unknown> | null }) {
   const [abierto, setAbierto] = useState(false);
+  const movil = typeof window !== 'undefined' && window.innerWidth < 800;
   const titulo = useContext(TituloCtx);
   const [env, setEnv] = useState('');
   const fila = useRef<HTMLTableRowElement>(null);
@@ -101,12 +102,12 @@ export function Fila3D({ escena, id, inv3d }: { escena: Escena | null; id: strin
       {limitacionModelo(escena) && <span className="no-print" data-testid={'aprox-' + id} title={escena?.nota} style={{ border: '1px solid #8a6d00', background: '#fff3cd', color: '#5c4700', borderRadius: 10, padding: '1px 8px', fontSize: 12, fontWeight: 600 }}>{'Modelo aproximado'}</span>}
       </div>
       <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
-        <DialogSurface style={{ maxWidth: '92vw', width: 1000 }}>
+        <DialogSurface style={movil ? { maxWidth: '100vw', width: '100vw', height: '100dvh', maxHeight: '100dvh', margin: 0, borderRadius: 0, padding: 8, boxSizing: 'border-box' } : { maxWidth: '92vw', width: 1000 }}>
           <DialogBody>
             <DialogTitle action={<Button appearance="subtle" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</Button>}>Vista 3D</DialogTitle>
             <DialogContent>
               {abierto && (esc
-                ? <Suspense fallback={<div style={{ padding: 12 }}>Cargando vista 3D…</div>}><Visor3D escena={esc} alto={560} /></Suspense>
+                ? <Suspense fallback={<div style={{ padding: 12 }}>Cargando vista 3D…</div>}><Visor3D escena={esc} alto={movil ? Math.max(280, window.innerHeight - 250) : 560} /></Suspense>
                 : <div style={{ padding: 8, opacity: 0.7 }}>Introduce los datos del componente para ver el modelo 3D.</div>)}
             </DialogContent>
           </DialogBody>

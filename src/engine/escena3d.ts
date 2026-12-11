@@ -120,10 +120,12 @@ export function escenaJuntaCirc(dn: number): Escena {
   ], nota: 'Junta para brida circular (det. «flanged joint assy»): conducto ØDN con brida plana, collarín de 35 mm (mín.) de ØDi = ØDN + 2 y conducto NWT fabricado que se acampana a continuación. Las proporciones del acampanado están tomadas del dibujo (sin cotas); ØDe = ØDN − 2 es el paso de la brida.' };
 }
 export function escenaJuntaRect(G: number, H: number, J: number, K: number): Escena {
+  // dos tramos de conducto enfrentados (hueco de 4 mm) unidos por el manguito, que los abraza 50 mm a cada lado
   return { piezas: [
-    { k: 'tubo', nombre: 'Conducto (G×H)', forma: { t: 'rect', w: H, h: G }, pared: 1, largo: 300, z: 0, color: DUCTO },
-    { k: 'tubo', nombre: 'Junta (J×K)', forma: { t: 'rect', w: K + 6, h: J + 6 }, pared: 3, largo: 100, z: 0, color: JUNTA },
-  ], nota: 'Esquema de la junta: conducto G×H y manguito J×K (100 mm).' };
+    { k: 'tubo', nombre: 'Conducto 1 (G×H)', forma: { t: 'rect', w: H, h: G }, pared: 1.5, largo: 148, z: -76, color: DUCTO },
+    { k: 'tubo', nombre: 'Conducto 2 (G×H)', forma: { t: 'rect', w: H, h: G }, pared: 1.5, largo: 148, z: 76, color: DUCTO },
+    { k: 'tubo', nombre: 'Manguito (J×K interior, 100 mm)', forma: { t: 'rect', w: Math.max(K, H + 2) + 8, h: Math.max(J, G + 2) + 8 }, pared: 4, largo: 100, z: 0, color: JUNTA },
+  ], nota: 'Esquema de la junta: dos tramos de conducto G×H unidos por un manguito J×K de 100 mm (interior (G+2)×(H+2)).' };
 }
 
 /** Codo rectangular: sección W (en el plano de curvatura) × H, radio R a eje, ángulo X, con álabes si los hay. */

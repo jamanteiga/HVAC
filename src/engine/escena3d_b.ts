@@ -89,7 +89,7 @@ export const SOPORTE_PLETINA: Record<1 | 3 | 4, { w: number; t: number; hRect: n
  * tramo vertical sobre el costado del conducto (remachado o soldado, det. 17V), tramo inclinado un ángulo A respecto a la vertical
  * (5 a 30°, apdo. 11) y patilla de 40 mm fijada a la estructura con espárrago soldado M12×25, arandela y tuerca (det. 17U-9/17U-10).
  * Tipo 2: abrazadera (bracer) alrededor del conducto con las riostras atornilladas M10 (17V-13, 17W-2).
- * Tipo 5: soporte sobre la brida del conducto (17V-14/17V-15; la torsión de 90° de la pletina no se modela).
+ * Tipo 5: soporte sobre la brida del conducto (17V-14/17V-15; la pletina se tuerce 90° y termina como lengüeta plana atornillada a la brida).
  * Sección en el plano XY (Y hacia la estructura), eje del conducto = Z.
  */
 export function escenaSoporte(p: { tipo: 1 | 2 | 3 | 4 | 5; estanco?: boolean; forma: 'circ' | 'rect'; A: number; B?: number | null; ang: number; dist: number; sep?: number; n?: 1 | 2 }): Escena | null {
@@ -122,10 +122,11 @@ export function escenaSoporte(p: { tipo: 1 | 2 | 3 | 4 | 5; estanco?: boolean; f
       } else if (p.tipo === 5) {
         const fw = 35, hf = (circF ? p.A : p.A) / 2 + fw;
         if (sd < 0) piezas.push({ k: 'placa', nombre: `Brida del conducto${sfx}`, forma: circF ? circ(p.A + 2 * fw) : rect(p.A + 2 * fw, B + 2 * fw), hueco: circF ? circ(p.A) : rect(p.A, B), t: 6, z, color: ACERO });
-        const xo = hf + t / 2;
-        piezas.push(bar(nm('Pletina del soporte (tramo recto)'), [sd * xo, 0, z], [sd * xo, 60, z], 35, 4));
-        piezas.push({ k: 'cil', nombre: nm('Tornillo M10'), d: 10, largo: 24, eje: 'x', c: [sd * (hf + t / 2), 15, z], tapas: true, color: INOX });
-        x0 = sd * xo; y0 = 60;
+        // la pletina se tuerce 90° y termina plana sobre la cara de la brida (17V-14/15): lengüeta 35 × 60 con dos taladros Ø11 y tornillos M10
+        const xc = sd * (p.A / 2 + fw / 2), zt = z + 3 + t / 2;
+        piezas.push({ k: 'placa', nombre: nm('Pletina torcida 90° (lengüeta sobre la brida)'), forma: rect(35, 60), agujeros: [{ x: 0, y: -15, d: 11 }, { x: 0, y: 15, d: 11 }], t, z: zt, ox: xc, oy: 30, color: ACERO });
+        ([15, 45] as const).forEach((yy, i) => piezas.push({ k: 'cil', nombre: nm(`Tornillo M10 ${i + 1}`), d: 10, largo: 6 + t + 12, eje: 'z', c: [xc, yy, z + 3 + t - 2], tapas: true, color: INOX }));
+        x0 = xc; y0 = 60;
       } else if (circF) {
         // el tramo de pletina se curva sobre el conducto (60 mm de arco) a partir del diámetro horizontal
         const Ro = p.A / 2 + t / 2, th = pl.hCirc / Ro, nseg = 4;
@@ -151,7 +152,7 @@ export function escenaSoporte(p: { tipo: 1 | 2 | 3 | 4 | 5; estanco?: boolean; f
     });
   });
   const tipoTxt = p.tipo === 4 ? `tipo 4 ${p.estanco ? 'estanco, pletina 25×3 soldada' : 'no estanco, pletina 25×3 remachada'}` : p.tipo === 1 ? 'tipo 1, pletina 35×4 remachada' : p.tipo === 3 ? 'tipo 3, pletina 35×4 soldada' : p.tipo === 2 ? 'tipo 2 con abrazadera (conducto acústico NWT o plenum MBB)' : 'tipo 5 sobre la brida';
-  return { piezas, nota: `Soporte ${tipoTxt} (hojas 17U–17W): par de pletinas en V con ángulo A = ${p.ang}° respecto a la vertical, tramo recto sobre el conducto, patilla de 40 mm y fijación a la estructura con espárrago soldado M12×25 (det. 17U-9/17U-10).${n === 2 ? ` Dos soportes separados ${Math.round(sep)} mm (tabla 17Y-1).` : ''} Esquema: la distancia a la estructura es la indicada y la torsión de la pletina del tipo 5 no se representa.` };
+  return { piezas, nota: `Soporte ${tipoTxt} (hojas 17U–17W): par de pletinas en V con ángulo A = ${p.ang}° respecto a la vertical, tramo recto sobre el conducto, patilla de 40 mm y fijación a la estructura con espárrago soldado M12×25 (det. 17U-9/17U-10).${n === 2 ? ` Dos soportes separados ${Math.round(sep)} mm (tabla 17Y-1).` : ''} Esquema: la distancia a la estructura es la indicada.` };
 }
 
 // ---- Sondas y termostatos (18H, 18J, 18R) ----

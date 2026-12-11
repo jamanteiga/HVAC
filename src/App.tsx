@@ -33,8 +33,8 @@ export default function App() {
   const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(SOLO6); const [cerr, setCerr] = useState<string[]>([]); useEffect(() => { setCerr(c => (c.includes(m) ? c.filter(z => z !== m) : c)); }, [m]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (SOLO6 && !m.startsWith('6')) setM('6'); }, [m, setM]);
   // PWA del apartado 6 en móvil: el menú es un panel que se abre con ☰ y se cierra al elegir una ficha.
-  const [estrecho, setEstrecho] = useState(() => SOLO6 && window.innerWidth < 800); const [navAbierto, setNavAbierto] = useState(false);
-  useEffect(() => { if (!SOLO6) return; const f = () => setEstrecho(window.innerWidth < 800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const [estrecho, setEstrecho] = useState(() => window.innerWidth < 800); const [navAbierto, setNavAbierto] = useState(false); const [barraMas, setBarraMas] = useState(false);
+  useEffect(() => { const f = () => setEstrecho(window.innerWidth < 800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   useEffect(() => { const sec = SECCIONES.find(x => x.num === m); if (m !== '6' && !sec?.conHijos) setNavAbierto(false); }, [m]);
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme, custom } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -93,12 +93,15 @@ export default function App() {
           <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             {estrecho && <Button size="small" appearance="primary" aria-label="Menú" onClick={() => setNavAbierto(true)}>☰ Menú</Button>}
             <Text weight="semibold" size={500}>{d.nombre || 'Proyecto sin nombre'}</Text>
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%', minWidth: 0 }}>
               <BarraSuperior />
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
+              {estrecho && <Button size="small" aria-label="Más opciones" data-testid="barra-mas" onClick={() => setBarraMas(v => !v)}>{barraMas ? '✕' : '⋯'}</Button>}
+              {(!estrecho || barraMas) && <>
               {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
               {!SOLO6 && <CopiaAuto />}{!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
               <Idioma />
+              </>}
             </div>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
