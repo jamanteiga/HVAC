@@ -349,13 +349,13 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     // iOS Safari: sin esto el arrastre con el dedo lo toma el desplazamiento de la página/diálogo y el modelo no gira
     const cv = renderer.domElement; cv.style.touchAction = 'none'; cv.style.webkitUserSelect = 'none'; cv.style.userSelect = 'none'; el.style.touchAction = 'none'; el.style.overscrollBehavior = 'contain';
-    const noScroll = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchmove', noScroll, { passive: false }); el.addEventListener('gesturestart', noScroll as EventListener);
+    const noScroll = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchmove', noScroll, { passive: false }); el.addEventListener('touchstart', noScroll, { passive: false }); (cv.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; (el.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; el.style.userSelect = 'none'; (el.style as unknown as Record<string, string>).webkitUserSelect = 'none'; el.addEventListener('gesturestart', noScroll as EventListener);
     oc.update();
     vista.current = d => { cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); el.removeEventListener('touchmove', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
+      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); el.removeEventListener('touchmove', noScroll); el.removeEventListener('touchstart', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
       scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => x.dispose()); });
       renderer.dispose(); renderer.domElement.remove();
     };
