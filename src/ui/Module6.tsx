@@ -135,13 +135,13 @@ import { subsRelacionados } from '../engine/relaciones';
 import { buscarPorMedida } from '../engine/buscaMedidas';
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
-  juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', weatherScreens: 'wsc-11a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
+  juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
   terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
 const IMG_HIJO: Record<string, string> = {
-  sopTipos: 'sop-17v', sopReglas: 'sop-17u', sonda18h: 'sonda-18h', term18j: 'term-18j', sonda18r: 'sonda-18r', walA: 'wal-19a', walBC: 'wal-19b', wsAl: 'wsc-11a', wsAc: 'wsc-11e', wsRing: 'wsc-11i', ais1: 'ais-23a', ais2: 'ais-23b', ais3: 'ais-23c', emc1: 'emc-28a', emc2: 'emc-28b', emc3: 'emc-28c', cfSel: 'cf-29a', cfMA1: 'cf-29a', cfMA2: 'cf-29b', cfMA3: 'cf-29c', cfCA1: 'cf-29d', cfCA2: 'cf-29e', cfCA3: 'cf-29f', cfMB: 'cf-29g', cfComp: 'cf-29a',
+  sopTipos: 'sop-17v', sopReglas: 'sop-17u', sonda18h: 'sonda-18h', term18j: 'term-18j', sonda18r: 'sonda-18r', walA: 'wal-19a', walBC: 'wal-19b', ais1: 'ais-23a', ais2: 'ais-23b', ais3: 'ais-23c', emc1: 'emc-28a', emc2: 'emc-28b', emc3: 'emc-28c', cfSel: 'cf-29a', cfMA1: 'cf-29a', cfMA2: 'cf-29b', cfMA3: 'cf-29c', cfCA1: 'cf-29d', cfCA2: 'cf-29e', cfCA3: 'cf-29f', cfMB: 'cf-29g', cfComp: 'cf-29a',
   jnFlex: 'jn-flex', jnMacho: 'jn-male', jnHembra: 'jn-female', jnRect: 'jn-brida', jnManguito: 'jn-bushed', jnBridaFab: 'jn-flanged', jnMetu: 'jn-metu', jfCirc: 'jf-13a1', jfRect: 'jf-13b1', jfEstCirc: 'jf-13c', jfEstRect: 'jf-13d', tapaEstAcero: 'tapa-14a', tapaEstEstr: 'tapa-14b', tapaRapida: 'tapa-14d', inspRD21: 'ins-27a', inspIRD: 'ins-27b', inspIRRD: 'ins-27c', inspMontaje: 'ins-14j1',
   transCirc: 'trans-circ',
   transCircRect: 'trans-circrect',

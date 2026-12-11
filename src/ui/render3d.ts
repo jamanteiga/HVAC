@@ -1,5 +1,9 @@
 // Miniaturas generadas a partir del modelo 3D de cada ficha (public/img/t3d). Los apartados con hijos usan la de su primer hijo.
 export const RENDER3D: Record<string, string> = {
+ 'weatherScreens': 'wsAl',
+ 'wsAl': 'wsAl',
+ 'wsAc': 'wsAc',
+ 'wsRing': 'wsRing',
  'acopHembra': 'acopHembra',
  'acopMacho': 'acopMacho',
  'acoplamiento': 'acoplamiento',

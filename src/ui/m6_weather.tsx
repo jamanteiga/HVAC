@@ -21,7 +21,8 @@ export function WeatherScreen({ variante }: { variante: Variante }) {
   return (
     <Hoja titulo={al ? 'CELOSÍAS «WEATHER» CON MARCO DE ALUMINIO (DET. 11A-1 A 11A-4, 11B, 11C, TABLAS 11D)' : 'CELOSÍAS «WEATHER» CON MARCO DE ACERO S 235 JR (DET. 11E-1 A 11E-4, 11F, 11G, TABLAS 11H)'}>
       {fotoJ(<>{fotoImg(al ? 'wsc-11a' : 'wsc-11e', al ? 'Det. 11A' : 'Det. 11E', '96%')}</>)}
-      {fotoJ(<>{fotoImg(al ? 'wsc-11b' : 'wsc-11f', al ? 'Marco, det. 11B' : 'Marco, det. 11F', '48%')}{fotoImg(al ? 'wsc-11c' : 'wsc-11g', al ? 'Celosía, det. 11C' : 'Celosía, det. 11G', '48%')}</>)}
+      {fotoJ(<>{fotoImg(al ? 'wsc-11b' : 'wsc-11f', al ? 'Marco, det. 11B' : 'Marco, det. 11F', '96%')}</>)}
+      {fotoJ(<>{fotoImg(al ? 'wsc-11c' : 'wsc-11g', al ? 'Celosía, det. 11C' : 'Celosía, det. 11G', '96%')}</>)}
       <Row label="Guía (tabla 2: dimensiones principales)" color={C.in} unit="">
         <select data-testid={`ws-guia-${variante}`} value={g.id} onChange={e => setGid(e.target.value)} style={selJ}>{guias.map(x => <option key={x.id} value={x.id}>{`${x.id} · ${x.A} × ${x.B}`}</option>)}</select>
       </Row>
