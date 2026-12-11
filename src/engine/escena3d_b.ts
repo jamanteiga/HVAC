@@ -273,3 +273,38 @@ export function escenaLinea(els: { kind: string; entrada: { t: 'circ'; d: number
   }
   return piezas.length ? { piezas, nota: 'Ensamblaje esquemático: los codos y derivaciones se dibujan rectos; es ilustrativo.' } : null;
 }
+
+// ---- «Weather» screens (hojas 11A–11I) ----
+import { WS, dimsWS, tornPorLado, posTornillos, posLamas, posVarillas, anilloWS, type GuiaWS, type Variante } from './weatherScreens';
+/** Celosía con marco montada en un mamparo: hueco A+30 × B+30 (R40), marco A+26 × B+26 (R38, fondo 100, pared 8), celosía A × B (R35) con lamas 70×3 cada 50 mm inclinadas, varillas Ø20, malla antirratas, orejetas y tornillos M12×70. */
+export function escenaWeatherScreen(g: GuiaWS | null, v: Variante): Escena | null {
+  if (!g) return null; const { A, B } = g, d = dimsWS(A, B), al = v === 'al'; const MARCO = al ? '#c9d1d9' : '#6f7d8a', TORN = al ? '#b8c0c8' : '#e3e8ec';
+  const [Ah, Bh] = d.hueco, [Am, Bm] = d.marco, P = WS.MARCO_PROF, tl = WS.ORELLANA_ESP[v], zc = 55, ANG = (50 * Math.PI) / 180;
+  const piezas: Pieza[] = [
+    { k: 'placa', nombre: 'Mamparo (hueco A+30 × B+30, R40)', forma: rect(Bh + 500, Ah + 500), hueco: rect(Bh, Ah, WS.R_HUECO), t: 8, z: -4, color: ESTR },
+    { k: 'tubo', nombre: `Marco (A+26 × B+26, R38, pared ${WS.MARCO_ESP} mm, fondo ${P} mm) · ${al ? 'aluminio' : 'acero S 235 JR'}`, forma: rect(Bm, Am, WS.R_MARCO), pared: WS.MARCO_ESP, largo: P, z: P / 2, color: MARCO },
+    { k: 'tubo', nombre: 'Borde de la celosía (50×5)', forma: rect(B, A, WS.R_CELOSIA), pared: WS.BORDE_ESP, largo: WS.BORDE_ANCHO, z: zc, color: ALU },
+    { k: 'placa', nombre: 'Malla antirratas (12,3 × Ø1,5)', forma: rect(B, A, WS.R_CELOSIA), t: 1.5, z: zc - WS.BORDE_ANCHO / 2 + 2, color: '#e9edf0' },
+  ];
+  // lamas 70×3 cada 50 mm (la primera a 55 mm del borde superior), inclinadas
+  posLamas(g.lamas).forEach((y, i) => piezas.push({ k: 'grupo', nombre: `Lama ${i + 1}`, dz: zc, giro: false, rotX: ANG, dy: A / 2 - y, piezas: [{ k: 'barra', nombre: 'Lama 70×3', a: [-B / 2 + 5, 0, 0], b: [B / 2 - 5, 0, 0], ancho: WS.LAMA_ANCHO, esp: WS.LAMA_ESP, color: ALU }] }));
+  posVarillas(B, g.piezas).forEach((x, i) => piezas.push({ k: 'cil', nombre: `Varilla Ø20 nº ${i + 1}`, d: WS.VARILLA_D, largo: A - 10, eje: 'y', c: [x - B / 2, 0, zc], tapas: true, color: ALU }));
+  // tornillos M12×70 con orejetas del marco: verticales en los lados izquierdo y derecho, horizontales arriba y abajo
+  const { v: nv, h: nh } = tornPorLado(g); const lado = (L: number, n: number) => posTornillos(L, n).map(p => p - L / 2);
+  const orejeta = (x: number, y: number, vx: number, vy: number, k: string) => {
+    piezas.push({ k: 'barra', nombre: `Orejeta del marco ${k}`, a: [x, y, zc], b: [x + vx * 50, y + vy * 50, zc], ancho: WS.ORELLANA, esp: tl, color: MARCO });
+    piezas.push({ k: 'cil', nombre: `Tornillo M12×70 ${k}`, d: 12, largo: 70, eje: 'z', c: [x + vx * 25, y + vy * 25, zc], tapas: true, color: TORN });
+  };
+  lado(Am, nv).forEach((y, i) => { orejeta(-Bm / 2 + WS.MARCO_ESP, y, 1, 0, `V-izq ${i + 1}`); orejeta(Bm / 2 - WS.MARCO_ESP, y, -1, 0, `V-der ${i + 1}`); });
+  lado(Bm, nh).forEach((x, i) => { orejeta(x, -Am / 2 + WS.MARCO_ESP, 0, 1, `H-inf ${i + 1}`); orejeta(x, Am / 2 - WS.MARCO_ESP, 0, -1, `H-sup ${i + 1}`); });
+  return { piezas, nota: `«Weather» screen ${al ? 'con marco de aluminio (hojas 11A–11D)' : 'con marco de acero S 235 JR (hojas 11E–11H)'} guía ${g.id}: celosía ${A} × ${B}; ${g.lamas} lamas 70×3 cada 50 mm (inclinación supuesta de 50°, no figura en el plano); ${g.piezas} varilla(s) Ø20; ${g.tV} + ${g.tH} tornillos M12×70 (el primero y el último de cada lado a 263 mm del borde del marco, el resto repartido por igual). Esquema: las orejetas se dibujan como pletinas de 50×${tl} mm.` };
+}
+/** Anillo de refuerzo de la hoja 11I: chapa de 10 mm alrededor del hueco (A+38 × B+38, R50) del casco, con taladros roscados para tornillos M12. El ancho del anillo y el paso de taladros no figuran en el plano. */
+export function escenaAnilloWS(p: { A: number; B: number; ancho: number; paso: number }): Escena | null {
+  if (!ok(p.A, p.B, p.ancho, p.paso)) return null; const a = anilloWS(p.A, p.B), [Ah, Bh] = a.hueco; const f = p.ancho;
+  const ag = agujerosPerim(Bh + 2 * f, Ah + 2 * f, f / 2, p.paso, 10.2);
+  return { piezas: [
+    { k: 'placa', nombre: 'Casco (hueco A+38 × B+38, R50)', forma: rect(Bh + 2 * f + 300, Ah + 2 * f + 300), hueco: rect(Bh, Ah, a.R), t: 8, z: -4, color: ESTR },
+    { k: 'placa', nombre: 'Anillo de refuerzo (PL. 10 mm, taladros para M12)', forma: rect(Bh + 2 * f, Ah + 2 * f, WS.R_ANILLO_EXT), hueco: rect(Bh, Ah, WS.R_ANILLO_INT), agujeros: ag, t: a.e, z: a.e / 2, color: ACERO },
+  ], nota: `Anillo de refuerzo (hoja 11I): hueco en el casco A+38 × B+38 con R50; anillo de chapa de 10 mm con R35 interior y R5 exterior, soldado con cordón de 3 mm por ambos lados. Ancho del anillo (${f} mm) y paso de taladros (${p.paso} mm) supuestos: no figuran en el plano. Esquema.` };
+}
