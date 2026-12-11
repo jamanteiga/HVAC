@@ -6,7 +6,7 @@ export type Forma = { t: 'rect'; w: number; h: number; r?: number } | { t: 'circ
 export type SecT = { t: 'circ'; d: number; cy: number } | { t: 'rect'; h: number; w: number; cy: number };
 export interface Agujero { x: number; y: number; d: number }
 export type Pieza =
-  | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string; /** perpendicular al eje X (el eje de los loft) en lugar del Z; z pasa a ser la posición en X */ ejeX?: boolean }
+  | { k: 'placa'; nombre: string; forma: Forma; hueco?: Forma; agujeros?: Agujero[]; t: number; z: number; color: string; /** perpendicular al eje X (el eje de los loft) en lugar del Z; z pasa a ser la posición en X */ ejeX?: boolean; /** desplazamiento de la placa en su plano (x, y) */ ox?: number; oy?: number }
   | { k: 'tubo'; nombre: string; forma: Forma; pared: number; largo: number; z: number; color: string }
   | { k: 'cil'; nombre: string; d: number; largo: number; eje: 'x' | 'y' | 'z'; c: [number, number, number]; tapas?: boolean; di?: number; color: string }
   | { k: 'barra'; nombre: string; a: [number, number, number]; b: [number, number, number]; ancho: number; esp: number; color: string }

@@ -35,7 +35,7 @@ function objetoPieza(p: Pieza): THREE.Object3D {
     const holes: THREE.Path[] = [];
     if (p.hueco) holes.push(hueco(p.hueco));
     (p.agujeros ?? []).forEach(a => { const h = new THREE.Path(); h.absarc(a.x, a.y, a.d / 2, 0, Math.PI * 2, true); holes.push(h); });
-    const geo = extrusion(shapeDe(p.forma), holes, p.t); geo.translate(0, 0, p.z - p.t / 2);
+    const geo = extrusion(shapeDe(p.forma), holes, p.t); geo.translate(p.ox ?? 0, p.oy ?? 0, p.z - p.t / 2);
     if (p.ejeX) geo.rotateY(Math.PI / 2); // eje X: z → x
     g.add(new THREE.Mesh(geo, mat(p.color)), borde(geo));
   } else if (p.k === 'tubo') {

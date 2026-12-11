@@ -249,13 +249,36 @@ export function escenaPenCF(p: { forma: 'circ' | 'rect'; A: number; B?: number; 
 }
 
 // ---- Marco para separadores de agua (34A) ----
-export function escenaSeparador(p: { A: number; B: number; R: number }): Escena | null {
-  if (!ok(p.A, p.B)) return null; const R = p.R > 0 ? p.R : 50, f = 40;
-  return { piezas: [
+/** Constantes supuestas (no figuran en el dibujo 34A): ancho de la pletina, distancia del primer taladro al extremo, paso orientativo y holgura al radio. */
+export const SEP = { ANCHO: 40, ESP: 10, BORDE: 25, PASO: 100, HOLG: 20, BRIDA_INOX: 8, M: 10 };
+export interface SepIn { A: number; B: number; R: number; C?: number; D?: number; m?: number; n?: number }
+export interface SepOut { C: number; D: number; m: number; n: number; X: number; Y: number; pasoX: number; pasoY: number; auto: { C: boolean; D: boolean; m: boolean; n: boolean } }
+/** C y D: longitud de las pletinas horizontal y vertical (tramo recto menos holgura); X e Y: distancia entre el primer y el último taladro; m y n: nº de taladros M10 por pletina. */
+export function calcSeparador(p: SepIn): SepOut | null {
+  if (!(p.A > 0 && p.B > 0)) return null; const R = p.R > 0 ? p.R : 0;
+  const rec = (L: number) => Math.max(60, Math.floor((L - 2 * R - 2 * SEP.HOLG) / 10) * 10);
+  const C = p.C && p.C > 0 ? p.C : rec(p.A), D = p.D && p.D > 0 ? p.D : rec(p.B);
+  const X = Math.max(C - 2 * SEP.BORDE, 0), Y = Math.max(D - 2 * SEP.BORDE, 0);
+  const cnt = (L: number, q?: number) => q && q >= 2 ? Math.round(q) : Math.max(2, Math.round(L / SEP.PASO) + 1);
+  const m = cnt(X, p.m), n = cnt(Y, p.n);
+  return { C, D, m, n, X, Y, pasoX: X / (m - 1), pasoY: Y / (n - 1), auto: { C: !(p.C && p.C > 0), D: !(p.D && p.D > 0), m: !(p.m && p.m >= 2), n: !(p.n && p.n >= 2) } };
+}
+export function escenaSeparador(p: SepIn): Escena | null {
+  const c = calcSeparador(p); if (!c || !ok(p.A, p.B)) return null; const R = p.R > 0 ? p.R : 50, w = SEP.ANCHO, t = SEP.ESP;
+  const fila = (n: number, paso: number) => Array.from({ length: n }, (_, i) => -((n - 1) * paso) / 2 + i * paso);
+  const hor = fila(c.m, c.pasoX).map(x => ({ x, y: 0, d: SEP.M })), ver = fila(c.n, c.pasoY).map(x => ({ x, y: 0, d: SEP.M }));
+  const piezas: Pieza[] = [
     { k: 'placa', nombre: 'Chapa del casco (hueco A×B)', forma: rect(p.A + 400, p.B + 400), hueco: rect(p.A, p.B, R), t: 10, z: 0, color: ESTR },
-    { k: 'placa', nombre: 'Anillo de refuerzo (AH-36, 10 mm)', forma: rect(p.A, p.B, R), hueco: rect(p.A - 2 * f, p.B - 2 * f, Math.max(R - f, 5)), agujeros: agujerosPerim(p.A - f, p.B - f, 10, 150, 10), t: 10, z: 10, color: ACERO },
-    { k: 'placa', nombre: 'Separador de agua', forma: rect(p.A - 2 * f + 20, p.B - 2 * f + 20, Math.max(R - f, 5)), t: 20, z: 25, color: INOX },
-  ], nota: 'Marco fabricado para separadores de agua (hoja 34A): anillo de refuerzo con taladros M10 sobre la chapa del casco y separador atornillado. A, B y R son dimensiones exteriores; B en vertical. Esquema.' };
+  ];
+  // cuatro pletinas de refuerzo (AH-36) soldadas al casco por dentro del hueco, con taladros M10 y la brida de acero inoxidable de 8 mm
+  for (const [sg, lado] of [[1, 'superior'], [-1, 'inferior']] as const) {
+    piezas.push({ k: 'placa', nombre: `Pletina de refuerzo ${lado} (C = ${c.C} mm, ${c.m} taladros M10)`, forma: rect(c.C, w), agujeros: hor, t, z: 10, color: ACERO, oy: sg * (p.B / 2 - w / 2 - 2) });
+  }
+  for (const [sg, lado] of [[1, 'derecha'], [-1, 'izquierda']] as const) {
+    piezas.push({ k: 'placa', nombre: `Pletina de refuerzo ${lado} (D = ${c.D} mm, ${c.n} taladros M10)`, forma: rect(w, c.D), agujeros: ver.map(h => ({ x: 0, y: h.x, d: h.d })), t, z: 10, color: ACERO, ox: sg * (p.A / 2 - w / 2 - 2) });
+  }
+  piezas.push({ k: 'placa', nombre: 'Separador de agua', forma: rect(p.A - 2 * w - 20, p.B - 2 * w - 20, Math.max(R - w, 5)), t: SEP.BRIDA_INOX * 2, z: 10 + t + SEP.BRIDA_INOX, color: INOX });
+  return { piezas, nota: `Marco para separadores de agua (hoja 34A): cuatro pletinas de refuerzo AH-36 de ${t} mm (C×D) soldadas al casco, con taladros M10 y separador atornillado. El ancho de pletina (${w} mm), la distancia al primer taladro (${SEP.BORDE} mm) y el paso orientativo (${SEP.PASO} mm) no figuran en el dibujo: son supuestos. Esquema.` };
 }
 
 /** Ensamblaje esquemático de una línea: cada elemento es un tramo a lo largo de Z con la sección que le corresponde (ilustrativo). */

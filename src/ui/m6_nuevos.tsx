@@ -5,7 +5,7 @@ import { Hoja, aviso, num, matRows } from './m6_reg';
 import { FilasBrida } from './m6_rel';
 import { useRemache } from './m6_juntas';
 import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
-import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaSeparador } from '../engine/escena3d_b';
+import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaSeparador, calcSeparador, SEP } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
 import { useDn } from './dimTrabajo';
 
@@ -385,17 +385,36 @@ export function CfCompuerta() {
 }
 
 // ======================= MARCO PARA SEPARADORES DE AGUA (34A) =======================
+const amarilloSep = (t: string) => <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{t}</td></tr>;
 export function SeparadorAgua() {
   const [sa, setSa] = usePS('sep.a', ''), [sb, setSb] = usePS('sep.b', ''), [sr, setSr] = usePS('sep.r', '');
+  const [sc, setSc] = usePS('sep.c', ''), [sd, setSd] = usePS('sep.d', ''), [sm, setSm] = usePS('sep.m', ''), [sn, setSn] = usePS('sep.n', '');
+  const dat = { A: num(sa) ?? 0, B: num(sb) ?? 0, R: num(sr) ?? 0, C: num(sc) ?? undefined, D: num(sd) ?? undefined, m: num(sm) ?? undefined, n: num(sn) ?? undefined };
+  const c = calcSeparador(dat), f1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
   return (
     <Hoja titulo="MARCO FABRICADO PARA SEPARADORES DE AGUA (DET. 34A-1 A 34A-4, TABLA 34A-1)">
       {fotoJ(fotoImg('sep-34a', 'Det. 34A-1 a 34A-4', '60%'))}
       <Row label="A · dimensión exterior (horizontal)" color={C.in} unit="mm">{inp(sa, setSa)}</Row>
       <Row label="B · dimensión exterior (vertical)" color={C.in} unit="mm">{inp(sb, setSb)}</Row>
       <Row label="R · radio exterior de esquina" color={C.in} unit="mm">{inp(sr, setSr)}</Row>
+      <Row label="C · pletina horizontal (opcional; vacío = automático)" color={C.in} unit="mm">{inp(sc, setSc)}</Row>
+      <Row label="D · pletina vertical (opcional; vacío = automático)" color={C.in} unit="mm">{inp(sd, setSd)}</Row>
+      <Row label="m · taladros M10 por pletina horizontal (opcional)" color={C.in} unit="uds">{inp(sm, setSm)}</Row>
+      <Row label="n · taladros M10 por pletina vertical (opcional)" color={C.in} unit="uds">{inp(sn, setSn)}</Row>
+      {c && <>
+        <Row label={'C · longitud pletina horizontal' + (c.auto.C ? ' (automático: tramo recto − 2×' + SEP.HOLG + ')' : '')} color={C.out} unit="mm">{f1(c.C)}</Row>
+        <Row label={'D · longitud pletina vertical' + (c.auto.D ? ' (automático: tramo recto − 2×' + SEP.HOLG + ')' : '')} color={C.out} unit="mm">{f1(c.D)}</Row>
+        <Row label={'m · taladros M10, pletinas superior e inferior' + (c.auto.m ? ' (automático, paso ≈ ' + SEP.PASO + ')' : '')} color={C.out} unit="uds">{String(c.m)}</Row>
+        <Row label={'n · taladros M10, pletinas laterales' + (c.auto.n ? ' (automático, paso ≈ ' + SEP.PASO + ')' : '')} color={C.out} unit="uds">{String(c.n)}</Row>
+        <Row label="X · distancia entre taladros extremos (horizontal)" color={C.mid} unit="mm">{f1(c.X)}</Row>
+        <Row label="Y · distancia entre taladros extremos (vertical)" color={C.mid} unit="mm">{f1(c.Y)}</Row>
+        <Row label="Paso entre taladros (horizontal / vertical)" color={C.mid} unit="mm">{f1(c.pasoX) + ' / ' + f1(c.pasoY)}</Row>
+        <Row label="Total de taladros M10 / tornillos M10 con arandela y casquillo" color={C.out} unit="uds">{String(2 * c.m + 2 * c.n)}</Row>
+      </>}
+      {amarilloSep('Los valores de C, D, X, Y, m y n no figuran en el dibujo 34A (la tabla 34A-1 solo lista materiales): se calculan con supuestos (ancho de pletina ' + SEP.ANCHO + ' mm, primer taladro a ' + SEP.BORDE + ' mm del extremo, paso ≈ ' + SEP.PASO + ' mm). Introduce C, D, m o n si los conoces.')}
       {mat([[1, '—', 'Separador de agua'], [2, '—', 'Chapa de acero AH-36, 10 mm de espesor'], [3, '—', 'Chapa de acero inoxidable AISI 316-L, 8 mm de espesor'], [4, '—', 'Casquillo aislante Korrex en nailon tipo II, n.º 879'], [5, '—', 'Arandela de plástico tipo Dubo, M10'], [6, '—', 'Tornillo de cabeza hexagonal de acero inoxidable M10×20']])}
-      {notaJ('Notas: 1.– La dimensión B se dispone en dirección vertical. 2.– Materiales: tabla 34A-1. 3.– Para los detalles no mostrados del separador, ver la información del proveedor. 4.– A, B y R son dimensiones exteriores.')}
-          <Fila3D id="sep" escena={escenaSeparador({ A: num(sa) ?? 1000, B: num(sb) ?? 800, R: num(sr) ?? 100 })} />
+      {notaJ('Notas: 1.– La dimensión B se dispone en dirección vertical. 2.– Materiales: tabla 34A-1. 3.– Para los detalles no mostrados del separador, ver la información del proveedor. 4.– A, B y R son dimensiones exteriores. 5.– Las pletinas son cuatro tramos independientes (C arriba y abajo, D a los lados), no un anillo continuo.')}
+          <Fila3D id="sep" escena={escenaSeparador({ A: dat.A || 1000, B: dat.B || 800, R: dat.R || 100, C: dat.C, D: dat.D, m: dat.m, n: dat.n })} />
     </Hoja>
   );
 }
