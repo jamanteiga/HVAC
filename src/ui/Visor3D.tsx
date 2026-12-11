@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Escena, Forma, Pieza } from '../engine/escena3d';
@@ -334,6 +334,11 @@ export function montarEscenas(items: ItemMontaje[]): Escena {
 export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const vista = useRef<((d: [number, number, number]) => void) | null>(null);
+  // Sección (plano de corte) y vista explosionada: se aplican sobre la escena ya construida, sin reconstruirla
+  const [corte, setCorte] = useState({ on: false, eje: 'z' as 'x' | 'y' | 'z', pos: 50, inv: false });
+  const [expl, setExpl] = useState(0);
+  const estado = useRef({ corte, expl }); estado.current = { corte, expl };
+  const aplicar = useRef<(() => void) | null>(null);
   useEffect(() => {
     const el = ref.current!; const W = () => el.clientWidth || 600;
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -343,6 +348,21 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(300, 400, 500); scene.add(d1);
     const d2 = new THREE.DirectionalLight(0xffffff, 0.8); d2.position.set(-400, -200, -300); scene.add(d2);
     const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); scene.add(grupo);
+    // explosión: cada pieza se aleja del centro del conjunto en la dirección de su propio centro
+    const box0 = new THREE.Box3().setFromObject(grupo), c0 = box0.getCenter(new THREE.Vector3());
+    const partes = grupo.children.map(o => { const b = new THREE.Box3().setFromObject(o); return { o, base: o.position.clone(), dir: b.getCenter(new THREE.Vector3()).sub(c0) }; });
+    const mats: THREE.Material[] = []; grupo.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { if (!mats.includes(x)) mats.push(x); }); });
+    const lados = new Map(mats.map(m => [m, m.side]));
+    renderer.localClippingEnabled = true;
+    const plano = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    aplicar.current = () => {
+      const { corte: k, expl: e } = estado.current;
+      partes.forEach(q => q.o.position.copy(q.base).addScaledVector(q.dir, e / 100));
+      const i = k.eje === 'x' ? 0 : k.eje === 'y' ? 1 : 2, lo = box0.min.getComponent(i), hi = box0.max.getComponent(i), v = lo + (hi - lo) * (k.pos / 100);
+      plano.normal.set(0, 0, 0).setComponent(i, k.inv ? 1 : -1); plano.constant = k.inv ? -v : v;
+      mats.forEach(m => { m.clippingPlanes = k.on ? [plano] : null; m.side = k.on ? THREE.DoubleSide : lados.get(m)!; m.needsUpdate = true; });
+    };
+    aplicar.current();
     const box = new THREE.Box3().setFromObject(grupo), c = box.getCenter(new THREE.Vector3()), tam = box.getSize(new THREE.Vector3()).length() || 500;
     const cam = new THREE.PerspectiveCamera(35, W() / alto, tam / 100, tam * 20);
     cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1, 0.7, 1.2) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
@@ -360,9 +380,21 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
       renderer.dispose(); renderer.domElement.remove();
     };
   }, [escena, alto]);
+  useEffect(() => { aplicar.current?.(); }, [corte, expl]);
+  const f = { fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 } as const;
   return <div>
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 6 }}>
       {VISTAS.map(v => <button key={v.n} type="button" onClick={() => vista.current?.(v.d)} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>{v.n}</button>)}
+    </div>
+    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', paddingBottom: 6, alignItems: 'center' }}>
+      <label style={f}><input type="checkbox" data-testid="corte-on" checked={corte.on} onChange={e => setCorte({ ...corte, on: e.target.checked })} />Sección</label>
+      {corte.on && <>
+        <select data-testid="corte-eje" value={corte.eje} onChange={e => setCorte({ ...corte, eje: e.target.value as 'x' | 'y' | 'z' })} style={{ fontSize: 12 }}><option value="x">Plano ⟂ X</option><option value="y">Plano ⟂ Y</option><option value="z">Plano ⟂ Z</option></select>
+        <input type="range" data-testid="corte-pos" min={0} max={100} value={corte.pos} onChange={e => setCorte({ ...corte, pos: +e.target.value })} style={{ width: 130 }} />
+        <label style={f}><input type="checkbox" checked={corte.inv} onChange={e => setCorte({ ...corte, inv: e.target.checked })} />Invertir</label>
+      </>}
+      <label style={f}>Explosión<input type="range" data-testid="expl" min={0} max={150} value={expl} onChange={e => setExpl(+e.target.value)} style={{ width: 130 }} /></label>
+      {(corte.on || expl > 0) && <button type="button" onClick={() => { setCorte({ ...corte, on: false }); setExpl(0); }} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>Restablecer</button>}
     </div>
     <div ref={ref} data-testid="visor3d" style={{ width: '100%', height: alto, borderRadius: 4, overflow: 'hidden', cursor: 'grab' }} />
     <div style={{ fontSize: 12, opacity: 0.7, padding: '4px 2px' }}>Arrastrar: girar · rueda: zoom · botón derecho: desplazar. Modelo esquemático generado con los datos del formulario.{escena.nota ? ' ' + escena.nota : ''}</div>
