@@ -339,6 +339,11 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
   const [expl, setExpl] = useState(0);
   const estado = useRef({ corte, expl }); estado.current = { corte, expl };
   const aplicar = useRef<(() => void) | null>(null);
+  // Medir: dos toques sobre el modelo (se imantan a vértices y puntos medios de aristas); cadena de medidas con ΔX/ΔY/ΔZ
+  const [midiendo, setMidiendo] = useState(false);
+  const [medidas, setMedidas] = useState<string[]>([]);
+  const midiendoRef = useRef(false); midiendoRef.current = midiendo;
+  const limpiarMedidas = useRef<(() => void) | null>(null);
   useEffect(() => {
     const el = ref.current!; const W = () => el.clientWidth || 600;
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -372,10 +377,40 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const noScroll = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchmove', noScroll, { passive: false }); el.addEventListener('touchstart', noScroll, { passive: false }); (cv.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; (el.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; el.style.userSelect = 'none'; (el.style as unknown as Record<string, string>).webkitUserSelect = 'none'; el.addEventListener('gesturestart', noScroll as EventListener);
     oc.update();
     vista.current = d => { cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
+    // ---- medir ----
+    const capa = new THREE.Group(); scene.add(capa);
+    const ray = new THREE.Raycaster(), rojo = 0xd62828, rad = tam * 0.008, snap = tam * 0.025;
+    const marca = (v: THREE.Vector3) => { const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 8), new THREE.MeshBasicMaterial({ color: rojo, depthTest: false })); m.position.copy(v); m.renderOrder = 10; capa.add(m); };
+    const etiqueta = (txt: string, v: THREE.Vector3) => {
+      const cn = document.createElement('canvas'); cn.width = 256; cn.height = 64; const g2 = cn.getContext('2d')!;
+      g2.fillStyle = 'rgba(255,255,255,0.92)'; g2.fillRect(0, 0, 256, 64); g2.strokeStyle = '#d62828'; g2.lineWidth = 3; g2.strokeRect(1.5, 1.5, 253, 61); g2.fillStyle = '#111'; g2.font = 'bold 30px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(txt, 128, 34);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cn), depthTest: false, sizeAttenuation: false })); sp.scale.set(0.2, 0.05, 1); sp.position.copy(v); sp.renderOrder = 11; capa.add(sp);
+    };
+    let pendiente: THREE.Vector3 | null = null;
+    limpiarMedidas.current = () => { pendiente = null; capa.children.slice().forEach(o => { capa.remove(o); const m = o as THREE.Mesh; m.geometry?.dispose?.(); }); setMedidas([]); };
+    const punto = (cx: number, cy: number) => {
+      const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam);
+      const h = ray.intersectObject(grupo, true).find(x => (x.object as THREE.Mesh).isMesh && x.face); if (!h) return null;
+      const pos = (h.object as THREE.Mesh).geometry.getAttribute('position'), f = h.face!, vs = [f.a, f.b, f.c].map(i => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(h.object.matrixWorld));
+      const cand = [...vs, ...[[0, 1], [1, 2], [2, 0]].map(([i, j]) => vs[i].clone().add(vs[j]).multiplyScalar(0.5))];
+      let best = h.point.clone(), bd = snap; cand.forEach(q => { const d = q.distanceTo(h.point); if (d < bd) { bd = d; best = q; } }); return best;
+    };
+    let down: [number, number] | null = null;
+    const onDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
+    const onUp = (e: PointerEvent) => {
+      if (!midiendoRef.current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
+      const q = punto(e.clientX, e.clientY); if (!q) return; marca(q);
+      if (!pendiente) { pendiente = q; return; }
+      const a = pendiente; pendiente = null; const d = q.clone().sub(a);
+      capa.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, q]), new THREE.LineBasicMaterial({ color: rojo, depthTest: false }))); capa.children[capa.children.length - 1].renderOrder = 10;
+      const f1 = (n: number) => n.toFixed(1).replace('.', ','); etiqueta(`${f1(d.length())} mm`, a.clone().add(q).multiplyScalar(0.5));
+      setMedidas(m => [...m, `${f1(d.length())} mm  (ΔX ${f1(Math.abs(d.x))} · ΔY ${f1(Math.abs(d.y))} · ΔZ ${f1(Math.abs(d.z))})`]);
+    };
+    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointerup', onUp);
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); el.removeEventListener('touchmove', noScroll); el.removeEventListener('touchstart', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
+      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointerup', onUp); limpiarMedidas.current = null; el.removeEventListener('touchmove', noScroll); el.removeEventListener('touchstart', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
       scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => x.dispose()); });
       renderer.dispose(); renderer.domElement.remove();
     };
@@ -393,10 +428,14 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
         <input type="range" data-testid="corte-pos" min={0} max={100} value={corte.pos} onChange={e => setCorte({ ...corte, pos: +e.target.value })} style={{ width: 130 }} />
         <label style={f}><input type="checkbox" checked={corte.inv} onChange={e => setCorte({ ...corte, inv: e.target.checked })} />Invertir</label>
       </>}
+      <button type="button" data-testid="medir" onClick={() => setMidiendo(v => !v)} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: midiendo ? '#d62828' : '#fff', color: midiendo ? '#fff' : '#000' }}>Medir</button>
+      {medidas.length > 0 && <button type="button" onClick={() => limpiarMedidas.current?.()} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>Borrar medidas</button>}
       <label style={f}>Explosión<input type="range" data-testid="expl" min={0} max={150} value={expl} onChange={e => setExpl(+e.target.value)} style={{ width: 130 }} /></label>
       {(corte.on || expl > 0) && <button type="button" onClick={() => { setCorte({ ...corte, on: false }); setExpl(0); }} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>Restablecer</button>}
     </div>
     <div ref={ref} data-testid="visor3d" style={{ width: '100%', height: alto, borderRadius: 4, overflow: 'hidden', cursor: 'grab' }} />
+    {midiendo && <div style={{ fontSize: 12, color: '#d62828', padding: '2px' }}>Medir: toca dos puntos del modelo (se imantan a esquinas y puntos medios de aristas). Girar sigue funcionando arrastrando.</div>}
+    {medidas.length > 0 && <div data-testid="medidas" style={{ fontSize: 12, padding: '2px' }}>{medidas.map((m, i) => <div key={i}>{i + 1}. {m}</div>)}</div>}
     <div style={{ fontSize: 12, opacity: 0.7, padding: '4px 2px' }}>Arrastrar: girar · rueda: zoom · botón derecho: desplazar. Modelo esquemático generado con los datos del formulario.{escena.nota ? ' ' + escena.nota : ''}</div>
   </div>;
 }
