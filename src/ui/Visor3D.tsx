@@ -346,12 +346,16 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const box = new THREE.Box3().setFromObject(grupo), c = box.getCenter(new THREE.Vector3()), tam = box.getSize(new THREE.Vector3()).length() || 500;
     const cam = new THREE.PerspectiveCamera(35, W() / alto, tam / 100, tam * 20);
     cam.position.copy(c).add((escena.piezas.some(q => q.k === 'placa') ? new THREE.Vector3(1, 0.7, 1.2) : new THREE.Vector3(0.8, 0.6, 1.1)).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(c);
-    const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.update();
+    const oc = new OrbitControls(cam, renderer.domElement); oc.target.copy(c); oc.enableDamping = true; oc.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    // iOS Safari: sin esto el arrastre con el dedo lo toma el desplazamiento de la página/diálogo y el modelo no gira
+    const cv = renderer.domElement; cv.style.touchAction = 'none'; cv.style.webkitUserSelect = 'none'; cv.style.userSelect = 'none'; el.style.touchAction = 'none'; el.style.overscrollBehavior = 'contain';
+    const noScroll = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchmove', noScroll, { passive: false }); el.addEventListener('gesturestart', noScroll as EventListener);
+    oc.update();
     vista.current = d => { cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
     let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose();
+      cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); el.removeEventListener('touchmove', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
       scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => x.dispose()); });
       renderer.dispose(); renderer.domElement.remove();
     };
