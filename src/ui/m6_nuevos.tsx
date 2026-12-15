@@ -305,21 +305,22 @@ function useCf() {
   </>;
   return { forma: forma as 'circ' | 'rect', A, B, area, filas };
 }
-const cf = (id: string, titulo: string, img: string, pie: string, longitud?: number) => function CF() {
+const cf = (id: string, titulo: string, img: string, pie: string, longitud?: number, div?: X.CfDiv) => function CF() {
   const c = useCf();
-  return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{c.filas}<FilasBrida pre="cfb" tipo={c.forma === 'circ' ? 'circular' : 'rectangular'} cExt={c.A} dExt={c.forma === 'circ' ? c.A : c.B} est0="si" /><Fila3D id={'cf-' + img} escena={escenaPenCF({ forma: c.forma, A: c.A ?? 0, B: c.B ?? undefined, area: c.area ?? 0.1, longitud })} />{notaJ(pie + ' ' + NOTAS_29)}</Hoja>);
+  const det = div && c.area != null ? X.cfDetalle(div, c.area) : null;
+  return (<Hoja titulo={titulo}>{fotoJ(fotoImg(img, id, '96%'))}{c.filas}{div && c.area != null && (!det || !det.hoja.startsWith(id.slice(5, 8))) && <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{`La sección libre (${fmt(c.area, 4)} m²) queda fuera del rango de esta hoja (${id.slice(5, 8)}): ${det ? `corresponde la hoja ${det.hoja}` : 'la hoja 29G solo cubre secciones > 0,02 m²'}.`}</td></tr>}<FilasBrida pre="cfb" tipo={c.forma === 'circ' ? 'circular' : 'rectangular'} cExt={c.A} dExt={c.forma === 'circ' ? c.A : c.B} est0="si" /><Fila3D id={'cf-' + img} escena={escenaPenCF({ forma: c.forma, A: c.A ?? 0, B: c.B ?? undefined, area: c.area ?? 0.1, longitud })} />{notaJ(pie + ' ' + NOTAS_29)}</Hoja>);
 };
-export const CfMamparoA1 = cf('Det. 29A-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29A)', 'cf-29a', 'Manguito de acero tipo 2 (espesor: tabla 29J-1) de 200 mm mínimo; aislamiento contra incendios A15 a A60 (hoja 23A); bridas tipo 2 y 3, 7 y 8 soldadas o remachadas (hojas 6A y 7A).', 200);
-export const CfMamparoA2 = cf('Det. 29B-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29B)', 'cf-29b', 'Manguito de acero tipo 2 de 900 mm mínimo, remachado. (1) Siempre que sea posible, la descentralización será igual a ambos lados.', 900);
-export const CfMamparoA3 = cf('Det. 29C-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29C)', 'cf-29c', 'Manguito de 900 mm mínimo y conducto cortafuegos de acero (tabla 29J-1). Para el aislamiento de la compuerta, ver la hoja 29K. (1) Siempre que sea posible, la descentralización será igual a ambos lados. (2) La compuerta cortafuegos se coloca en cualquier lado del mamparo. (3) El aislamiento contra incendios se extiende hasta la compuerta cortafuegos si es necesario.', 900);
-export const CfCubiertaA1 = cf('Det. 29D-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29D)', 'cf-29d', 'Manguito de acero tipo 2 de 200 mm mínimo, colocado enteramente por la cara inferior de la cubierta perforada.', 200);
-export const CfCubiertaA2 = cf('Det. 29E-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29E)', 'cf-29e', 'L1 + L2 = 900 mm mínimo.', 900);
-export const CfCubiertaA3 = cf('Det. 29F-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29F)', 'cf-29f', 'L1 + L2 = 900 mm mínimo. Para el aislamiento de la compuerta, ver la hoja 29K. (1) La compuerta se coloca del lado del mamparo. (2) El aislamiento contra incendios se extiende hasta la compuerta si es necesario. Conducto cortafuegos de acero: tabla 29J-1.', 900);
-export const CfMamparoB = cf('Det. 29G-1', 'PENETRACIÓN A TRAVÉS DE DIVISIÓN «B», SECCIÓN LIBRE > 0,02 m² (HOJA 29G)', 'cf-29g', 'Manguito de acero de 3 mm mínimo, 900 mm mínimo; plancha cortina sin holgura remachada al mamparo, de acero de 3 mm de espesor.', 900);
-const AIS_CLASE: Record<string, { ais: string; nombre: string; perno: string; esp: number }> = {
-  A15: { ais: '16822184', nombre: 'AF15 · USP 46/30', perno: '22138888', esp: 30 },
-  A30: { ais: '16822183', nombre: 'AF30 · USP 46/40', perno: '22138871', esp: 40 },
-  A60: { ais: '16824924', nombre: 'AF60 · USP 66/50', perno: '22138875', esp: 50 },
+export const CfMamparoA1 = cf('Det. 29A-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29A)', 'cf-29a', 'Manguito de acero tipo 2 (espesor: tabla 29J-1) de 200 mm mínimo; aislamiento contra incendios A15 a A60 (hoja 23A); bridas tipo 2 y 3, 7 y 8 soldadas o remachadas (hojas 6A y 7A).', 200, 'mamparoA');
+export const CfMamparoA2 = cf('Det. 29B-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29B)', 'cf-29b', 'Manguito de acero tipo 2 de 900 mm mínimo, remachado. (1) Siempre que sea posible, la descentralización será igual a ambos lados.', 900, 'mamparoA');
+export const CfMamparoA3 = cf('Det. 29C-1', 'PENETRACIÓN A TRAVÉS DE MAMPARO «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29C)', 'cf-29c', 'Manguito de 900 mm mínimo y conducto cortafuegos de acero (tabla 29J-1). Para el aislamiento de la compuerta, ver la hoja 29K. (1) Siempre que sea posible, la descentralización será igual a ambos lados. (2) La compuerta cortafuegos se coloca en cualquier lado del mamparo. (3) El aislamiento contra incendios se extiende hasta la compuerta cortafuegos si es necesario.', 900, 'mamparoA');
+export const CfCubiertaA1 = cf('Det. 29D-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE ≤ 0,02 m² (HOJA 29D)', 'cf-29d', 'Manguito de acero tipo 2 de 200 mm mínimo, colocado enteramente por la cara inferior de la cubierta perforada.', 200, 'cubiertaA');
+export const CfCubiertaA2 = cf('Det. 29E-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,02 m² Y ≤ 0,075 m² (HOJA 29E)', 'cf-29e', 'L1 + L2 = 900 mm mínimo.', 900, 'cubiertaA');
+export const CfCubiertaA3 = cf('Det. 29F-1', 'PENETRACIÓN A TRAVÉS DE CUBIERTA «A», SECCIÓN LIBRE > 0,075 m² (HOJA 29F)', 'cf-29f', 'L1 + L2 = 900 mm mínimo. Para el aislamiento de la compuerta, ver la hoja 29K. (1) La compuerta se coloca del lado del mamparo. (2) El aislamiento contra incendios se extiende hasta la compuerta si es necesario. Conducto cortafuegos de acero: tabla 29J-1.', 900, 'cubiertaA');
+export const CfMamparoB = cf('Det. 29G-1', 'PENETRACIÓN A TRAVÉS DE DIVISIÓN «B», SECCIÓN LIBRE > 0,02 m² (HOJA 29G)', 'cf-29g', 'Manguito de acero de 3 mm mínimo, 900 mm mínimo; plancha cortina sin holgura remachada al mamparo, de acero de 3 mm de espesor.', 900, 'mamparoB');
+const AIS_CLASE: Record<string, { ais: string; nombre: string; perno: string; perno3: string; esp: number }> = {
+  A15: { ais: '16822184', nombre: 'AF15 · USP 46/30', perno: '22138888', perno3: '3×40', esp: 30 },
+  A30: { ais: '16822183', nombre: 'AF30 · USP 46/40', perno: '22138871', perno3: '3×60', esp: 40 },
+  A60: { ais: '16824924', nombre: 'AF60 · USP 66/50', perno: '22138875', perno3: '3×80', esp: 50 },
 };
 export function CfSeleccion() {
   const [cl, setCl] = usePS<'A15' | 'A30' | 'A60'>('cf.cl', 'A60');
@@ -341,7 +342,7 @@ export function CfSeleccion() {
       <Row label="Espesor mínimo del acero (tabla 29J-1)" color={C.out} unit="mm" bold>{esp ?? ''}</Row>
       <Row label="Clase del aislamiento contra incendios (hoja 23A)" color={C.in} unit=""><select value={cl} onChange={e => setCl(e.target.value as 'A15' | 'A30' | 'A60')} style={selJ}><option>A15</option><option>A30</option><option>A60</option></select></Row>
       <Row label="Aislamiento: material · espesor (tabla 23A-1)" color={C.out} unit="" bold>{`${AIS_CLASE[cl].nombre} · ${AIS_CLASE[cl].esp} mm`}</Row>
-      <Row label="Perno de soldar para fijar el aislamiento" color={C.out} unit="" bold>{null}</Row>
+      <Row label="Perno de soldar para fijar el aislamiento" color={C.out} unit="" bold>{`Perno de soldar de acero sin ranura tipo IS ${AIS_CLASE[cl].perno3}`}</Row>
       <Row label="Compuerta cortafuegos: aislamiento de su envolvente" color={C.out} unit="" bold>{det?.compuerta ? 'Sí: ver hoja 29K (apartado «Aislamiento con compuerta cortafuegos»)' : det ? 'No hay compuerta: aislar el conducto según la hoja 23A' : ''}</Row>
       <Row label="Tapas de acceso en el conducto cortafuegos (nota 12)" color={C.out} unit="" bold>{det ? 'Evitarlas si es factible; si hacen falta, hoja 14A (tapa estanca de acero)' : ''}</Row>
       <FilasBrida pre="cfsb" tipo={forma === 'circ' ? 'circular' : 'rectangular'} cExt={A} dExt={forma === 'circ' ? A : B} est0="si" />

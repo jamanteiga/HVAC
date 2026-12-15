@@ -243,7 +243,7 @@ export function escenaPenCF(p: { forma: 'circ' | 'rect'; A: number; B?: number; 
   const piezas: Pieza[] = [
     { k: 'placa', nombre: 'Mamparo', forma: rect(p.A + 1400, B + 1400), hueco: f(p.A + 2 * e, B + 2 * e), t: 15, z: 0, color: ESTR },
     { k: 'tubo', nombre: `Manguito de acero tipo 2 (${e} mm)`, forma: f(p.A + 2 * e, B + 2 * e), pared: e, largo: L, z: 0, color: ACERO },
-    { k: 'tubo', nombre: 'Aislamiento A15–A60', forma: f(p.A + 2 * e + 100, B + 2 * e + 100), pared: 50, largo: L, z: 0, color: AISL },
+    ...[-1, 1].map(sd => ({ k: 'tubo' as const, nombre: `Aislamiento A15–A60 (lado ${sd < 0 ? '−' : '+'})`, forma: f(p.A + 2 * e + 100, B + 2 * e + 100), pared: 50, largo: (L - 15) / 2, z: sd * (7.5 + (L - 15) / 4), color: AISL })),
     { k: 'tubo', nombre: 'Conducto', forma: f(p.A, B), pared: 1, largo: L + 400, z: 0, color: DUCTO },
   ];
   return { piezas, nota: `Penetración cortafuegos (hojas 29A–29G): manguito de acero de ${e} mm (tabla 29J-1) y ${L} mm, con aislamiento, atravesando el mamparo (aquí vertical también para las cubiertas). Esquema.` };
