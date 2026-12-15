@@ -31,8 +31,39 @@ function Buscador({ ir }: { ir: (n: string) => void }) {
 }
 
 /** Módulo 7: penetración estructural. Apartados 7.1 a 7.5 (menú lateral, migas y fichas de arriba). */
+const PORTADA: Record<string, [string, string]> = {
+  '7.1': ['pen-estr-1', 'Distancia entre pasos, soldaduras y anillos de refuerzo (d ≥ dp, de ≥ 1/5 s).'],
+  '7.2': ['pn-ref1', 'Penetraciones (1 a 3) en baos y esloras: zonas roja/azul/gris, dp, b, de, dh, r, pletina.'],
+  '7.3': ['pn-tal-alas', 'Distancias de taladros en alas y marcos estructurales.'],
+  '7.4': ['pn-mamp', 'Mamparos, puertas, empotramientos y orificios grandes.'],
+  '7.5': ['pn-union', 'Penetraciones próximas a uniones de planchas (zonas 1, 2 y 3).'],
+};
+
+/** Portada del módulo 7: enlaces a los apartados, como la portada del 6. */
+function Portada7({ ir }: { ir: (n: string) => void }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
+      <Buscador ir={ir} />
+      <Card style={{ flexShrink: 0 }}><Title3>7 · Penetración estructural</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen, en las fichas o en el menú de la izquierda).</Text></Card>
+      <div data-testid="portada7" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12 }}>
+        {M7_SUBS.map(([n, ti]) => (
+          <Card key={n} role="button" tabIndex={0} data-testid={`portada-${n}`} onClick={() => ir(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir(n); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
+            <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img loading="lazy" decoding="async" src={`./img/${PORTADA[n][0]}.png`} alt={ti} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            </div>
+            <Text weight="semibold" size={400}>{`${n} · ${ti}`}</Text>
+            <Text size={200} style={{ color: 'var(--subtle)' }}>{PORTADA[n][1]}</Text>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Module7({ sub = '7.1' }: { sub?: string }) {
-  const s = M7_SUBS.some(x => x[0] === sub) ? sub : '7.1', tit = M7_SUBS.find(x => x[0] === s)![1], ir = useNav(x => x.setModule);
+  const ir = useNav(x => x.setModule);
+  if (sub === '7') return <TituloCtx.Provider value="7 · Penetración estructural"><Portada7 ir={ir} /></TituloCtx.Provider>;
+  const s = M7_SUBS.some(x => x[0] === sub) ? sub : '7.1', tit = M7_SUBS.find(x => x[0] === s)![1];
   const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
   return (
     <TituloCtx.Provider value={`${s} · ${tit}`}>
@@ -40,7 +71,7 @@ export function Module7({ sub = '7.1' }: { sub?: string }) {
         <Buscador ir={ir} />
         <Card style={{ flexShrink: 0 }}>
           <nav aria-label="Ruta" data-testid="migas7" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
-            <button type="button" style={enlace} title="Ir a 7.1" onClick={() => ir('7.1')}>7 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
+            <button type="button" style={enlace} title="Ir a la portada del 7" onClick={() => ir('7')}>7 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
             <Title3 aria-current="page">{s} · {tit}</Title3>
           </nav>
           <div className="no-print" data-testid="apartados7" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
