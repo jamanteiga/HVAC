@@ -3,6 +3,7 @@ import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
 import { Hoja, num } from './m6_reg';
+import { ConjuntoEstanco } from './m7_conjunto';
 import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
 import { escenaRefPrimario, escenaTaladro, escenaHuecoPuerta, escenaPenProximidad } from '../engine/escena3d_b';
 
@@ -290,6 +291,7 @@ export function NormaRefuerzos() {
       {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
         <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
         <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></React.Fragment>; })}
+      <ConjuntoEstanco pens={P.map(q => ({ A: q.Av, h: q.Dn, X: q.x ?? null, zona: q.zona, r: q.rEf ?? null }))} t={tN} ed={eN} L={L} H={Hn} />
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
       {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
       {P.some(q => q.zona === 'azul') && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}

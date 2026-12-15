@@ -9,6 +9,8 @@ import { escenaPenetracion, escenaJuntaCirc, escenaJuntaRect, escenaPenTipo1, es
 import { FilasBrida, useBridaPen } from './m6_rel';
 import { Ampliable, C, Fila3D, Grande, Row, cell, f1, field, fmt, fotoJ, nd, selJ } from './m6common';
 import { useDa, useDb, useDn } from './dimTrabajo';
+import { useNav } from '../nav';
+import { Button } from '@fluentui/react-components';
 import { SECCIONES } from './seccionesM6';
 import { BridaRectangular } from './m6_bridas';
 
@@ -40,6 +42,9 @@ export function PenetracionTipo2() {
   const g = useContext(Grande);
   const [tipo, setTipo] = usePS<PenTipo>('pen2.' + 'tipo', 'rectangular'), [c, setC] = useDa('pen2.' + 'c', ''), [d, setD] = useDb('pen2.' + 'd', ''), [thk, setThk] = usePS('pen2.' + 'thk', ''), [e1, setE1] = usePS('pen2.' + 'e1', ''), [ee, setEe] = usePS('pen2.' + 'ee', ''), [l, setL] = usePS('pen2.' + 'l', '');
   const [verBr, setVerBr] = usePS('pen2.verBr', '0');
+  // Enlace con 7.2 (refuerzo primario): nº de penetraciones y medidas del anillo exterior (A = C ext, h = D ext).
+  const [nPen, setNPen] = usePS('pen2.nPen', '1'), [, setPn] = usePS('pn.n', '1'), [, setPnT] = usePS('pn.t', ''), [, setPnLink] = usePS('pn.link', '0'), irNav = useNav(x => x.setModule);
+  const pnA = [usePS('pn.A', '')[1], usePS('pn.A2', '')[1], usePS('pn.A3', '')[1]], pnD = [usePS('pn.D', '')[1], usePS('pn.D2', '')[1], usePS('pn.D3', '')[1]];
   const circ = tipo === 'circular';
   const cc = parseNum(c), dd = parseNum(d), tv = thk ? Number(thk) : null, ladoA = cc != null && cc > 0 && tv != null ? cc + 2 * tv : null, ladoB = circ ? ladoA : dd != null && dd > 0 && tv != null ? dd + 2 * tv : null, e1v = e1 ? Number(e1) : null, eev = parseNum(ee), lv = parseNum(l);
   const r = penetracionTipo2({ tipo, c: cc != null && cc > 0 ? cc : null, d: circ || dd == null || dd <= 0 ? null : dd, e1: e1v, e: eev, l: lv });
@@ -91,6 +96,8 @@ export function PenetracionTipo2() {
             (8)(6)(3) Longitud mínima del anillo de penetración (det. 3D-1): 200 mm más el espesor e1 de la estructura que atraviesa (e1 = 8 → 208 mm), de modo que la brida quede a 100 mm como mínimo de la estructura; una brida irá suelta para fijar a la estructura.<br />
             (2) Para bridas ver hojas 6A y 7A.
           </td></tr>
+          {tipo === 'rectangular' && <tr><td colSpan={3} style={{ ...cell, fontSize: 14 }} data-testid="pen2-a-72"><b>Refuerzo primario (7.2)</b> · <label>nº de penetraciones: <select value={nPen} onChange={x => setNPen(x.target.value)} style={field}><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>{' '}
+            <Button appearance="primary" size="small" disabled={r.cExt == null || r.dExt == null || r.cMenorD} data-testid="btn-a-72" onClick={() => { const nn = Number(nPen) || 1; setPn(String(nn)); for (let i = 0; i < 3; i++) { pnA[i](i < nn && r.cExt != null ? String(r.cExt) : ''); pnD[i](i < nn && r.dExt != null ? String(r.dExt) : ''); } if (e1v != null) setPnT(String(e1v)); setPnLink('1'); irNav('7.2'); }} title="Lleva a 7.2 el número de penetraciones y el anillo exterior C × D como A × h, con t = e1. Después, 7.2 adapta C y D de esta ficha a la penetración que se considere.">Calcular en 7.2 →</Button></td></tr>}
           {tipo !== 'oval' && <tr><td colSpan={3} style={{ ...cell, fontSize: 14 }}><label style={{ cursor: 'pointer' }}><input type="checkbox" data-testid="pen2-ver-brida" checked={verBr === '1'} onChange={x => setVerBr(x.target.checked ? '1' : '0')} /> <b>Mostrar la brida {SECCIONES.find(x => x.sub === (circ ? 'brCirc2' : 'brRect3'))?.num} y el detalle de instalación (det. 3D-1)</b> · medidas de la brida, soldadura y posición respecto a la estructura</label></td></tr>}
           <Fila3D id="pen2" escena={r.cExt != null && r.dExt != null && e1v != null && r.e != null ? escenaPenetracion({ tipo, cExt: r.cExt, dExt: r.dExt, thk: tv ?? e1v, E: r.E, F: r.F, R: r.R, R1: r.R1, D3: r.D3, e: r.e, e1: e1v, L: r.L, bridas: brPz }) : null} />
         </tbody>
