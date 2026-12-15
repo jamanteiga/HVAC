@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
+
+describe('zonas L/10', () => {
+  it('A: rojo/azul/gris/azul/rojo', () => {
+    const z = zonasL('A', 1000)!;
+    expect(z.map(t => [t.zona, t.x0, t.x1])).toEqual([['roja', 0, 100], ['azul', 100, 300], ['gris', 300, 700], ['azul', 700, 900], ['roja', 900, 1000]]);
+  });
+  it('B con transversal en 500', () => {
+    const z = zonasL('B', 1000, 500)!;
+    expect(z.map(t => t.zona)).toEqual(['roja', 'azul', 'gris', 'azul', 'roja', 'azul', 'gris', 'azul', 'roja']);
+    expect(z[4]).toMatchObject({ x0: 400, x1: 600 });
+  });
+  it('B exige xt', () => { expect(zonasL('B', 1000)).toBeNull(); });
+  it('la penetración toma la zona más restrictiva que toca', () => {
+    const z = zonasL('A', 1000)!;
+    expect(zonaPenetracion(z, 500, 300)).toBe('gris');
+    expect(zonaPenetracion(z, 500, 500)).toBe('azul');
+    expect(zonaPenetracion(z, 500, 1000)).toBe('roja');
+  });
+});
+describe('refuerzo primario', () => {
+  const base = { H: 600, t: 8, D: 200, A: 300, s: 600, dp: 300, de: 120, b: 100, d: 10, r: 30, zona: 'gris' as const, comp: 'ninguna' as const };
+  it('cumple', () => { expect(refuerzoPrimario(base)!.est).toBe('ok'); });
+  it('azul limita D a H/3', () => { const r = refuerzoPrimario({ ...base, zona: 'azul', D: 250, A: 300 })!; expect(r.Dmax).toBe(200); expect(r.est).toBe('no'); });
+  it('roja no permite', () => { expect(refuerzoPrimario({ ...base, zona: 'roja' })!.est).toBe('no'); });
+  it('de entre 60 y s/5 → condicionado con corbata', () => { expect(refuerzoPrimario({ ...base, de: 80 })!.est).toBe('cond'); expect(refuerzoPrimario({ ...base, de: 50 })!.est).toBe('no'); });
+  it('d negativo hasta −30 con corbata', () => { expect(refuerzoPrimario({ ...base, d: -20 })!.est).toBe('cond'); expect(refuerzoPrimario({ ...base, d: -40 })!.est).toBe('no'); });
+  it('radio: D/8 con mín 25 y 0,2·D con pletina', () => {
+    expect(refuerzoPrimario(base)!.rMin).toBe(25);
+    expect(refuerzoPrimario({ ...base, comp: 'pletina', t1: 8, b1: 40 })!.rMin).toBe(40);
+  });
+  it('pletina: Sc ≥ 0,25·D·t', () => {
+    const r = refuerzoPrimario({ ...base, comp: 'pletina', t1: 10, b1: 40, r: 40 })!; // Sc = 400 ≥ 0,25·200·8 = 400
+    expect(r.b1Min).toBeCloseTo(40); expect(r.est).toBe('ok');
+    expect(refuerzoPrimario({ ...base, comp: 'pletina', t1: 10, b1: 39, r: 40 })!.est).toBe('no');
+  });
+  it('alternativa exige 60×6', () => { expect(refuerzoPrimario({ ...base, comp: 'alternativa', t1: 8, b1: 50, r: 40 })!.est).toBe('no'); });
+});
+describe('taladros', () => {
+  it('ala', () => {
+    expect(taladro({ elem: 'ala', dia: 12, canto: 12, soldadura: 20, alma: 20, refuerzo: 20, rayada: false })!.est).toBe('ok');
+    expect(taladro({ elem: 'ala', dia: 12, canto: 11, rayada: false })!.est).toBe('no');
+    expect(taladro({ elem: 'ala', dia: 10, canto: 10, rayada: true })!.est).toBe('no');
+  });
+  it('marco: 25 mm a soldadura y 30 mm a refuerzo', () => {
+    expect(taladro({ elem: 'marco', dia: 8, canto: 10, soldadura: 24, rayada: true })!.est).toBe('no');
+    expect(taladro({ elem: 'marco', dia: 8, canto: 10, soldadura: 25, refuerzo: 30, rayada: true })!.est).toBe('ok');
+  });
+});
+describe('mamparos, puertas, huecos y uniones', () => {
+  it('puertas', () => {
+    expect(puertaZonas(800, 2000)).toEqual({ L: 150, P: 300, grande: false });
+    expect(puertaZonas(900, 2000)).toEqual({ L: 250, P: 500, grande: true });
+  });
+  it('empotramiento', () => { expect(empotramiento(2000, 3000)).toEqual({ l20: 100, l10: 200, l210: 300 }); });
+  it('orificios grandes', () => { expect(orificioGrande(800, 400)!.zona).toBe('baja'); expect(orificioGrande(800, 600)!.zona).toBe('dos'); expect(orificioGrande(800, 900)!.zona).toBe('uno'); });
+  it('mamparo general', () => {
+    expect(mamparoGeneral({ D1: 100, D2: 200, borde: 150, refuerzo: 50, dp: 200, puntal: 200 })!.est).toBe('ok');
+    expect(mamparoGeneral({ D1: 100, dp: 99 })!.est).toBe('no');
+  });
+  it('uniones', () => {
+    expect(unionPlanchas({ dist: 60 })!.zona).toBe(1);
+    expect(unionPlanchas({ dist: 20 })!.est).toBe('no');
+    expect(unionPlanchas({ dist: 20, sigma: 100 })!.est).toBe('ok');
+    expect(unionPlanchas({ dist: 20, tubo: 6 })!.est).toBe('ok');
+    expect(unionPlanchas({ dist: 0 })!.zona).toBe(3);
+  });
+});

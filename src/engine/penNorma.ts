@@ -1,0 +1,124 @@
+/** Norma de geometría de las penetraciones en refuerzos primarios, taladros, mamparos, huecos y uniones de planchas. */
+export type Estado = 'ok' | 'cond' | 'no';
+export interface Regla { id: string; txt: string; valor: string; lim: string; est: Estado; nota?: string }
+const r1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+const ge = (v: number, l: number) => v >= l - 1e-9;
+export const estadoGlobal = (rs: Regla[]): Estado => rs.some(r => r.est === 'no') ? 'no' : rs.some(r => r.est === 'cond') ? 'cond' : 'ok';
+
+// ───────────────────────── Zonas a lo largo del refuerzo (casos A–D) ─────────────────────────
+export type CasoL = 'A' | 'B' | 'C' | 'D';
+export type Zona = 'roja' | 'azul' | 'gris';
+export interface Tramo { x0: number; x1: number; zona: Zona }
+/** Reparto del refuerzo de clara L en zonas roja / azul / gris.
+ *  A, C, D: rojo en el primer y último L/10, azul en el 2.º-3.º y 8.º-9.º, gris el resto.
+ *  B (con elemento transversal intermedio en xt): rojo en los extremos y ±L/10 del transversal, azul en el L/10 contiguo a cada rojo. */
+export function zonasL(caso: CasoL, L: number, xt?: number): Tramo[] | null {
+  if (!(L > 0)) return null;
+  const u = L / 10; let rojo: [number, number][], azul: [number, number][];
+  if (caso === 'B') {
+    if (xt == null || !(xt > 0 && xt < L)) return null;
+    rojo = [[0, u], [xt - u, xt + u], [L - u, L]];
+    azul = [[u, 2 * u], [xt - 2 * u, xt - u], [xt + u, xt + 2 * u], [L - 2 * u, L - u]];
+  } else { rojo = [[0, u], [L - u, L]]; azul = [[u, 3 * u], [L - 3 * u, L - u]]; }
+  const cortes = new Set<number>([0, L]);
+  for (const [a, b] of [...rojo, ...azul]) { cortes.add(Math.max(0, Math.min(L, a))); cortes.add(Math.max(0, Math.min(L, b))); }
+  const xs = [...cortes].sort((a, b) => a - b), out: Tramo[] = [];
+  for (let i = 0; i < xs.length - 1; i++) {
+    const m = (xs[i] + xs[i + 1]) / 2; if (xs[i + 1] - xs[i] < 1e-9) continue;
+    const zona: Zona = rojo.some(([a, b]) => m > a && m < b) ? 'roja' : azul.some(([a, b]) => m > a && m < b) ? 'azul' : 'gris';
+    const ult = out[out.length - 1];
+    if (ult && ult.zona === zona) ult.x1 = xs[i + 1]; else out.push({ x0: xs[i], x1: xs[i + 1], zona });
+  }
+  return out;
+}
+const PESO: Record<Zona, number> = { roja: 2, azul: 1, gris: 0 };
+/** Zona más restrictiva que toca la penetración, de ancho A y centro en x. */
+export function zonaPenetracion(tr: Tramo[], x: number, A: number): Zona {
+  let z: Zona = 'gris';
+  for (const t of tr) if (t.x1 > x - A / 2 + 1e-9 && t.x0 < x + A / 2 - 1e-9 && PESO[t.zona] > PESO[z]) z = t.zona;
+  return z;
+}
+
+export type Comp = 'ninguna' | 'pletina' | 'alternativa';
+export interface RefIn { H: number; t: number; D: number; A: number; s: number; dp: number; de: number; b: number; d: number; r: number; zona: Zona; comp: Comp; b1?: number; t1?: number }
+export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax: number; rMin: number; b1Min: number | null } | null {
+  const { H, D, A, s, zona } = p;
+  if (![H, D, A, s].every(v => isFinite(v) && v > 0)) return null;
+  const R: Regla[] = [], Dmax = zona === 'roja' ? 0 : zona === 'azul' ? H / 3 : H / 2;
+  R.push(zona === 'roja'
+    ? { id: 'zona', txt: 'Zona del refuerzo', valor: 'roja', lim: 'no se permite penetrar', est: 'no', nota: 'Supuesto: la norma solo da límites para zona gris y azul; en roja no se penetra.' }
+    : { id: 'D', txt: `D ≤ ${zona === 'azul' ? 'H/3 (zona azul)' : 'H/2 (zona gris)'}`, valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' : 'no' });
+  R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
+  R.push({ id: 'dp', txt: 'dp ≥ A (separación entre penetraciones)', valor: r1(p.dp), lim: `≥ ${r1(A)}`, est: ge(p.dp, A) ? 'ok' : 'no' });
+  const deMin = Math.max(s / 5, 75);
+  R.push({ id: 'de', txt: 'de ≥ s/5 (mín. 75 mm) al longitudinal', valor: r1(p.de), lim: `≥ ${r1(deMin)}`,
+    est: ge(p.de, deMin) ? 'ok' : ge(p.de, 60) ? 'cond' : 'no', nota: ge(p.de, deMin) ? undefined : ge(p.de, 60) ? 'de < s/5: se cierra el paso del longitudinal con corbata estanca (de mín. = 60 mm).' : 'Aun con corbata estanca, de mín. = 60 mm.' });
+  R.push({ id: 'b', txt: 'b ≥ 15 % H (al ala)', valor: r1(p.b), lim: `≥ ${r1(0.15 * H)}`, est: ge(p.b, 0.15 * H) ? 'ok' : 'no' });
+  R.push({ id: 'd', txt: 'd (dh) ≥ 0 al paso del longitudinal', valor: r1(p.d), lim: '≥ 0', est: p.d >= 0 ? 'ok' : p.d >= -30 ? 'cond' : 'no',
+    nota: p.d >= 0 ? undefined : p.d >= -30 ? 'd < 0: se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm).' : 'd por debajo de −30 mm.' });
+  const rBase = Math.max(D / 8, 25), rMin = p.comp === 'ninguna' ? rBase : Math.max(rBase, 0.2 * D);
+  R.push({ id: 'r', txt: p.comp === 'ninguna' ? 'r ≥ D/8 (mín. 25 mm)' : 'r ≥ máx(D/8, 25 mm; 0,2·D de la figura de compensación)', valor: r1(p.r), lim: `≥ ${r1(rMin)}`, est: ge(p.r, rMin) ? 'ok' : 'no' });
+  let b1Min: number | null = null;
+  if (p.comp !== 'ninguna') {
+    const t1 = p.t1 ?? NaN, b1 = p.b1 ?? NaN, Sp = D * p.t, Sc = 0.25 * Sp;
+    R.push({ id: 't1', txt: 't1 ≥ t (espesor del alma)', valor: r1(t1), lim: `≥ ${r1(p.t)}`, est: ge(t1, p.t) ? 'ok' : 'no' });
+    if (t1 > 0) b1Min = Sc / t1;
+    R.push({ id: 'Sc', txt: 'Sc = b1·t1 ≥ 0,25·Sp (Sp = D·t)', valor: r1(b1 * t1), lim: `≥ ${r1(Sc)}`, est: ge(b1 * t1, Sc) ? 'ok' : 'no', nota: b1Min != null ? `b1 mín. = ${r1(b1Min)} mm con t1 = ${r1(t1)} mm.` : undefined });
+    if (p.comp === 'alternativa') { R.push({ id: 'pl', txt: 'Pletina mínima 60×6', valor: `${r1(b1)}×${r1(t1)}`, lim: '≥ 60×6', est: ge(b1, 60) && ge(t1, 6) ? 'ok' : 'no' }); }
+  }
+  return { reglas: R, est: estadoGlobal(R), Dmax, rMin, b1Min };
+}
+
+// ───────────────────────── Taladros ─────────────────────────
+export type ElemT = 'ala' | 'marco';
+export interface TalIn { elem: ElemT; dia: number; canto: number; soldadura?: number; alma?: number; refuerzo?: number; rayada: boolean }
+export function taladro(p: TalIn): { reglas: Regla[]; est: Estado } | null {
+  if (!(p.dia > 0)) return null;
+  const R: Regla[] = [], ala = p.elem === 'ala', cMin = Math.max(p.dia, 10);
+  R.push({ id: 'canto', txt: 'Distancia al canto ≥ Ø del taladro (mín. 10 mm)', valor: r1(p.canto), lim: `≥ ${r1(cMin)}`, est: ge(p.canto, cMin) ? 'ok' : 'no' });
+  const sol = ala ? 20 : 25;
+  if (p.soldadura != null) R.push({ id: 'sol', txt: `Distancia a un cordón de soldadura ≥ ${sol} mm`, valor: r1(p.soldadura), lim: `≥ ${sol}`, est: ge(p.soldadura, sol) ? 'ok' : 'no' });
+  if (ala && p.alma != null) R.push({ id: 'alma', txt: 'Distancia al alma ≥ 20 mm', valor: r1(p.alma), lim: '≥ 20', est: ge(p.alma, 20) ? 'ok' : 'no' });
+  if (p.refuerzo != null) { const m = ala ? 20 : 30; R.push({ id: 'ref', txt: `Distancia a un refuerzo ≥ ${m} mm`, valor: r1(p.refuerzo), lim: `≥ ${m}`, est: ge(p.refuerzo, m) ? 'ok' : 'no' }); }
+  if (p.rayada) R.push({ id: 'ray', txt: 'En zona rayada: broca máx. 8 mm', valor: r1(p.dia), lim: '≤ 8', est: p.dia <= 8 ? 'ok' : 'no' });
+  return { reglas: R, est: estadoGlobal(R) };
+}
+
+// ───────────────────────── Mamparos, cubiertas y forro ─────────────────────────
+export function mamparoGeneral(p: { D1: number; D2?: number; borde?: number; refuerzo?: number; dp?: number; puntal?: number }): { reglas: Regla[]; est: Estado } | null {
+  if (!(p.D1 > 0)) return null;
+  const R: Regla[] = [], Dm = Math.max(p.D1, p.D2 ?? 0);
+  if (p.borde != null) R.push({ id: 'borde', txt: 'Distancia al borde (forro, cubierta o mamparo) ≥ 150 mm', valor: r1(p.borde), lim: '≥ 150', est: ge(p.borde, 150) ? 'ok' : 'no' });
+  if (p.refuerzo != null) R.push({ id: 'ref', txt: 'Distancia al refuerzo ≥ 50 mm (a cada lado)', valor: r1(p.refuerzo), lim: '≥ 50', est: ge(p.refuerzo, 50) ? 'ok' : 'no' });
+  if (p.dp != null) R.push({ id: 'dp', txt: 'dp ≥ D (entre dos penetraciones, D la mayor)', valor: r1(p.dp), lim: `≥ ${r1(Dm)}`, est: ge(p.dp, Dm) ? 'ok' : 'no' });
+  if (p.puntal != null) R.push({ id: 'pun', txt: 'Distancia al puntal ≥ 200 mm', valor: r1(p.puntal), lim: '≥ 200', est: ge(p.puntal, 200) ? 'ok' : 'no' });
+  return { reglas: R, est: estadoGlobal(R) };
+}
+/** Puertas y accesos: L = 150, P = 300 hasta 800×2000; L = 250, P = 500 por encima. */
+export function puertaZonas(B: number, H: number): { L: number; P: number; grande: boolean } | null {
+  if (!(B > 0 && H > 0)) return null;
+  const grande = B > 800 || H > 2000;
+  return grande ? { L: 250, P: 500, grande } : { L: 150, P: 300, grande };
+}
+/** Empotramiento de refuerzos primarios en mamparos: tramos L/20, L/10 y L2/10. */
+export function empotramiento(L: number, L2?: number): { l20: number; l10: number; l210: number | null } | null {
+  if (!(L > 0)) return null;
+  return { l20: L / 20, l10: L / 10, l210: L2 != null && L2 > 0 ? L2 / 10 : null };
+}
+/** Orificios de grandes dimensiones B×H: zona según H/B y distancias B/4, B/8, B/2. */
+export function orificioGrande(B: number, H: number): { zona: 'baja' | 'dos' | 'uno'; b2: number; b4: number; b8: number } | null {
+  if (!(B > 0 && H > 0)) return null;
+  return { zona: H <= B / 2 ? 'baja' : H < B ? 'dos' : 'uno', b2: B / 2, b4: B / 4, b8: B / 8 };
+}
+
+// ───────────────────────── Uniones de planchas ─────────────────────────
+export interface UnionOut { zona: 1 | 2 | 3; est: Estado; txt: string }
+/** dist = distancia libre del borde del paso a la unión soldada (≤ 0 si la cruza). Franja de 40 mm: se autoriza si σ VON MISES < 120 MPa o el tubo soldado tiene t ≥ 6 mm. */
+export function unionPlanchas(p: { dist: number; sigma?: number; tubo?: number }): UnionOut | null {
+  if (!isFinite(p.dist)) return null;
+  if (p.dist > 40) return { zona: 1, est: 'ok', txt: 'Zona 1: fuera de la franja de 40 mm, sin restricción.' };
+  if (p.dist <= 0) return { zona: 3, est: 'no', txt: 'Zona 3: el paso toca o cruza la unión; no se permite (supuesto: la norma no escribe la nota de esta zona).' };
+  const ok = (p.sigma != null && p.sigma < 120) || (p.tubo != null && p.tubo >= 6);
+  return ok ? { zona: 2, est: 'ok', txt: 'Zona 2 (franja de 40 mm): autorizada (σ VON MISES < 120 MPa o tubo soldado ≥ 6 mm).' }
+    : { zona: 2, est: 'no', txt: 'Zona 2 (franja de 40 mm): solo se autoriza si σ VON MISES < 120 MPa o el tubo soldado tiene t ≥ 6 mm.' };
+}
