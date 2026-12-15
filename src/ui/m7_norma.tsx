@@ -8,11 +8,20 @@ import { ConjuntoEstanco } from './m7_conjunto';
 import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
 import { escenaRefPrimario, escenaTaladro, escenaHuecoPuerta, escenaPenProximidad } from '../engine/escena3d_b';
 
-const PULSO = '@keyframes pnPulso{0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,.95)}50%{box-shadow:0 0 0 7px rgba(255,60,60,0)}}@keyframes pnParp{0%,100%{opacity:1}50%{opacity:.45}}.pn-mal{animation:pnPulso 1.1s infinite}.pn-mal-svg{animation:pnParp 1.1s infinite}.pn-clic{cursor:pointer}.pn-clic:hover rect{stroke:#000;stroke-width:2}';
+const PULSO = '@keyframes pnPulso{0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,.95)}50%{box-shadow:0 0 0 7px rgba(255,60,60,0)}}@keyframes pnParp{0%,100%{opacity:1}50%{opacity:.45}}.pn-mal{animation:pnPulso 1.1s infinite}.pn-mal-svg{animation:pnParp 1.1s infinite}.pn-clic{cursor:pointer}.pn-clic rect{transition:fill .35s}.pn-clic:hover rect,g[data-hl] rect{stroke:#1976d2;stroke-width:2.5}.pn-clic:hover,g[data-hl]{filter:drop-shadow(0 0 4px rgba(25,118,210,.8))}input[data-hl]{outline:3px solid #1976d2!important;box-shadow:0 0 0 5px rgba(25,118,210,.25)!important}tr:has(input[data-hl]){outline:2px solid #1976d2}@keyframes pnOk{0%{filter:drop-shadow(0 0 0 #2e7d32)}30%{filter:drop-shadow(0 0 9px #2e7d32)}100%{filter:none}}.pn-ok{animation:pnOk 1.3s}';
 const Estilo = () => <style>{PULSO + '@keyframes pnLatD{0%,100%{opacity:1}50%{opacity:.35}}[data-lat-on]{animation:pnLatD 1.4s ease-in-out infinite}'}</style>;
 const irA = (foco: string) => { const el = document.querySelector<HTMLInputElement>(`[data-foco="${foco}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); el.select(); } };
 const MAL: React.CSSProperties = { color: '#fff', background: '#d32f2f', border: '2px solid #8b0000', fontWeight: 800, outline: '2px solid #ff5252' };
-const inp = (v: string, set: (s: string) => void, ph = '', mal?: string | false, foco?: string) => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" data-foco={foco} className={mal ? 'pn-mal' : undefined} style={mal ? { ...field, ...MAL } : field} aria-invalid={mal ? true : undefined} title={mal || undefined} />;
+const setReal = (foco: string, val: string) => { const el = document.querySelector<HTMLInputElement>(`[data-foco="${foco}"]`); if (!el) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, val); el.dispatchEvent(new Event('input', { bubbles: true })); };
+const INFO_COTA: Record<string, string> = {
+  S: 'Separación entre longitudinales (dato). Referencia para de y dh.', H: 'Canto del refuerzo (dato).', t: 'Espesor t del alma (dato); es también el del anillo de refuerzo.', L: 'Clara del refuerzo (dato); fija las zonas roja, azul y gris.', xt: 'Distancia del origen de L al elemento transversal (dato opcional).',
+  X: 'Distancia del centro de la penetración al origen de L (dato).', A: 'Longitud de la penetración (dato). Reglas: A ≤ 2·h y dp ≥ A.', h: 'Altura de la penetración (dato). Máximo: H/2 en zona gris y H/3 en zona azul.',
+  D: 'Distancia de la plancha asociada al borde superior de la penetración: D = H − (b + h).', b: 'Distancia del borde inferior de la penetración al ala (calculada por norma).', dp: 'Distancia libre entre penetraciones contiguas: dp ≥ A (calculada).',
+  de: 'Distancia del anillo al longitudinal más próximo (calculada; de ≥ s/5, mínimo 60 mm con corbata estanca).', dh: 'Distancia vertical del cierre del longitudinal al borde superior de la penetración (calculada).',
+  r: 'Radio mínimo de las esquinas: mayor de D/8 (25 mm) y, con pletina, 0,2·D (calculado).',
+};
+const hlFig = (foco: string, on: boolean) => document.querySelectorAll(`[data-fig="${foco}"]`).forEach(g => (on ? g.setAttribute('data-hl', '1') : g.removeAttribute('data-hl')));
+const inp = (v: string, set: (s: string) => void, ph = '', mal?: string | false, foco?: string) => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" data-foco={foco} onMouseEnter={foco ? () => hlFig(foco, true) : undefined} onMouseLeave={foco ? () => hlFig(foco, false) : undefined} onFocus={foco ? () => hlFig(foco, true) : undefined} onBlur={foco ? () => hlFig(foco, false) : undefined} className={mal ? 'pn-mal' : undefined} style={mal ? { ...field, ...MAL } : field} aria-invalid={mal ? true : undefined} title={mal || undefined} />;
 const lista = (items: [string, string][]) => <tr><td colSpan={3} style={{ ...cellT, fontSize: 13 }}>{items.map(([k, t]) => <div key={k} style={{ marginBottom: 6 }}><b>{k}</b> {t}</div>)}</td></tr>;
 const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{t}</td></tr>;
 const vt = (t: string | undefined, ent = false) => (t ? { t, ent } : undefined);
@@ -47,6 +56,18 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string; pX?: string }
 const figGeom = (n: number) => { const Wp = 150, G = 120, h1 = 190, lf = (i: number) => h1 + i * (Wp + G), fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110; return { Wp, G, h1, lf, cx: (i: number) => lf(i) + Wp / 2, fin, webR, VW: Math.max(webR + 40, 700) }; };
 function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
+  const wrap = React.useRef<HTMLDivElement>(null), malRef = React.useRef<Record<string, string | undefined>>({}), prevMal = React.useRef<Record<string, string | undefined>>({});
+  const [pop, setPop] = React.useState<{ name: string; foco?: string; txt: string; x: number; y: number } | null>(null), [okSet, setOkSet] = React.useState<Set<string>>(new Set()), [pv, setPv] = React.useState('');
+  const abrir = (ev: React.MouseEvent<SVGGElement>, name: string, foco: string | undefined, txt: string) => {
+    const r = ev.currentTarget.getBoundingClientRect(), w = wrap.current?.getBoundingClientRect(); if (!w) return;
+    const el = foco ? document.querySelector<HTMLInputElement>(`[data-foco="${foco}"]`) : null;
+    setPv(el?.value ?? ''); setPop({ name, foco: el ? foco : undefined, txt, x: Math.min(Math.max(r.left - w.left + r.width / 2, 150), Math.max(150, w.width - 150)), y: r.bottom - w.top + 8 });
+  };
+  React.useEffect(() => { // pasa de rojo a correcto: destello verde
+    const nuevos = Object.keys(prevMal.current).filter(k => prevMal.current[k] && !malRef.current[k]);
+    prevMal.current = { ...malRef.current };
+    if (nuevos.length) { setOkSet(new Set(nuevos)); window.setTimeout(() => setOkSet(new Set()), 1400); }
+  });
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60;
   const Ln = num(L ?? '') ?? 0, nomLf = (i: number) => h1 + i * (Wp + G), webR = nomLf(n - 1) + Wp + (n === 1 ? Wp + G : 0) + 110;
   // A escala: si hay L y X, A de cada penetración, se dibuja con la misma escala que la clara L (coincide con el esquema de zonas).
@@ -64,7 +85,10 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
   const H2 = yX0 + 22 * nr + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm', mal?: string, foco?: string, azul = false) => {
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * fs * 0.55 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
-    return <g data-azul={azul ? name : undefined} data-fig={!azul && foco ? foco : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={fs} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
+    if (!azul) malRef.current[name] = mal;
+    const inter = !azul;
+    return <g data-azul={azul ? name : undefined} data-fig={!azul && foco ? foco : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${inter ? 'pn-clic ' : ''}${!azul && okSet.has(name) ? 'pn-ok' : ''}`}
+      onClick={inter ? ev => abrir(ev, name, foco, t) : undefined} onMouseEnter={inter && foco ? () => { document.querySelector(`[data-foco="${foco}"]`)?.setAttribute('data-hl', '1'); } : undefined} onMouseLeave={inter && foco ? () => { document.querySelector(`[data-foco="${foco}"]`)?.removeAttribute('data-hl'); } : undefined}>{inter ? <title>{mal ?? 'Pulsa para ver el detalle'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={fs} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
   };
   const RJ = '#d32f2f';
   const T: React.ReactNode[] = []; // las etiquetas se dibujan al final, por encima de todas las líneas
@@ -78,7 +102,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
   const ln = (x1: number, y1: number, x2: number, y2: number, mal = false) => <line x1={x1} x2={x2} y1={y1} y2={y2} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 1.6 : 0.5} strokeDasharray="3 3" className={mal ? 'pn-mal-svg' : undefined} />;
   const hole = (x: number, dash = false, w = Wp, yt = 150, yb = yB) => <g><rect x={x} y={yt} width={w} height={yb - yt} rx={Math.min(22, w / 4, (yb - yt) / 4)} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={dash ? '5 4' : undefined} /><rect x={x + 7} y={yt + 7} width={Math.max(4, w - 14)} height={Math.max(4, yb - yt - 14)} rx={Math.min(16, w / 4, (yb - yt) / 4)} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={dash ? '5 4' : undefined} /></g>;
   const ext = (x: number, ya: number, yb: number, mal = false) => ln(x, ya, x, yb, mal);
-  return <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 960, background: '#fff', display: 'block' }} data-testid="fig-ref">
+  const svg = <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 960, background: '#fff', display: 'block' }} data-testid="fig-ref">
     <defs><marker id="fa" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker><marker id="far" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d32f2f" /></marker></defs>
     <rect x={x0} y={yP} width={webR - x0} height={yF - yP} fill="#fff" stroke="#000" strokeWidth={1.2} />
     <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
@@ -87,10 +111,10 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
     {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB)}</g>)}
     {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB)}
     {/* S */}
-    {conLong && <g>    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true)}</g>}
+    {conLong && <g>    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true, 'm', undefined, 'S')}</g>}
     {/* H y b */}
     {ext(56, yP - 5, yP - 5)}<line x1={x0} x2={50} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={x0} x2={50} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-    {vd(56, yP - 5, yF + 5)}{tg(56, (yP + yF) / 2, 'H', H, true)}
+    {vd(56, yP - 5, yF + 5)}{tg(56, (yP + yF) / 2, 'H', H, true, 'm', undefined, 'H')}
     <line x1={lf(0)} x2={144} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(0)} x2={144} y1={yF} y2={yF} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
     {vd(150, yB, yF)}{tg(150, (yB + yF) / 2, 'b', b)}
     {/* de y dh */}
@@ -105,13 +129,13 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
       {vd(lf(i) - 14, yTs[i], yB, !!q.mH)}{hueco(i) < wTag(`h${i + 1}`, q.D) + 26 ? <>{tgv(lf(i) - 25, (yTs[i] + yB) / 2, `h${i + 1}`, q.D, true, 'm', q.mH, `h${i + 1}`)}{q.pH && tgv(lf(i) - 46, (yTs[i] + yB) / 2, `h${i + 1}`, q.pH, false, 'm', undefined, undefined, true)}</> : <>{tg(lf(i) - 20, yTm(i), `h${i + 1}`, q.D, true, 'e', q.mH, `h${i + 1}`)}{q.pH && tg(lf(i) - 20, yTm(i) + 22, `h${i + 1}`, q.pH, false, 'e', undefined, undefined, true)}</>}
       {/* A */}
       {ext(lf(i), yB, yA, !!q.mA)}{ext(lf(i) + wp(i), yB, yA, !!q.mA)}{hd(lf(i), lf(i) + wp(i), yA, false, !!q.mA)}{tg(cx(i), yA, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}{q.pA && tg(cx(i), yA + 21, `A${i + 1}`, q.pA, false, 'm', undefined, undefined, true)}
-      {!estrecho && <>{tg(cx(i), esc ? (yTs[i] + yB) / 2 - 20 : 180, 'r', q.r)}{tg(cx(i), esc ? (yTs[i] + yB) / 2 : 200, `h${i + 1}`, q.hmax)}{i === 0 && tg(cx(0), esc ? (yTs[0] + yB) / 2 + 20 : 220, 't (anillo)', t, true)}</>}
+      {!estrecho && <>{tg(cx(i), esc ? (yTs[i] + yB) / 2 - 20 : 180, 'r', q.r)}{tg(cx(i), esc ? (yTs[i] + yB) / 2 : 200, `h${i + 1}`, q.hmax)}{i === 0 && tg(cx(0), esc ? (yTs[0] + yB) / 2 + 20 : 220, 't (anillo)', t, true, 'm', undefined, 't')}</>}
       {(i < n - 1 || n === 1) && <g>{ext(lf(i) + wp(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{ext(lf(i) + wp(i) + gapR(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{hd(lf(i) + wp(i), lf(i) + wp(i) + gapR(i), yDp, false, !!q.mDp)}{tg(lf(i) + wp(i) + gapR(i) / 2, esc && wTag(`dp${i + 1}`, q.dp) > gapR(i) - 4 ? yDp + 11 : yDp, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
       {ext(cx(i), yB, yX0 + 22 * i, !!q.mX)}{hd(x0, cx(i), yX0 + 22 * i, false, !!q.mX)}{tg((x0 + cx(i)) / 2, yX0 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tg(cx(i) + 16, yX0 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
     </g>)}
     {xt != null && <g data-testid="fig-xt"><line x1={xtx} x2={xtx} y1={yP} y2={yF} stroke="#000" strokeWidth={3} strokeDasharray={xtOk ? undefined : '6 4'} opacity={0.75} /><text x={xtx - 6} y={yP + 14} fontSize={10} textAnchor="end">elemento transversal</text>
-      {ext(xtx, yF, yX0 + 22 * n)}{hd(x0, xtx, yX0 + 22 * n)}{tg((x0 + xtx) / 2, yX0 + 22 * n, 'xt', xtOk ? xt : undefined, true)}</g>}
-    {ext(x0, yF, yX0 + 22 + 22 * nr)}{ext(webR, yF, yX0 + 22 + 22 * nr)}{hd(x0, webR, yX0 + 22 + 22 * nr)}{tg((x0 + webR) / 2, yX0 + 22 + 22 * nr, 'L', L, true)}
+      {ext(xtx, yF, yX0 + 22 * n)}{hd(x0, xtx, yX0 + 22 * n)}{tg((x0 + xtx) / 2, yX0 + 22 * n, 'xt', xtOk ? xt : undefined, true, 'm', undefined, 'xt')}</g>}
+    {ext(x0, yF, yX0 + 22 + 22 * nr)}{ext(webR, yF, yX0 + 22 + 22 * nr)}{hd(x0, webR, yX0 + 22 + 22 * nr)}{tg((x0 + webR) / 2, yX0 + 22 + 22 * nr, 'L', L, true, 'm', undefined, 'L')}
     {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = yX0 + 22 * nr, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
       return <g key={k}>{ext(xa, yP, y)}{ext(xb, yP, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
       <text x={x0 - 8} y={yX0 + 22 * nr + 4} fontSize={10} textAnchor="end">zonas</text></g>}
@@ -124,6 +148,16 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
       </g>; })()}
     {T}
   </svg>;
+  const base = pop ? pop.name.replace(/ \(.*\)$/, '').replace(/\d+$/, '') : '', malP = pop ? malRef.current[pop.name] : undefined;
+  return <div ref={wrap} style={{ position: 'relative' }}>{svg}
+    {pop && <div data-testid="pop-cota" role="dialog" style={{ position: 'absolute', left: pop.x, top: pop.y, transform: 'translateX(-50%)', width: 290, zIndex: 30, background: '#fff', color: '#111', border: `2px solid ${malP ? '#d32f2f' : '#1976d2'}`, borderRadius: 8, boxShadow: '0 6px 18px rgba(0,0,0,.25)', padding: '8px 10px', fontSize: 13 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 14 }}>{pop.foco ? `${pop.name} = ${pv || '—'}` : pop.txt}</b><button type="button" aria-label="Cerrar" onClick={() => setPop(null)} style={{ border: 'none', background: 'transparent', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button></div>
+      <div style={{ margin: '4px 0' }}>{INFO_COTA[base] ?? 'Cota del dibujo.'}</div>
+      {pop.foco && <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '6px 0' }}><label>Valor:</label><input data-testid="pop-input" autoFocus value={pv} inputMode="decimal" onChange={e => { setPv(e.target.value); setReal(pop.foco!, e.target.value); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setPop(null); }} style={{ ...field, width: 90, border: `2px solid ${malP ? '#d32f2f' : '#2e7d32'}`, background: malP ? '#ffebee' : '#e8f5e9', transition: 'background .3s, border-color .3s' }} /><span style={{ opacity: .7 }}>mm</span></div>}
+      <div style={{ fontWeight: 700, color: malP ? '#d32f2f' : '#2e7d32' }}>{malP ? `✗ ${malP}` : '✓ Sin incumplimientos'}</div>
+      {pop.foco && <div style={{ marginTop: 6 }}><button type="button" onClick={() => { const f = pop.foco!; setPop(null); irA(f); }} style={{ border: '1px solid #888', borderRadius: 4, background: '#f5f5f5', cursor: 'pointer', padding: '2px 8px' }}>Ir a la tabla</button></div>}
+    </div>}
+  </div>;
 }
 
 // ───────────────────────── Refuerzos primarios ─────────────────────────
@@ -262,12 +296,12 @@ export function NormaRefuerzos() {
         </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
-      <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
-      {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (opcional: vacío si no hay)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
+      <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL, '', false, 'L')}</Row>
+      {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (opcional: vacío si no hay)" color={C.in} unit="mm">{inp(xts, setXt, '', false, 'xt')}</Row>}
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
-      <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
-      <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
-      <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS)}</Row>
+      <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH, '', false, 'H')}</Row>
+      <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
+      <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
         <Row label={`A${q.i + 1} · longitud de la penetración ${q.i + 1}`} color={q.mA ? '#d32f2f' : C.in} unit="mm">{inp(q.A[0], q.A[1], "", q.mA, `A${q.i + 1}`)}</Row>
