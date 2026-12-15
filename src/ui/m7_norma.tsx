@@ -103,7 +103,7 @@ export function NormaRefuerzos() {
   const ests = P.map(q => q.m.est), est: N.Estado | null = reglasAll.some(r => r.est === 'no') || ests.includes('no') ? 'no' : ests.includes(null) ? null : ests.includes('cond') ? 'cond' : 'ok';
   const m1 = P[0], D1v = m1.e;
   const hayRoja = P.some(q => q.zona === 'roja'), todasCaben = P.every(q => q.cabe && q.Av > 0);
-  const escena = !hayRoja && todasCaben && (n === 1 || colocar) && sep.every(r => r.est !== 'no') ? escenaRefPrimario({ H: Hn, t: num(t) || 8, tr: tr && colocar ? tr : undefined, pens: P.map(q => ({ A: q.Av, D: q.Dn, D1: Math.round((q.e ?? 0) * 10) / 10, r: q.rEf ?? 25, x: q.x ?? undefined, zona: (q.zona ?? 'gris') as N.Zona, b1: q.pl && q.m.b1Min ? q.m.b1Min : undefined, t1: q.pl && q.m.t1 ? q.m.t1 : undefined })) }) : null;
+  const escena = !hayRoja && todasCaben && (n === 1 || colocar) && sep.every(r => r.est !== 'no') ? escenaRefPrimario({ H: Hn, t: num(t) || 8, tr: tr && colocar ? tr : undefined, pens: P.map(q => ({ A: q.Av, D: q.Dn, D1: Math.round((q.e ?? 0) * 10) / 10, r: q.rEf ?? 25, x: q.x ?? undefined, zona: (q.zona ?? 'gris') as N.Zona })) }) : null;
   const mq = (nm: string, v: number | null, pre = '') => (v != null ? q(nm, pre + f(v)) : undefined), fv = (v: number | null, pre = '') => (v != null ? pre + f(v) : '');
   const m = m0, D = m1.D[0], A = m1.A[0];
   const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
