@@ -51,8 +51,8 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
   const xs = pens.slice(0, n).map(q => num(q.X ?? '')), As = pens.slice(0, n).map(q => num(q.A ?? '')), esc = Ln > 0 && xs.every(v => v != null) && As.every(v => v != null && v > 0) && Hn_ > 0 && Ds.every(v => v != null && v > 0);
   const kEsc = (webR - x0) / Ln, wp = (i: number) => (esc ? As[i]! * kEsc : Wp), cx = (i: number) => (esc ? x0 + xs[i]! * kEsc : nomLf(i) + Wp / 2), lf = (i: number) => cx(i) - wp(i) / 2;
   // Vertical a la misma escala que la horizontal: ancho del alma = H·k; el borde inferior de todos los anillos está a b del ala; el superior a D1 de la plancha asociada.
-  const yF = esc ? yP + Hn_ * kEsc : 300, yB = esc ? yF - bN * kEsc : 240, yTs = Array.from({ length: n }, (_, i) => (esc ? yB - Ds[i]! * kEsc : 150)), yT = Math.min(...yTs), yX0 = yF + (esc ? 56 : 30);
-  const yA = esc ? yF + 26 : 268, hpx = yTs.map(y => yB - y), yDp = esc ? yB - 10 : 218, yDe = Math.min(132, yT - 14), yTm = (i: number) => (esc ? yTs[i] + 10 : 172);
+  const yF = esc ? yP + Hn_ * kEsc : 300, yB = esc ? yF - bN * kEsc : 240, yTs = Array.from({ length: n }, (_, i) => (esc ? yB - Ds[i]! * kEsc : 150)), yT = Math.min(...yTs), yX0 = yF + (esc ? 98 : 30);
+  const yA = esc ? yF + 26 : 268, hpx = yTs.map(y => yB - y), yDp = esc ? yF + 68 : 218, yDe = Math.min(132, yT - 14), yTm = (i: number) => (esc ? yTs[i] + 10 : 172);
   const gapR = (i: number) => (i < n - 1 ? lf(i + 1) - (lf(i) + wp(i)) : esc ? wp(i) : G), fin = lf(n - 1) + wp(n - 1);
   const stif = esc ? [Math.max(x0 + 12, lf(0) - 35), ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + wp(i) + lf(i + 1)) / 2), Math.min(webR - 12, fin + 35)] : [lf(0) - 55, ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + wp(i) + lf(i + 1)) / 2), fin + 55];
   const estrecho = esc && (Math.min(...Array.from({ length: n }, (_, i) => wp(i))) < 100 || Math.min(...hpx) < 70); // anillos estrechos: r, h máx. y t salen solo en la tabla para que la figura siga legible
@@ -63,6 +63,11 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
     return <g data-azul={azul ? name : undefined} data-fig={!azul && foco ? foco : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={fs} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
   };
   const RJ = '#d32f2f';
+  const T: React.ReactNode[] = []; // las etiquetas se dibujan al final, por encima de todas las líneas
+  const tg = (...a: Parameters<typeof tag>) => { T.push(<g key={T.length}>{tag(...a)}</g>); return null; };
+  const tgv = (...a: Parameters<typeof tag>) => { T.push(<g key={T.length} transform={`rotate(-90 ${a[0]} ${a[1]})`}>{tag(...a)}</g>); return null; };
+  const wTag = (nm: string, v?: string) => (v ? `${nm} = ${v}` : nm).length * fs * 0.55 + 10;
+  const hueco = (i: number) => (i === 0 ? 1e9 : lf(i) - (lf(i - 1) + wp(i - 1))); // hueco libre a la izquierda del anillo i
   const fz = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
   const hd = (xa: number, xb: number, y: number, dash = false, mal = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} strokeDasharray={dash ? '3 3' : undefined} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
   const vd = (x: number, ya: number, yb: number, mal = false) => <line x1={x} x2={x} y1={ya} y2={yb} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
@@ -78,30 +83,29 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
     {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB)}</g>)}
     {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB)}
     {/* S */}
-    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tag((stif[0] + stif[1]) / 2, 28, 'S', S, true)}
+    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true)}
     {/* H y b */}
     {ext(56, yP - 5, yP - 5)}<line x1={x0} x2={50} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={x0} x2={50} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-    {vd(56, yP - 5, yF + 5)}{tag(56, (yP + yF) / 2, 'H', H, true)}
+    {vd(56, yP - 5, yF + 5)}{tg(56, (yP + yF) / 2, 'H', H, true)}
     <line x1={lf(0)} x2={144} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(0)} x2={144} y1={yF} y2={yF} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-    {vd(150, yB, yF)}{tag(150, (yB + yF) / 2, 'b', b)}
+    {vd(150, yB, yF)}{tg(150, (yB + yF) / 2, 'b', b)}
     {/* de y dh */}
-    {ext(fin, yDe, yT + 40)}{ext(stif[stif.length - 1], 96, yDe + 6)}{hd(fin, stif[stif.length - 1], yDe)}{tag((fin + stif[stif.length - 1]) / 2, yDe, 'de', de, false, 'm')}
+    {ext(fin, yDe, yT + 40)}{ext(stif[stif.length - 1], 96, yDe + 6)}{hd(fin, stif[stif.length - 1], yDe)}{tg((fin + stif[stif.length - 1]) / 2, yDe, 'de', de, false, 'm')}
     <line x1={fin - 20} x2={stif[stif.length - 1] + 20} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={stif[stif.length - 1] + 9} x2={stif[stif.length - 1] + 20} y1={96} y2={96} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-    {vd(stif[stif.length - 1] + 14, 96, yT)}{tag(stif[stif.length - 1] + 20, (96 + yT) / 2 - 4, 'dh', dh, false, 's')}
+    {vd(stif[stif.length - 1] + 14, 96, yT)}{tg(stif[stif.length - 1] + 20, (96 + yT) / 2 - 4, 'dh', dh, false, 's')}
     {pens.slice(0, n).map((q, i) => <g key={i}>
-      {/* e: de la plancha asociada al borde superior de la penetración */}
-      <line x1={lf(i) + wp(i) - 30} x2={lf(i) + wp(i) + 24} y1={yTs[i]} y2={yTs[i]} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(i) + wp(i) + 6} x2={lf(i) + wp(i) + 24} y1={yP} y2={yP} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-      {vd(lf(i) + wp(i) + 18, yP, yTs[i])}{tag(lf(i) + wp(i) + 12, Math.max(yP + 14, (yP + yTs[i]) / 2), `D${SB[i]}`, q.e, false, 'e')}
+      {/* D1: de la plancha asociada al borde superior de la penetración (misma línea vertical que h, encadenadas) */}
+      {vd(lf(i) - 14, yP, yTs[i])}{tg(lf(i) - 6, Math.min(Math.max(yP + 14, (yP + yTs[i]) / 2), yTs[i] - 11), `D${SB[i]}`, q.e, false, 's')}
       {/* D: altura de la penetración */}
       {ln(lf(i) - 24, yTs[i], lf(i) + 30, yTs[i], !!q.mH)}{ln(lf(i) - 24, yB, lf(i) + 30, yB, !!q.mH)}
-      {vd(lf(i) - 14, yTs[i], yB, !!q.mH)}{tag(esc ? lf(i) - 20 : lf(i) - 14, yTm(i), `h${i + 1}`, q.D, true, esc ? 'e' : 'm', q.mH, `h${i + 1}`)}{q.pH && tag(esc ? lf(i) - 20 : lf(i) - 14, yTm(i) + 22, `h${i + 1}`, q.pH, false, esc ? 'e' : 'm', undefined, undefined, true)}
+      {vd(lf(i) - 14, yTs[i], yB, !!q.mH)}{hueco(i) < wTag(`h${i + 1}`, q.D) + 26 ? <>{tgv(lf(i) - 14, (yTs[i] + yB) / 2, `h${i + 1}`, q.D, true, 'm', q.mH, `h${i + 1}`)}{q.pH && tgv(lf(i) - 36, (yTs[i] + yB) / 2, `h${i + 1}`, q.pH, false, 'm', undefined, undefined, true)}</> : <>{tg(lf(i) - 20, yTm(i), `h${i + 1}`, q.D, true, 'e', q.mH, `h${i + 1}`)}{q.pH && tg(lf(i) - 20, yTm(i) + 22, `h${i + 1}`, q.pH, false, 'e', undefined, undefined, true)}</>}
       {/* A */}
-      {ext(lf(i), yB, yA, !!q.mA)}{ext(lf(i) + wp(i), yB, yA, !!q.mA)}{hd(lf(i), lf(i) + wp(i), yA, false, !!q.mA)}{tag(cx(i), yA, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}{q.pA && tag(cx(i), yA + 21, `A${i + 1}`, q.pA, false, 'm', undefined, undefined, true)}
-      {!estrecho && <>{tag(cx(i), 180, 'r', q.r)}{tag(cx(i), 200, `h${i + 1}`, q.hmax)}{i === 0 && tag(cx(0), 220, 't (anillo)', t, true)}</>}
-      {(i < n - 1 || n === 1) && <g>{ext(lf(i) + wp(i), yDp - 12, yDp, !!q.mDp)}{ext(lf(i) + wp(i) + gapR(i), yDp - 12, yDp, !!q.mDp)}{hd(lf(i) + wp(i), lf(i) + wp(i) + gapR(i), yDp, false, !!q.mDp)}{tag(lf(i) + wp(i) + gapR(i) / 2, yDp, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
-      {ext(cx(i), yB, yX0 + 22 * i, !!q.mX)}{hd(x0, cx(i), yX0 + 22 * i, false, !!q.mX)}{tag((x0 + cx(i)) / 2, yX0 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tag(cx(i) + 16, yX0 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
+      {ext(lf(i), yB, yA, !!q.mA)}{ext(lf(i) + wp(i), yB, yA, !!q.mA)}{hd(lf(i), lf(i) + wp(i), yA, false, !!q.mA)}{tg(cx(i), yA, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}{q.pA && tg(cx(i), yA + 21, `A${i + 1}`, q.pA, false, 'm', undefined, undefined, true)}
+      {!estrecho && <>{tg(cx(i), esc ? (yTs[i] + yB) / 2 - 20 : 180, 'r', q.r)}{tg(cx(i), esc ? (yTs[i] + yB) / 2 : 200, `h${i + 1}`, q.hmax)}{i === 0 && tg(cx(0), esc ? (yTs[0] + yB) / 2 + 20 : 220, 't (anillo)', t, true)}</>}
+      {(i < n - 1 || n === 1) && <g>{ext(lf(i) + wp(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{ext(lf(i) + wp(i) + gapR(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{hd(lf(i) + wp(i), lf(i) + wp(i) + gapR(i), yDp, false, !!q.mDp)}{tg(lf(i) + wp(i) + gapR(i) / 2, esc && wTag(`dp${i + 1}`, q.dp) > gapR(i) - 4 ? yDp + 11 : yDp, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
+      {ext(cx(i), yB, yX0 + 22 * i, !!q.mX)}{hd(x0, cx(i), yX0 + 22 * i, false, !!q.mX)}{tg((x0 + cx(i)) / 2, yX0 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tg(cx(i) + 16, yX0 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
     </g>)}
-    {ext(x0, yF, yX0 + 22 + 22 * n)}{ext(webR, yF, yX0 + 22 + 22 * n)}{hd(x0, webR, yX0 + 22 + 22 * n)}{tag((x0 + webR) / 2, yX0 + 22 + 22 * n, 'L', L, true)}
+    {ext(x0, yF, yX0 + 22 + 22 * n)}{ext(webR, yF, yX0 + 22 + 22 * n)}{hd(x0, webR, yX0 + 22 + 22 * n)}{tg((x0 + webR) / 2, yX0 + 22 + 22 * n, 'L', L, true)}
     {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = yX0 + 22 * n, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
       return <g key={k}>{ext(xa, yP, y)}{ext(xb, yP, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
       <text x={x0 - 8} y={yX0 + 22 * n + 4} fontSize={10} textAnchor="end">zonas</text></g>}
@@ -112,6 +116,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
         {pens.map((q, i) => { const xv = num(q.X ?? ''), Av = num(q.A ?? ''); if (xv == null || !Av) return null; const w = Av * kk, xl = x0 + (xv - Av / 2) * kk, g = Math.max(3, tn * kk);
           return <g key={i}><rect x={xl} y={yE + 6} width={w} height={24} rx={8} fill="#fff" stroke="#000" strokeWidth={2} /><rect x={xl + g} y={yE + 9} width={Math.max(1, w - 2 * g)} height={18} rx={5} fill="#fff" stroke="#000" strokeWidth={1} /><text x={x0 + xv * kk} y={yE + 70} textAnchor="middle" fontSize={11} fontWeight={700}>{`${i + 1} · A${i + 1} = ${Av}`}</text></g>; })}
       </g>; })()}
+    {T}
   </svg>;
 }
 
