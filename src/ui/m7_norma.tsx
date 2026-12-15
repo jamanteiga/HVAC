@@ -163,14 +163,13 @@ export function NormaRefuerzos() {
   const enGris = () => {
     if (!tr || !(L > 0) || P.some(q => !(q.Av > 0))) { setMsgGris('Faltan datos: indica L, el caso del refuerzo y la longitud A de cada penetración.'); return; }
     const r = N.colocarEnGris(P.map(q => q.Av), tr, P.map(q => q.x));
-    if (!r.ok) { setMsgGris(`No caben en zona gris: con las A actuales solo caben ${r.caben} de ${n}${r.falta > 0 ? ` y faltan ${r.falta} mm` : ''}, y reduciendo las A hasta la mitad tampoco. Alguna tendrá que ir en zona azul (avisando a Estructuras).`); return; }
+    if (!r.ok) { setMsgGris(`No caben en zona gris con las medidas actuales: solo caben ${r.caben} de ${n}${r.falta > 0 ? ` y faltan ${r.falta} mm` : ''}. No se ha modificado nada. Alguna tendrá que ir en zona azul (avisando a Estructuras) o tendrás que reducir su A.`); return; }
     const antes = instantanea(), btn = document.querySelector('[data-testid=btn-gris]'), cambios: { k: string; v: string; set: (s: string) => void }[] = [];
-    P.forEach(q => { const k = q.i + 1; if (r.A[q.i] !== q.Av) cambios.push({ k: `A${k}`, v: String(r.A[q.i]), set: q.A[1] }); if (q.x == null || Math.abs(r.X[q.i] - q.x) > 1e-9) cambios.push({ k: `X${k}`, v: String(r.X[q.i]), set: q.X[1] }); });
-    if (!cambios.length) { setMsgGris('Las penetraciones ya están dentro de la zona gris.'); return; }
+    P.forEach(q => { if (q.x == null || Math.abs(r.X[q.i] - q.x) > 1e-9) cambios.push({ k: `X${q.i + 1}`, v: String(r.X[q.i]), set: q.X[1] }); });
+    if (!cambios.length) { setMsgGris('Las penetraciones ya están dentro de la zona gris, con la separación dp1, dp2… exacta.'); return; }
     setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     window.setTimeout(() => marcaDerivados(antes), 1900);
     cambios.forEach(c => vuela(btn, document.querySelector(`[data-foco="${c.k}"]`), `${c.k} = ${c.v}`, () => { c.set(c.v); marca(c.k); }));
-    if (r.escala < 1) window.setTimeout(() => setMsgGris(`Con las A actuales no caben en zona gris: se han reducido las A (escala ${Math.round(r.escala * 100)} %) y recolocado X1…X${n}. Puedes deshacerlo con «Restaurar valores anteriores».`), 1700);
   };
   const adaptar = () => {
     const antes = instantanea();

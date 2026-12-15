@@ -169,18 +169,22 @@ describe('proponerX / anchoCompatible', () => {
 
 describe('colocarEnGris', () => {
   const tr = zonasL('C', 2394);
-  it('dos penetraciones caben en el tramo gris (957,6)', () => {
-    const r = colocarEnGris([314, 306], tr);
+  it('dos penetraciones caben en el tramo gris: separación exacta dp1 = A1', () => {
+    const r = colocarEnGris([314, 306], tr, [569, 1346]);
     expect(r.ok).toBe(true);
-    if (r.ok) { expect(r.escala).toBe(1); r.X.forEach((x, i) => expect(zonaPenetracion(tr!, x, r.A[i])).toBe('gris')); expect(separacionPenetraciones(r.A.map((a, i) => ({ A: a, X: r.X[i] }))).every(q => q.est !== 'no')).toBe(true); }
+    if (r.ok) {
+      r.X.forEach((x, i) => expect(zonaPenetracion(tr!, x, [314, 306][i])).toBe('gris'));
+      expect((r.X[1] - r.X[0]) - (314 + 306) / 2).toBeCloseTo(314, 6);
+    }
   });
-  it('tres no caben con A actuales: reduce A con escala común y quedan en gris', () => {
+  it('tres con A actuales no caben: no se reduce nada, informa', () => {
     const r = colocarEnGris([314, 306, 312], tr);
-    expect(r.ok).toBe(true);
-    if (r.ok) { expect(r.escala).toBeLessThan(1); r.X.forEach((x, i) => expect(zonaPenetracion(tr!, x, r.A[i])).toBe('gris')); }
-  });
-  it('imposible: informa de cuánto falta', () => {
-    const r = colocarEnGris([2000, 2000], tr);
     expect(r.ok).toBe(false);
+    if (!r.ok) { expect(r.caben).toBe(2); expect(r.falta).toBeGreaterThan(500); }
+  });
+  it('tres pequeñas: dp1 = A1 y dp2 = A2 exactos', () => {
+    const r = colocarEnGris([150, 140, 130], tr, [800, 1200, 1600]);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect((r.X[1] - r.X[0]) - 145).toBeCloseTo(150, 6); expect((r.X[2] - r.X[1]) - 135).toBeCloseTo(140, 6); }
   });
 });
