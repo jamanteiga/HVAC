@@ -116,6 +116,11 @@ export function NormaRefuerzos() {
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
     return { i, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
+  const adaptar = () => P.forEach(q => {
+    const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
+    if (q.malD && q.hTope != null) q.D[1](String(q.hTope));
+    if (q.malA) q.A[1](String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))));
+  });
   const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
   const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
   const ests = P.map(q => q.m.est), est: N.Estado | null = reglasAll.some(r => r.est === 'no') || ests.includes('no') ? 'no' : ests.includes(null) ? null : ests.includes('cond') ? 'cond' : 'ok';
@@ -134,6 +139,8 @@ export function NormaRefuerzos() {
     <div onBlur={e => { if (e.target instanceof HTMLInputElement) setArmado(malK); }}>
     <Estilo />
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
+      {P.some(q => q.malD || q.malA) && <tr><td colSpan={3} style={{ ...cellT, background: '#fff', textAlign: 'right' }}>
+        <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button></td></tr>}
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: q.hTope != null && q.zona !== 'roja' ? String(q.hTope) : nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
