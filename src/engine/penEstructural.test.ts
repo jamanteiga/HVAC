@@ -44,3 +44,14 @@ describe('Penetración estructural (6.7)', () => {
     }
   });
 });
+
+import { penetracionEstructural as pe2, peCumple as cumple2 } from './m6extra';
+describe('dp ≥ A entre dos pasos', () => {
+  it('rige dp cuando A supera a la clase, 50 mm y (D1+D2)/2', () => {
+    const r = pe2({ clase: 3, e: 10, par: '2PNR', D1: 100, D2: 100, A: 300, config: 'pasos' })!;
+    expect(r.dA).toBe(300); expect(r.dMin).toBe(300); expect(r.rige).toBe('dp'); expect(r.estricta).toBe(false);
+    expect(cumple2(r, 300)).toBe(true); expect(cumple2(r, 299)).toBe(false);
+  });
+  it('no se aplica a un solo paso', () => { expect(pe2({ clase: 3, e: 10, par: '2PNR', D: 200, A: 500, config: 'soldadura' })!.dA).toBeNull(); });
+  it('sin A mantiene el comportamiento anterior', () => { const r = pe2({ clase: 3, e: 10, par: '2PNR', D1: 100, D2: 100, config: 'pasos' })!; expect(r.dMin).toBe(100); expect(r.rige).toBe('diámetros'); });
+});

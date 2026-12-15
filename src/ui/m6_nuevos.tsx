@@ -424,13 +424,15 @@ export function SeparadorAgua() {
 const useSh = (k: string) => { const [a, sa] = usePS('pe.a' + k, ''), [b, sb] = usePS('pe.b' + k, ''), [r, sr] = usePS('pe.r' + k, ''); return { a, sa, b, sb, r, sr }; };
 export function PenetracionEstructural() {
   const [forma, setForma] = usePS<'circ' | 'rect'>('pe.forma', 'circ'), s1 = useSh('1'), s2 = useSh('2'), sN = useSh('N'), sS = useSh('S'), rect = forma === 'rect';
+  const pasosA = () => { const v = par === '1PNR1PR' ? (rect ? num(sN.a) : num(dni)) : [rect ? num(s1.a) : num(d1), rect ? num(s2.a) : num(d2)].filter((x): x is number => x != null && x > 0).reduce<number | null>((m, x) => (m == null ? x : Math.max(m, x)), null); return v != null && v > 0 ? v : undefined; };
   const eqv = (c: string, sh: ReturnType<typeof useSh>) => (rect ? (num(sh.a) && num(sh.b) ? Math.max(num(sh.a)!, num(sh.b)!) : undefined) : num(c) ?? undefined);
   const shp = (sh: ReturnType<typeof useSh>) => (rect && num(sh.a) && num(sh.b) ? { a: num(sh.a)!, b: num(sh.b)!, r: num(sh.r) ?? 0 } : undefined);
   const [cfg, setCfg] = usePS<X.PeConfig>('pe.cfg', 'pasos');
   const [cl, setCl] = usePS<'1' | '2' | '3'>('pe.cl', '1'), [es, setEs] = usePS('pe.e', '10'), [par, setPar] = usePS<X.PePar>('pe.par', '2PNR');
   const [d1, setD1] = usePS('pe.d1', ''), [d2, setD2] = usePS('pe.d2', ''), [dni, setDni] = usePS('pe.dni', ''), [dp, setDp] = usePS('pe.dp', ''), [dd, setDd] = usePS('pe.dd', '');
   const clase = Number(cl) as X.PeClase, e = Number(es), D1 = eqv(d1, s1), D2 = eqv(d2, s2), DNI = eqv(dni, sN), D = eqv(dd, sS), dProy = num(dp);
-  const r = X.penetracionEstructural({ clase, e, par, D1, D2, DNI, config: cfg, D }), f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const Aps = pasosA();
+  const r = X.penetracionEstructural({ clase, e, par, D1, D2, DNI, config: cfg, D, A: Aps }), f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
   const pasos = cfg === 'pasos', mixto = par === '1PNR1PR';
   const dEsc = r ? (dProy != null && dProy > 0 ? dProy : r.dMin) : 0, Dn1 = mixto ? DNI : D1, Dn2 = mixto ? DNI : D2;
   const FIG: Record<X.PeConfig, [string, string]> = { pasos: ['pen-estr-d', 'Separación d entre dos pasos de diámetro D'], soldadura: ['pen-estr-1', 'Proximidad de un paso a una soldadura de la plancha'], refuerzo: ['pen-estr-2', 'Proximidad de un paso a un refuerzo soldado'], union: ['pen-estr-3', 'Proximidad de un paso a una unión soldada a tope (atado de cuadernas)'] };
@@ -467,7 +469,8 @@ export function PenetracionEstructural() {
         <Row label={clase === 3 ? 'd por clase (clase 3)' : `d por clase y espesor (clase ${clase}, e = ${String(e).replace('.', ',')} mm)`} color={C.mid} unit="mm">{`≥ ${f(r.dClase)}`}</Row>
         <Row label="d mínima para todas las clases" color={C.mid} unit="mm">{`≥ ${f(r.dFija)}`}</Row>
         <Row label={!pasos ? 'd por diámetro = D / 2' : mixto ? 'd por diámetros = D_NI / 2' : 'd por diámetros = (D1 + D2) / 2'} color={C.mid} unit="mm">{`> ${f(r.dDiam)}`}</Row>
-        <Row label={`d mínima a adoptar (rige: ${r.rige === 'diámetros' ? 'la condición por diámetro' : 'la condición por clase / 50 mm'})`} color={C.out} unit="mm" bold>{`${r.estricta ? '>' : '≥'} ${f(r.dMin)}`}</Row>
+        {r.dA != null && <Row label="d = dp ≥ A (A = dimensión del paso en el sentido de d; la mayor de los dos)" color={C.mid} unit="mm">{`≥ ${f(r.dA)}`}</Row>}
+        <Row label={`d mínima a adoptar (rige: ${r.rige === 'diámetros' ? 'la condición por diámetro' : r.rige === 'dp' ? 'dp ≥ A' : 'la condición por clase / 50 mm'})`} color={C.out} unit="mm" bold>{`${r.estricta ? '>' : '≥'} ${f(r.dMin)}`}</Row>
       </>}
       <Row label="d del proyecto (opcional, para comprobar)" color={C.in} unit="mm">{inp(dp, setDp)}</Row>
       {r && dProy != null && dProy > 0 && <Row label="Comprobación de d" color={C.out} unit="" bold>{X.peCumple(r, dProy) ? 'Cumple' : `NO CUMPLE: d debe ser ${r.estricta ? 'mayor que' : 'al menos'} ${f(r.dMin)} mm`}</Row>}
@@ -475,7 +478,7 @@ export function PenetracionEstructural() {
         ['Clase 1.–', 'e ≤ 25 mm → d ≥ 50 mm · 25 < e ≤ 100 mm → d ≥ 2e · e > 100 mm → d ≥ 200 mm.'],
         ['Clase 2.–', 'e ≤ 25 mm → d ≥ 50 mm · 25 < e ≤ 50 mm → d ≥ 2e · e > 50 mm → d ≥ 100 mm.'],
         ['Clase 3.–', 'd ≥ 50 mm, y siempre, para todas las clases: d > D / 2.'],
-        ['Entre dos pasos.–', 'Entre 2 PNR o 2 PR: d > (D1 + D2) / 2. Entre 1 PNR y 1 PR: d > D_NI / 2.'],
+        ['Entre dos pasos.–', 'Entre 2 PNR o 2 PR: d > (D1 + D2) / 2. Entre 1 PNR y 1 PR: d > D_NI / 2. Además, d se considera la dp de la norma de refuerzos primarios: d = dp ≥ A, con A la dimensión del paso en el sentido de d (criterio conservador: la mayor de los dos pasos).'],
         ['Configuraciones especiales.–', 'Las que no cumplan esta regla se justificarán mediante cálculo por el Método de los Elementos Finitos (MEF). «e» es el espesor de la plancha soporte sin reforzar.'],
         ['Siglas.–', 'PNR: paso no reforzado. PR: paso reforzado. d: distancia libre entre el borde exterior del paso y la soldadura, el refuerzo o el otro paso (ver figura).'],
       ])}
