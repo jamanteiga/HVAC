@@ -8,6 +8,7 @@ import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, fotoVal, notaJ, selJ, tabla
 import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaPenEstructural, escenaPenProximidad, escenaSeparador, calcSeparador, SEP } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
 import { useDn } from './dimTrabajo';
+import { FigEstr, vuelaTag, type PasoE as X_PasoE } from './m7_figestr';
 
 const inp = (v: string, set: (s: string) => void) => <input value={v} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
 const lista = (items: [string, string][]) => (
@@ -435,8 +436,22 @@ export function PenetracionEstructural() {
   const r = X.penetracionEstructural({ clase, e, par, D1, D2, DNI, config: cfg, D, A: Aps }), f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
   const pasos = cfg === 'pasos', mixto = par === '1PNR1PR';
   const dEsc = r ? (dProy != null && dProy > 0 ? dProy : r.dMin) : 0, Dn1 = mixto ? DNI : D1, Dn2 = mixto ? DNI : D2;
-  const FIG: Record<X.PeConfig, [string, string]> = { pasos: ['pen-estr-d', 'Separación d entre dos pasos de diámetro D'], soldadura: ['pen-estr-1', 'Proximidad de un paso a una soldadura de la plancha'], refuerzo: ['pen-estr-2', 'Proximidad de un paso a un refuerzo soldado'], union: ['pen-estr-3', 'Proximidad de un paso a una unión soldada a tope (atado de cuadernas)'] };
   const escena = pasos ? escenaPenEstructural({ e, D1: Dn1 || 200, D2: Dn2 || 200, d: r ? dEsc : 200, f1: mixto ? shp(sN) : shp(s1), f2: mixto ? shp(sN) : shp(s2) }) : escenaPenProximidad({ cfg, e, D: D || 200, d: r ? dEsc : 150, f: shp(sS) });
+  const pasoFig = (c: string, sh: ReturnType<typeof useSh>, v?: number): X_PasoE => (rect ? { a: num(sh.a) ?? 0, b: num(sh.b) ?? 0, r: num(sh.r) ?? 0, circ: false, na: 'a', nb: 'b' } : { a: v ?? 0, b: v ?? 0, r: 0, circ: true, na: 'D', nb: 'D' });
+  const pasosFig: X_PasoE[] = pasos ? (mixto ? [pasoFig('', sN, DNI), pasoFig('', sN, DNI)] : [pasoFig(d1, s1, D1), pasoFig(d2, s2, D2)]) : [pasoFig(dd, sS, D)];
+  const dFig = r ? (dProy != null && dProy > 0 ? dProy : r.dMin) : dProy != null && dProy > 0 ? dProy : null;
+  const dTxt = r ? (dProy != null && dProy > 0 ? `d = ${f(dProy)}` : `d ${r.estricta ? '>' : '≥'} ${f(r.dMin)}`) : 'd';
+  const malD = !!r && dProy != null && dProy > 0 && !X.peCumple(r, dProy);
+  const propD = (() => { if (!r) return null; let v = Math.ceil(r.dMin - 1e-9); for (let i = 0; i < 3 && !X.peCumple(r, v); i++) v++; return v; })();
+  const [snapD, setSnapD] = React.useState<string | null>(null), [latD, setLatD] = React.useState(false);
+  const adaptarD = () => {
+    if (propD == null) return; setSnapD(dp);
+    vuelaTag(document.querySelector('[data-azul="d"]')?.querySelector('rect') ?? null, document.querySelector('[data-testid="pe-dp"] input'), String(propD), () => {
+      setDp(String(propD)); setLatD(true); const el = document.querySelector('[data-testid="pe-dp"] input'); el?.setAttribute('data-fe-lat', '1');
+      window.setTimeout(() => { setLatD(false); el?.removeAttribute('data-fe-lat'); }, 20000);
+    });
+  };
+  const restaurarD = () => { if (snapD == null) return; setDp(snapD); setSnapD(null); setLatD(false); document.querySelectorAll('[data-fe-lat]').forEach(el => el.removeAttribute('data-fe-lat')); };
   const dimRows = (nom: string, txt: string, c: string, setC: (v: string) => void, sh: ReturnType<typeof useSh>) => !rect
     ? <Row key={nom} label={`${nom} · diámetro ${txt}`} color={C.in} unit="mm">{inp(c, setC)}</Row>
     : <React.Fragment key={nom}>
@@ -448,14 +463,7 @@ export function PenetracionEstructural() {
     </React.Fragment>;
   return (
     <Hoja titulo="PENETRACIÓN ESTRUCTURAL: SEPARACIÓN MÍNIMA «d»">
-      {fotoJ(fotoVal(FIG[cfg][0], FIG[cfg][1], cfg === 'union' ? '90%' : '70%', (() => {
-        const dT = r ? `d ${r.estricta ? '>' : '≥'} ${f(r.dMin)}` : undefined, dd0 = rect ? (num(sS.a) ? `a = ${f(num(sS.a)!)}` : undefined) : D != null ? `D = ${f(D)}` : undefined, nm = (v?: number) => (v != null ? f(v) : undefined);
-        const lb = (nom: string, v: number | undefined, sh: ReturnType<typeof useSh>) => (rect ? (num(sh.a) ? `${nom} · a = ${f(num(sh.a)!)}` : undefined) : nm(v) && `${nom} = ${nm(v)}`);
-        if (cfg === 'pasos') return [{ x: 17, y: 89, t: lb(mixto ? 'D_NI' : 'D1', Dn1, mixto ? sN : s1), ent: true }, { x: 50, y: 89, t: dT }, { x: 82, y: 89, t: lb(mixto ? 'D_NI' : 'D2', Dn2, mixto ? sN : s2), ent: true }];
-        if (cfg === 'soldadura') return [{ x: 14, y: 86, t: dT }, { x: 60, y: 88, t: dd0, ent: true }];
-        if (cfg === 'refuerzo') return [{ x: 14, y: 88, t: dT }, { x: 60, y: 88, t: dd0, ent: true }];
-        return [{ x: 37, y: 23, t: dT }, { x: 94, y: 23, t: dT, a: 'r' as const }, { x: 97, y: 49, t: dd0, a: 'r' as const, ent: true }];
-      })()))}
+      <FigEstr cfg={cfg} e={String(e)} pasos={pasosFig} d={dFig} dTxt={dTxt} proy={dProy != null && dProy > 0} mal={malD} prop={malD && propD != null ? `d = ${propD}` : null} latente={latD} hayRestaurar={snapD != null} onAdaptar={adaptarD} onRestaurar={restaurarD} />
       <Row label="Caso" color={C.in} unit=""><select data-testid="pe-cfg" value={cfg} onChange={x => setCfg(x.target.value as X.PeConfig)} style={selJ}><option value="pasos">Entre dos pasos</option><option value="soldadura">Paso junto a una soldadura de la plancha</option><option value="refuerzo">Paso junto a un refuerzo soldado</option><option value="union">Paso junto a una unión soldada a tope (atado de cuadernas)</option></select></Row>
       <Row label="Clase de la estructura" color={C.in} unit=""><select data-testid="pe-clase" value={cl} onChange={x => setCl(x.target.value as '1')} style={selJ}><option value="1">Clase 1</option><option value="2">Clase 2</option><option value="3">Clase 3</option></select></Row>
       <Row label="e · espesor de la plancha soporte sin reforzar" color={C.in} unit="mm"><select data-testid="pe-e" value={es} onChange={x => setEs(x.target.value)} style={selJ}>{X.PE_ESPESORES.map(v => <option key={v} value={v}>{String(v).replace('.', ',')}</option>)}</select></Row>
@@ -472,7 +480,7 @@ export function PenetracionEstructural() {
         {r.dA != null && <Row label="d = dp ≥ A (A = dimensión del paso en el sentido de d; la mayor de los dos)" color={C.mid} unit="mm">{`≥ ${f(r.dA)}`}</Row>}
         <Row label={`d mínima a adoptar (rige: ${r.rige === 'diámetros' ? 'la condición por diámetro' : r.rige === 'dp' ? 'dp ≥ A' : 'la condición por clase / 50 mm'})`} color={C.out} unit="mm" bold>{`${r.estricta ? '>' : '≥'} ${f(r.dMin)}`}</Row>
       </>}
-      <Row label="d del proyecto (opcional, para comprobar)" color={C.in} unit="mm">{inp(dp, setDp)}</Row>
+      <Row label="d del proyecto (opcional, para comprobar)" color={C.in} unit="mm"><span data-testid="pe-dp" style={{ display: 'contents' }}>{inp(dp, setDp)}</span></Row>
       {r && dProy != null && dProy > 0 && <Row label="Comprobación de d" color={C.out} unit="" bold>{X.peCumple(r, dProy) ? 'Cumple' : `NO CUMPLE: d debe ser ${r.estricta ? 'mayor que' : 'al menos'} ${f(r.dMin)} mm`}</Row>}
       {lista([
         ['Clase 1.–', 'e ≤ 25 mm → d ≥ 50 mm · 25 < e ≤ 100 mm → d ≥ 2e · e > 100 mm → d ≥ 200 mm.'],
