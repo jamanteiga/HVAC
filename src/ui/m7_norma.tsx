@@ -1,4 +1,5 @@
 import React from 'react';
+import { FigMamparo, FigPuntal, FigPuertas, FigEmpot, FigHueco } from './FigM74';
 import { FigPletina1, FigPletina2, FigPletinaAlt } from './m7_figpletina';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle } from '@fluentui/react-components';
 import { usePS } from '../calcState';
@@ -27,6 +28,7 @@ const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#fff3cd',
 const vt = (t: string | undefined, ent = false) => (t ? { t, ent } : undefined);
 const nz = (s: string) => { const v = num(s); return v != null ? f(v) : undefined; };
 const q = (n: string, v?: string, u = '') => (v != null ? (v.startsWith('≥') ? `${n} ${v}${u}` : `${n} = ${v}${u}`) : undefined);
+const vv = (t?: string | null, ent = false) => (t ? { t, ent } : undefined);
 const f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ICO: Record<N.Estado, string> = { ok: '✔ cumple', cond: '⚠ condicionado', no: '✖ NO cumple' };
 const resumen = (e: N.Estado, ok = 'Cumple todas las comprobaciones', cond = 'Cumple con condiciones (ver avisos)', no = 'NO CUMPLE') => <Row label="Resultado" color={C.out} unit="" bold>{e === 'ok' ? ok : e === 'cond' ? cond : no}</Row>;
@@ -416,7 +418,7 @@ export function NormaMamparos() {
   const eG = num(d1) ? escenaPenProximidad({ cfg: 'refuerzo', e: 8, D: num(d1)!, d: num(rf) || 50 }) : null;
   return (
     <Hoja titulo="PENETRACIONES EN MAMPAROS, CUBIERTAS Y FORRO · PUERTAS · HUECOS · PUNTALES">
-      {fotoJ(fotoVal('pn-mamp', 'Penetraciones de mamparos, cubiertas y forro. Norma general', '75%', [{ x: 52, y: 62.5, t: q('D1', nz(d1)), ent: true }, { x: 51, y: 71, t: q('D2', nz(d2)), ent: true }, { x: 17, y: 34, t: q('borde', nz(bo)), ent: true }, { x: 80, y: 46, t: q('refuerzo', nz(rf)), ent: true }, { x: 43, y: 78, t: q('dp', nz(dp)), ent: true }]))}
+      {fotoJ(<div style={{ width: '75%', maxWidth: '100%' }}><FigMamparo v={{ D1: vv(nz(d1), true), D2: vv(nz(d2), true), borde: vv(nz(bo), true), refuerzo: vv(nz(rf), true), dp: vv(nz(dp), true) }} /></div>)}
       <Row label="D1 · diámetro de la penetración" color={C.in} unit="mm">{inp(d1, setD1)}</Row>
       <Row label="D2 · diámetro de la penetración contigua (opcional)" color={C.in} unit="mm">{inp(d2, setD2)}</Row>
       <Row label="Distancia al borde (forro, cubierta o mamparo)" color={C.in} unit="mm">{inp(bo, setBo)}</Row>
@@ -427,22 +429,21 @@ export function NormaMamparos() {
       <Fila3D id="pnMamp" escena={eG} />
       {lista([['Norma general.–', 'Franjas de 150 mm junto al forro, cubierta o mamparo y de 50 mm a cada lado de los refuerzos; dp (mín.) = D; 200 mm mínimo al borde del puntal. Prevalecerán las zonas definidas en los reglamentos de la sociedad de clasificación, si existen.']])}
 
-      {fotoJ(fotoVal('pn-puntal', 'Apoyo de puntales en cubierta', '60%', [{ x: 42, y: 79, t: q('dist.', nz(pu)), ent: true }]))}
+      {fotoJ(<div style={{ width: '60%', maxWidth: '100%' }}><FigPuntal v={{ dist: vv(nz(pu), true) }} /></div>)}
 
-      {fotoJ(fotoVal('pn-puerta', 'Puertas y accesos', '70%', [
-        { x: 45, y: 29.5, t: q('B', nz(B)), ent: true }, { x: 46.5, y: 33.5, t: q('H', nz(H)), a: 'l', ent: true }, { x: 62, y: 18.5, t: pz && q('L', f(pz.L)) }, { x: 41, y: 11.5, t: pz && q('P', f(pz.P)) }]))}
+      {fotoJ(<div style={{ width: '70%', maxWidth: '100%' }}><FigPuertas v={{ B: vv(nz(B), true), H: vv(nz(H), true), L: pz ? vv(f(pz.L)) : undefined, P: pz ? vv(f(pz.P)) : undefined }} /></div>)}
       <Row label="B · ancho del hueco de puerta o acceso" color={C.in} unit="mm">{inp(B, setB)}</Row>
       <Row label="H · alto del hueco" color={C.in} unit="mm">{inp(H, setH)}</Row>
       {pz && <><Row label="L · banda junto al hueco" color={C.out} unit="mm" bold>{f(pz.L)}</Row><Row label="P · banda en las esquinas" color={C.out} unit="mm" bold>{f(pz.P)}</Row></>}
       <Fila3D id="pnPuerta" escena={escenaHuecoPuerta({ B: num(B) ?? 0, H: num(H) ?? 0 })} />
       {lista([['Puertas.–', 'Huecos B × H hasta 800 × 2000: L = 150 mm, P = 300 mm. Por encima de 800 × 2000: L = 250 mm, P = 500 mm.']])}
 
-      {fotoJ(fotoVal('pn-empot', 'Empotramientos de refuerzos primarios en mamparos', '75%', [{ x: 15, y: 25, t: em && f(em.l20) }, { x: 22, y: 25, t: em && f(em.l20) }, { x: 28, y: 25, t: em && f(em.l10) }, { x: 37.5, y: 25, t: em && em.l210 != null ? f(em.l210) : undefined }]))}
+      {fotoJ(<div style={{ width: '75%', maxWidth: '100%' }}><FigEmpot v={{ l20a: vv(em && f(em.l20)), l20b: vv(em && f(em.l20)), l10: vv(em && f(em.l10)), l210: vv(em && em.l210 != null ? f(em.l210) : undefined), l210b: vv(em && em.l210 != null ? f(em.l210) : undefined) }} /></div>)}
       <Row label="L · clara del refuerzo" color={C.in} unit="mm">{inp(L, setL)}</Row>
       <Row label="L2 · clara contigua (opcional)" color={C.in} unit="mm">{inp(L2, setL2)}</Row>
       {em && <><Row label="L/20" color={C.out} unit="mm" bold>{f(em.l20)}</Row><Row label="L/10" color={C.out} unit="mm" bold>{f(em.l10)}</Row>{em.l210 != null && <Row label="L2/10" color={C.out} unit="mm" bold>{f(em.l210)}</Row>}</>}
 
-      {fotoJ(fotoVal('pn-hueco', 'Orificios de grandes dimensiones', '90%', [{ x: 27, y: 52, t: q('B', nz(bh)), ent: true }, { x: 58.6, y: 28, t: q('H', nz(hh)), ent: true }, { x: 30, y: 32, t: og && q('B/2', f(og.b2)) }, { x: 66, y: 30, t: og && q('B/4', f(og.b4)) }, { x: 29, y: 69, t: og && q('B/8', f(og.b8)) }]))}
+      {fotoJ(<div style={{ width: '90%', maxWidth: '100%' }}><FigHueco v={{ B: vv(nz(bh), true), H: vv(nz(hh), true), b4: vv(og && f(og.b4)), b8: vv(og && f(og.b8)), b8b: vv(og && f(og.b8)) }} /></div>)}
       <Row label="B · dimensión mayor del orificio" color={C.in} unit="mm">{inp(bh, setBh)}</Row>
       <Row label="H · dimensión de referencia" color={C.in} unit="mm">{inp(hh, setHh)}</Row>
       {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H ≥ B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
