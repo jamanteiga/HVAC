@@ -429,3 +429,19 @@ export function escenaHuecoPuerta(p: { B: number; H: number }): Escena | null {
   const m = Math.max(p.B, p.H) * 0.5 + 250;
   return { piezas: [{ k: 'placa', nombre: 'Mamparo', forma: rect(p.B + 2 * m, p.H + 2 * m), hueco: rect(p.B, p.H, Math.min(100, p.B / 4)), t: 8, z: 0, color: ESTR }], nota: `Hueco de ${p.B} × ${p.H} mm en el mamparo.` };
 }
+
+/** Conjunto estanco de una penetración (despiece a lo largo de Z): plancha con el paso, brida estanca, junta de 3 mm y contrabrida. mm. */
+export function escenaConjuntoEstanco(p: { A: number; h: number; t: number; r?: number; brida: { B: number; C: number; D: number; E: number; M: number; N: number; n: number; espesor: number }; contra: { circ: boolean; B: number; C: number; D: number; E: number; espesor: number | null } | null; fuego: boolean }): Escena | null {
+  const b = p.brida;
+  if (!ok(p.A, p.h, p.t, b.B, b.C, b.D, b.E, b.M, b.N, b.espesor)) return null;
+  const sep = 30, tb = b.espesor, tc = p.contra?.espesor ?? 6, tj = 3;
+  const per = 2 * (b.M + b.N), paso = Math.max(40, per / Math.max(8, b.n)), inset = (b.D - b.M) / 2;
+  const W = Math.max(b.D, b.E) + 160, ancho = Math.max(p.A, p.h), alto = Math.min(p.A, p.h);
+  const piezas: Pieza[] = [
+    { k: 'placa', nombre: 'Plancha estructural (paso A × h)', forma: rect(W + 120, W * 0.8 + 120), hueco: rect(ancho, alto, p.r ?? 15), t: p.t, z: 0, color: ESTR },
+    { k: 'placa', nombre: 'Brida estanca', forma: rect(b.D, b.E, 20), hueco: rect(b.B, b.C, 10), agujeros: agujerosPerim(b.D, b.E, inset, paso, 9), t: tb, z: p.t / 2 + sep + tb / 2, color: ACERO },
+    { k: 'placa', nombre: p.fuego ? 'Junta (fibra de vidrio)' : 'Junta (goma)', forma: rect(b.D, b.E, 20), hueco: p.contra ? (p.contra.circ ? circ(p.contra.B) : rect(p.contra.B, p.contra.C, 10)) : rect(b.B, b.C, 10), agujeros: agujerosPerim(b.D, b.E, inset, paso, 9), t: tj, z: p.t / 2 + 2 * sep + tb + tj / 2, color: p.fuego ? '#e8e2c8' : JUNTA },
+  ];
+  if (p.contra) piezas.push({ k: 'placa', nombre: 'Contrabrida', forma: p.contra.circ ? circ(Math.min(p.contra.D, p.contra.E)) : rect(p.contra.D, p.contra.E, 20), hueco: p.contra.circ ? circ(p.contra.B) : rect(p.contra.B, p.contra.C, 10), agujeros: p.contra.circ ? undefined : agujerosPerim(p.contra.D, p.contra.E, (p.contra.D - b.M) / 2, paso, 9), t: tc, z: p.t / 2 + 3 * sep + tb + tj + tc / 2, color: ACERO });
+  return { piezas, nota: `Despiece (separado para verlo): plancha con paso ${p.A} × ${p.h} mm, brida estanca ${Math.round(b.D)} × ${Math.round(b.E)} mm, junta de 3 mm${p.contra ? ' y contrabrida' : ''}.` };
+}

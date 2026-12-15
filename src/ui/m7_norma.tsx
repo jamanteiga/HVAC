@@ -412,6 +412,7 @@ export function NormaMamparos() {
       <Row label="B · dimensión mayor del orificio" color={C.in} unit="mm">{inp(bh, setBh)}</Row>
       <Row label="H · dimensión de referencia" color={C.in} unit="mm">{inp(hh, setHh)}</Row>
       {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H ≥ B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
+      <Fila3D id="pnHueco" escena={escenaHuecoPuerta({ B: num(bh) ?? 0, H: num(hh) ?? 0 })} />
       {aviso('Supuestos: puertas, 800 × 2000 exactos se tratan como «hasta» (L = 150, P = 300) y basta una dimensión mayor para pasar a L = 250. En orificios grandes y empotramientos solo se calculan las cotas de la figura (L2 es dato tuyo); las comprobaciones dependen de las zonas rayadas de la figura.')}
     </Hoja>
   );

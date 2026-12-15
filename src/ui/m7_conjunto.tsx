@@ -3,7 +3,8 @@ import { Button } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import { useNav } from '../nav';
 import { SECCIONES } from './seccionesM6';
-import { C, Row, selJ, cellT, field } from './m6common';
+import { C, Fila3D, Row, selJ, cellT, field } from './m6common';
+import { escenaConjuntoEstanco } from '../engine/escena3d_b';
 import { ESPIRO_DIAMETROS, PEN_E1 } from '../engine/components';
 import { TIPOS_CC, TipoCC, conjuntoPenetracion, informeConjuntoHtml, FICHA_BRIDA_PEN, InfPen } from '../engine/penConjunto';
 
@@ -50,6 +51,7 @@ export function ConjuntoEstanco({ pens, t, ed, L, H }: { pens: PenConj[]; t: num
           <Row label={`Brida estanca ${n} · M × N entre ejes · nº de taladros · espesor`} color={C.out} unit="mm" bold>{`${f(c.brida.M)} × ${f(c.brida.N)} · ${c.brida.n} · ${c.brida.espesor} mm`}</Row>
           {c.contra && <Row label={`Contrabrida ${n} (${c.contra.ficha}) · ${c.contra.circ ? 'ØDi · ØDe' : 'B × C hueco · D × E exterior'}${c.contra.n != null ? ' · nº de taladros' : ''}`} color={C.out} unit="mm" bold>{c.contra.circ ? `${f(c.contra.Di ?? 0)} · ${f(c.contra.De ?? 0)} · ${c.contra.n}` : `${f(c.contra.B)} × ${f(c.contra.C)} · ${f(c.contra.D)} × ${f(c.contra.E)} · ${c.contra.n}`}</Row>}
           <Row label={`Junta ${n} · espesor · material · exterior D × E · hueco`} color={C.out} unit="mm" bold>{`${c.junta.espesor} mm · ${c.junta.material} · ${f(c.junta.D)} × ${f(c.junta.E)} · ${c.junta.hueco}`}</Row>
+          <Fila3D id={`pnConj${n}`} escena={escenaConjuntoEstanco({ A: p.A, h: p.h, t, r: p.r ?? undefined, brida: c.brida, contra: c.contra ? { circ: c.contra.circ, B: c.contra.B, C: c.contra.C, D: c.contra.D, E: c.contra.E, espesor: c.contra.espesor } : null, fuego: k[i].fu[0] === '1' })} />
           {c.avisos.map((a, j) => <tr key={j}><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{`Penetración ${n}: ${a}`}</td></tr>)}
         </>}
       </React.Fragment>;
