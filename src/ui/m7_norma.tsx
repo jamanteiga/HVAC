@@ -1,4 +1,5 @@
 import React from 'react';
+import { FigPletina1, FigPletina2, FigPletinaAlt } from './m7_figpletina';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
@@ -14,6 +15,7 @@ const MAL: React.CSSProperties = { color: '#fff', background: '#d32f2f', border:
 const inp = (v: string, set: (s: string) => void, ph = '', mal?: string | false, foco?: string) => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" data-foco={foco} className={mal ? 'pn-mal' : undefined} style={mal ? { ...field, ...MAL } : field} aria-invalid={mal ? true : undefined} title={mal || undefined} />;
 const lista = (items: [string, string][]) => <tr><td colSpan={3} style={{ ...cellT, fontSize: 13 }}>{items.map(([k, t]) => <div key={k} style={{ marginBottom: 6 }}><b>{k}</b> {t}</div>)}</td></tr>;
 const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{t}</td></tr>;
+const vt = (t: string | undefined, ent = false) => (t ? { t, ent } : undefined);
 const nz = (s: string) => { const v = num(s); return v != null ? f(v) : undefined; };
 const q = (n: string, v?: string, u = '') => (v != null ? (v.startsWith('≥') ? `${n} ${v}${u}` : `${n} = ${v}${u}`) : undefined);
 const f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -301,14 +303,13 @@ export function NormaRefuerzos() {
       {P.map(q => q.hMin != null && q.hTope != null && q.hMin > q.hTope && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: con A${q.i + 1} = ${f(q.Av)} mm no hay h válida (h ≥ ${q.hMin} mm pero h ≤ ${f(q.m.Dmax ?? 0)} mm en zona ${q.zona}). Para esta zona, A${q.i + 1} debe ser ≤ ${q.aTope} mm.`)}</React.Fragment>)}
       {n > 1 && !colocar && aviso('Indica X de todas las penetraciones para ver el 3D.')}
       <Fila3D id="pnRef" escena={escena} />
-      {fotoJ(fotoVal('pn-pletina1', 'Compensación tipo pletina', '75%', [
-        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: mq('D₁', D1v) }, { x: 19, y: 47, t: mq('d', m.dMin, '≥ ') }, { x: 44, y: 51, t: q('h1', nz(D)), ent: true },
-        { x: 36, y: 77, t: q('A1', nz(A)), ent: true }, { x: 46, y: 84, t: mq('de', m.deMin, '≥ ') }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: mq('b1', m.b1Min, '≥ '), a: 'r' }, { x: 90, y: 58, t: mq('t1', m.t1) }]))}
-      {fotoJ(fotoVal('pn-pletina2', 'Compensación tipo pletina con paso redondeado', '75%', [
-        { x: 39, y: 9, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 42, t: q('H', nz(H)), a: 'l', ent: true }, { x: 46, y: 23, t: mq('de', m.deMin, '≥ ') }, { x: 24, y: 45, t: mq('d', m.dMin, '≥ '), a: 'r' },
-        { x: 27, y: 47, t: q('h1', nz(D)), a: 'l', ent: true }, { x: 39, y: 80, t: q('A1', nz(A)), ent: true }, { x: 85, y: 49, t: mq('t1', m.t1) }, { x: 85, y: 71, t: mq('b1', m.b1Min, '≥ ') }]))}
-      {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
-        { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: mq('d', m.dMin, '≥ ') }, { x: 16, y: 69, t: mq('b', m.bMin) }]))}
+      <div data-testid="fig-pletinas" style={{ overflowX: 'auto' }}><div style={{ minWidth: 640 }}>
+        {[
+          ['Compensación tipo pletina para penetraciones en refuerzos primarios', <FigPletina1 key="p1" V={{ H: vt(q('H', nz(H)), true), S: vt(q('S', nz(s)), true), D1: vt(mq('D₁', D1v)), d: vt(mq('d', m.dMin, '≥ ')), h1: vt(q('h1', nz(D)), true), A1: vt(q('A1', nz(A)), true), de: vt(mq('de', m.deMin, '≥ ')), t: vt(q('t', nz(t)), true), b1: vt(mq('b1', m.b1Min, '≥ ')), t1: vt(mq('t1', m.t1)) }} />],
+          ['Compensación tipo pletina con paso redondeado', <FigPletina2 key="p2" V={{ S: vt(q('S', nz(s)), true), H: vt(q('H', nz(H)), true), de: vt(mq('de', m.deMin, '≥ ')), d: vt(mq('d', m.dMin, '≥ ')), h1: vt(q('h1', nz(D)), true), A1: vt(q('A1', nz(A)), true), t1: vt(mq('t1', m.t1)), b1: vt(mq('b1', m.b1Min, '≥ ')) }} />],
+          ['Alternativa a las compensaciones tipo pletina para penetraciones en refuerzos primarios', <FigPletinaAlt key="p3" V={{ S: vt(q('S', nz(s)), true), H: vt(q('H', nz(H)), true), d: vt(mq('d', m.dMin, '≥ ')), b: vt(mq('b', m.bMin)) }} />],
+        ].map(([cap, fig], i) => <figure key={i} style={{ margin: '8px 0' }}>{fig}<figcaption style={{ textAlign: 'center', fontStyle: 'italic', fontSize: 13, color: '#222' }}>{cap}</figcaption></figure>)}
+      </div></div>
       {lista([
         ['Reglas.–', '1) Centrar la penetración entre longitudinales. 2) D ≤ H/2 en zona gris y D ≤ H/3 en zona azul; si la penetración confluye en dos zonas se aplica la más restrictiva (azul) y se avisa (en esta aplicación la altura D de la penetración se llama h1, h2, h3). 3) A ≤ 2·D. 4) dp ≥ A (con varias penetraciones, dp1 = A1 entre la 1 y la 2, dp2 = A2 entre la 2 y la 3, y la distancia libre real (Xi+1 − Xi) − (Ai + Ai+1)/2 debe cumplirlo); de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],
