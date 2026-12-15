@@ -240,7 +240,7 @@ export function NormaRefuerzos() {
     <Estilo />
     {latentes.length > 0 && <style>{`@keyframes pnLat{0%,100%{box-shadow:0 0 0 0 rgba(255,160,0,.95);background:#ffe082}50%{box-shadow:0 0 0 7px rgba(255,160,0,0);background:#fff8e1}}@keyframes pnLatS{0%,100%{opacity:1}50%{opacity:.35}}${latentes.map(k => `input[data-foco="${k}"]{animation:pnLat 1.4s ease-in-out infinite;color:#000!important}[data-fig="${k}"]{animation:pnLatS 1.4s ease-in-out infinite}`).join('')}`}</style>}
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
-      <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
+      <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}><div style={{ overflowX: 'auto' }} data-testid="fig-scroll"><div style={{ minWidth: 760 }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
         {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
           <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles</div>
           {q.alts.map((a, k) => { const cp = datosOk ? N.anchoCompatible(pensXA.map((p, k) => (pX[k] != null ? { ...p, X: pX[k]! } : p)), q.i, a.A, tr) : { ok: true, motivo: undefined }; const igual = a.A === q.Av && a.h === q.Dn, off = !cp.ok || igual; return <label key={k} data-alt={`${q.i}-${k}`} title={igual ? 'Coincide con los valores actuales de la tabla' : cp.ok ? a.nombre : `No válido: ${cp.motivo}`} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: off ? 'not-allowed' : 'pointer', margin: '1px 0', opacity: off ? 0.55 : 1 }}>
@@ -257,7 +257,7 @@ export function NormaRefuerzos() {
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
             <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>Ancho = {f(a)} · Alto = {f(h)}</div></div>; })}
         </div>; })()}
-        <div style={{ height: 88 }} /></td></tr>
+        </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
@@ -410,7 +410,7 @@ export function NormaMamparos() {
       {fotoJ(fotoVal('pn-hueco', 'Orificios de grandes dimensiones', '90%', [{ x: 27, y: 52, t: q('B', nz(bh)), ent: true }, { x: 58.6, y: 28, t: q('H', nz(hh)), ent: true }, { x: 30, y: 32, t: og && q('B/2', f(og.b2)) }, { x: 66, y: 30, t: og && q('B/4', f(og.b4)) }, { x: 29, y: 69, t: og && q('B/8', f(og.b8)) }]))}
       <Row label="B · dimensión mayor del orificio" color={C.in} unit="mm">{inp(bh, setBh)}</Row>
       <Row label="H · dimensión de referencia" color={C.in} unit="mm">{inp(hh, setHh)}</Row>
-      {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H > B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
+      {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H ≥ B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
       {aviso('Supuestos: puertas, 800 × 2000 exactos se tratan como «hasta» (L = 150, P = 300) y basta una dimensión mayor para pasar a L = 250. En orificios grandes y empotramientos solo se calculan las cotas de la figura (L2 es dato tuyo); las comprobaciones dependen de las zonas rayadas de la figura.')}
     </Hoja>
   );
