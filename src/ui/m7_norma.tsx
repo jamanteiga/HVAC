@@ -7,7 +7,7 @@ import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
 import { escenaRefPrimario, escenaTaladro, escenaHuecoPuerta, escenaPenProximidad } from '../engine/escena3d_b';
 
 const PULSO = '@keyframes pnPulso{0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,.95)}50%{box-shadow:0 0 0 7px rgba(255,60,60,0)}}@keyframes pnParp{0%,100%{opacity:1}50%{opacity:.45}}.pn-mal{animation:pnPulso 1.1s infinite}.pn-mal-svg{animation:pnParp 1.1s infinite}.pn-clic{cursor:pointer}.pn-clic:hover rect{stroke:#000;stroke-width:2}';
-const Estilo = () => <style>{PULSO}</style>;
+const Estilo = () => <style>{PULSO + '@keyframes pnLatD{0%,100%{opacity:1}50%{opacity:.35}}[data-lat-on]{animation:pnLatD 1.4s ease-in-out infinite}'}</style>;
 const irA = (foco: string) => { const el = document.querySelector<HTMLInputElement>(`[data-foco="${foco}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); el.select(); } };
 const MAL: React.CSSProperties = { color: '#fff', background: '#d32f2f', border: '2px solid #8b0000', fontWeight: 800, outline: '2px solid #ff5252' };
 const inp = (v: string, set: (s: string) => void, ph = '', mal?: string | false, foco?: string) => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" data-foco={foco} className={mal ? 'pn-mal' : undefined} style={mal ? { ...field, ...MAL } : field} aria-invalid={mal ? true : undefined} title={mal || undefined} />;
@@ -141,11 +141,25 @@ export function NormaRefuerzos() {
     an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
   };
   const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
-  const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); setLatentes([]); };
+  const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); setLatentes([]); document.querySelectorAll('[data-lat-on]').forEach(el => el.removeAttribute('data-lat-on')); };
   // Valores modificados por Adaptar: quedan "latentes" (parpadeo suave) durante 20 s.
   const [latentes, setLatentes] = React.useState<string[]>([]);
   const marca = (k: string) => { setLatentes(l => (l.includes(k) ? l : [...l, k])); window.setTimeout(() => setLatentes(l => l.filter(x => x !== k)), 20000); };
+  // Valores calculados (dp, D, r, filas del cálculo…) que cambian por Adaptar: también quedan latentes 20 s.
+  const instantanea = () => {
+    const m = new Map<Element, string>(), fig = document.querySelector('[data-testid=fig-ref]'); if (!fig) return m;
+    fig.querySelectorAll('text').forEach(tx => { const g = tx.parentElement; m.set(g && g.tagName === 'g' && g.querySelectorAll(':scope > rect').length === 1 ? g : tx, tx.textContent ?? ''); });
+    fig.closest('table')?.querySelectorAll('tr').forEach(tr => { if (!tr.querySelector('svg')) m.set(tr, tr.textContent ?? ''); });
+    return m;
+  };
+  const marcaDerivados = (antes: Map<Element, string>) => {
+    const ahora = instantanea(), els: Element[] = [];
+    ahora.forEach((v, el) => { if (antes.has(el) && antes.get(el) !== v) { el.setAttribute('data-lat-on', '1'); els.push(el); } });
+    window.setTimeout(() => els.forEach(el => el.removeAttribute('data-lat-on')), 20000);
+  };
   const adaptar = () => {
+    const antes = instantanea();
+    window.setTimeout(() => marcaDerivados(antes), 1900);
     const q$ = (c: string) => document.querySelector(c);
     setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     P.forEach(q => {
