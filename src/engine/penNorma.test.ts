@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
+import { separacionPenetraciones, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -95,5 +95,17 @@ describe('refuerzoMin (valores calculados)', () => {
   it('roja inviolable y A > 2·D no cumplen', () => {
     expect(refuerzoMin({ ...b, zona: 'roja' }).est).toBe('no');
     expect(refuerzoMin({ ...b, A: 500 }).est).toBe('no');
+  });
+});
+
+describe('separacionPenetraciones', () => {
+  it('libre = (X2−X1) − (A1+A2)/2 ≥ dp1 = A1', () => {
+    const ok = separacionPenetraciones([{ A: 400, X: 500 }, { A: 300, X: 1250 }]);
+    expect(ok[0].valor).toBe('400'); expect(ok[0].est).toBe('ok');
+    expect(separacionPenetraciones([{ A: 400, X: 500 }, { A: 300, X: 1200 }])[0].est).toBe('no');
+  });
+  it('orden y datos incompletos', () => {
+    expect(separacionPenetraciones([{ A: 400, X: 900 }, { A: 300, X: 500 }])[0].est).toBe('no');
+    expect(separacionPenetraciones([{ A: 400, X: 500 }, { A: undefined, X: 900 }])).toHaveLength(0);
   });
 });

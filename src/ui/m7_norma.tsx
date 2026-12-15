@@ -20,74 +20,132 @@ const reglas = (rs: N.Regla[]) => <>
 const sel = (v: string, set: (s: string) => void, op: [string, string][], id?: string) => <select data-testid={id} value={v} onChange={e => set(e.target.value)} style={selJ}>{op.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>;
 const COL: Record<N.Zona, string> = { roja: '#e53935', azul: '#00bcd4', gris: '#bdbdbd' };
 
-/** Reparto de la clara L en zonas con la penetración marcada. */
-function EsquemaL({ tr, L, x, A }: { tr: N.Tramo[]; L: number; x?: number; A?: number }) {
+/** Reparto de la clara L en zonas con las penetraciones marcadas. */
+function EsquemaL({ tr, L, pens }: { tr: N.Tramo[]; L: number; pens: { x?: number; A?: number }[] }) {
   const W = 900, k = W / L;
   return <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}>
     <svg viewBox={`0 0 ${W + 40} 120`} style={{ width: '100%', maxWidth: 900, background: '#fff' }}>
       {tr.map((t, i) => <g key={i}><rect x={20 + t.x0 * k} y={30} width={(t.x1 - t.x0) * k} height={36} fill={COL[t.zona]} stroke="#000" strokeWidth={0.8} />
         <text x={20 + (t.x0 + t.x1) / 2 * k} y={52} textAnchor="middle" fontSize={11} fill="#000">{t.zona}</text></g>)}
       {Array.from({ length: 11 }, (_, i) => <g key={i}><line x1={20 + i * L / 10 * k} x2={20 + i * L / 10 * k} y1={26} y2={70} stroke="#000" strokeWidth={0.5} /><text x={20 + i * L / 10 * k} y={84} textAnchor="middle" fontSize={9}>{f(i * L / 10)}</text></g>)}
-      {x != null && A != null && <g><rect x={20 + (x - A / 2) * k} y={36} width={A * k} height={24} rx={8} fill="none" stroke="#000" strokeWidth={2} strokeDasharray="4 2" /><text x={20 + x * k} y={106} textAnchor="middle" fontSize={11} fontWeight={700}>penetración (A = {f(A)})</text></g>}
+      {pens.map((q, i) => q.x != null && q.A ? <g key={i}><rect x={20 + (q.x - q.A / 2) * k} y={36} width={q.A * k} height={24} rx={8} fill="none" stroke="#000" strokeWidth={2} strokeDasharray="4 2" /><text x={20 + q.x * k} y={106} textAnchor="middle" fontSize={11} fontWeight={700}>{pens.length > 1 ? `${i + 1} · ` : ''}A{i + 1} = {f(q.A)}</text></g> : null)}
       <text x={20} y={16} fontSize={11}>L = {f(L)} mm</text>
     </svg></td></tr>;
 }
 
+/** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
+interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string }
+function FigRef({ n, pens, H, b, S, de, dh }: { n: number; pens: FigPen[]; H?: string; b?: string; S?: string; de?: string; dh?: string }) {
+  const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
+  const lf = (i: number) => h1 + i * (Wp + G), cx = (i: number) => lf(i) + Wp / 2, fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110;
+  const stif = [lf(0) - 55, ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + Wp + lf(i + 1)) / 2), fin + 55];
+  const H2 = 400 + 0, VW = Math.max(webR + 40, 700);
+  const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm') => {
+    const t = v ? `${name} ${v.startsWith('≥') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
+    return <g><rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (ent ? C.in : C.out) : '#fff'} stroke={v ? '#555' : 'none'} strokeWidth={0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fill="#000">{t}</text></g>;
+  };
+  const hd = (xa: number, xb: number, y: number, dash = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke="#000" strokeWidth={1} strokeDasharray={dash ? '3 3' : undefined} markerStart="url(#fa)" markerEnd="url(#fa)" />;
+  const vd = (x: number, ya: number, yb: number) => <line x1={x} x2={x} y1={ya} y2={yb} stroke="#000" strokeWidth={1} markerStart="url(#fa)" markerEnd="url(#fa)" />;
+  const hole = (x: number, dash = false) => <rect x={x} y={yT} width={Wp} height={yB - yT} rx={22} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={dash ? '5 4' : undefined} />;
+  const ext = (x: number, ya: number, yb: number) => <line x1={x} x2={x} y1={ya} y2={yb} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />;
+  return <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 960, background: '#fff', display: 'block' }} data-testid="fig-ref">
+    <defs><marker id="fa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker></defs>
+    <rect x={x0} y={yP} width={webR - x0} height={yF - yP} fill="#fff" stroke="#000" strokeWidth={1.2} />
+    <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
+    <text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
+    {stif.map((x, i) => <g key={i}><line x1={x} x2={x} y1={yP} y2={96} stroke="#000" strokeWidth={2.2} /><line x1={x - 9} x2={x + 9} y1={96} y2={96} stroke="#000" strokeWidth={2.2} /></g>)}
+    {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i))}</g>)}
+    {n === 1 && hole(lf(0) + Wp + G, true)}
+    {/* S */}
+    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tag((stif[0] + stif[1]) / 2, 28, 'S', S, true)}
+    {/* H y b */}
+    {ext(x0, yP, yP)}{vd(56, yP - 5, yF + 5)}{tag(56, (yP + yF) / 2, 'H', H, true)}
+    {vd(150, yB, yF)}{tag(150, (yB + yF) / 2, 'b', b)}
+    {/* de y dh */}
+    {hd(fin, fin + 55, 132)}{tag(fin + 27, 132, 'de', de, false, 'm')}
+    {vd(stif[stif.length - 1] + 14, 96, yT)}{tag(stif[stif.length - 1] + 20, 123, 'dh', dh, false, 's')}
+    {pens.slice(0, n).map((q, i) => <g key={i}>
+      {vd(cx(i), yP, yT)}{tag(cx(i) + 5, 105, `e${i + 1}`, q.e, false, 's')}
+      {vd(lf(i) - 14, yT, yB)}{tag(lf(i) - 14, 172, `D${i + 1}`, q.D, true)}
+      {hd(lf(i), lf(i) + Wp, 268)}{tag(cx(i), 268, `A${i + 1}`, q.A, true)}
+      {tag(cx(i), 200, 'r', q.r)}
+      {(i < n - 1 || n === 1) && <g>{hd(lf(i) + Wp, lf(i) + Wp + G, 218)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp)}</g>}
+      {ext(cx(i), yB, 330 + 22 * i)}{hd(x0, cx(i), 330 + 22 * i)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true)}
+    </g>)}
+    {ext(x0, yF, 330 + 22 * (n - 1))}
+  </svg>;
+}
+
 // ───────────────────────── Refuerzos primarios ─────────────────────────
 export function NormaRefuerzos() {
-  const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [xs, setX] = usePS('pn.x', '');
-  const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [D, setD] = usePS('pn.D', ''), [A, setA] = usePS('pn.A', ''), [t1, setT1] = usePS('pn.t1', '');
-  const L = num(Ls) ?? 0, xt = num(xts) ?? undefined, x = num(xs), Av = num(A) ?? 0;
-  const tr = N.zonasL(caso, L, xt), zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null;
-  const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: num(D) ?? undefined, A: Av, zona, t1: num(t1) ?? undefined });
-  const Hn = num(H) ?? 0, Dn = num(D) ?? 0, pl = m.pletina === 'obligatoria', rEf = pl ? m.rMinPletina : m.rMin;
-  // D1 = H − (b + D), con b = 15 % H. Con pletina, b1 no puede superar b ni D1 (interferiría con el ala o la plancha asociada).
-  const D1c = m.D1Rec, b1v = pl && m.b1Min ? m.b1Min : 0, cabe = Hn > 0 && Dn > 0 && D1c != null && D1c > 0 && b1v <= Math.min(D1c, m.bMin ?? 0);
-  const escena = zona !== 'roja' && cabe && Av > 0 && D1c != null ? escenaRefPrimario({ H: Hn, t: num(t) || 8, D: Dn, A: Av, D1: Math.round(D1c * 10) / 10, r: rEf ?? 25, b1: pl && m.b1Min ? m.b1Min : undefined, t1: pl && m.t1 ? m.t1 : undefined, zonas: tr && x != null ? { tr, x, zonaPen: zona ?? 'gris' } : undefined }) : null;
-  const mq = (n: string, v: number | null, pre = '') => (v != null ? q(n, pre + f(v)) : undefined), fv = (v: number | null, pre = '') => (v != null ? pre + f(v) : '');
+  const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [ns, setN] = usePS('pn.n', '1');
+  const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', '');
+  const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
+  const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = num(xts) ?? undefined, Hn = num(H) ?? 0;
+  const tr = N.zonasL(caso, L, xt);
+  const P = st.slice(0, n).map(({ X, A, D }, i) => {
+    const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null;
+    const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
+    const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = pl ? m.rMinPletina : m.rMin;
+    const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
+    return { i, X, A, D, x, Av, Dn, zona, m, pl, b1v, e, rEf, cabe };
+  });
+  const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
+  const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
+  const ests = P.map(q => q.m.est), est: N.Estado | null = reglasAll.some(r => r.est === 'no') || ests.includes('no') ? 'no' : ests.includes(null) ? null : ests.includes('cond') ? 'cond' : 'ok';
+  const m1 = P[0], D1v = m1.e;
+  const hayRoja = P.some(q => q.zona === 'roja'), todasCaben = P.every(q => q.cabe && q.Av > 0);
+  const escena = !hayRoja && todasCaben && (n === 1 || colocar) && sep.every(r => r.est !== 'no') ? escenaRefPrimario({ H: Hn, t: num(t) || 8, tr: tr && colocar ? tr : undefined, pens: P.map(q => ({ A: q.Av, D: q.Dn, D1: Math.round((q.e ?? 0) * 10) / 10, r: q.rEf ?? 25, x: q.x ?? undefined, zona: (q.zona ?? 'gris') as N.Zona, b1: q.pl && q.m.b1Min ? q.m.b1Min : undefined, t1: q.pl && q.m.t1 ? q.m.t1 : undefined })) }) : null;
+  const mq = (nm: string, v: number | null, pre = '') => (v != null ? q(nm, pre + f(v)) : undefined), fv = (v: number | null, pre = '') => (v != null ? pre + f(v) : '');
+  const m = m0, D = m1.D[0], A = m1.A[0];
+  const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
   return (
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
-      {fotoJ(fotoVal('pn-ref1', 'Geometría de la penetración en un refuerzo primario', '90%', [
-        { x: 67, y: 17, t: q('S', nz(s)), ent: true }, { x: 28, y: 49, t: mq('D1', D1c) }, { x: 33.6, y: 66, t: mq('r', rEf, '≥ ') },
-        { x: 0.5, y: 62, t: q('H', nz(H)), a: 'l', ent: true }, { x: 22, y: 73, t: q('D', nz(D)), a: 'l', ent: true }, { x: 16, y: 92, t: mq('b', m.bMin) }, { x: 32, y: 91, t: q('A', nz(A)), ent: true },
-        { x: 49.7, y: 91, t: mq('dp', m.dpMin) }, { x: 87.7, y: 89, t: mq('de', m.deMin, '≥ ') }, { x: 92, y: 71, t: mq('dh', m.dMin, '≥ ') }]))}
+      <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ ') }))} /></td></tr>
+      <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1 penetración'], ['2', '2 penetraciones'], ['3', '3 penetraciones']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
-      <Row label="x · posición del centro de la penetración (desde el origen de L)" color={C.in} unit="mm">{inp(xs, setX)}</Row>
-      <Row label="A · longitud de la penetración" color={C.in} unit="mm">{inp(A, setA)}</Row>
-      <Row label="D · altura de la penetración" color={C.in} unit="mm">{inp(D, setD)}</Row>
-      {tr && <EsquemaL tr={tr} L={L} x={x ?? undefined} A={Av || undefined} />}
-      {zona && <Row label="Zona más restrictiva que toca la penetración" color={C.mid} unit="">{zona === 'roja' ? 'roja · INVIOLABLE' : zona === 'azul' ? 'azul · avisar a Estructuras' : 'gris'}</Row>}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS)}</Row>
-      {reglas(m.reglas)}
-      <Row label="dp · distancia a la penetración contigua (dp = A)" color={C.out} unit="mm" bold>{fv(m.dpMin)}</Row>
-      <Row label="b · distancia al ala (b = 15 % H)" color={C.out} unit="mm" bold>{fv(m.bMin)}</Row>
-      {m.conLongitudinales ? <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{fv(m.deMin, '≥ ')}</Row> : <Row label="de · distancia al longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
-      {m.conLongitudinales ? <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{fv(m.dMin, '≥ ')}</Row> : <Row label="d (dh) · distancia al paso del longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
-      <Row label={`r · radio mínimo de las esquinas${pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(rEf, '≥ ')}</Row>
-      <Row label="D1 = H − (b + D) · distancia de la penetración a la plancha asociada" color={C.mid} unit="mm">{fv(D1c)}</Row>
-      {m.pletina && <Row label="Compensación tipo pletina" color={C.mid} unit="">{zona === 'azul' ? 'obligatoria en zona azul' : 'opcional en zona gris'}</Row>}
-      <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m.t1))}</Row>
-      <Row label="b1 · ancho mínimo de la pletina: Sc = b1·t1 ≥ 0,25·D·t" color={C.out} unit="mm" bold>{fv(m.b1Min, '≥ ')}</Row>
-      {m.est && resumen(m.est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
-      {zona === 'azul' && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
-      {m.conLongitudinales && aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
-      {!zona && aviso('Para conocer la zona (roja / azul / gris) indica L, x y A. Los valores dp, b, r… se calculan en cuanto tienen sus datos.')}
-      {Hn > 0 && Dn > 0 && !cabe && aviso(`No cabe: D1 = H − (b + D) = ${f(D1c ?? 0)} mm${b1v ? `, y la pletina (b1 = ${f(b1v)} mm) no cabe entre la penetración y el ala o la plancha asociada` : ''}. Reduce D o aumenta H.`)}
+      {P.map(q => <React.Fragment key={q.i}>
+        <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={C.in} unit="mm">{inp(q.X[0], q.X[1])}</Row>
+        <Row label={`A${q.i + 1} · longitud de la penetración ${q.i + 1}`} color={C.in} unit="mm">{inp(q.A[0], q.A[1])}</Row>
+        <Row label={`D${q.i + 1} · altura de la penetración ${q.i + 1}`} color={C.in} unit="mm">{inp(q.D[0], q.D[1])}</Row>
+      </React.Fragment>)}
+      {tr && <EsquemaL tr={tr} L={L} pens={P.map(q => ({ x: q.x ?? undefined, A: q.Av || undefined }))} />}
+      {P.map(q => q.zona && <Row key={q.i} label={`Zona más restrictiva que toca la penetración ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'roja' ? 'roja · INVIOLABLE' : q.zona === 'azul' ? 'azul · avisar a Estructuras' : 'gris'}</Row>)}
+      {reglas(reglasAll)}
+      <Row label="b · distancia al ala (b = 15 % H)" color={C.out} unit="mm" bold>{fv(m0.bMin)}</Row>
+      {m0.conLongitudinales ? <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{fv(m0.deMin, '≥ ')}</Row> : <Row label="de · distancia al longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
+      {m0.conLongitudinales ? <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{fv(m0.dMin, '≥ ')}</Row> : <Row label="d (dh) · distancia al paso del longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
+      {P.map(q => <React.Fragment key={q.i}>
+        {(q.i < n - 1 || n === 1) && <Row label={`dp${q.i + 1} · separación a la penetración contigua (dp${q.i + 1} = A${q.i + 1})`} color={C.out} unit="mm" bold>{fv(q.m.dpMin)}</Row>}
+        <Row label={`e${q.i + 1} = H − (b + D${q.i + 1}) · distancia de la penetración ${q.i + 1} a la plancha asociada`} color={C.mid} unit="mm">{fv(q.e)}</Row>
+        <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>
+        {q.m.pletina && <Row label={`Compensación tipo pletina ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'azul' ? 'obligatoria en zona azul' : 'opcional en zona gris'}</Row>}
+        <Row label={`b1 · ancho mínimo de la pletina ${q.i + 1}: Sc = b1·t1 ≥ 0,25·D${q.i + 1}·t`} color={C.out} unit="mm" bold>{fv(q.m.b1Min, '≥ ')}</Row>
+      </React.Fragment>)}
+      <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
+      {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
+      {P.some(q => q.zona === 'azul') && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
+      {m0.conLongitudinales && aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
+      {P.some(q => !q.zona) && aviso('Para conocer la zona (roja / azul / gris) indica L, X y A de cada penetración. Los valores dp, b, r… se calculan en cuanto tienen sus datos.')}
+      {P.map(q => q.Dn > 0 && Hn > 0 && !q.cabe && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: no cabe. e = H − (b + D) = ${f(q.e ?? 0)} mm${q.b1v ? `, y la pletina (b1 = ${f(q.b1v)} mm) no cabe entre la penetración y el ala o la plancha asociada` : ''}. Reduce D o aumenta H.`)}</React.Fragment>)}
+      {n > 1 && !colocar && aviso('Indica X de todas las penetraciones para ver el 3D.')}
       <Fila3D id="pnRef" escena={escena} />
       {fotoJ(fotoVal('pn-pletina1', 'Compensación tipo pletina', '75%', [
-        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: mq('D1', D1c) }, { x: 19, y: 47, t: mq('d', m.dMin, '≥ ') }, { x: 44, y: 51, t: q('D', nz(D)), ent: true },
-        { x: 36, y: 77, t: q('A', nz(A)), ent: true }, { x: 46, y: 84, t: mq('de', m.deMin, '≥ ') }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: mq('b1', m.b1Min, '≥ '), a: 'r' }, { x: 90, y: 58, t: mq('t1', m.t1) }]))}
+        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: mq('e1', D1v) }, { x: 19, y: 47, t: mq('d', m.dMin, '≥ ') }, { x: 44, y: 51, t: q('D1', nz(D)), ent: true },
+        { x: 36, y: 77, t: q('A1', nz(A)), ent: true }, { x: 46, y: 84, t: mq('de', m.deMin, '≥ ') }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: mq('b1', m.b1Min, '≥ '), a: 'r' }, { x: 90, y: 58, t: mq('t1', m.t1) }]))}
       {fotoJ(fotoVal('pn-pletina2', 'Compensación tipo pletina con paso redondeado', '75%', [
         { x: 39, y: 9, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 42, t: q('H', nz(H)), a: 'l', ent: true }, { x: 46, y: 23, t: mq('de', m.deMin, '≥ ') }, { x: 24, y: 45, t: mq('d', m.dMin, '≥ '), a: 'r' },
-        { x: 27, y: 47, t: q('D', nz(D)), a: 'l', ent: true }, { x: 39, y: 80, t: q('A', nz(A)), ent: true }, { x: 85, y: 49, t: mq('t1', m.t1) }, { x: 85, y: 71, t: mq('b1', m.b1Min, '≥ ') }]))}
+        { x: 27, y: 47, t: q('D1', nz(D)), a: 'l', ent: true }, { x: 39, y: 80, t: q('A1', nz(A)), ent: true }, { x: 85, y: 49, t: mq('t1', m.t1) }, { x: 85, y: 71, t: mq('b1', m.b1Min, '≥ ') }]))}
       {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
         { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: mq('d', m.dMin, '≥ ') }, { x: 16, y: 69, t: mq('b', m.bMin) }]))}
       {lista([
-        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 3) A ≤ 2·D. 4) dp ≥ A; de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). (La regla 2, D ≤ H/2 en gris y D ≤ H/3 en azul, no se comprueba.) Si se plantean varias posibilidades, se escoge la más conservadora.'],
+        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 3) A ≤ 2·D. 4) dp ≥ A (con varias penetraciones, dp1 = A1 entre la 1 y la 2, dp2 = A2 entre la 2 y la 3, y la distancia libre real (Xi+1 − Xi) − (Ai + Ai+1)/2 debe cumplirlo); de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). (La regla 2, D ≤ H/2 en gris y D ≤ H/3 en azul, no se comprueba.) Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],
         ['Eje neutro.–', 'Es muy recomendable centrar las penetraciones con el eje neutro del refuerzo, que suele coincidir con H/3 medido desde la plancha asociada.'],
         ['Zonas.–', 'A, C y D: rojo en el primer y último L/10, azul en el 2.º y 3.º y en el 8.º y 9.º, gris el resto (en D, más allá del transversal no aplica). B: rojo en los extremos y a L/10 a cada lado del transversal; azul en el L/10 contiguo a cada rojo. Aplica a baos y esloras.'],

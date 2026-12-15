@@ -88,6 +88,18 @@ export function refuerzoMin(p: { H?: number; t?: number; s?: number; D?: number;
   };
 }
 
+/** Separación entre penetraciones contiguas (1–3) de un mismo refuerzo: distancia libre entre bordes = (Xi+1 − Xi) − (Ai + Ai+1)/2 ≥ dpi = Ai. */
+export function separacionPenetraciones(p: { A?: number | null; X?: number | null }[]): Regla[] {
+  const R: Regla[] = [];
+  for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i], b = p[i + 1]; if (!a.A || !b.A || a.X == null || b.X == null) continue;
+    if (b.X <= a.X) { R.push({ id: `ord${i + 1}`, txt: `X${i + 2} > X${i + 1} (orden de las penetraciones)`, valor: `X${i + 2} = ${r1(b.X)}`, lim: `> ${r1(a.X)}`, est: 'no' }); continue; }
+    const libre = (b.X - a.X) - (a.A + b.A) / 2;
+    R.push({ id: `dp${i + 1}`, txt: `Distancia libre entre penetraciones ${i + 1} y ${i + 2} ≥ dp${i + 1} = A${i + 1}`, valor: r1(libre), lim: `≥ ${r1(a.A)}`, est: ge(libre, a.A) ? 'ok' : 'no' });
+  }
+  return R;
+}
+
 // ───────────────────────── Taladros ─────────────────────────
 export type ElemT = 'ala' | 'marco';
 export interface TalIn { elem: ElemT; dia: number; canto: number; soldadura?: number; alma?: number; refuerzo?: number; rayada: boolean }
