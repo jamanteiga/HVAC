@@ -332,3 +332,14 @@ export function escenaAnilloWS(p: { A: number; B: number; ancho: number; paso: n
     { k: 'placa', nombre: 'Anillo de refuerzo (PL. 10 mm, taladros para M12)', forma: rect(Bh + 2 * f, Ah + 2 * f, WS.R_ANILLO_EXT), hueco: rect(Bh, Ah, WS.R_ANILLO_INT), agujeros: ag, t: a.e, z: a.e / 2, color: ACERO },
   ], nota: `Anillo de refuerzo (hoja 11I): hueco en el casco A+38 × B+38 con R50; anillo de chapa de 10 mm con R35 interior y R5 exterior, soldado con cordón de 3 mm por ambos lados. Ancho del anillo (${f} mm) y paso de taladros (${p.paso} mm) supuestos: no figuran en el plano. Esquema.` };
 }
+
+/** Dos pasos a través de un elemento estructural de espesor e, con la distancia libre d entre sus bordes exteriores (figura de la penetración estructural). */
+export function escenaPenEstructural(p: { e: number; D1: number; D2: number; d: number }): Escena | null {
+  if (!ok(p.e, p.D1, p.D2, p.d)) return null;
+  const x1 = -(p.d / 2 + p.D1 / 2), x2 = p.d / 2 + p.D2 / 2, L = p.e + 160, W = p.D1 + p.D2 + p.d + 2 * Math.max(p.D1, p.D2), H = Math.max(p.D1, p.D2) * 2;
+  return { piezas: [
+    { k: 'placa', nombre: `Elemento estructural (e = ${p.e} mm)`, forma: rect(W, H), agujeros: [{ x: x1, y: 0, d: p.D1 }, { x: x2, y: 0, d: p.D2 }], t: p.e, z: 0, color: ESTR },
+    { k: 'cil', nombre: 'Paso 1', d: p.D1, di: p.D1 - 6, largo: L, eje: 'z', c: [x1, 0, 0], tapas: false, color: ACERO } as Pieza,
+    { k: 'cil', nombre: 'Paso 2', d: p.D2, di: p.D2 - 6, largo: L, eje: 'z', c: [x2, 0, 0], tapas: false, color: ACERO } as Pieza,
+  ], nota: `Dos pasos de ØD1 y ØD2 a través de un elemento estructural de ${p.e} mm; la distancia libre «d» entre sus bordes exteriores es ${Math.round(p.d * 10) / 10} mm. Esquema.` };
+}

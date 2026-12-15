@@ -69,6 +69,7 @@ const CfCubiertaA2 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default:
 const CfCubiertaA3 = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCubiertaA3 })));
 const CfMamparoB = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfMamparoB })));
 const CfCompuerta = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.CfCompuerta })));
+const PenetracionEstructural = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.PenetracionEstructural })));
 const ValvulaGPD = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.ValvulaGPD })));
 const DrenajePlenum = lazyRetry(() => import('./m6_nuevos').then(m => ({ default: m.DrenajePlenum })));
 const WeatherScreen = lazyRetry(() => import('./m6_weather').then(m => ({ default: m.WeatherScreen })));
@@ -534,6 +535,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'cfCA3' && <div style={{ maxWidth: 1000 }}><CfCubiertaA3 /></div>}
       {sub === 'cfMB' && <div style={{ maxWidth: 1000 }}><CfMamparoB /></div>}
       {sub === 'cfComp' && <div style={{ maxWidth: 1000 }}><CfCompuerta /></div>}
+      {sub === 'penEstr' && <div style={{ maxWidth: 1000 }}><PenetracionEstructural /></div>}
       {sub === 'gpd' && <div style={{ maxWidth: 1000 }}><ValvulaGPD /></div>}
       {sub === 'drenPlenum' && <div style={{ maxWidth: 1000 }}><DrenajePlenum /></div>}
       {sub === 'sepAgua' && <div style={{ maxWidth: 1000 }}><SeparadorAgua /></div>}

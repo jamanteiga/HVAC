@@ -98,3 +98,32 @@ export function cfAisCompuerta(clase: 'A0' | 'A15' | 'A30' | 'A60', dist: number
 
 /** Tabla 30A-2: válvula de extracción «GPD»: [ØDN, D1, D2, COPIC] (125: sin COPIC en el plano). */
 export const GPD: [number, number, number, string][] = [[100, 137.5, 103, '22759936'], [125, 164, 129, '—'], [160, 195, 163, '22759884']];
+
+/** Penetración estructural: separación mínima «d» entre dos pasos (PNR = paso no reforzado, PR = paso reforzado) a través de un elemento estructural de espesor «e». */
+export const PE_ESPESORES = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
+export type PeClase = 1 | 2 | 3;
+export type PePar = '2PNR' | '2PR' | '1PNR1PR';
+export const PE_D_FIJA = 50;
+/** d mínima (≥) por clase de la estructura y espesor e (mm): clases 1 y 2 según e; clase 3: 50 mm. */
+export function peDClase(clase: PeClase, e: number): number | null {
+  if (clase === 3) return PE_D_FIJA;
+  if (!(e > 0)) return null;
+  const [lim, dMax] = clase === 1 ? [100, 200] : [50, 100]; // límite superior de la banda «d ≥ 2e» y valor para e mayor
+  if (e <= 25) return 50;
+  return e <= lim ? 2 * e : dMax;
+}
+/** d mínima (>) por diámetros: entre 2 PNR o 2 PR: (D1 + D2)/2; entre 1 PNR y 1 PR: D_NI/2. */
+export function peDDiametros(par: PePar, o: { D1?: number; D2?: number; DNI?: number }): number | null {
+  if (par === '1PNR1PR') return o.DNI && o.DNI > 0 ? o.DNI / 2 : null;
+  return o.D1 && o.D2 && o.D1 > 0 && o.D2 > 0 ? (o.D1 + o.D2) / 2 : null;
+}
+export function penetracionEstructural(o: { clase: PeClase; e: number; par: PePar; D1?: number; D2?: number; DNI?: number }) {
+  const dClase = peDClase(o.clase, o.e), dDiam = peDDiametros(o.par, o);
+  if (dClase == null || dDiam == null) return null;
+  const dMin = Math.max(dClase, PE_D_FIJA, dDiam), rige = dDiam >= Math.max(dClase, PE_D_FIJA) ? 'diámetros' as const : 'clase' as const;
+  return { dClase, dFija: PE_D_FIJA, dDiam, dMin, rige, estricta: rige === 'diámetros' };
+}
+/** ¿Cumple la separación «d» del proyecto? (la condición por diámetros es estricta: d > valor; las demás, d ≥ valor). */
+export function peCumple(r: NonNullable<ReturnType<typeof penetracionEstructural>>, d: number): boolean {
+  return d >= Math.max(r.dClase, r.dFija) - 1e-9 && d > r.dDiam + 1e-9;
+}
