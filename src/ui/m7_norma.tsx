@@ -126,11 +126,12 @@ export function NormaRefuerzos() {
   const m = m0, D = m1.D[0], A = m1.A[0];
   const sepMal: Record<number, string> = {};
   sep.filter(r => r.est === 'no').forEach(r => { const k = parseInt(r.id.replace(/\D/g, '')); sepMal[k] = r.id.startsWith('ord') ? `X${k + 1} debe ser mayor que X${k}` : `La distancia libre entre las penetraciones ${k} y ${k + 1} (${r.valor} mm) es menor que dp${k} = ${r.lim.replace('≥ ', '')} mm`; });
-  const malK = P.filter(q => q.malD || q.malA).map(q => `${q.i}:${q.Dn}:${q.Av}:${q.m.Dmax}`).join('|'), [visto, setVisto] = React.useState('');
-  const avisoD = malK !== '' && malK !== visto;
+  const malK = P.filter(q => q.malD || q.malA).map(q => `${q.i}:${q.Dn}:${q.Av}:${q.m.Dmax}`).join('|'), [visto, setVisto] = React.useState(''), [armado, setArmado] = React.useState('');
+  // La ventana solo se abre al salir de una caja de texto (blur), no en cada cifra que se teclea.
+  const avisoD = malK !== '' && malK === armado && malK !== visto;
   const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
   return (
-    <>
+    <div onBlur={e => { if (e.target instanceof HTMLInputElement) setArmado(malK); }}>
     <Estilo />
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
@@ -206,7 +207,7 @@ export function NormaRefuerzos() {
         </DialogBody>
       </DialogSurface>
     </Dialog>
-    </>
+    </div>
   );
 }
 
