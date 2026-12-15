@@ -201,7 +201,7 @@ export type ResGris = { ok: true; X: number[] } | { ok: false; falta: number; ca
 /** Coloca las penetraciones (en orden) dentro de la(s) zona(s) gris con las A actuales, sin modificarlas: la distancia libre entre vecinas es exactamente dp = A de la izquierda.
  *  Cada grupo se desplaza lo mínimo posible respecto a las X actuales (X0). Si no caben, informa de cuántas caben y cuánto falta. */
 export function colocarEnGris(A: number[], tr: Tramo[] | null, X0?: (number | null)[]): ResGris {
-  const gris = (tr ?? []).filter(t => t.zona === 'gris').map(t => ({ a: Math.ceil(t.x0 - 1e-9), b: Math.floor(t.x1 + 1e-9) })).filter(t => t.b > t.a), n = A.length;
+  const gris = (tr ?? []).filter(t => t.zona === 'gris').map(t => ({ a: Math.floor(t.x0) + 1, b: Math.ceil(t.x1) - 1 })).filter(t => t.b > t.a), n = A.length; // el borde del anillo no puede coincidir con la línea de cota de la zona: al menos 1 mm dentro
   if (!n || !gris.length || A.some(a => !(a > 0))) return { ok: false, falta: 0, caben: 0 };
   let mejor: { X: number[]; coste: number } | null = null;
   const asig: number[] = [];
