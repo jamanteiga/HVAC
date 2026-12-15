@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { peDClase, peDDiametros, penetracionEstructural, peCumple, PE_ESPESORES } from './m6extra';
-import { escenaPenEstructural } from './escena3d_b';
+import { escenaPenEstructural, escenaPenProximidad } from './escena3d_b';
 
 describe('Penetración estructural (6.7)', () => {
   it('lista de espesores: 0,5; 1; 1,5; 2; 3 … 25', () => { expect(PE_ESPESORES.slice(0, 5)).toEqual([0.5, 1, 1.5, 2, 3]); expect(PE_ESPESORES.at(-1)).toBe(25); expect(PE_ESPESORES).toHaveLength(27); });
@@ -26,5 +26,21 @@ describe('Penetración estructural (6.7)', () => {
     const e = escenaPenEstructural({ e: 10, D1: 200, D2: 300, d: 251 })!;
     const c = e.piezas.filter(p => p.k === 'cil') as { c: [number, number, number]; d: number }[];
     const [p1, p2] = c; expect(p2.c[0] - p1.c[0] - (p1.d + p2.d) / 2).toBeCloseTo(251, 6);
+  });
+  it('paso junto a soldadura, refuerzo o unión a tope: d > D/2 en todas las clases', () => {
+    for (const config of ['soldadura', 'refuerzo', 'union'] as const) {
+      const r = penetracionEstructural({ clase: 2, e: 10, par: '2PNR', config, D: 300 })!;
+      expect(r).toMatchObject({ dDiam: 150, dMin: 150, rige: 'diámetros', estricta: true });
+      expect(peCumple(r, 150)).toBe(false); expect(peCumple(r, 151)).toBe(true);
+    }
+    expect(penetracionEstructural({ clase: 1, e: 10, par: '2PNR', config: 'union', D: 80 })).toMatchObject({ dMin: 50, rige: 'clase' });
+    expect(penetracionEstructural({ clase: 1, e: 10, par: '2PNR', config: 'soldadura' })).toBeNull();
+  });
+  it('escenas de proximidad: soldadura/refuerzo/unión a distancia d del borde del paso', () => {
+    for (const cfg of ['soldadura', 'refuerzo', 'union'] as const) {
+      const e = escenaPenProximidad({ cfg, e: 10, D: 300, d: 175 })!, paso = e.piezas.find(p => p.k === 'cil' && p.nombre === 'Paso') as { c: number[]; d: number };
+      const x = cfg === 'refuerzo' ? (e.piezas.find(p => p.k === 'barra') as { a: number[] }).a[0] : (e.piezas.find(p => p.nombre === 'Cordón de soldadura') as { c: number[] }).c[0];
+      expect(paso.c[0] - paso.d / 2 - x).toBeCloseTo(175, 6);
+    }
   });
 });

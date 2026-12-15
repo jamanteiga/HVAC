@@ -5,7 +5,7 @@ import { Hoja, aviso, num, matRows } from './m6_reg';
 import { FilasBrida } from './m6_rel';
 import { useRemache } from './m6_juntas';
 import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
-import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaPenEstructural, escenaSeparador, calcSeparador, SEP } from '../engine/escena3d_b';
+import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaPenEstructural, escenaPenProximidad, escenaSeparador, calcSeparador, SEP } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
 import { useDn } from './dimTrabajo';
 
@@ -422,39 +422,44 @@ export function SeparadorAgua() {
 
 // ======================= PENETRACIÓN ESTRUCTURAL: separación «d» entre pasos =======================
 export function PenetracionEstructural() {
+  const [cfg, setCfg] = usePS<X.PeConfig>('pe.cfg', 'pasos');
   const [cl, setCl] = usePS<'1' | '2' | '3'>('pe.cl', '1'), [es, setEs] = usePS('pe.e', '10'), [par, setPar] = usePS<X.PePar>('pe.par', '2PNR');
-  const [d1, setD1] = usePS('pe.d1', ''), [d2, setD2] = usePS('pe.d2', ''), [dni, setDni] = usePS('pe.dni', ''), [dp, setDp] = usePS('pe.dp', '');
-  const clase = Number(cl) as X.PeClase, e = Number(es), D1 = num(d1) ?? undefined, D2 = num(d2) ?? undefined, DNI = num(dni) ?? undefined, dProy = num(dp);
-  const r = X.penetracionEstructural({ clase, e, par, D1, D2, DNI }), f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
-  const mixto = par === '1PNR1PR';
+  const [d1, setD1] = usePS('pe.d1', ''), [d2, setD2] = usePS('pe.d2', ''), [dni, setDni] = usePS('pe.dni', ''), [dp, setDp] = usePS('pe.dp', ''), [dd, setDd] = usePS('pe.dd', '');
+  const clase = Number(cl) as X.PeClase, e = Number(es), D1 = num(d1) ?? undefined, D2 = num(d2) ?? undefined, DNI = num(dni) ?? undefined, D = num(dd) ?? undefined, dProy = num(dp);
+  const r = X.penetracionEstructural({ clase, e, par, D1, D2, DNI, config: cfg, D }), f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const pasos = cfg === 'pasos', mixto = par === '1PNR1PR';
   const dEsc = r ? (dProy != null && dProy > 0 ? dProy : r.dMin) : 0, Dn1 = mixto ? DNI : D1, Dn2 = mixto ? DNI : D2;
+  const FIG: Record<X.PeConfig, [string, string]> = { pasos: ['pen-estr-d', 'Separación d entre dos pasos de diámetro D'], soldadura: ['pen-estr-1', 'Proximidad de un paso a una soldadura de la plancha'], refuerzo: ['pen-estr-2', 'Proximidad de un paso a un refuerzo soldado'], union: ['pen-estr-3', 'Proximidad de un paso a una unión soldada a tope (atado de cuadernas)'] };
+  const escena = pasos ? escenaPenEstructural({ e, D1: Dn1 || 200, D2: Dn2 || 200, d: r ? dEsc : 200 }) : escenaPenProximidad({ cfg, e, D: D || 200, d: r ? dEsc : 150 });
   return (
-    <Hoja titulo="PENETRACIÓN ESTRUCTURAL: SEPARACIÓN MÍNIMA «d» ENTRE PASOS">
-      {fotoJ(fotoImg('pen-estr-d', 'Separación d entre dos pasos de diámetro D', '70%'))}
+    <Hoja titulo="PENETRACIÓN ESTRUCTURAL: SEPARACIÓN MÍNIMA «d»">
+      {fotoJ(fotoImg(FIG[cfg][0], FIG[cfg][1], cfg === 'union' ? '90%' : '70%'))}
+      <Row label="Caso" color={C.in} unit=""><select data-testid="pe-cfg" value={cfg} onChange={x => setCfg(x.target.value as X.PeConfig)} style={selJ}><option value="pasos">Entre dos pasos</option><option value="soldadura">Paso junto a una soldadura de la plancha</option><option value="refuerzo">Paso junto a un refuerzo soldado</option><option value="union">Paso junto a una unión soldada a tope (atado de cuadernas)</option></select></Row>
       <Row label="Clase de la estructura" color={C.in} unit=""><select data-testid="pe-clase" value={cl} onChange={x => setCl(x.target.value as '1')} style={selJ}><option value="1">Clase 1</option><option value="2">Clase 2</option><option value="3">Clase 3</option></select></Row>
-      <Row label="e · espesor del elemento estructural a atravesar" color={C.in} unit="mm"><select data-testid="pe-e" value={es} onChange={x => setEs(x.target.value)} style={selJ}>{X.PE_ESPESORES.map(v => <option key={v} value={v}>{String(v).replace('.', ',')}</option>)}</select></Row>
-      <Row label="Pasos entre los que se mide d" color={C.in} unit=""><select data-testid="pe-par" value={par} onChange={x => setPar(x.target.value as X.PePar)} style={selJ}><option value="2PNR">2 PNR (dos pasos no reforzados)</option><option value="2PR">2 PR (dos pasos reforzados)</option><option value="1PNR1PR">1 PNR y 1 PR</option></select></Row>
-      {mixto ? <Row label="D_NI · diámetro de la fórmula de la lámina" color={C.in} unit="mm">{inp(dni, setDni)}</Row> : <>
+      <Row label="e · espesor de la plancha soporte sin reforzar" color={C.in} unit="mm"><select data-testid="pe-e" value={es} onChange={x => setEs(x.target.value)} style={selJ}>{X.PE_ESPESORES.map(v => <option key={v} value={v}>{String(v).replace('.', ',')}</option>)}</select></Row>
+      {pasos && <Row label="Pasos entre los que se mide d" color={C.in} unit=""><select data-testid="pe-par" value={par} onChange={x => setPar(x.target.value as X.PePar)} style={selJ}><option value="2PNR">2 PNR (dos pasos no reforzados)</option><option value="2PR">2 PR (dos pasos reforzados)</option><option value="1PNR1PR">1 PNR y 1 PR</option></select></Row>}
+      {!pasos ? <Row label="D · diámetro del paso" color={C.in} unit="mm">{inp(dd, setDd)}</Row> : mixto ? <Row label="D_NI · diámetro de la fórmula de la lámina" color={C.in} unit="mm">{inp(dni, setDni)}</Row> : <>
         <Row label="D1 · diámetro del primer paso" color={C.in} unit="mm">{inp(d1, setD1)}</Row>
         <Row label="D2 · diámetro del segundo paso" color={C.in} unit="mm">{inp(d2, setD2)}</Row>
       </>}
       {r && <>
         <Row label={clase === 3 ? 'd por clase (clase 3)' : `d por clase y espesor (clase ${clase}, e = ${String(e).replace('.', ',')} mm)`} color={C.mid} unit="mm">{`≥ ${f(r.dClase)}`}</Row>
         <Row label="d mínima para todas las clases" color={C.mid} unit="mm">{`≥ ${f(r.dFija)}`}</Row>
-        <Row label={mixto ? 'd por diámetros = D_NI / 2' : 'd por diámetros = (D1 + D2) / 2'} color={C.mid} unit="mm">{`> ${f(r.dDiam)}`}</Row>
-        <Row label={`d mínima a adoptar (rige: ${r.rige === 'diámetros' ? 'la condición por diámetros' : 'la condición por clase / 50 mm'})`} color={C.out} unit="mm" bold>{`${r.estricta ? '>' : '≥'} ${f(r.dMin)}`}</Row>
+        <Row label={!pasos ? 'd por diámetro = D / 2' : mixto ? 'd por diámetros = D_NI / 2' : 'd por diámetros = (D1 + D2) / 2'} color={C.mid} unit="mm">{`> ${f(r.dDiam)}`}</Row>
+        <Row label={`d mínima a adoptar (rige: ${r.rige === 'diámetros' ? 'la condición por diámetro' : 'la condición por clase / 50 mm'})`} color={C.out} unit="mm" bold>{`${r.estricta ? '>' : '≥'} ${f(r.dMin)}`}</Row>
       </>}
       <Row label="d del proyecto (opcional, para comprobar)" color={C.in} unit="mm">{inp(dp, setDp)}</Row>
       {r && dProy != null && dProy > 0 && <Row label="Comprobación de d" color={C.out} unit="" bold>{X.peCumple(r, dProy) ? 'Cumple' : `NO CUMPLE: d debe ser ${r.estricta ? 'mayor que' : 'al menos'} ${f(r.dMin)} mm`}</Row>}
       {lista([
         ['Clase 1.–', 'e ≤ 25 mm → d ≥ 50 mm · 25 < e ≤ 100 mm → d ≥ 2e · e > 100 mm → d ≥ 200 mm.'],
         ['Clase 2.–', 'e ≤ 25 mm → d ≥ 50 mm · 25 < e ≤ 50 mm → d ≥ 2e · e > 50 mm → d ≥ 100 mm.'],
-        ['Clase 3.–', 'd ≥ 50 mm.'],
-        ['Todas las clases.–', 'd ≥ 50 mm siempre. Entre 2 PNR o 2 PR: d > (D1 + D2) / 2. Entre 1 PNR y 1 PR: d > D_NI / 2.'],
-        ['Siglas.–', 'PNR: paso no reforzado. PR: paso reforzado. e: espesor del elemento estructural que se atraviesa. d: distancia libre entre los bordes exteriores de los dos pasos (figura).'],
+        ['Clase 3.–', 'd ≥ 50 mm, y siempre, para todas las clases: d > D / 2.'],
+        ['Entre dos pasos.–', 'Entre 2 PNR o 2 PR: d > (D1 + D2) / 2. Entre 1 PNR y 1 PR: d > D_NI / 2.'],
+        ['Configuraciones especiales.–', 'Las que no cumplan esta regla se justificarán mediante cálculo por el Método de los Elementos Finitos (MEF). «e» es el espesor de la plancha soporte sin reforzar.'],
+        ['Siglas.–', 'PNR: paso no reforzado. PR: paso reforzado. d: distancia libre entre el borde exterior del paso y la soldadura, el refuerzo o el otro paso (ver figura).'],
       ])}
-      {amarilloSep('El desplegable de e llega a 25 mm, así que con él la condición por clase da siempre 50 mm (los tramos 2e y 100/200 mm solo se aplicarían con e > 25 mm). D_NI no se define en la lámina: se interpreta como el diámetro de la fórmula d > D_NI / 2 para un paso PNR junto a un PR; en el 3D se dibujan ambos pasos con ese diámetro.')}
-          <Fila3D id="penEstr" escena={escenaPenEstructural({ e, D1: Dn1 || 200, D2: Dn2 || 200, d: r ? dEsc : (Dn1 || 200) })} />
+      {amarilloSep('El desplegable de e llega a 25 mm, así que con él la condición por clase da siempre 50 mm (los tramos 2e y 100/200 mm solo se aplicarían con e > 25 mm). D_NI no se define en la lámina: se interpreta como el diámetro de la fórmula d > D_NI / 2 para un paso PNR junto a un PR. En los casos de soldadura, refuerzo y unión a tope se aplica d > D / 2 con D el diámetro del paso.')}
+          <Fila3D id="penEstr" escena={escena} />
     </Hoja>
   );
 }

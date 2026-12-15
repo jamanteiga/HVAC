@@ -343,3 +343,22 @@ export function escenaPenEstructural(p: { e: number; D1: number; D2: number; d: 
     { k: 'cil', nombre: 'Paso 2', d: p.D2, di: p.D2 - 6, largo: L, eje: 'z', c: [x2, 0, 0], tapas: false, color: ACERO } as Pieza,
   ], nota: `Dos pasos de ØD1 y ØD2 a través de un elemento estructural de ${p.e} mm; la distancia libre «d» entre sus bordes exteriores es ${Math.round(p.d * 10) / 10} mm. Esquema.` };
 }
+
+/** Un paso de ØD en una plancha de espesor e, con una soldadura, un refuerzo soldado o una unión a tope a la distancia libre d del borde exterior del paso. */
+export function escenaPenProximidad(p: { cfg: 'soldadura' | 'refuerzo' | 'union'; e: number; D: number; d: number }): Escena | null {
+  if (!ok(p.e, p.D, p.d)) return null;
+  const xs = -(p.d + p.D / 2), L = p.e + 160, W = 2 * (p.d + p.D + 150), H = 2 * p.D + 200, g = 2;
+  const hueco = [{ x: 0, y: 0, d: p.D }];
+  const paso: Pieza = { k: 'cil', nombre: 'Paso', d: p.D, di: p.D - 6, largo: L, eje: 'z', c: [0, 0, 0], tapas: false, color: ACERO };
+  const piezas: Pieza[] = [];
+  if (p.cfg === 'union') { // plancha en dos mitades unidas a tope; la costura queda a d del borde del paso
+    piezas.push({ k: 'placa', nombre: `Plancha izquierda (e = ${p.e} mm)`, forma: rect(xs - g / 2 + W / 2, H), t: p.e, z: 0, ox: (-W / 2 + xs - g / 2) / 2, color: ESTR });
+    piezas.push({ k: 'placa', nombre: 'Plancha con el paso', forma: rect(W / 2 - xs - g / 2, H), agujeros: [{ x: -(xs + g / 2 + W / 2) / 2, y: 0, d: p.D }], t: p.e, z: 0, ox: (xs + g / 2 + W / 2) / 2, color: ESTR });
+  } else {
+    piezas.push({ k: 'placa', nombre: `Plancha (e = ${p.e} mm)`, forma: rect(W, H), agujeros: hueco, t: p.e, z: 0, color: ESTR });
+  }
+  piezas.push(paso);
+  if (p.cfg === 'soldadura' || p.cfg === 'union') piezas.push({ k: 'cil', nombre: 'Cordón de soldadura', d: Math.max(6, p.e * 0.8), largo: H, eje: 'y', c: [xs, 0, p.e / 2], tapas: true, color: INOX });
+  if (p.cfg === 'refuerzo') piezas.push({ k: 'barra', nombre: 'Refuerzo soldado', a: [xs, -H / 2, p.e / 2 + 40], b: [xs, H / 2, p.e / 2 + 40], ancho: 80, esp: Math.max(6, p.e), color: ACERO });
+  return { piezas, nota: `Paso de Ø${p.D} en una plancha de ${p.e} mm con ${p.cfg === 'soldadura' ? 'una soldadura' : p.cfg === 'refuerzo' ? 'un refuerzo soldado' : 'una unión soldada a tope'} a ${Math.round(p.d * 10) / 10} mm (d) del borde exterior del paso. Esquema.` };
+}

@@ -117,8 +117,12 @@ export function peDDiametros(par: PePar, o: { D1?: number; D2?: number; DNI?: nu
   if (par === '1PNR1PR') return o.DNI && o.DNI > 0 ? o.DNI / 2 : null;
   return o.D1 && o.D2 && o.D1 > 0 && o.D2 > 0 ? (o.D1 + o.D2) / 2 : null;
 }
-export function penetracionEstructural(o: { clase: PeClase; e: number; par: PePar; D1?: number; D2?: number; DNI?: number }) {
-  const dClase = peDClase(o.clase, o.e), dDiam = peDDiametros(o.par, o);
+/** Configuración: entre dos pasos (PNR/PR) o un paso junto a una soldadura de la plancha, a un refuerzo soldado o a una unión soldada a tope (atado de cuadernas). */
+export type PeConfig = 'pasos' | 'soldadura' | 'refuerzo' | 'union';
+export function penetracionEstructural(o: { clase: PeClase; e: number; par: PePar; D1?: number; D2?: number; DNI?: number; config?: PeConfig; D?: number }) {
+  const dClase = peDClase(o.clase, o.e);
+  // paso junto a una soldadura, un refuerzo o una unión a tope: d > D / 2 (todas las clases)
+  const dDiam = (o.config ?? 'pasos') === 'pasos' ? peDDiametros(o.par, o) : o.D && o.D > 0 ? o.D / 2 : null;
   if (dClase == null || dDiam == null) return null;
   const dMin = Math.max(dClase, PE_D_FIJA, dDiam), rige = dDiam >= Math.max(dClase, PE_D_FIJA) ? 'diámetros' as const : 'clase' as const;
   return { dClase, dFija: PE_D_FIJA, dDiam, dMin, rige, estricta: rige === 'diámetros' };
