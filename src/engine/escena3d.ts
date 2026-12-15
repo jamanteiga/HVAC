@@ -23,7 +23,7 @@ export type Pieza =
   | { k: 'grupo'; nombre: string; piezas: Pieza[]; dz: number; giro: boolean; /** giro alrededor de X (rad) y desplazamiento en Y, aplicados antes de dz */ rotX?: number; dy?: number }
   | { k: 'codoLiso'; nombre: string; De: number; e: number; R: number; Z: number; color: string }
   | { k: 'gajos'; nombre: string; D: number; R: number; Z: number; n: number; a?: number; tope?: boolean; D0?: number; cierre?: number; color: string };
-export interface Escena { piezas: Pieza[]; nota?: string }
+export interface Escena { piezas: Pieza[]; nota?: string; /** giro de todo el modelo alrededor de Z (rad) */ rotZ?: number }
 
 const PIEZA = '#d5dbe1', ACERO = '#9aa7b4', DUCTO = '#8fb4d9', JUNTA = '#2b2b2b', ESTRUCTURA = '#b9b2a4', ALABE = '#d9a441';
 const rd = (x: number) => Math.round(x * 1000) / 1000;

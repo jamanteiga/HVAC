@@ -352,7 +352,7 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     scene.add(new THREE.HemisphereLight(0xffffff, 0x778899, 1.1));
     const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(300, 400, 500); scene.add(d1);
     const d2 = new THREE.DirectionalLight(0xffffff, 0.8); d2.position.set(-400, -200, -300); scene.add(d2);
-    const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); scene.add(grupo);
+    const grupo = new THREE.Group(); escena.piezas.forEach(p => grupo.add(objetoPieza(p))); if (escena.rotZ) grupo.rotation.z = escena.rotZ; scene.add(grupo);
     // explosión: cada pieza se aleja del centro del conjunto en la dirección de su propio centro
     const box0 = new THREE.Box3().setFromObject(grupo), c0 = box0.getCenter(new THREE.Vector3());
     const partes = grupo.children.map(o => { const b = new THREE.Box3().setFromObject(o); return { o, base: o.position.clone(), dir: b.getCenter(new THREE.Vector3()).sub(c0) }; });
@@ -459,5 +459,5 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
 
 /** Grupo de three.js con todas las piezas de la escena (también lo usan los planos 2D en PDF). */
 export function grupoDeEscena(escena: Escena): THREE.Group {
-  const g = new THREE.Group(); escena.piezas.forEach(p => g.add(objetoPieza(p))); return g;
+  const g = new THREE.Group(); escena.piezas.forEach(p => g.add(objetoPieza(p))); if (escena.rotZ) g.rotation.z = escena.rotZ; return g;
 }
