@@ -23,7 +23,7 @@ describe('refuerzo primario', () => {
   const base = { H: 600, t: 8, D: 200, A: 300, s: 600, dp: 300, de: 120, b: 100, d: 10, r: 30, zona: 'gris' as const, comp: 'ninguna' as const };
   it('cumple', () => { expect(refuerzoPrimario(base)!.est).toBe('ok'); });
   it('azul limita D a H/3', () => { const r = refuerzoPrimario({ ...base, zona: 'azul', D: 250, A: 300 })!; expect(r.Dmax).toBe(200); expect(r.est).toBe('no'); });
-  it('azul cumpliendo queda condicionado (avisar a Estructuras)', () => { expect(refuerzoPrimario({ ...base, zona: 'azul', D: 150, A: 200, dp: 200 })!.est).toBe('cond'); });
+  it('azul cumpliendo queda condicionado (avisar a Estructuras)', () => { expect(refuerzoPrimario({ ...base, zona: 'azul', D: 150, A: 200, dp: 200, comp: 'pletina', t1: 8, b1: 40, r: 30 })!.est).toBe('cond'); expect(refuerzoPrimario({ ...base, zona: 'azul', D: 150, A: 200, dp: 200 })!.est).toBe('no'); });
   it('roja no permite', () => { expect(refuerzoPrimario({ ...base, zona: 'roja' })!.est).toBe('no'); });
   it('de entre 60 y s/5 → condicionado con corbata', () => { expect(refuerzoPrimario({ ...base, de: 80 })!.est).toBe('cond'); expect(refuerzoPrimario({ ...base, de: 50 })!.est).toBe('no'); });
   it('d negativo hasta −30 con corbata', () => { expect(refuerzoPrimario({ ...base, d: -20 })!.est).toBe('cond'); expect(refuerzoPrimario({ ...base, d: -40 })!.est).toBe('no'); });

@@ -15,6 +15,7 @@ const Module5 = lazyRetry(() => import('./ui/Module5').then(m => ({ default: m.M
 import { SECCIONES, buscarSecciones } from './ui/seccionesM6';
 import { lazyRetry } from './ui/lazyRetry';
 const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.Module6 })));
+import { M7_SUBS } from './ui/m7subs';
 const Module7 = lazyRetry(() => import('./ui/Module7').then(m => ({ default: m.Module7 })));
 const Module8 = lazyRetry(() => import('./ui/Module8').then(m => ({ default: m.Module8 })));
 const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.Module9 })));
@@ -66,7 +67,7 @@ export default function App() {
         <nav className="no-print" style={{ width: estrecho ? 'min(85vw, 320px)' : navW, flex: `0 0 ${estrecho ? 0 : navW}px`, overflowX: 'hidden', overflowY: 'auto', padding: '14px 8px', display: estrecho && !navAbierto ? 'none' : 'flex', flexDirection: 'column', gap: 12, background: 'var(--nav)', borderRight: '1px solid var(--border)', ...(estrecho ? { position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 30, boxShadow: '4px 0 16px rgba(0,0,0,.3)' } : {}) }}>
           <div style={{ padding: '4px 12px' }}><div style={{ fontSize: 20, fontWeight: 700, letterSpacing: .3 }}>HVAC</div><Text size={200} style={{ color: 'var(--subtle)' }}>Ventilación</Text></div>
           {open6 && <Input size="small" placeholder="Buscar componente (ej. PRA, 22C, brida)…" value={q6} onChange={(_, d) => setQ6(d.value)} contentAfter={q6 ? <span role="button" style={{ cursor: 'pointer' }} onClick={() => setQ6('')}>✕</span> : undefined} data-testid="buscar6" />}
-          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v.startsWith('6.') && SECCIONES.find(z => z.num === v)?.conHijos && m === v) { setCerr(c => (c.includes(v) ? c.filter(z => z !== v) : [...c, v])); return; } if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
+          <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v.startsWith('6.') && SECCIONES.find(z => z.num === v)?.conHijos && m === v) { setCerr(c => (c.includes(v) ? c.filter(z => z !== v) : [...c, v])); return; } if (v === '7') { setOpen6(false); setM(m.startsWith('7') ? m : '7.1'); return; } if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             {!SOLO6 && <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>}
             {!SOLO6 && <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>}
             {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>}
@@ -76,7 +77,8 @@ export default function App() {
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
             {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
-            {!SOLO6 && <Tab value="7" icon={<I6 />}>7 · Penetración estructural</Tab>}
+            {!SOLO6 && <Tab value="7" icon={<I6 />} style={m.startsWith('7') ? { fontWeight: 700, justifyContent: 'flex-start', textAlign: 'left' } : { justifyContent: 'flex-start', textAlign: 'left' }}>7 · Penetración estructural {m.startsWith('7') ? '▾' : '▸'}</Tab>}
+            {!SOLO6 && m.startsWith('7') && M7_SUBS.map(([k, n]) => <Tab key={k} value={k} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${k} · ${n}`}</Tab>)}
             {!SOLO6 && <Tab value="8" icon={<I6 />}>8 · Pesos de conductos</Tab>}
             {!SOLO6 && <Tab value="9" icon={<I6 />}>9 · Cálculos especiales</Tab>}
             {!SOLO6 && <Tab value="10" icon={<I3 />}>10 · Red de conductos (beta)</Tab>}
@@ -106,7 +108,7 @@ export default function App() {
               </>}
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}{m === '10' && <Module10 />}</Suspense></div>
+          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m.startsWith('7') && <Module7 sub={m} />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}{m === '10' && <Module10 />}</Suspense></div>
         </main>
       </div>
     </FluentProvider>

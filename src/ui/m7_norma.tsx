@@ -83,7 +83,7 @@ export function NormaRefuerzos() {
         ['Eje neutro.–', 'Es muy recomendable centrar las penetraciones con el eje neutro del refuerzo, que suele coincidir con H/3 medido desde la plancha asociada.'],
         ['Zonas.–', 'A, C y D: rojo en el primer y último L/10, azul en el 2.º y 3.º y en el 8.º y 9.º, gris el resto (en D, más allá del transversal no aplica). B: rojo en los extremos y a L/10 a cada lado del transversal; azul en el L/10 contiguo a cada rojo. Aplica a baos y esloras.'],
       ])}
-      {aviso('Zona roja inviolable; zona azul: se puede tocar avisando a Estructuras. Supuestos: la compensación solo en zona azul o gris (las «zonas 2 y 3» de la norma); r mínimo con compensación = mayor de D/8 (25 mm) y 0,2·D; d y dh se tratan como la misma cota.')}
+      {aviso('Zona roja inviolable; zona azul: se puede tocar avisando a Estructuras. Criterio conservador: en zona azul la compensación (pletina) es obligatoria; en gris, opcional; r mínimo con compensación = mayor de D/8 (25 mm) y 0,2·D; d y dh se tratan como la misma cota.')}
     </Hoja>
   );
 }

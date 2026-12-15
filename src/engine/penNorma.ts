@@ -59,6 +59,7 @@ export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax
     nota: p.d >= 0 ? undefined : p.d >= -30 ? 'd < 0: se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm).' : 'd por debajo de −30 mm.' });
   const rBase = Math.max(D / 8, 25), rMin = p.comp === 'ninguna' ? rBase : Math.max(rBase, 0.2 * D);
   R.push({ id: 'r', txt: p.comp === 'ninguna' ? 'r ≥ D/8 (mín. 25 mm)' : 'r ≥ máx(D/8, 25 mm; 0,2·D de la figura de compensación)', valor: r1(p.r), lim: `≥ ${r1(rMin)}`, est: ge(p.r, rMin) ? 'ok' : 'no' });
+  if (zona === 'azul' && p.comp === 'ninguna') R.push({ id: 'comp', txt: 'Zona azul: compensación tipo pletina', valor: 'sin compensación', lim: 'obligatoria', est: 'no', nota: 'Criterio conservador: en zona azul se exige compensación (pletina) además del análisis de Estructuras.' });
   let b1Min: number | null = null;
   if (p.comp !== 'ninguna') {
     const t1 = p.t1 ?? NaN, b1 = p.b1 ?? NaN, Sp = D * p.t, Sc = 0.25 * Sp;
