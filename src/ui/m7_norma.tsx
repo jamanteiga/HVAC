@@ -112,8 +112,8 @@ export function NormaRefuerzos() {
   const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
   const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = num(xts) ?? undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
-  // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
-  const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
+  // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t − 2·e (e = espesor del ducto).
+  const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN - 2 * eN > 0 ? Math.round((v - 2 * tN - 2 * eN) * 10) / 10 : null);
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
     const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
@@ -254,8 +254,8 @@ export function NormaRefuerzos() {
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
       <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
       {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
-        <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
-        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></React.Fragment>; })}
+        <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t − 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
+        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t − 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></React.Fragment>; })}
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
       {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
       {P.some(q => q.zona === 'azul') && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
