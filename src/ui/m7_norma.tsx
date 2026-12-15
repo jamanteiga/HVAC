@@ -106,7 +106,7 @@ export function NormaRefuerzos() {
     const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = pl ? m.rMinPletina : m.rMin;
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
     const techo = (v: number) => Math.ceil(v - 1e-9), suelo = (v: number) => Math.floor(v + 1e-9);
-    const hMin = Av > 0 ? techo(Av / 2) : null, aMax = Dn > 0 ? suelo(2 * Dn) : null, hTope = m.Dmax != null ? suelo(m.Dmax) : null, aTope = hTope != null ? suelo(2 * m.Dmax!) : null;
+    const hMin = Av > 0 ? techo(Av / 2) : null, aMax = Dn > 0 ? suelo(2 * Dn) : null, hTope = m.Dmax != null ? suelo(m.Dmax) : null, aTope = hTope != null ? 2 * hTope : null;
     const malD = m.Dmax != null && Dn > m.Dmax + 1e-9;
     const malA = m.reglas.some(r => r.id === 'A' && r.est === 'no'), sinSol = malA && hTope != null && hMin != null && hMin > hTope;
     const pH = malD ? `≤ ${hTope}` : malA && !sinSol && hMin != null ? `≥ ${hMin}` : undefined, pA = malA ? `≤ ${sinSol ? aTope : aMax}` : undefined;
