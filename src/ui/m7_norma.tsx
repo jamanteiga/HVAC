@@ -43,7 +43,7 @@ export function NormaRefuerzos() {
   const Hn = num(H) ?? 0, Dn = num(D) ?? 0, pl = m.pletina === 'obligatoria', rEf = pl ? m.rMinPletina : m.rMin;
   // D1 = H − (b + D), con b = 15 % H. Con pletina, b1 no puede superar b ni D1 (interferiría con el ala o la plancha asociada).
   const D1c = m.D1Rec, b1v = pl && m.b1Min ? m.b1Min : 0, cabe = Hn > 0 && Dn > 0 && D1c != null && D1c > 0 && b1v <= Math.min(D1c, m.bMin ?? 0);
-  const escena = zona !== 'roja' && cabe && Av > 0 && D1c != null ? escenaRefPrimario({ H: Hn, t: num(t) || 8, D: Dn, A: Av, D1: Math.round(D1c * 10) / 10, r: rEf ?? 25, b1: pl && m.b1Min ? m.b1Min : undefined, t1: pl && m.t1 ? m.t1 : undefined }) : null;
+  const escena = zona !== 'roja' && cabe && Av > 0 && D1c != null ? escenaRefPrimario({ H: Hn, t: num(t) || 8, D: Dn, A: Av, D1: Math.round(D1c * 10) / 10, r: rEf ?? 25, b1: pl && m.b1Min ? m.b1Min : undefined, t1: pl && m.t1 ? m.t1 : undefined, zonas: tr && x != null ? { tr, x, zonaPen: zona ?? 'gris' } : undefined }) : null;
   const mq = (n: string, v: number | null, pre = '') => (v != null ? q(n, pre + f(v)) : undefined), fv = (v: number | null, pre = '') => (v != null ? pre + f(v) : '');
   return (
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">

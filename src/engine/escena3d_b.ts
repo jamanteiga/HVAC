@@ -379,18 +379,27 @@ export function escenaPenProximidad(p: { cfg: 'soldadura' | 'refuerzo' | 'union'
 
 // ───────────────────────── Módulo 7: norma de penetraciones ─────────────────────────
 /** Alma de un refuerzo primario (x = canto desde la plancha asociada, y = a lo largo del refuerzo) con un paso rectangular A×D de esquinas r a D1 de la plancha asociada, y pletina de compensación opcional. */
-export function escenaRefPrimario(p: { H: number; t: number; D: number; A: number; D1: number; r: number; b1?: number; t1?: number }): Escena | null {
+const ZCOL = { roja: '#d9534f', azul: '#4f8fd9', gris: ESTR } as const;
+export function escenaRefPrimario(p: { H: number; t: number; D: number; A: number; D1: number; r: number; b1?: number; t1?: number; zonas?: { tr: { x0: number; x1: number; zona: 'roja' | 'azul' | 'gris' }[]; x: number; zonaPen: 'roja' | 'azul' | 'gris' } }): Escena | null {
   if (!ok(p.H, p.t, p.D, p.A, p.D1, p.r) || p.D1 + p.D >= p.H) return null;
-  const W = Math.max(2.6 * p.A, 700), rr = Math.min(p.r, p.D / 2, p.A / 2), h2 = p.H - p.D1 - p.D;
+  const Z = p.zonas, Lt = Z ? Z.tr[Z.tr.length - 1].x1 : 0, W = Z ? Math.max(Lt, p.A) : Math.max(2.6 * p.A, 700), rr = Math.min(p.r, p.D / 2, p.A / 2), h2 = p.H - p.D1 - p.D;
+  const cz = Z ? ZCOL[Z.zonaPen] : ESTR, W0 = Z ? p.A : W, oy0 = 0;
   const piezas: Pieza[] = [
-    { k: 'placa', nombre: 'Alma sobre el paso', forma: rect(p.D1, W), t: p.t, z: 0, ox: p.D1 / 2, color: ESTR },
-    { k: 'placa', nombre: 'Alma a la altura del paso', forma: rect(p.D, W), hueco: rect(p.D, p.A, rr), t: p.t, z: 0, ox: p.D1 + p.D / 2, color: ESTR },
-    { k: 'placa', nombre: 'Alma bajo el paso', forma: rect(h2, W), t: p.t, z: 0, ox: p.D1 + p.D + h2 / 2, color: ESTR },
-    { k: 'placa', nombre: 'Plancha asociada', forma: rect(260, W), t: 10, z: -5, ejeX: true, color: ACERO },
-    { k: 'placa', nombre: 'Ala', forma: rect(150, W), t: 12, z: p.H + 6, ejeX: true, color: ACERO },
+    { k: 'placa', nombre: 'Alma sobre el paso', forma: rect(p.D1, W0), t: p.t, z: 0, ox: p.D1 / 2, oy: oy0, color: cz },
+    { k: 'placa', nombre: 'Alma a la altura del paso', forma: rect(p.D, W0), hueco: rect(p.D, p.A, rr), t: p.t, z: 0, ox: p.D1 + p.D / 2, oy: oy0, color: cz },
+    { k: 'placa', nombre: 'Alma bajo el paso', forma: rect(h2, W0), t: p.t, z: 0, ox: p.D1 + p.D + h2 / 2, oy: oy0, color: cz },
+    { k: 'placa', nombre: 'Plancha asociada', forma: rect(260, Z ? Lt : W), t: 10, z: -5, ejeX: true, oy: Z ? Lt / 2 - Z.x : 0, color: ACERO },
+    { k: 'placa', nombre: 'Ala', forma: rect(150, Z ? Lt : W), t: 12, z: p.H + 6, ejeX: true, oy: Z ? Lt / 2 - Z.x : 0, color: ACERO },
   ];
+  if (Z) {
+    const h0 = Z.x - p.A / 2, h1 = Z.x + p.A / 2;
+    for (const tr of Z.tr) for (const [a, b] of [[tr.x0, Math.min(tr.x1, h0)], [Math.max(tr.x0, h1), tr.x1]] as [number, number][]) {
+      if (b - a < 1) continue;
+      piezas.push({ k: 'placa', nombre: `Alma · zona ${tr.zona}`, forma: rect(p.H, b - a), t: p.t, z: 0, ox: p.H / 2, oy: (a + b) / 2 - Z.x, color: ZCOL[tr.zona] });
+    }
+  }
   if (p.b1 && p.t1 && p.b1 > 0 && p.t1 > 0) piezas.push({ k: 'placa', nombre: 'Pletina de compensación', forma: rect(p.D + 2 * p.b1, p.A + 2 * p.b1, rr + p.b1), hueco: rect(p.D, p.A, rr), t: p.t1, z: p.t / 2 + p.t1 / 2, ox: p.D1 + p.D / 2, color: INOX });
-  return { piezas, nota: `Alma de H = ${p.H} mm y t = ${p.t} mm con paso ${p.A} × ${p.D} mm (r = ${Math.round(rr)}) a D1 = ${p.D1} mm de la plancha asociada.${p.b1 && p.t1 ? ` Pletina ${p.b1} × ${p.t1} mm.` : ''}` };
+  return { piezas, nota: `Alma de H = ${p.H} mm y t = ${p.t} mm con paso ${p.A} × ${p.D} mm (r = ${Math.round(rr)}) a D1 = ${p.D1} mm de la plancha asociada.${p.b1 && p.t1 ? ` Pletina ${p.b1} × ${p.t1} mm.` : ''}${Z ? ` Zonas sobre el alma (L = ${Lt} mm): rojo inviolable, azul avisar a Estructuras, gris libre.` : ''}` };
 }
 /** Ala (plancha de espesor 12) con un alma y un taladro de Ø dia a `canto` del borde y a `alma` del alma. */
 export function escenaTaladro(p: { dia: number; canto: number; alma?: number }): Escena | null {
