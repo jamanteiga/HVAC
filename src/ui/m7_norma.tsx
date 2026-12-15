@@ -39,7 +39,7 @@ export function NormaRefuerzos() {
   const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [D, setD] = usePS('pn.D', ''), [A, setA] = usePS('pn.A', ''), [t1, setT1] = usePS('pn.t1', '');
   const L = num(Ls) ?? 0, xt = num(xts) ?? undefined, x = num(xs), Av = num(A) ?? 0;
   const tr = N.zonasL(caso, L, xt), zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null;
-  const m = zona ? N.refuerzoMin({ H: num(H) ?? 0, t: num(t) ?? 0, s: num(s) ?? 0, D: num(D) ?? 0, A: Av, zona, t1: num(t1) ?? undefined }) : null;
+  const m = zona ? N.refuerzoMin({ H: num(H) ?? 0, t: num(t) ?? 0, s: num(s) ?? undefined, D: num(D) ?? 0, A: Av, zona, t1: num(t1) ?? undefined }) : null;
   const Hn = num(H) ?? 0, Dn = num(D) ?? 0;
   const pl = m && m.pletina === 'obligatoria';
   const escena = m && zona !== 'roja' ? escenaRefPrimario({ H: Hn, t: num(t) || 8, D: Dn, A: Av, D1: Math.max(m.D1Rec, 10), r: pl ? m.rMinPletina : m.rMin, b1: pl ? m.b1Min : undefined, t1: pl ? m.t1 : undefined }) : null;
@@ -48,7 +48,7 @@ export function NormaRefuerzos() {
       {fotoJ(fotoVal('pn-ref1', 'Geometría de la penetración en un refuerzo primario', '90%', [
         { x: 67, y: 17, t: q('S', nz(s)), ent: true }, { x: 28, y: 49, t: m && q('D1', f(m.D1Rec)) }, { x: 33.6, y: 66, t: m && q('r', `≥ ${f(pl ? m.rMinPletina : m.rMin)}`) },
         { x: 0.5, y: 62, t: q('H', nz(H)), a: 'l', ent: true }, { x: 22, y: 73, t: q('D', nz(D)), a: 'l', ent: true }, { x: 16, y: 92, t: m && q('b', f(m.bMin)) }, { x: 32, y: 91, t: q('A', nz(A)), ent: true },
-        { x: 49.7, y: 91, t: m && q('dp', f(m.dpMin)) }, { x: 87.7, y: 89, t: m && q('de', `≥ ${f(m.deMin)}`) }, { x: 92, y: 71, t: m && q('dh', `≥ ${f(m.dMin)}`) }]))}
+        { x: 49.7, y: 91, t: m && q('dp', f(m.dpMin)) }, { x: 87.7, y: 89, t: m && m.deMin != null && q('de', `≥ ${f(m.deMin)}`) }, { x: 92, y: 71, t: m && m.dMin != null && q('dh', `≥ ${f(m.dMin)}`) }]))}
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
@@ -59,13 +59,13 @@ export function NormaRefuerzos() {
       {zona && <Row label="Zona más restrictiva que toca la penetración" color={C.mid} unit="">{zona === 'roja' ? 'roja · INVIOLABLE' : zona === 'azul' ? 'azul · avisar a Estructuras' : 'gris'}</Row>}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
-      <Row label="s · separación entre longitudinales" color={C.in} unit="mm">{inp(s, setS)}</Row>
+      <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS)}</Row>
       {m && <>
         {reglas(m.reglas)}
         <Row label="dp · distancia a la penetración contigua (dp = A)" color={C.out} unit="mm" bold>{f(m.dpMin)}</Row>
-        <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{`≥ ${f(m.deMin)}`}</Row>
+        {m.conLongitudinales ? <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{`≥ ${f(m.deMin!)}`}</Row> : <Row label="de · distancia al longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
         <Row label="b · distancia al ala (b = 15 % H)" color={C.out} unit="mm" bold>{f(m.bMin)}</Row>
-        <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{`≥ ${f(m.dMin)}`}</Row>
+        {m.conLongitudinales ? <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{`≥ ${f(m.dMin!)}`}</Row> : <Row label="d (dh) · distancia al paso del longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
         <Row label={`r · radio mínimo de las esquinas${pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{`≥ ${f(pl ? m.rMinPletina : m.rMin)}`}</Row>
         <Row label="D1 · posición recomendada del paso (eje del paso en H/3 desde la plancha asociada)" color={C.mid} unit="mm">{f(m.D1Rec)}</Row>
         <Row label={`Compensación tipo pletina: ${m.pletina}`} color={C.mid} unit="">{zona === 'azul' ? 'obligatoria en zona azul' : 'opcional en zona gris'}</Row>
@@ -73,18 +73,18 @@ export function NormaRefuerzos() {
         <Row label="b1 · ancho mínimo de la pletina: Sc = b1·t1 ≥ 0,25·D·t" color={C.out} unit="mm" bold>{`≥ ${f(m.b1Min)}`}</Row>
         {resumen(m.est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
         {zona === 'azul' && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
-        {aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
+        {m.conLongitudinales && aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
       </>}
-      {!m && L > 0 && aviso('Completa x, A, D, H, t y s para obtener los valores.')}
+      {!m && L > 0 && aviso('Completa x, A, D, H y t para obtener los valores (s solo si hay longitudinales).')}
       <Fila3D id="pnRef" escena={escena} />
       {fotoJ(fotoVal('pn-pletina1', 'Compensación tipo pletina', '75%', [
-        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: m && q('D1', f(m.D1Rec)) }, { x: 19, y: 47, t: m && q('d', `≥ ${f(m.dMin)}`) }, { x: 44, y: 51, t: q('D', nz(D)), ent: true },
-        { x: 36, y: 77, t: q('A', nz(A)), ent: true }, { x: 46, y: 84, t: m && q('de', `≥ ${f(m.deMin)}`) }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: m && q('b1', `≥ ${f(m.b1Min)}`), a: 'r' }, { x: 90, y: 58, t: m && q('t1', f(m.t1)) }]))}
+        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: m && q('D1', f(m.D1Rec)) }, { x: 19, y: 47, t: m && m.dMin != null && q('d', `≥ ${f(m.dMin)}`) }, { x: 44, y: 51, t: q('D', nz(D)), ent: true },
+        { x: 36, y: 77, t: q('A', nz(A)), ent: true }, { x: 46, y: 84, t: m && m.deMin != null && q('de', `≥ ${f(m.deMin)}`) }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: m && q('b1', `≥ ${f(m.b1Min)}`), a: 'r' }, { x: 90, y: 58, t: m && q('t1', f(m.t1)) }]))}
       {fotoJ(fotoVal('pn-pletina2', 'Compensación tipo pletina con paso redondeado', '75%', [
-        { x: 39, y: 9, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 42, t: q('H', nz(H)), a: 'l', ent: true }, { x: 46, y: 23, t: m && q('de', `≥ ${f(m.deMin)}`) }, { x: 24, y: 45, t: m && q('d', `≥ ${f(m.dMin)}`), a: 'r' },
+        { x: 39, y: 9, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 42, t: q('H', nz(H)), a: 'l', ent: true }, { x: 46, y: 23, t: m && m.deMin != null && q('de', `≥ ${f(m.deMin)}`) }, { x: 24, y: 45, t: m && m.dMin != null && q('d', `≥ ${f(m.dMin)}`), a: 'r' },
         { x: 27, y: 47, t: q('D', nz(D)), a: 'l', ent: true }, { x: 39, y: 80, t: q('A', nz(A)), ent: true }, { x: 85, y: 49, t: m && q('t1', f(m.t1)) }, { x: 85, y: 71, t: m && q('b1', `≥ ${f(m.b1Min)}`) }]))}
       {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
-        { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: m && q('d', `≥ ${f(m.dMin)}`) }, { x: 16, y: 69, t: m && q('b', f(m.bMin)) }]))}
+        { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: m && m.dMin != null && q('d', `≥ ${f(m.dMin)}`) }, { x: 16, y: 69, t: m && q('b', f(m.bMin)) }]))}
       {lista([
         ['Reglas.–', '1) Centrar la penetración entre longitudinales. 3) A ≤ 2·D. 4) dp ≥ A; de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). (La regla 2, D ≤ H/2 en gris y D ≤ H/3 en azul, no se comprueba.) Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],

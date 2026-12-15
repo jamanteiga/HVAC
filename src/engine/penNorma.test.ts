@@ -88,3 +88,10 @@ describe('refuerzoMin (valores calculados)', () => {
     expect(refuerzoMin({ ...b, A: 500 })!.est).toBe('no');
   });
 });
+
+describe('refuerzoMin sin longitudinales', () => {
+  it('sin s no aplican de ni d', () => {
+    const m = refuerzoMin({ H: 600, t: 8, D: 200, A: 300, zona: 'gris' })!;
+    expect(m.conLongitudinales).toBe(false); expect(m.deMin).toBeNull(); expect(m.dMin).toBeNull(); expect(m.dpMin).toBe(300); expect(m.bMin).toBe(90);
+  });
+});
