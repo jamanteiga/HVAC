@@ -39,6 +39,13 @@ export function zonaPenetracion(tr: Tramo[], x: number, A: number): Zona {
   return z;
 }
 
+/** Zonas que toca una penetración de ancho A centrada en x. */
+export function zonasTocadas(tr: Tramo[], x: number, A: number): Zona[] {
+  const z = new Set<Zona>();
+  for (const t of tr) if (t.x1 > x - A / 2 + 1e-9 && t.x0 < x + A / 2 - 1e-9) z.add(t.zona);
+  return (['roja', 'azul', 'gris'] as Zona[]).filter(k => z.has(k));
+}
+
 export type Comp = 'ninguna' | 'pletina' | 'alternativa';
 export interface RefIn { H: number; t: number; D: number; A: number; s: number; dp: number; de: number; b: number; d: number; r: number; zona: Zona; comp: Comp; b1?: number; t1?: number }
 export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax: number; rMin: number; b1Min: number | null } | null {
@@ -79,12 +86,14 @@ export function refuerzoMin(p: { H?: number; t?: number; s?: number; D?: number;
   const R: Regla[] = [];
   if (zona === 'roja') R.push({ id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' });
   if (A != null && D != null) R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
+  const Dmax = H != null && zona != null && zona !== 'roja' ? (zona === 'azul' ? H / 3 : H / 2) : null;
+  if (Dmax != null && D != null) R.push({ id: 'Dmax', txt: zona === 'azul' ? 'D ≤ H/3 (zona azul)' : 'D ≤ H/2 (zona gris)', valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' : 'no' });
   const completo = zona != null && A != null && D != null, est: Estado | null = !completo ? null : estadoGlobal(R) === 'no' ? 'no' : zona === 'azul' ? 'cond' : 'ok';
   return {
     reglas: R, est, zona, pletina: zona == null ? null : zona === 'azul' ? 'obligatoria' as const : 'opcional' as const,
     dpMin: A, deMin: s != null ? Math.max(s / 5, 75) : null, deMinCorbata: 60, bMin: H != null ? 0.15 * H : null, dMin: s != null ? 0 : null, dMinCorbata: -30, conLongitudinales: s != null,
     rMin: rBase, rMinPletina: rBase != null && D != null ? Math.max(rBase, 0.2 * D) : null, t1, Sc, b1Min: Sc != null && t1 != null ? Sc / t1 : null,
-    D1Rec: H != null && D != null ? H - 0.15 * H - D : null, A2D: D != null ? 2 * D : null,
+    Dmax, D1Rec: H != null && D != null ? H - 0.15 * H - D : null, A2D: D != null ? 2 * D : null,
   };
 }
 

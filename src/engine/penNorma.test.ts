@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { separacionPenetraciones, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
+import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -95,6 +95,22 @@ describe('refuerzoMin (valores calculados)', () => {
   it('roja inviolable y A > 2·D no cumplen', () => {
     expect(refuerzoMin({ ...b, zona: 'roja' }).est).toBe('no');
     expect(refuerzoMin({ ...b, A: 500 }).est).toBe('no');
+  });
+});
+
+describe('regla 2: D ≤ H/2 (gris) y D ≤ H/3 (azul)', () => {
+  const b = { H: 600, t: 8, s: 600, A: 300 };
+  it('gris H/2, azul H/3', () => {
+    expect(refuerzoMin({ ...b, D: 300, zona: 'gris' }).est).toBe('ok');
+    expect(refuerzoMin({ ...b, D: 301, zona: 'gris' }).est).toBe('no');
+    expect(refuerzoMin({ ...b, D: 200, zona: 'azul' }).est).toBe('cond');
+    expect(refuerzoMin({ ...b, D: 201, zona: 'azul' }).est).toBe('no');
+    expect(refuerzoMin({ ...b, D: 150, zona: 'azul' }).Dmax).toBe(200);
+  });
+  it('zonasTocadas: azul y gris a la vez', () => {
+    const tr = zonasL('A', 1000);
+    expect(zonasTocadas(tr!, 280, 100)).toEqual(['azul', 'gris']);
+    expect(zonasTocadas(tr!, 500, 100)).toEqual(['gris']);
   });
 });
 

@@ -35,14 +35,14 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 }
 
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
-interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string }
-function FigRef({ n, pens, H, t, b, S, de, dh }: { n: number; pens: FigPen[]; H?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
+interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string }
+function FigRef({ n, pens, H, L, t, b, S, de, dh }: { n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
   const lf = (i: number) => h1 + i * (Wp + G), cx = (i: number) => lf(i) + Wp / 2, fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110;
   const stif = [lf(0) - 55, ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + Wp + lf(i + 1)) / 2), fin + 55];
-  const H2 = 400 + 0, VW = Math.max(webR + 40, 700);
+  const H2 = 330 + 22 * n + 36, VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm') => {
-    const t = v ? `${name} ${v.startsWith('≥') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
+    const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
     return <g><rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (ent ? C.in : C.out) : '#fff'} stroke={v ? '#555' : 'none'} strokeWidth={0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fill="#000">{t}</text></g>;
   };
   const hd = (xa: number, xb: number, y: number, dash = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke="#000" strokeWidth={1} strokeDasharray={dash ? '3 3' : undefined} markerStart="url(#fa)" markerEnd="url(#fa)" />;
@@ -77,11 +77,11 @@ function FigRef({ n, pens, H, t, b, S, de, dh }: { n: number; pens: FigPen[]; H?
       {vd(lf(i) - 14, yT, yB)}{tag(lf(i) - 14, 172, `h${i + 1}`, q.D, true)}
       {/* A */}
       {ext(lf(i), yB, 268)}{ext(lf(i) + Wp, yB, 268)}{hd(lf(i), lf(i) + Wp, 268)}{tag(cx(i), 268, `A${i + 1}`, q.A, true)}
-      {tag(cx(i), 192, 'r', q.r)}{i === 0 && tag(cx(0), 220, 't (anillo)', t, true)}
+      {tag(cx(i), 180, 'r', q.r)}{tag(cx(i), 200, `h${i + 1}`, q.hmax)}{i === 0 && tag(cx(0), 220, 't (anillo)', t, true)}
       {(i < n - 1 || n === 1) && <g>{ext(lf(i) + Wp, 200, 218)}{ext(lf(i) + Wp + G, 200, 218)}{hd(lf(i) + Wp, lf(i) + Wp + G, 218)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp)}</g>}
       {ext(cx(i), yB, 330 + 22 * i)}{hd(x0, cx(i), 330 + 22 * i)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true)}
     </g>)}
-    {ext(x0, yF, 330 + 22 * (n - 1))}
+    {ext(x0, yF, 330 + 22 * n)}{ext(webR, yF, 330 + 22 * n)}{hd(x0, webR, 330 + 22 * n)}{tag((x0 + webR) / 2, 330 + 22 * n, 'L', L, true)}
   </svg>;
 }
 
@@ -93,11 +93,11 @@ export function NormaRefuerzos() {
   const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = num(xts) ?? undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
-    const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null;
+    const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
     const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = pl ? m.rMinPletina : m.rMin;
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
-    return { i, X, A, D, x, Av, Dn, zona, m, pl, b1v, e, rEf, cabe };
+    return { i, X, A, D, x, Av, Dn, zona, toca, m, pl, b1v, e, rEf, cabe };
   });
   const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
   const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
@@ -110,8 +110,8 @@ export function NormaRefuerzos() {
   const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
   return (
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
-      <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
-        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ ') }))} /></td></tr>
+      <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: sf(q.m.Dmax, '≤ ') }))} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
@@ -131,6 +131,7 @@ export function NormaRefuerzos() {
       {m0.conLongitudinales ? <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{fv(m0.deMin, '≥ ')}</Row> : <Row label="de · distancia al longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
       {m0.conLongitudinales ? <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{fv(m0.dMin, '≥ ')}</Row> : <Row label="d (dh) · distancia al paso del longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
       {P.map(q => <React.Fragment key={q.i}>
+        {q.m.Dmax != null && <Row label={`h${q.i + 1} máx. (D de la norma): H/2 en zona gris, H/3 en zona azul`} color={C.out} unit="mm" bold>{fv(q.m.Dmax, '≤ ')}</Row>}
         {(q.i < n - 1 || n === 1) && <Row label={`dp${q.i + 1} · separación a la penetración contigua (dp${q.i + 1} = A${q.i + 1})`} color={C.out} unit="mm" bold>{fv(q.m.dpMin)}</Row>}
         <Row label={`D${SB[q.i]} = H − (b + h${q.i + 1}) · distancia de la penetración ${q.i + 1} a la plancha asociada`} color={C.mid} unit="mm">{fv(q.e)}</Row>
         <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>
@@ -139,6 +140,7 @@ export function NormaRefuerzos() {
       </React.Fragment>)}
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
+      {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
       {P.some(q => q.zona === 'azul') && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
       {m0.conLongitudinales && aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
       {P.some(q => !q.zona) && aviso('Para conocer la zona (roja / azul / gris) indica L, X y A de cada penetración. Los valores dp, b, r… se calculan en cuanto tienen sus datos.')}
@@ -154,7 +156,7 @@ export function NormaRefuerzos() {
       {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
         { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: mq('d', m.dMin, '≥ ') }, { x: 16, y: 69, t: mq('b', m.bMin) }]))}
       {lista([
-        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 3) A ≤ 2·D. 4) dp ≥ A (con varias penetraciones, dp1 = A1 entre la 1 y la 2, dp2 = A2 entre la 2 y la 3, y la distancia libre real (Xi+1 − Xi) − (Ai + Ai+1)/2 debe cumplirlo); de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). (La regla 2, D ≤ H/2 en gris y D ≤ H/3 en azul, no se comprueba.) Si se plantean varias posibilidades, se escoge la más conservadora.'],
+        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 2) D ≤ H/2 en zona gris y D ≤ H/3 en zona azul; si la penetración confluye en dos zonas se aplica la más restrictiva (azul) y se avisa (en esta aplicación la altura D de la penetración se llama h1, h2, h3). 3) A ≤ 2·D. 4) dp ≥ A (con varias penetraciones, dp1 = A1 entre la 1 y la 2, dp2 = A2 entre la 2 y la 3, y la distancia libre real (Xi+1 − Xi) − (Ai + Ai+1)/2 debe cumplirlo); de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],
         ['Eje neutro.–', 'Es muy recomendable centrar las penetraciones con el eje neutro del refuerzo, que suele coincidir con H/3 medido desde la plancha asociada.'],
         ['Zonas.–', 'A, C y D: rojo en el primer y último L/10, azul en el 2.º y 3.º y en el 8.º y 9.º, gris el resto (en D, más allá del transversal no aplica). B: rojo en los extremos y a L/10 a cada lado del transversal; azul en el L/10 contiguo a cada rojo. Aplica a baos y esloras.'],
