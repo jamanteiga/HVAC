@@ -104,11 +104,13 @@ export function NormaRefuerzos() {
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
     const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = pl ? m.rMinPletina : m.rMin;
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
+    const techo = (v: number) => Math.ceil(v - 1e-9), suelo = (v: number) => Math.floor(v + 1e-9);
+    const hMin = Av > 0 ? techo(Av / 2) : null, aMax = Dn > 0 ? suelo(2 * Dn) : null, hTope = m.Dmax != null ? suelo(m.Dmax) : null, aTope = hTope != null ? suelo(2 * m.Dmax!) : null;
     const malD = m.Dmax != null && Dn > m.Dmax + 1e-9;
     const mH = malD ? `h${i + 1} = ${f(Dn)} mm supera el máximo ${f(m.Dmax ?? 0)} mm (${zona === 'azul' ? 'zona azul: D ≤ H/3' : 'zona gris: D ≤ H/2'})` : undefined;
-    const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D)` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
+    const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
-    return { i, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, m, pl, b1v, e, rEf, cabe };
+    return { i, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, m, pl, b1v, e, rEf, cabe };
   });
   const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
   const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
@@ -148,6 +150,8 @@ export function NormaRefuerzos() {
       {m0.conLongitudinales ? <Row label="de · distancia mínima al longitudinal (de ≥ s/5, mín. 75 mm)" color={C.out} unit="mm" bold>{fv(m0.deMin, '≥ ')}</Row> : <Row label="de · distancia al longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
       {m0.conLongitudinales ? <Row label="d (dh) · distancia al paso del longitudinal (d ≥ 0)" color={C.out} unit="mm" bold>{fv(m0.dMin, '≥ ')}</Row> : <Row label="d (dh) · distancia al paso del longitudinal" color={C.mid} unit="">no aplica (sin longitudinales)</Row>}
       {P.map(q => <React.Fragment key={q.i}>
+        {q.hMin != null && <Row label={`h${q.i + 1} mínima para A${q.i + 1} = ${f(q.Av)} (h ≥ A${q.i + 1}/2, redondeada al entero superior)`} color={C.out} unit="mm" bold>{`≥ ${q.hMin}`}</Row>}
+        {q.aMax != null && <Row label={`A${q.i + 1} máxima para h${q.i + 1} = ${f(q.Dn)} (A ≤ 2·h${q.i + 1}, redondeada al entero inferior para que cumpla)`} color={C.out} unit="mm" bold>{`≤ ${q.aMax}`}</Row>}
         {q.m.Dmax != null && <Row label={`h${q.i + 1} máx. (D de la norma): H/2 en zona gris, H/3 en zona azul`} color={C.out} unit="mm" bold>{fv(q.m.Dmax, '≤ ')}</Row>}
         {(q.i < n - 1 || n === 1) && <Row label={`dp${q.i + 1} · separación a la penetración contigua (dp${q.i + 1} = A${q.i + 1})`} color={C.out} unit="mm" bold>{fv(q.m.dpMin)}</Row>}
         <Row label={`D${SB[q.i]} = H − (b + h${q.i + 1}) · distancia de la penetración ${q.i + 1} a la plancha asociada`} color={C.mid} unit="mm">{fv(q.e)}</Row>
@@ -162,6 +166,7 @@ export function NormaRefuerzos() {
       {m0.conLongitudinales && aviso('Si d < 0 (hasta −30 mm) o de < s/5 (hasta 60 mm), se cierra el paso del longitudinal con corbata estanca.')}
       {P.some(q => !q.zona) && aviso('Para conocer la zona (roja / azul / gris) indica L, X y A de cada penetración. Los valores dp, b, r… se calculan en cuanto tienen sus datos.')}
       {P.map(q => q.Dn > 0 && Hn > 0 && !q.cabe && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: no cabe. D${SB[q.i]} = H − (b + h${q.i + 1}) = ${f(q.e ?? 0)} mm${q.b1v ? `, y la pletina (b1 = ${f(q.b1v)} mm) no cabe entre la penetración y el ala o la plancha asociada` : ''}. Reduce h o aumenta H.`)}</React.Fragment>)}
+      {P.map(q => q.hMin != null && q.hTope != null && q.hMin > q.hTope && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: con A${q.i + 1} = ${f(q.Av)} mm no hay h válida (h ≥ ${q.hMin} mm pero h ≤ ${f(q.m.Dmax ?? 0)} mm en zona ${q.zona}). Para esta zona, A${q.i + 1} debe ser ≤ ${q.aTope} mm.`)}</React.Fragment>)}
       {n > 1 && !colocar && aviso('Indica X de todas las penetraciones para ver el 3D.')}
       <Fila3D id="pnRef" escena={escena} />
       {fotoJ(fotoVal('pn-pletina1', 'Compensación tipo pletina', '75%', [
