@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger, Text, Tooltip } from '@fluentui/react-components';
-import { ArrowUndo24Regular, ArrowRedo24Regular } from '@fluentui/react-icons';
+import { ArrowUndo24Regular, ArrowRedo24Regular, ArrowSync24Regular } from '@fluentui/react-icons';
 import { useStore, useSave } from '../store';
 import { useHist, undo, redo } from '../history';
 import { useNav } from '../nav';
@@ -13,6 +13,20 @@ export function BarraSuperior() {
   const project = useStore(s => s.project); const setSelected = useStore(s => s.setSelected);
   const { canUndo, canRedo } = useHist(); const { autoAt, fileAt, fileRef } = useSave(); const goto = useNav(s => s.goto);
   const lista = useMemo(() => incumplimientos(project), [project]);
+  const [nueva, setNueva] = useState(!!(window as unknown as { __hvacNueva?: boolean }).__hvacNueva), [act, setAct] = useState(false);
+  useEffect(() => { const f = () => setNueva(true); window.addEventListener('hvac-nueva-version', f); return () => window.removeEventListener('hvac-nueva-version', f); }, []);
+  /** Busca la versión publicada, vacía la caché de la app y recarga. El proyecto (autoguardado en el navegador) no se toca. */
+  const actualizar = async () => {
+    setAct(true);
+    try {
+      await new Promise(r => setTimeout(r, 400)); // deja terminar el autoguardado
+      const regs = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
+      await Promise.all(regs.map(r => r.update().catch(() => undefined)));
+      if ('caches' in window) await Promise.all((await caches.keys()).filter(k => k.startsWith('hvac-')).map(k => caches.delete(k)));
+      await Promise.all(regs.map(r => r.unregister()));
+    } catch { /* sin conexión: se recarga igualmente con lo que haya */ }
+    location.reload();
+  };
   const [open, setOpen] = useState(false); const [fg, setFg] = useState<'' | 'error' | 'aviso'>(''); const [fm, setFm] = useState(''); const [ft, setFt] = useState(''); const [fq, setFq] = useState('');
   const tipos = useMemo(() => [...new Set(lista.map(i => i.tipo))].sort(), [lista]);
   const vista = useMemo(() => { const q = fq.trim().toLowerCase(); return lista.filter(i => (!fg || i.gravedad === fg) && (!fm || i.modulo === fm) && (!ft || i.tipo === ft) && (!q || `${i.ref} ${i.linea} ${i.mensaje}`.toLowerCase().includes(q))); }, [lista, fg, fm, ft, fq]);
@@ -33,6 +47,9 @@ export function BarraSuperior() {
       <Button size="small" appearance="outline" style={{ color, borderColor: color }} onClick={() => setOpen(true)} title="Informe de incumplimientos del proyecto">
         {lista.length === 0 ? '✓ Sin incumplimientos' : `⚠ ${errores ? `${errores} incumpl.` : ''}${errores && avisos ? ' · ' : ''}${avisos ? `${avisos} aviso${avisos > 1 ? 's' : ''}` : ''}`}
       </Button>
+      <Tooltip content={nueva ? 'Hay una versión nueva de HVAC: pulsa para actualizar (tu proyecto no se pierde)' : 'Busca la última versión de HVAC y recarga la app (tu proyecto no se pierde)'} relationship="label">
+        <Button size="small" data-testid="btn-actualizar" appearance={nueva ? 'primary' : 'subtle'} icon={<ArrowSync24Regular />} disabled={act} onClick={actualizar}>{act ? 'Actualizando…' : nueva ? 'Actualizar ●' : 'Actualizar'}</Button>
+      </Tooltip>
       <Dialog open={open} onOpenChange={(_, d) => setOpen(d.open)}>
         <DialogSurface style={{ maxWidth: 900, width: '92vw' }}><DialogBody>
           <DialogTitle>Informe de incumplimientos</DialogTitle>
