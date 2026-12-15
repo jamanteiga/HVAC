@@ -43,7 +43,7 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
 interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string; pX?: string }
 const figGeom = (n: number) => { const Wp = 150, G = 120, h1 = 190, lf = (i: number) => h1 + i * (Wp + G), fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110; return { Wp, G, h1, lf, cx: (i: number) => lf(i) + Wp / 2, fin, webR, VW: Math.max(webR + 40, 700) }; };
-function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
+function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60;
   const Ln = num(L ?? '') ?? 0, nomLf = (i: number) => h1 + i * (Wp + G), webR = nomLf(n - 1) + Wp + (n === 1 ? Wp + G : 0) + 110;
   // A escala: si hay L y X, A de cada penetración, se dibuja con la misma escala que la clara L (coincide con el esquema de zonas).
@@ -57,7 +57,8 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
   const stif = esc ? [Math.max(x0 + 12, lf(0) - 35), ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + wp(i) + lf(i + 1)) / 2), Math.min(webR - 12, fin + 35)] : [lf(0) - 55, ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + wp(i) + lf(i + 1)) / 2), fin + 55];
   const estrecho = esc && (Math.min(...Array.from({ length: n }, (_, i) => wp(i))) < 100 || Math.min(...hpx) < 70); // anillos estrechos: r, h máx. y t salen solo en la tabla para que la figura siga legible
   const fs = esc ? Math.min(12, Math.max(9.5, 8 + Math.min(...Array.from({ length: n }, (_, i) => wp(i))) / 30)) : 12;
-  const H2 = yX0 + 22 * n + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
+  const nr = n + (xt != null ? 1 : 0), conLong = !!S, xtOk = xt != null && xt !== '' && num(xt) != null && Ln > 0 && num(xt)! > 0 && num(xt)! < Ln, xtx = xtOk ? x0 + num(xt)! * kEsc : (x0 + webR) / 2;
+  const H2 = yX0 + 22 * nr + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm', mal?: string, foco?: string, azul = false) => {
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * fs * 0.55 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
     return <g data-azul={azul ? name : undefined} data-fig={!azul && foco ? foco : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={fs} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
@@ -79,20 +80,20 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
     <rect x={x0} y={yP} width={webR - x0} height={yF - yP} fill="#fff" stroke="#000" strokeWidth={1.2} />
     <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
     <text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
-    {stif.map((x, i) => <g key={i}><line x1={x} x2={x} y1={yP} y2={96} stroke="#000" strokeWidth={2.2} /><line x1={x - 9} x2={x + 9} y1={96} y2={96} stroke="#000" strokeWidth={2.2} /></g>)}
+    {conLong && stif.map((x, i) => <g key={i}><line x1={x} x2={x} y1={yP} y2={96} stroke="#000" strokeWidth={2.2} /><line x1={x - 9} x2={x + 9} y1={96} y2={96} stroke="#000" strokeWidth={2.2} /></g>)}
     {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB)}</g>)}
     {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB)}
     {/* S */}
-    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true)}
+    {conLong && <g>    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true)}</g>}
     {/* H y b */}
     {ext(56, yP - 5, yP - 5)}<line x1={x0} x2={50} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={x0} x2={50} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
     {vd(56, yP - 5, yF + 5)}{tg(56, (yP + yF) / 2, 'H', H, true)}
     <line x1={lf(0)} x2={144} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(0)} x2={144} y1={yF} y2={yF} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
     {vd(150, yB, yF)}{tg(150, (yB + yF) / 2, 'b', b)}
     {/* de y dh */}
-    {ext(fin, yDe, yT + 40)}{ext(stif[stif.length - 1], 96, yDe + 6)}{hd(fin, stif[stif.length - 1], yDe)}{tg((fin + stif[stif.length - 1]) / 2, yDe, 'de', de, false, 'm')}
+    {conLong && <g>    {ext(fin, yDe, yT + 40)}{ext(stif[stif.length - 1], 96, yDe + 6)}{hd(fin, stif[stif.length - 1], yDe)}{tg((fin + stif[stif.length - 1]) / 2, yDe, 'de', de, false, 'm')}
     <line x1={fin - 20} x2={stif[stif.length - 1] + 20} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={stif[stif.length - 1] + 9} x2={stif[stif.length - 1] + 20} y1={96} y2={96} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-    {vd(stif[stif.length - 1] + 14, 96, yT)}{tg(stif[stif.length - 1] + 20, (96 + yT) / 2 - 4, 'dh', dh, false, 's')}
+    {vd(stif[stif.length - 1] + 14, 96, yT)}{tg(stif[stif.length - 1] + 20, (96 + yT) / 2 - 4, 'dh', dh, false, 's')}</g>}
     {pens.slice(0, n).map((q, i) => <g key={i}>
       {/* D1: de la plancha asociada al borde superior de la penetración (misma línea vertical que h, encadenadas) */}
       {vd(lf(i) - 14, yP, yTs[i])}{tg(lf(i) - 6, Math.min(Math.max(yP + 14, (yP + yTs[i]) / 2), yTs[i] - 11), `D${SB[i]}`, q.e, false, 's')}
@@ -105,11 +106,13 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
       {(i < n - 1 || n === 1) && <g>{ext(lf(i) + wp(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{ext(lf(i) + wp(i) + gapR(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{hd(lf(i) + wp(i), lf(i) + wp(i) + gapR(i), yDp, false, !!q.mDp)}{tg(lf(i) + wp(i) + gapR(i) / 2, esc && wTag(`dp${i + 1}`, q.dp) > gapR(i) - 4 ? yDp + 11 : yDp, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
       {ext(cx(i), yB, yX0 + 22 * i, !!q.mX)}{hd(x0, cx(i), yX0 + 22 * i, false, !!q.mX)}{tg((x0 + cx(i)) / 2, yX0 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tg(cx(i) + 16, yX0 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
     </g>)}
-    {ext(x0, yF, yX0 + 22 + 22 * n)}{ext(webR, yF, yX0 + 22 + 22 * n)}{hd(x0, webR, yX0 + 22 + 22 * n)}{tg((x0 + webR) / 2, yX0 + 22 + 22 * n, 'L', L, true)}
-    {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = yX0 + 22 * n, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
+    {xt != null && <g data-testid="fig-xt"><line x1={xtx} x2={xtx} y1={yP} y2={yF} stroke="#000" strokeWidth={3} strokeDasharray={xtOk ? undefined : '6 4'} opacity={0.75} /><text x={xtx - 6} y={yP + 14} fontSize={10} textAnchor="end">elemento transversal</text>
+      {ext(xtx, yF, yX0 + 22 * n)}{hd(x0, xtx, yX0 + 22 * n)}{tg((x0 + xtx) / 2, yX0 + 22 * n, 'xt', xtOk ? xt : undefined, true)}</g>}
+    {ext(x0, yF, yX0 + 22 + 22 * nr)}{ext(webR, yF, yX0 + 22 + 22 * nr)}{hd(x0, webR, yX0 + 22 + 22 * nr)}{tg((x0 + webR) / 2, yX0 + 22 + 22 * nr, 'L', L, true)}
+    {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = yX0 + 22 * nr, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
       return <g key={k}>{ext(xa, yP, y)}{ext(xb, yP, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
-      <text x={x0 - 8} y={yX0 + 22 * n + 4} fontSize={10} textAnchor="end">zonas</text></g>}
-    {zonas && Ln > 0 && (() => { const yE = yX0 + 22 + 22 * n + 30, kk = (webR - x0) / Ln, tn = num(t ?? '') ?? 0;
+      <text x={x0 - 8} y={yX0 + 22 * nr + 4} fontSize={10} textAnchor="end">zonas</text></g>}
+    {zonas && Ln > 0 && (() => { const yE = yX0 + 22 + 22 * nr + 30, kk = (webR - x0) / Ln, tn = num(t ?? '') ?? 0;
       return <g data-testid="esquema-zonas">
         {zonas.map((z, i) => <g key={i}><rect x={x0 + z.x0 * kk} y={yE} width={(z.x1 - z.x0) * kk} height={36} fill={COL[z.zona as N.Zona]} stroke="#000" strokeWidth={0.8} /><text x={x0 + (z.x0 + z.x1) / 2 * kk} y={yE + 22} textAnchor="middle" fontSize={11}>{z.zona}</text></g>)}
         {Array.from({ length: 11 }, (_, i) => <g key={i}><line x1={x0 + i * Ln / 10 * kk} x2={x0 + i * Ln / 10 * kk} y1={yE - 4} y2={yE + 40} stroke="#000" strokeWidth={0.5} /><text x={x0 + i * Ln / 10 * kk} y={yE + 54} textAnchor="middle" fontSize={9}>{fz(i * Ln / 10)}</text></g>)}
@@ -247,7 +250,7 @@ export function NormaRefuerzos() {
         <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
-        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} xt={caso === 'B' ? (xts.trim() ? xts : '') : undefined} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
         {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
@@ -257,7 +260,7 @@ export function NormaRefuerzos() {
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
-      {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
+      {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (cota «xt» en la figura)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
