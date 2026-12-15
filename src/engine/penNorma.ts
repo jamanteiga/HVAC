@@ -16,9 +16,13 @@ export function zonasL(caso: CasoL, L: number, xt?: number): Tramo[] | null {
   if (!(L > 0)) return null;
   const u = L / 10; let rojo: [number, number][], azul: [number, number][];
   if (caso === 'B') {
-    if (xt == null || !(xt > 0 && xt < L)) return null;
-    rojo = [[0, u], [xt - u, xt + u], [L - u, L]];
-    azul = [[u, 2 * u], [xt - 2 * u, xt - u], [xt + u, xt + 2 * u], [L - 2 * u, L - u]];
+    // xt opcional: sin elemento transversal solo cuentan los extremos del caso B (roja L/10 y azul L/10 en cada extremo)
+    if (xt == null) { rojo = [[0, u], [L - u, L]]; azul = [[u, 2 * u], [L - 2 * u, L - u]]; }
+    else {
+      if (!(xt > 0 && xt < L)) return null;
+      rojo = [[0, u], [xt - u, xt + u], [L - u, L]];
+      azul = [[u, 2 * u], [xt - 2 * u, xt - u], [xt + u, xt + 2 * u], [L - 2 * u, L - u]];
+    }
   } else { rojo = [[0, u], [L - u, L]]; azul = [[u, 3 * u], [L - 3 * u, L - u]]; }
   const cortes = new Set<number>([0, L]);
   for (const [a, b] of [...rojo, ...azul]) { cortes.add(Math.max(0, Math.min(L, a))); cortes.add(Math.max(0, Math.min(L, b))); }

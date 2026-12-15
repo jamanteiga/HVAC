@@ -11,7 +11,10 @@ describe('zonas L/10', () => {
     expect(z.map(t => t.zona)).toEqual(['roja', 'azul', 'gris', 'azul', 'roja', 'azul', 'gris', 'azul', 'roja']);
     expect(z[4]).toMatchObject({ x0: 400, x1: 600 });
   });
-  it('B exige xt', () => { expect(zonasL('B', 1000)).toBeNull(); });
+  it('B: xt opcional (sin transversal solo extremos) y xt fuera de 0..L inválido', () => {
+    const z = zonasL('B', 1000)!; expect(z.map(t => t.zona)).toEqual(['roja', 'azul', 'gris', 'azul', 'roja']);
+    expect(zonasL('B', 1000, 0)).toBeNull(); expect(zonasL('B', 1000, 1000)).toBeNull();
+  });
   it('la penetración toma la zona más restrictiva que toca', () => {
     const z = zonasL('A', 1000)!;
     expect(zonaPenetracion(z, 500, 300)).toBe('gris');

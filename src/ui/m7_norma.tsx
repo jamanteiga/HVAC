@@ -128,7 +128,7 @@ export function NormaRefuerzos() {
   const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [ns, setN] = usePS('pn.n', '1');
   const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', ''), [ed, setEd] = usePS('pn.ed', '1');
   const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
-  const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = num(xts) ?? undefined, Hn = num(H) ?? 0;
+  const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = xts.trim() ? (num(xts) ?? 0) : undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
   // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
   const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
@@ -179,7 +179,7 @@ export function NormaRefuerzos() {
   };
   const [msgGris, setMsgGris] = React.useState<string | null>(null);
   const enGris = () => {
-    if (caso === 'B' && L > 0 && !tr) { setMsgGris(`Caso B: falta xt (posición del elemento transversal) o no está entre 0 y L (${Ls}). Indícalo en la fila «xt» de la tabla; sin él no se pueden calcular las zonas.`); return; }
+    if (caso === 'B' && L > 0 && !tr) { setMsgGris(`Caso B: xt debe estar entre 0 y L (${Ls}), o déjalo vacío si no hay elemento transversal.`); return; }
     if (!tr || !(L > 0) || P.some(q => !(q.Av > 0))) { setMsgGris('Faltan datos: indica L, el caso del refuerzo y la longitud A de cada penetración.'); return; }
     const r = N.colocarEnGris(P.map(q => q.Av), tr, P.map(q => q.x));
     if (!r.ok) { setMsgGris(`No caben en zona gris con las medidas actuales: solo caben ${r.caben} de ${n}${r.falta > 0 ? ` y faltan ${r.falta} mm` : ''}. No se ha modificado nada. Alguna tendrá que ir en zona azul (avisando a Estructuras) o tendrás que reducir su A.`); return; }
@@ -250,7 +250,7 @@ export function NormaRefuerzos() {
         <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
-        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} xt={caso === 'B' ? (xts.trim() ? xts : '') : undefined} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} xt={caso === 'B' && xts.trim() ? xts : undefined} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
         {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
@@ -260,7 +260,7 @@ export function NormaRefuerzos() {
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
-      {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (cota «xt» en la figura)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
+      {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (opcional: vacío si no hay)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
