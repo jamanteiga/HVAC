@@ -334,9 +334,21 @@ export function escenaAnilloWS(p: { A: number; B: number; ancho: number; paso: n
 }
 
 /** Dos pasos a través de un elemento estructural de espesor e, con la distancia libre d entre sus bordes exteriores (figura de la penetración estructural). */
-export function escenaPenEstructural(p: { e: number; D1: number; D2: number; d: number }): Escena | null {
+export interface FormaPaso { a: number; b: number; r: number }
+/** Hueco de paso rectangular con esquinas redondeadas (a en el sentido de d, b perpendicular) y su anillo de refuerzo. */
+const pasoRect = (f: FormaPaso, e: number, L: number, x: number, nombre: string): Pieza => ({ k: 'placa', nombre, forma: rect(f.a + 8, f.b + 8, Math.min(f.r, f.a / 2, f.b / 2) + 4), hueco: rect(f.a, f.b, Math.min(f.r, f.a / 2, f.b / 2)), t: L, z: 0, ox: x, color: ACERO });
+export function escenaPenEstructural(p: { e: number; D1: number; D2: number; d: number; f1?: FormaPaso; f2?: FormaPaso }): Escena | null {
   if (!ok(p.e, p.D1, p.D2, p.d)) return null;
-  const x1 = -(p.d / 2 + p.D1 / 2), x2 = p.d / 2 + p.D2 / 2, L = p.e + 160, W = p.D1 + p.D2 + p.d + 2 * Math.max(p.D1, p.D2), H = Math.max(p.D1, p.D2) * 2;
+  const L = p.e + 160, H = Math.max(p.D1, p.D2) * 2;
+  if (p.f1 && p.f2) { // dos pasos rectangulares: cada placa es simétrica respecto de su paso y ambas se encuentran en el centro de d
+    const a1 = p.f1.a, a2 = p.f2.a, x1 = -(p.d / 2 + a1 / 2), x2 = p.d / 2 + a2 / 2, h = Math.max(p.f1.b, p.f2.b) * 2;
+    return { piezas: [
+      { k: 'placa', nombre: `Elemento estructural, paso 1 (e = ${p.e} mm)`, forma: rect(p.d + a1, h), hueco: rect(a1, p.f1.b, Math.min(p.f1.r, a1 / 2, p.f1.b / 2)), t: p.e, z: 0, ox: x1, color: ESTR },
+      { k: 'placa', nombre: `Elemento estructural, paso 2 (e = ${p.e} mm)`, forma: rect(p.d + a2, h), hueco: rect(a2, p.f2.b, Math.min(p.f2.r, a2 / 2, p.f2.b / 2)), t: p.e, z: 0, ox: x2, color: ESTR },
+      pasoRect(p.f1, p.e, L, x1, 'Paso 1'), pasoRect(p.f2, p.e, L, x2, 'Paso 2'),
+    ], nota: `Dos pasos rectangulares con esquinas redondeadas (${p.f1.a} × ${p.f1.b} y ${p.f2.a} × ${p.f2.b} mm) en un elemento de ${p.e} mm; la distancia libre «d» entre sus bordes es ${Math.round(p.d * 10) / 10} mm. Esquema.` };
+  }
+  const x1 = -(p.d / 2 + p.D1 / 2), x2 = p.d / 2 + p.D2 / 2, W = p.D1 + p.D2 + p.d + 2 * Math.max(p.D1, p.D2);
   return { piezas: [
     { k: 'placa', nombre: `Elemento estructural (e = ${p.e} mm)`, forma: rect(W, H), agujeros: [{ x: x1, y: 0, d: p.D1 }, { x: x2, y: 0, d: p.D2 }], t: p.e, z: 0, color: ESTR },
     { k: 'cil', nombre: 'Paso 1', d: p.D1, di: p.D1 - 6, largo: L, eje: 'z', c: [x1, 0, 0], tapas: false, color: ACERO } as Pieza,
@@ -345,13 +357,15 @@ export function escenaPenEstructural(p: { e: number; D1: number; D2: number; d: 
 }
 
 /** Un paso de ØD en una plancha de espesor e, con una soldadura, un refuerzo soldado o una unión a tope a la distancia libre d del borde exterior del paso. */
-export function escenaPenProximidad(p: { cfg: 'soldadura' | 'refuerzo' | 'union'; e: number; D: number; d: number }): Escena | null {
+export function escenaPenProximidad(p: { cfg: 'soldadura' | 'refuerzo' | 'union'; e: number; D: number; d: number; f?: FormaPaso }): Escena | null {
   if (!ok(p.e, p.D, p.d)) return null;
-  const xs = -(p.d + p.D / 2), L = p.e + 160, W = 2 * (p.d + p.D + 150), H = 2 * p.D + 200, g = 2;
+  const xs = -(p.d + (p.f ? p.f.a : p.D) / 2), L = p.e + 160, W = 2 * (p.d + p.D + 150), H = 2 * p.D + 200, g = 2;
   const hueco = [{ x: 0, y: 0, d: p.D }];
-  const paso: Pieza = { k: 'cil', nombre: 'Paso', d: p.D, di: p.D - 6, largo: L, eje: 'z', c: [0, 0, 0], tapas: false, color: ACERO };
+  const paso: Pieza = p.f ? pasoRect(p.f, p.e, L, 0, 'Paso') : { k: 'cil', nombre: 'Paso', d: p.D, di: p.D - 6, largo: L, eje: 'z', c: [0, 0, 0], tapas: false, color: ACERO };
   const piezas: Pieza[] = [];
-  if (p.cfg === 'union') { // plancha en dos mitades unidas a tope; la costura queda a d del borde del paso
+  if (p.f) {
+    piezas.push({ k: 'placa', nombre: `Plancha (e = ${p.e} mm)`, forma: rect(W, H), hueco: rect(p.f.a, p.f.b, Math.min(p.f.r, p.f.a / 2, p.f.b / 2)), t: p.e, z: 0, color: ESTR });
+  } else if (p.cfg === 'union') { // plancha en dos mitades unidas a tope; la costura queda a d del borde del paso
     piezas.push({ k: 'placa', nombre: `Plancha izquierda (e = ${p.e} mm)`, forma: rect(xs - g / 2 + W / 2, H), t: p.e, z: 0, ox: (-W / 2 + xs - g / 2) / 2, color: ESTR });
     piezas.push({ k: 'placa', nombre: 'Plancha con el paso', forma: rect(W / 2 - xs - g / 2, H), agujeros: [{ x: -(xs + g / 2 + W / 2) / 2, y: 0, d: p.D }], t: p.e, z: 0, ox: (xs + g / 2 + W / 2) / 2, color: ESTR });
   } else {
