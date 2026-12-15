@@ -93,7 +93,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
     </g>)}
     {ext(x0, yF, 352 + 22 * n)}{ext(webR, yF, 352 + 22 * n)}{hd(x0, webR, 352 + 22 * n)}{tag((x0 + webR) / 2, 352 + 22 * n, 'L', L, true)}
     {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = 330 + 22 * n, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
-      return <g key={k}>{ext(xa, yF, y)}{ext(xb, yF, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
+      return <g key={k}>{ext(xa, yP, y)}{ext(xb, yP, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
       <text x={x0 - 8} y={330 + 22 * n + 4} fontSize={10} textAnchor="end">zonas</text></g>}
     {zonas && Ln > 0 && (() => { const yE = 352 + 22 * n + 30, kk = (webR - x0) / Ln, tn = num(t ?? '') ?? 0;
       return <g data-testid="esquema-zonas">
