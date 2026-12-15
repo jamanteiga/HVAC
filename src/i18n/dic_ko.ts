@@ -262,6 +262,7 @@ export const KO: Record<string, string> = {
   "Proyectos": "프로젝트",
   "Dimensionado rápido": "빠른 사이징",
   "Componentes": "구성품",
+  "Penetración estructural": "구조 관통부",
   "Pesos de conductos": "덕트 중량",
   "Cálculos especiales": "특수 계산",
   "Red de conductos (beta)": "덕트 네트워크 (베타)",

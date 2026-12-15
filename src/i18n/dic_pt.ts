@@ -262,6 +262,7 @@ export const PT: Record<string, string> = {
   "Proyectos": "Projetos",
   "Dimensionado rápido": "Dimensionamento rápido",
   "Componentes": "Componentes",
+  "Penetración estructural": "Penetração estrutural",
   "Pesos de conductos": "Pesos de dutos",
   "Cálculos especiales": "Cálculos especiais",
   "Red de conductos (beta)": "Rede de dutos (beta)",
