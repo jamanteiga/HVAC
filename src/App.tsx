@@ -18,6 +18,7 @@ const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.M
 const Module7 = lazyRetry(() => import('./ui/Module7').then(m => ({ default: m.Module7 })));
 const Module8 = lazyRetry(() => import('./ui/Module8').then(m => ({ default: m.Module8 })));
 const Module9 = lazyRetry(() => import('./ui/Module9').then(m => ({ default: m.Module9 })));
+const Module10 = lazyRetry(() => import('./ui/Module10').then(m => ({ default: m.Module10 })));
 import { CopiaAuto } from './ui/CopiaAuto';
 import { useStore, useSave, hayCambiosSinArchivo } from './store';
 import { PALETTES, ThemeId, applyPalette, fluentTheme, useUi } from './theme';
@@ -75,9 +76,10 @@ export default function App() {
             <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
             {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
             {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
-            {!SOLO6 && <Tab value="7" icon={<I6 />}>7 · Pesos de conductos</Tab>}
-            {!SOLO6 && <Tab value="8" icon={<I6 />}>8 · Cálculos especiales</Tab>}
-            {!SOLO6 && <Tab value="9" icon={<I3 />}>9 · Red de conductos (beta)</Tab>}
+            {!SOLO6 && <Tab value="7" icon={<I6 />}>7 · Penetración estructural</Tab>}
+            {!SOLO6 && <Tab value="8" icon={<I6 />}>8 · Pesos de conductos</Tab>}
+            {!SOLO6 && <Tab value="9" icon={<I6 />}>9 · Cálculos especiales</Tab>}
+            {!SOLO6 && <Tab value="10" icon={<I3 />}>10 · Red de conductos (beta)</Tab>}
           </TabList>
           <div style={{ marginTop: 'auto', padding: '0 8px' }}>
             <Text size={200} style={{ color: 'var(--subtle)' }}>Visualización</Text>
@@ -98,13 +100,13 @@ export default function App() {
               {bmsg && <Text size={200} style={{ color: bmsg.ok ? 'var(--subtle)' : 'var(--err)' }}>{bmsg.t}</Text>}
               {estrecho && <Button size="small" aria-label="Más opciones" data-testid="barra-mas" onClick={() => setBarraMas(v => !v)}>{barraMas ? '✕' : '⋯'}</Button>}
               {(!estrecho || barraMas) && <>
-              {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 8 (no incluye el módulo 9)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
+              {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 9 (no incluye el módulo 10)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
               {!SOLO6 && <CopiaAuto />}{!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
               <Idioma />
               </>}
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}</Suspense></div>
+          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m === '7' && <Module7 />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}{m === '10' && <Module10 />}</Suspense></div>
         </main>
       </div>
     </FluentProvider>

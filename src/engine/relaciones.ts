@@ -10,7 +10,6 @@ const PARES: [string, string[]][] = [
   ['dmpReg', ['dmpMontaje', 'jfCirc']], ['dmpEst', ['dmpMontaje', 'jfEstCirc']], ['dmpAnti', ['dmpMontaje']], ['dmpRegAis', ['dmpMontaje', 'espiroAis']], ['dmpEstAis', ['dmpMontaje']], ['dmpAntiAis', ['dmpMontaje']],
   ['tapaEstAcero', ['estanco', 'inspMontaje']], ['inspIRD', ['inspMontaje', 'espiroAis']], ['inspIRRD', ['inspMontaje']], ['tapaRapida', ['inspMontaje']],
   ['difus234', ['plenumMBB', 'montaje22d']], ['difPKA', ['plenumMBB']], ['rejGS23', ['plenumMBB', 'montaje22d']],
-  ['penEstr', ['pT1', 'pT2', 'pT3', 'pT45', 'penCF']],
   ['emcFiltro', ['penCF', 'brCirc1', 'espirotubo']], ['penCF', ['pT1', 'pT2', 'pT3', 'conjMontaje', 'brRect6']], ['gpd', ['brCirc1', 'dmpReg', 'vmValvula']],
   ['jfCirc', ['jnFlex', 'espirotubo']], ['jfRect', ['jnRect', 'cRect']], ['vmValvula', ['vmCodo', 'vmMat']],
 ];

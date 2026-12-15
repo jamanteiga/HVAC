@@ -262,6 +262,7 @@ export const DIC: [string, string, string][] = [
   ["Proyectos", "Proxectos", "Projects"],
   ["Dimensionado rápido", "Dimensionamento rápido", "Quick sizing"],
   ["Componentes", "Compoñentes", "Components"],
+  ["Penetración estructural", "Penetración estrutural", "Structural penetration"],
   ["Pesos de conductos", "Pesos de condutos", "Duct weights"],
   ["Cálculos especiales", "Cálculos especiais", "Special calculations"],
   ["Red de conductos (beta)", "Rede de condutos (beta)", "Duct network (beta)"],

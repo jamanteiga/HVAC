@@ -109,7 +109,6 @@ export const RENDER3D: Record<string, string> = {
  'cfMA2': 'cfMA2',
  'cfSel': 'cfSel',
  'gpd': 'gpd',
- 'penEstr': 'penEstr',
  'montajeLinea': 'montajeLinea',
  'corteTramos': 'corteTramos',
  'drenPlenum': 'drenPlenum',
