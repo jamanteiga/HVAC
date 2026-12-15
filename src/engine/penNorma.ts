@@ -196,3 +196,38 @@ export function anchoCompatible(pens: PenXA[], i: number, A: number, tr: Tramo[]
   const r = separacionPenetraciones(pens.map((p, k) => (k === i ? { A, X: p.X } : p))).find(x => { const k = parseInt(x.id.replace(/\D/g, '')); return x.est === 'no' && (k - 1 === i || k === i); });
   return r ? { ok: false, motivo: `incumple la separación (${r.id.startsWith('dp') ? 'dp' + r.id.slice(2) : 'orden'})` } : { ok: true };
 }
+
+export type ResGris = { ok: true; X: number[]; A: number[]; escala: number } | { ok: false; falta: number; caben: number };
+/** Coloca las penetraciones (en orden) dentro de la(s) zona(s) gris, con dp = A entre vecinas. Elige la colocación más cercana a X0 (si se da).
+ *  Si con las A actuales no caben, reduce todas las A con una escala común (mínimo 0,5) hasta que quepan. */
+export function colocarEnGris(A0: number[], tr: Tramo[] | null, X0?: (number | null)[]): ResGris {
+  const gris = (tr ?? []).filter(t => t.zona === 'gris').map(t => ({ a: Math.ceil(t.x0 - 1e-9), b: Math.floor(t.x1 + 1e-9) })).filter(t => t.b > t.a), n = A0.length;
+  if (!n || !gris.length || A0.some(a => !(a > 0))) return { ok: false, falta: 0, caben: 0 };
+  const intenta = (A: number[]): { X: number[]; coste: number } | null => {
+    let mejor: { X: number[]; coste: number } | null = null;
+    const asig: number[] = [];
+    const evalua = () => {
+      const X: number[] = Array(n).fill(0);
+      for (let g = 0; g < gris.length; g++) {
+        const idx = asig.map((v, i) => (v === g ? i : -1)).filter(i => i >= 0); if (!idx.length) continue;
+        const S = idx.reduce((s, i, k) => s + A[i] + (k < idx.length - 1 ? A[i] : 0), 0), holg = gris[g].b - gris[g].a - S; if (holg < -1e-9) return;
+        const extra = Math.floor(holg / (idx.length + 1)); let pos = gris[g].a + extra;
+        idx.forEach(i => { X[i] = pos + A[i] / 2; pos += A[i] + A[i] + extra; });
+      }
+      const pens = A.map((a, i) => ({ A: a, X: X[i] }));
+      if (!separacionPenetraciones(pens).every(r => r.est !== 'no')) return;
+      const coste = X0 ? X.reduce((s, x, i) => s + Math.abs(x - (X0[i] ?? x)), 0) : 0;
+      if (!mejor || coste < mejor.coste) mejor = { X, coste };
+    };
+    const rec = (i: number, minG: number) => { if (i === n) { evalua(); return; } for (let g = minG; g < gris.length; g++) { asig[i] = g; rec(i + 1, g); } };
+    rec(0, 0);
+    return mejor;
+  };
+  for (let k = 0; k <= 50; k++) {
+    const escala = 1 - k / 100, A = A0.map(a => (k === 0 ? a : Math.max(1, Math.floor(a * escala))));
+    const r = intenta(A); if (r) return { ok: true, X: r.X, A, escala };
+  }
+  const total = A0.reduce((s, a, i) => s + a + (i < n - 1 ? a : 0), 0), mayor = Math.max(...gris.map(g => g.b - g.a));
+  let caben = 0, acum = 0; for (let i = 0; i < n; i++) { acum += A0[i] + (i > 0 ? A0[i - 1] : 0); if (acum <= mayor) caben = i + 1; else break; }
+  return { ok: false, falta: gris.length === 1 ? Math.max(0, Math.round(total - mayor)) : 0, caben };
+}

@@ -159,6 +159,19 @@ export function NormaRefuerzos() {
     ahora.forEach((v, el) => { if (antes.has(el) && antes.get(el) !== v) { el.setAttribute('data-lat-on', '1'); els.push(el); } });
     window.setTimeout(() => els.forEach(el => el.removeAttribute('data-lat-on')), 20000);
   };
+  const [msgGris, setMsgGris] = React.useState<string | null>(null);
+  const enGris = () => {
+    if (!tr || !(L > 0) || P.some(q => !(q.Av > 0))) { setMsgGris('Faltan datos: indica L, el caso del refuerzo y la longitud A de cada penetración.'); return; }
+    const r = N.colocarEnGris(P.map(q => q.Av), tr, P.map(q => q.x));
+    if (!r.ok) { setMsgGris(`No caben en zona gris: con las A actuales solo caben ${r.caben} de ${n}${r.falta > 0 ? ` y faltan ${r.falta} mm` : ''}, y reduciendo las A hasta la mitad tampoco. Alguna tendrá que ir en zona azul (avisando a Estructuras).`); return; }
+    const antes = instantanea(), btn = document.querySelector('[data-testid=btn-gris]'), cambios: { k: string; v: string; set: (s: string) => void }[] = [];
+    P.forEach(q => { const k = q.i + 1; if (r.A[q.i] !== q.Av) cambios.push({ k: `A${k}`, v: String(r.A[q.i]), set: q.A[1] }); if (q.x == null || Math.abs(r.X[q.i] - q.x) > 1e-9) cambios.push({ k: `X${k}`, v: String(r.X[q.i]), set: q.X[1] }); });
+    if (!cambios.length) { setMsgGris('Las penetraciones ya están dentro de la zona gris.'); return; }
+    setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
+    window.setTimeout(() => marcaDerivados(antes), 1900);
+    cambios.forEach(c => vuela(btn, document.querySelector(`[data-foco="${c.k}"]`), `${c.k} = ${c.v}`, () => { c.set(c.v); marca(c.k); }));
+    if (r.escala < 1) window.setTimeout(() => setMsgGris(`Con las A actuales no caben en zona gris: se han reducido las A (escala ${Math.round(r.escala * 100)} %) y recolocado X1…X${n}. Puedes deshacerlo con «Restaurar valores anteriores».`), 1700);
+  };
   const adaptar = () => {
     const antes = instantanea();
     window.setTimeout(() => marcaDerivados(antes), 1900);
@@ -215,15 +228,17 @@ export function NormaRefuerzos() {
             <input type="checkbox" disabled={off} data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
             <span style={{ border: `1px solid ${cp.ok || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok || igual ? undefined : '#d32f2f', textDecoration: cp.ok || igual ? undefined : 'line-through' }}>{cp.ok || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
         </div>)}
-      </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', gap: 8 }}>
+      </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+        <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
+        <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
-        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div><FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
         {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
             <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>Ancho = {f(a)} · Alto = {f(h)}</div></div>; })}
         </div>; })()}
-        <div style={{ height: 40 }} /></td></tr>
+        <div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
@@ -281,6 +296,10 @@ export function NormaRefuerzos() {
       ])}
       {aviso('Zona roja inviolable; zona azul: se puede tocar avisando a Estructuras y con pletina obligatoria (criterio conservador); en gris, opcional. Con pletina, r mínimo = mayor de D/8 (25 mm) y 0,2·D. Los valores dp, b, de, d y r son los que fija la norma, calculados.')}
     </Hoja>
+    <Dialog open={msgGris != null} onOpenChange={(_, d) => { if (!d.open) setMsgGris(null); }}>
+      <DialogSurface data-testid="dlg-gris"><DialogBody><DialogTitle>En zona gris</DialogTitle><DialogContent>{msgGris}</DialogContent>
+        <DialogActions><Button appearance="primary" onClick={() => setMsgGris(null)}>Entendido</Button></DialogActions></DialogBody></DialogSurface>
+    </Dialog>
     <Dialog open={avisoD} modalType="alert" onOpenChange={(_, d) => { if (!d.open) setVisto(malK); }}>
       <DialogSurface data-testid="dlg-regla-D" style={{ border: '3px solid #d32f2f' }}>
         <DialogBody>

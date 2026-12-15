@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion, proponerX, anchoCompatible } from './penNorma';
+import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion, proponerX, anchoCompatible, colocarEnGris } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -164,5 +164,23 @@ describe('proponerX / anchoCompatible', () => {
     const pens = [{ A: 312, X: 569 }, { A: 306, X: 1346 }];
     expect(anchoCompatible(pens, 0, 314, tr).ok).toBe(true);
     expect(anchoCompatible(pens, 0, 900, tr).ok).toBe(false);
+  });
+});
+
+describe('colocarEnGris', () => {
+  const tr = zonasL('C', 2394);
+  it('dos penetraciones caben en el tramo gris (957,6)', () => {
+    const r = colocarEnGris([314, 306], tr);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.escala).toBe(1); r.X.forEach((x, i) => expect(zonaPenetracion(tr!, x, r.A[i])).toBe('gris')); expect(separacionPenetraciones(r.A.map((a, i) => ({ A: a, X: r.X[i] }))).every(q => q.est !== 'no')).toBe(true); }
+  });
+  it('tres no caben con A actuales: reduce A con escala común y quedan en gris', () => {
+    const r = colocarEnGris([314, 306, 312], tr);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.escala).toBeLessThan(1); r.X.forEach((x, i) => expect(zonaPenetracion(tr!, x, r.A[i])).toBe('gris')); }
+  });
+  it('imposible: informa de cuánto falta', () => {
+    const r = colocarEnGris([2000, 2000], tr);
+    expect(r.ok).toBe(false);
   });
 });
