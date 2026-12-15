@@ -141,23 +141,26 @@ export function NormaRefuerzos() {
     an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
   };
   const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
-  const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); };
+  const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); setLatentes([]); };
+  // Valores modificados por Adaptar: quedan "latentes" (parpadeo suave) durante 20 s.
+  const [latentes, setLatentes] = React.useState<string[]>([]);
+  const marca = (k: string) => { setLatentes(l => (l.includes(k) ? l : [...l, k])); window.setTimeout(() => setLatentes(l => l.filter(x => x !== k)), 20000); };
   const adaptar = () => {
     const q$ = (c: string) => document.querySelector(c);
     setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     P.forEach(q => {
       const k = q.i + 1, alt = elegido[q.i] != null ? q.alts[elegido[q.i]] : undefined;
-      if (pX[q.i] != null) vuela(q$(`[data-azul="X${k}"]`), q$(`[data-foco="X${k}"]`), `X${k} = ${pX[q.i]}`, () => q.X[1](String(pX[q.i])));
+      if (pX[q.i] != null) vuela(q$(`[data-azul="X${k}"]`), q$(`[data-foco="X${k}"]`), `X${k} = ${pX[q.i]}`, () => { q.X[1](String(pX[q.i])); marca(`X${k}`); });
       if (alt) {
         // Tamaño elegido: vuela desde su caja hasta el valor de la figura y cambia a la vez la tabla.
         const src = q$(`[data-alt="${q.i}-${elegido[q.i]}"]`);
-        if (alt.A !== q.Av) vuela(src, q$(`[data-fig="A${k}"]`), `A = ${alt.A}`, () => q.A[1](String(alt.A)));
-        if (alt.h !== q.Dn) vuela(src, q$(`[data-fig="h${k}"]`), `h = ${alt.h}`, () => q.D[1](String(alt.h)));
+        if (alt.A !== q.Av) vuela(src, q$(`[data-fig="A${k}"]`), `A = ${alt.A}`, () => { q.A[1](String(alt.A)); marca(`A${k}`); });
+        if (alt.h !== q.Dn) vuela(src, q$(`[data-fig="h${k}"]`), `h = ${alt.h}`, () => { q.D[1](String(alt.h)); marca(`h${k}`); });
         return;
       }
       const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
-      if (q.malD && q.hTope != null) vuela(q$(`[data-azul="h${k}"]`), q$(`[data-foco="h${k}"]`), `h${k} = ${q.hTope}`, () => q.D[1](String(q.hTope)));
-      if (q.malA) { const val = String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))); vuela(q$(`[data-azul="A${k}"]`), q$(`[data-foco="A${k}"]`), `A${k} = ${val}`, () => q.A[1](val)); }
+      if (q.malD && q.hTope != null) vuela(q$(`[data-azul="h${k}"]`), q$(`[data-foco="h${k}"]`), `h${k} = ${q.hTope}`, () => { q.D[1](String(q.hTope)); marca(`h${k}`); });
+      if (q.malA) { const val = String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))); vuela(q$(`[data-azul="A${k}"]`), q$(`[data-foco="A${k}"]`), `A${k} = ${val}`, () => { q.A[1](val); marca(`A${k}`); }); }
     });
     setElegido({});
   };
@@ -187,6 +190,7 @@ export function NormaRefuerzos() {
   return (
     <div onBlur={e => { if (e.target instanceof HTMLInputElement) setArmado(malK); }}>
     <Estilo />
+    {latentes.length > 0 && <style>{`@keyframes pnLat{0%,100%{box-shadow:0 0 0 0 rgba(255,160,0,.95);background:#ffe082}50%{box-shadow:0 0 0 7px rgba(255,160,0,0);background:#fff8e1}}@keyframes pnLatS{0%,100%{opacity:1}50%{opacity:.35}}${latentes.map(k => `input[data-foco="${k}"]{animation:pnLat 1.4s ease-in-out infinite;color:#000!important}[data-fig="${k}"]{animation:pnLatS 1.4s ease-in-out infinite}`).join('')}`}</style>}
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
         {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
