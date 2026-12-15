@@ -126,7 +126,7 @@ export function NormaRefuerzos() {
     const mH = malD ? `h${i + 1} = ${f(Dn)} mm supera el máximo ${f(m.Dmax ?? 0)} mm (${zona === 'azul' ? 'zona azul: D ≤ H/3' : 'zona gris: D ≤ H/2'})` : undefined;
     const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
-    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul' }); // sin zona calculada: la más conservadora (azul)
+    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn }); // sin zona calculada: la más conservadora (azul)
     return { i, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
   const [elegido, setElegido] = React.useState<Record<number, number>>({});

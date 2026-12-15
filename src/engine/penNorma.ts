@@ -163,13 +163,20 @@ export function unionPlanchas(p: { dist: number; sigma?: number; tubo?: number }
     : { zona: 2, est: 'no', txt: 'Zona 2 (franja de 40 mm): solo se autoriza si σ VON MISES < 120 MPa o el tubo soldado tiene t ≥ 6 mm.' };
 }
 
-/** Tres tamaños alternativos (A × h) hasta el máximo de la norma: h = Dmax (H/3 azul, H/2 gris, redondeado arriba) y A = 2·h, 1,75·h y 1,5·h.
- *  Pueden ser mayores que los valores actuales. Zona roja: inviolable, sin alternativas. */
+/** Tres tamaños alternativos (A × h) entre el tamaño actual (recortado a la norma) y el máximo: h = Dmax (H/3 azul, H/2 gris, redondeado arriba) y A = 2·h.
+ *  Salen el máximo y dos intermedios (1/3 y 2/3 del recorrido); cambian al modificar A o h. Si el actual ya es el máximo (o no hay valores), se usan A = 2·h, 1,75·h y 1,5·h.
+ *  Zona roja: inviolable, sin alternativas. */
 export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A?: number; h?: number }): { A: number; h: number; nombre: string }[] {
   const { H, zona } = p;
   if (!(H > 0) || !zona || zona === 'roja') return [];
-  const h = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), e = 1e-9;
-  return [{ A: 2 * h, h, nombre: 'Máximo (A = 2·h)' }, { A: Math.floor(1.75 * h + e), h, nombre: 'A = 1,75·h' }, { A: Math.floor(1.5 * h + e), h, nombre: 'A = 1,5·h' }];
+  const hM = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), aM = 2 * hM, e = 1e-9;
+  const h0 = Math.min(Math.max(p.h ?? 0, 0), hM), a0 = Math.min(Math.max(p.A ?? 0, 0), aM, 2 * h0 || aM);
+  const mk = (f: number, nombre: string) => { const h = Math.ceil(h0 + (hM - h0) * f - e), A = Math.min(Math.floor(a0 + (aM - a0) * f + e), 2 * h); return { A, h, nombre }; };
+  const base = [mk(1, 'Máximo (A = 2·h)'), mk(2 / 3, 'Intermedio alto'), mk(1 / 3, 'Intermedio bajo')];
+  const relleno = [{ A: aM, h: hM, nombre: 'Máximo (A = 2·h)' }, { A: Math.floor(1.75 * hM + e), h: hM, nombre: 'A = 1,75·h' }, { A: Math.floor(1.5 * hM + e), h: hM, nombre: 'A = 1,5·h' }];
+  const vistas = new Set<string>(), out: { A: number; h: number; nombre: string }[] = [];
+  for (const a of (p.A ?? 0) > 0 && (p.h ?? 0) > 0 ? [...base, ...relleno] : relleno) { const k = `${a.A}x${a.h}`; if (a.A >= 1 && a.h >= 1 && !vistas.has(k) && out.length < 3) { vistas.add(k); out.push(a); } }
+  return out;
 }
 
 type PenXA = { A: number; X: number };
