@@ -103,7 +103,7 @@ export function NormaRefuerzos() {
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ ') }))} /></td></tr>
-      <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1 penetración'], ['2', '2 penetraciones'], ['3', '3 penetraciones']], 'pn-n')}</Row>
+      <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
