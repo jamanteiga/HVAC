@@ -51,7 +51,7 @@ export interface RefIn { H: number; t: number; D: number; A: number; s: number; 
 export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax: number; rMin: number; b1Min: number | null } | null {
   const { H, D, A, s, zona } = p;
   if (![H, D, A, s].every(v => isFinite(v) && v > 0)) return null;
-  const R: Regla[] = [], Dmax = zona === 'roja' ? 0 : zona === 'azul' ? H / 3 : H / 2;
+  const R: Regla[] = [], Dmax = zona === 'roja' ? 0 : Math.ceil(zona === 'azul' ? H / 3 : H / 2);
   R.push(zona === 'roja'
     ? { id: 'zona', txt: 'Zona del refuerzo', valor: 'roja', lim: 'no se permite penetrar', est: 'no', nota: 'Zona roja INVIOLABLE: no se puede penetrar.' }
     : { id: 'D', txt: `D ≤ ${zona === 'azul' ? 'H/3 (zona azul)' : 'H/2 (zona gris)'}`, valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' : 'no' });
@@ -86,7 +86,7 @@ export function refuerzoMin(p: { H?: number; t?: number; s?: number; D?: number;
   const R: Regla[] = [];
   if (zona === 'roja') R.push({ id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' });
   if (A != null && D != null) R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
-  const Dmax = H != null && zona != null && zona !== 'roja' ? (zona === 'azul' ? H / 3 : H / 2) : null;
+  const Dmax = H != null && zona != null && zona !== 'roja' ? Math.ceil(zona === 'azul' ? H / 3 : H / 2) : null;
   if (Dmax != null && D != null) R.push({ id: 'Dmax', txt: zona === 'azul' ? 'D ≤ H/3 (zona azul)' : 'D ≤ H/2 (zona gris)', valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' : 'no' });
   const completo = zona != null && A != null && D != null, est: Estado | null = !completo ? null : estadoGlobal(R) === 'no' ? 'no' : zona === 'azul' ? 'cond' : 'ok';
   return {
