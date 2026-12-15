@@ -176,6 +176,7 @@ export function NormaRefuerzos() {
   };
   const [msgGris, setMsgGris] = React.useState<string | null>(null);
   const enGris = () => {
+    if (caso === 'B' && L > 0 && !tr) { setMsgGris(`Caso B: falta xt (posición del elemento transversal) o no está entre 0 y L (${Ls}). Indícalo en la fila «xt» de la tabla; sin él no se pueden calcular las zonas.`); return; }
     if (!tr || !(L > 0) || P.some(q => !(q.Av > 0))) { setMsgGris('Faltan datos: indica L, el caso del refuerzo y la longitud A de cada penetración.'); return; }
     const r = N.colocarEnGris(P.map(q => q.Av), tr, P.map(q => q.x));
     if (!r.ok) { setMsgGris(`No caben en zona gris con las medidas actuales: solo caben ${r.caben} de ${n}${r.falta > 0 ? ` y faltan ${r.falta} mm` : ''}. No se ha modificado nada. Alguna tendrá que ir en zona azul (avisando a Estructuras) o tendrás que reducir su A.`); return; }
@@ -257,6 +258,7 @@ export function NormaRefuerzos() {
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
+      {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH)}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT)}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS)}</Row>
