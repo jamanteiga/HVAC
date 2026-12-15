@@ -127,16 +127,16 @@ describe('separacionPenetraciones', () => {
 });
 
 describe('alternativasPenetracion', () => {
-  it('416x216 en zona azul con H=470: tres tamaños que cumplen', () => {
-    const r = alternativasPenetracion({ H: 470, zona: 'azul', A: 416, h: 216 });
-    expect(r.map(a => [a.A, a.h])).toEqual([[314, 157], [302, 157], [235, 157]]);
+  it('zona azul con H=470: hasta el máximo de la norma (157)', () => {
+    const r = alternativasPenetracion({ H: 470, zona: 'azul' });
+    expect(r.map(a => [a.A, a.h])).toEqual([[314, 157], [274, 157], [235, 157]]);
     r.forEach(a => { expect(a.A).toBeLessThanOrEqual(2 * a.h); expect(a.h).toBeLessThanOrEqual(157); });
   });
-  it('zona roja: ninguna; datos incompletos: ninguna', () => {
-    expect(alternativasPenetracion({ H: 470, zona: 'roja', A: 300, h: 150 })).toEqual([]);
-    expect(alternativasPenetracion({ H: 470, zona: 'azul', A: 0, h: 150 })).toEqual([]);
+  it('zona gris con H=470: 470 x 235 como máximo', () => {
+    expect(alternativasPenetracion({ H: 470, zona: 'gris' })[0]).toMatchObject({ A: 470, h: 235 });
   });
-  it('no supera la A original', () => {
-    alternativasPenetracion({ H: 470, zona: 'gris', A: 200, h: 300 }).forEach(a => expect(a.A).toBeLessThanOrEqual(200));
+  it('zona roja o sin H: ninguna', () => {
+    expect(alternativasPenetracion({ H: 470, zona: 'roja' })).toEqual([]);
+    expect(alternativasPenetracion({ H: 0, zona: 'azul' })).toEqual([]);
   });
 });
