@@ -46,9 +46,9 @@ export function NormaRefuerzos() {
     return (
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       {fotoJ(fotoVal('pn-ref1', 'Geometría de la penetración en un refuerzo primario', '90%', [
-        { x: 46, y: 17, t: q('S', nz(s)), ent: true }, { x: 19, y: 49, t: m && q('D1', f(m.D1Rec)) }, { x: 23, y: 66, t: m && q('r', `≥ ${f(pl ? m.rMinPletina : m.rMin)}`) },
-        { x: 0.5, y: 62, t: q('H', nz(H)), a: 'l', ent: true }, { x: 15, y: 73, t: q('D', nz(D)), a: 'l', ent: true }, { x: 11, y: 92, t: m && q('b', `≥ ${f(m.bMin)}`) }, { x: 22, y: 91, t: q('A', nz(A)), ent: true },
-        { x: 34, y: 91, t: m && q('dp', `≥ ${f(m.dpMin)}`) }, { x: 60, y: 89, t: m && q('de', `≥ ${f(m.deMin)}`) }, { x: 63, y: 71, t: m && q('dh', `≥ ${f(m.dMin)}`) }, { x: 69, y: 67, t: q('H', nz(H)), a: 'l', ent: true }]))}
+        { x: 67, y: 17, t: q('S', nz(s)), ent: true }, { x: 28, y: 49, t: m && q('D1', f(m.D1Rec)) }, { x: 33.6, y: 66, t: m && q('r', `≥ ${f(pl ? m.rMinPletina : m.rMin)}`) },
+        { x: 0.5, y: 62, t: q('H', nz(H)), a: 'l', ent: true }, { x: 22, y: 73, t: q('D', nz(D)), a: 'l', ent: true }, { x: 16, y: 92, t: m && q('b', `≥ ${f(m.bMin)}`) }, { x: 32, y: 91, t: q('A', nz(A)), ent: true },
+        { x: 49.7, y: 91, t: m && q('dp', `≥ ${f(m.dpMin)}`) }, { x: 87.7, y: 89, t: m && q('de', `≥ ${f(m.deMin)}`) }, { x: 92, y: 71, t: m && q('dh', `≥ ${f(m.dMin)}`) }]))}
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
@@ -86,7 +86,7 @@ export function NormaRefuerzos() {
       {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
         { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: m && q('d', `≥ ${f(m.dMin)}`) }, { x: 16, y: 69, t: m && q('b', `≥ ${f(m.bMin)}`) }]))}
       {lista([
-        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 2) D ≤ H/2 en zona gris y D ≤ H/3 en zona azul. 3) A ≤ 2·D. 4) dp ≥ A; de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). Si se plantean varias posibilidades, se escoge la más conservadora.'],
+        ['Reglas.–', '1) Centrar la penetración entre longitudinales. 3) A ≤ 2·D. 4) dp ≥ A; de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). (La regla 2, D ≤ H/2 en gris y D ≤ H/3 en azul, no se comprueba.) Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],
         ['Eje neutro.–', 'Es muy recomendable centrar las penetraciones con el eje neutro del refuerzo, que suele coincidir con H/3 medido desde la plancha asociada.'],
         ['Zonas.–', 'A, C y D: rojo en el primer y último L/10, azul en el 2.º y 3.º y en el 8.º y 9.º, gris el resto (en D, más allá del transversal no aplica). B: rojo en los extremos y a L/10 a cada lado del transversal; azul en el L/10 contiguo a cada rojo. Aplica a baos y esloras.'],

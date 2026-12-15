@@ -84,7 +84,7 @@ describe('refuerzoMin (valores calculados)', () => {
   });
   it('roja inviolable y D/A fuera de límite no cumplen', () => {
     expect(refuerzoMin({ ...b, zona: 'roja' })!.est).toBe('no');
-    expect(refuerzoMin({ ...b, D: 350 })!.est).toBe('no');
+    expect(refuerzoMin({ ...b, D: 350, A: 800 })!.est).toBe('no'); expect(refuerzoMin({ ...b, D: 350 })!.est).toBe('ok');
     expect(refuerzoMin({ ...b, A: 500 })!.est).toBe('no');
   });
 });

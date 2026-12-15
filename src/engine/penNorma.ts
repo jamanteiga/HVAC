@@ -79,8 +79,7 @@ export function refuerzoMin(p: { H: number; t: number; s: number; D: number; A: 
   const pletina = zona === 'azul' ? 'obligatoria' as const : 'opcional' as const;
   const rBase = Math.max(D / 8, 25), rPl = Math.max(rBase, 0.2 * D), Sp = D * t, Sc = 0.25 * Sp;
   const R: Regla[] = [];
-  R.push(zona === 'roja' ? { id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' as Estado }
-    : { id: 'D', txt: `D ≤ ${zona === 'azul' ? 'H/3 (zona azul)' : 'H/2 (zona gris)'}`, valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' as Estado : 'no' as Estado });
+  if (zona === 'roja') R.push({ id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' as Estado });
   R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
   const est = estadoGlobal(R) === 'no' ? 'no' as Estado : zona === 'azul' ? 'cond' as Estado : 'ok' as Estado;
   return {
