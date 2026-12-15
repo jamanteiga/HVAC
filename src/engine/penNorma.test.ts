@@ -75,7 +75,7 @@ describe('refuerzoMin (valores calculados)', () => {
   it('mínimos de la norma', () => {
     const m = refuerzoMin(b);
     expect([m.dpMin, m.deMin, m.bMin, m.dMin, m.rMin, m.A2D]).toEqual([300, 120, 90, 0, 25, 400]);
-    expect(m.D1Rec).toBeCloseTo(100); expect(m.est).toBe('ok'); expect(m.pletina).toBe('opcional');
+    expect(m.D1Rec).toBeCloseTo(310); expect(m.est).toBe('ok'); expect(m.pletina).toBe('opcional');
   });
   it('dp, b y r se calculan con solo sus datos (sin zona ni el resto)', () => {
     expect(refuerzoMin({ A: 300 }).dpMin).toBe(300);

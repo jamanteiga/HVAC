@@ -84,7 +84,7 @@ export function refuerzoMin(p: { H?: number; t?: number; s?: number; D?: number;
     reglas: R, est, zona, pletina: zona == null ? null : zona === 'azul' ? 'obligatoria' as const : 'opcional' as const,
     dpMin: A, deMin: s != null ? Math.max(s / 5, 75) : null, deMinCorbata: 60, bMin: H != null ? 0.15 * H : null, dMin: s != null ? 0 : null, dMinCorbata: -30, conLongitudinales: s != null,
     rMin: rBase, rMinPletina: rBase != null && D != null ? Math.max(rBase, 0.2 * D) : null, t1, Sc, b1Min: Sc != null && t1 != null ? Sc / t1 : null,
-    D1Rec: H != null && D != null ? H / 3 - D / 2 : null, A2D: D != null ? 2 * D : null,
+    D1Rec: H != null && D != null ? H - 0.15 * H - D : null, A2D: D != null ? 2 * D : null,
   };
 }
 
