@@ -46,8 +46,9 @@ export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax
   if (![H, D, A, s].every(v => isFinite(v) && v > 0)) return null;
   const R: Regla[] = [], Dmax = zona === 'roja' ? 0 : zona === 'azul' ? H / 3 : H / 2;
   R.push(zona === 'roja'
-    ? { id: 'zona', txt: 'Zona del refuerzo', valor: 'roja', lim: 'no se permite penetrar', est: 'no', nota: 'Supuesto: la norma solo da límites para zona gris y azul; en roja no se penetra.' }
+    ? { id: 'zona', txt: 'Zona del refuerzo', valor: 'roja', lim: 'no se permite penetrar', est: 'no', nota: 'Zona roja INVIOLABLE: no se puede penetrar.' }
     : { id: 'D', txt: `D ≤ ${zona === 'azul' ? 'H/3 (zona azul)' : 'H/2 (zona gris)'}`, valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' : 'no' });
+  if (zona === 'azul') R.push({ id: 'estr', txt: 'Zona azul: avisar a Estructuras', valor: 'penetración en zona azul', lim: 'análisis por Estructuras', est: 'cond', nota: 'Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.' });
   R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
   R.push({ id: 'dp', txt: 'dp ≥ A (separación entre penetraciones)', valor: r1(p.dp), lim: `≥ ${r1(A)}`, est: ge(p.dp, A) ? 'ok' : 'no' });
   const deMin = Math.max(s / 5, 75);
