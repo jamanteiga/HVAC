@@ -46,7 +46,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
   const lf = (i: number) => h1 + i * (Wp + G), cx = (i: number) => lf(i) + Wp / 2, fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110;
   const stif = [lf(0) - 55, ...Array.from({ length: n - 1 }, (_, i) => (lf(i) + Wp + lf(i + 1)) / 2), fin + 55];
-  const H2 = 330 + 22 * n + 58, VW = Math.max(webR + 40, 700);
+  const H2 = 330 + 22 * n + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm', mal?: string, foco?: string, azul = false) => {
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
     return <g className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
@@ -94,6 +94,13 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
     {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = 330 + 22 * n, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
       return <g key={k}>{ext(xa, yF, y)}{ext(xb, yF, y)}{hd(xa, xb, y)}<rect x={(xa + xb) / 2 - (v.length * 6.6 + 10) / 2} y={y - 9} width={v.length * 6.6 + 10} height={18} rx={3} fill={col} stroke="#555" strokeWidth={0.6} /><text x={(xa + xb) / 2} y={y + 4} fontSize={11} textAnchor="middle">{v}</text></g>; })}
       <text x={x0 - 8} y={330 + 22 * n + 4} fontSize={10} textAnchor="end">zonas</text></g>}
+    {zonas && Ln > 0 && (() => { const yE = 352 + 22 * n + 30, kk = (webR - x0) / Ln, tn = num(t ?? '') ?? 0;
+      return <g data-testid="esquema-zonas">
+        {zonas.map((z, i) => <g key={i}><rect x={x0 + z.x0 * kk} y={yE} width={(z.x1 - z.x0) * kk} height={36} fill={COL[z.zona as N.Zona]} stroke="#000" strokeWidth={0.8} /><text x={x0 + (z.x0 + z.x1) / 2 * kk} y={yE + 22} textAnchor="middle" fontSize={11}>{z.zona}</text></g>)}
+        {Array.from({ length: 11 }, (_, i) => <g key={i}><line x1={x0 + i * Ln / 10 * kk} x2={x0 + i * Ln / 10 * kk} y1={yE - 4} y2={yE + 40} stroke="#000" strokeWidth={0.5} /><text x={x0 + i * Ln / 10 * kk} y={yE + 54} textAnchor="middle" fontSize={9}>{fz(i * Ln / 10)}</text></g>)}
+        {pens.map((q, i) => { const xv = num(q.X ?? ''), Av = num(q.A ?? ''); if (xv == null || !Av) return null; const w = Av * kk, xl = x0 + (xv - Av / 2) * kk, g = Math.max(3, tn * kk);
+          return <g key={i}><rect x={xl} y={yE + 6} width={w} height={24} rx={8} fill="#fff" stroke="#000" strokeWidth={2} /><rect x={xl + g} y={yE + 9} width={Math.max(1, w - 2 * g)} height={18} rx={5} fill="#fff" stroke="#000" strokeWidth={1} /><text x={x0 + xv * kk} y={yE + 70} textAnchor="middle" fontSize={11} fontWeight={700}>{`${i + 1} · A${i + 1} = ${Av}`}</text></g>; })}
+      </g>; })()}
   </svg>;
 }
 
@@ -157,7 +164,6 @@ export function NormaRefuerzos() {
         <Row label={`A${q.i + 1} · longitud de la penetración ${q.i + 1}`} color={q.mA ? '#d32f2f' : C.in} unit="mm">{inp(q.A[0], q.A[1], "", q.mA, `A${q.i + 1}`)}</Row>
         <Row label={`h${q.i + 1} · altura de la penetración ${q.i + 1}`} color={q.malD ? '#d32f2f' : C.in} unit="mm">{inp(q.D[0], q.D[1], '', q.mH, `h${q.i + 1}`)}</Row>
       </React.Fragment>)}
-      {tr && <EsquemaL tr={tr} L={L} t={num(t) ?? undefined} pens={P.map(q => ({ x: q.x ?? undefined, A: q.Av || undefined }))} />}
       {P.map(q => q.zona && <Row key={q.i} label={`Zona más restrictiva que toca la penetración ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'roja' ? 'roja · INVIOLABLE' : q.zona === 'azul' ? 'azul · avisar a Estructuras' : 'gris'}</Row>)}
       {reglas(reglasAll)}
       <Row label="b · distancia al ala (b = 15 % H)" color={C.out} unit="mm" bold>{fv(m0.bMin)}</Row>
