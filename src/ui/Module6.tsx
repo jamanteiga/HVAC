@@ -136,7 +136,7 @@ import { buscarPorMedida } from '../engine/buscaMedidas';
 const IMG_PORTADA: Record<string, string> = {
   acoplamientos: 'nwt-acopl', bridas: 'brida-circular', codos: 'codo90a', conductos: 'nwt-helic', dampers: 'dmp20f', derivaciones: 'nwt-deriv', difusores: 'dif12a1',
   juntas: 'jn-bushed', soportes: 'sop-17v', sondas: 'sonda-18h', weatherAir: 'wal-19a', aisClaseA: 'ais-23a', emcFiltro: 'emc-28a', penCF: 'cf-29a', gpd: 'gpd-30a', drenPlenum: 'dren-31a', sepAgua: 'sep-34a', juntasFlex: 'jf-13a1', tapas: 'tapa-14b', pasamuros: 'junta-pasamuros1', mallas: 'mallacirc', penetraciones: 'pen1', reduccionesP: 'nwt-red', tapones: 'taponq',
-  terminales: 'termcirc', transiciones: 'trans-circ', valvulas: 'vm24a1',
+  terminales: 'termcirc', busquedaDN: 'portada-dn', montaje3d: 'portada-m3d', transiciones: 'trans-circ', valvulas: 'vm24a1',
 };
 
 /** Imagen de cada subapartado (miniatura en la página de su apartado). */
