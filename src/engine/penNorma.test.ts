@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion } from './penNorma';
+import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion, proponerX, anchoCompatible } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -138,5 +138,24 @@ describe('alternativasPenetracion', () => {
   it('zona roja o sin H: ninguna', () => {
     expect(alternativasPenetracion({ H: 470, zona: 'roja' })).toEqual([]);
     expect(alternativasPenetracion({ H: 0, zona: 'azul' })).toEqual([]);
+  });
+});
+
+describe('proponerX / anchoCompatible', () => {
+  const tr = zonasL('C', 2394);
+  it('penetración en zona roja: X válida más cercana fuera de la roja', () => {
+    const X = proponerX([{ A: 312, X: 100 }], 0, 2394, tr)!;
+    expect(X).toBeGreaterThanOrEqual(239); expect(zonaPenetracion(tr!, X, 312)).not.toBe('roja');
+    expect(X - 156).toBeGreaterThanOrEqual(239.4 - 1);
+  });
+  it('separación insuficiente: mueve hasta cumplir dp', () => {
+    const pens = [{ A: 312, X: 569 }, { A: 306, X: 700 }];
+    const X = proponerX(pens, 1, 2394, tr)!;
+    expect(separacionPenetraciones([pens[0], { A: 306, X }]).every(r => r.est !== 'no')).toBe(true);
+  });
+  it('anchoCompatible detecta choque con la vecina', () => {
+    const pens = [{ A: 312, X: 569 }, { A: 306, X: 1346 }];
+    expect(anchoCompatible(pens, 0, 314, tr).ok).toBe(true);
+    expect(anchoCompatible(pens, 0, 900, tr).ok).toBe(false);
   });
 });

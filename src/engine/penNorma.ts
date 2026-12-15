@@ -171,3 +171,21 @@ export function alternativasPenetracion(p: { H: number; zona: Zona | null | unde
   const h = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), e = 1e-9;
   return [{ A: 2 * h, h, nombre: 'Máximo (A = 2·h)' }, { A: Math.floor(1.75 * h + e), h, nombre: 'A = 1,75·h' }, { A: Math.floor(1.5 * h + e), h, nombre: 'A = 1,5·h' }];
 }
+
+type PenXA = { A: number; X: number };
+const sinFallo = (p: PenXA[]) => separacionPenetraciones(p).every(r => r.est !== 'no');
+/** X válida más cercana a la actual para la penetración i: dentro de la clara, fuera de zona roja y cumpliendo orden y separación con las demás. null si no hay. */
+export function proponerX(pens: PenXA[], i: number, L: number, tr: Tramo[] | null): number | null {
+  const a = pens[i]; if (!(L > 0) || !a || !(a.A > 0)) return null;
+  const ok = (X: number) => X - a.A / 2 >= -1e-9 && X + a.A / 2 <= L + 1e-9 && (!tr || zonaPenetracion(tr, X, a.A) !== 'roja') && sinFallo(pens.map((p, k) => (k === i ? { A: p.A, X } : p)));
+  const x0 = Math.round(a.X);
+  for (let d = 0; d <= Math.ceil(L); d++) { if (ok(x0 + d)) return x0 + d; if (d > 0 && ok(x0 - d)) return x0 - d; }
+  return null;
+}
+/** ¿Puede la penetración i tener ancho A manteniendo separación con las vecinas y sin tocar zona roja? */
+export function anchoCompatible(pens: PenXA[], i: number, A: number, tr: Tramo[] | null): { ok: boolean; motivo?: string } {
+  const a = pens[i]; if (!a) return { ok: true };
+  if (tr && zonaPenetracion(tr, a.X, A) === 'roja') return { ok: false, motivo: 'toca la zona roja' };
+  const r = separacionPenetraciones(pens.map((p, k) => (k === i ? { A, X: p.X } : p))).find(x => { const k = parseInt(x.id.replace(/\D/g, '')); return x.est === 'no' && (k - 1 === i || k === i); });
+  return r ? { ok: false, motivo: `incumple la separación (${r.id.startsWith('dp') ? 'dp' + r.id.slice(2) : 'orden'})` } : { ok: true };
+}

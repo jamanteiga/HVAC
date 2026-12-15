@@ -41,7 +41,7 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 }
 
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
-interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string }
+interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string; pX?: string }
 const figGeom = (n: number) => { const Wp = 150, G = 120, h1 = 190, lf = (i: number) => h1 + i * (Wp + G), fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110; return { Wp, G, h1, lf, cx: (i: number) => lf(i) + Wp / 2, fin, webR, VW: Math.max(webR + 40, 700) }; };
 function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
@@ -89,7 +89,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
       {ext(lf(i), yB, 268, !!q.mA)}{ext(lf(i) + Wp, yB, 268, !!q.mA)}{hd(lf(i), lf(i) + Wp, 268, false, !!q.mA)}{tag(cx(i), 268, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}{q.pA && tag(cx(i), 289, `A${i + 1}`, q.pA, false, 'm', undefined, undefined, true)}
       {tag(cx(i), 180, 'r', q.r)}{tag(cx(i), 200, `h${i + 1}`, q.hmax)}{i === 0 && tag(cx(0), 220, 't (anillo)', t, true)}
       {(i < n - 1 || n === 1) && <g>{ext(lf(i) + Wp, 200, 218, !!q.mDp)}{ext(lf(i) + Wp + G, 200, 218, !!q.mDp)}{hd(lf(i) + Wp, lf(i) + Wp + G, 218, false, !!q.mDp)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
-      {ext(cx(i), yB, 330 + 22 * i, !!q.mX)}{hd(x0, cx(i), 330 + 22 * i, false, !!q.mX)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}
+      {ext(cx(i), yB, 330 + 22 * i, !!q.mX)}{hd(x0, cx(i), 330 + 22 * i, false, !!q.mX)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tag(cx(i) + 16, 330 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
     </g>)}
     {ext(x0, yF, 352 + 22 * n)}{ext(webR, yF, 352 + 22 * n)}{hd(x0, webR, 352 + 22 * n)}{tag((x0 + webR) / 2, 352 + 22 * n, 'L', L, true)}
     {zonas && Ln > 0 && <g data-testid="cotas-zonas">{zonas.map((z, k) => { const xa = x0 + (z.x0 / Ln) * (webR - x0), xb = x0 + (z.x1 / Ln) * (webR - x0), y = 330 + 22 * n, col = z.zona === 'roja' ? '#f4b4b0' : z.zona === 'azul' ? '#b3d4f7' : '#dcdcdc', v = fz(z.x1 - z.x0);
@@ -140,10 +140,14 @@ export function NormaRefuerzos() {
     const an = v.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 40}px) scale(1.25)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.9)` }], { duration: 1500, easing: 'ease-in-out', fill: 'forwards' });
     an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
   };
+  const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
+  const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); };
   const adaptar = () => {
     const q$ = (c: string) => document.querySelector(c);
+    setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     P.forEach(q => {
       const k = q.i + 1, alt = elegido[q.i] != null ? q.alts[elegido[q.i]] : undefined;
+      if (pX[q.i] != null) vuela(q$(`[data-azul="X${k}"]`), q$(`[data-foco="X${k}"]`), `X${k} = ${pX[q.i]}`, () => q.X[1](String(pX[q.i])));
       if (alt) {
         // Tamaño elegido: vuela desde su caja hasta el valor de la figura y cambia a la vez la tabla.
         const src = q$(`[data-alt="${q.i}-${elegido[q.i]}"]`);
@@ -167,6 +171,15 @@ export function NormaRefuerzos() {
   const m = m0, D = m1.D[0], A = m1.A[0];
   const sepMal: Record<number, string> = {};
   sep.filter(r => r.est === 'no').forEach(r => { const k = parseInt(r.id.replace(/\D/g, '')); sepMal[k] = r.id.startsWith('ord') ? `X${k + 1} debe ser mayor que X${k}` : `La distancia libre entre las penetraciones ${k} y ${k + 1} (${r.valor} mm) es menor que dp${k} = ${r.lim.replace('≥ ', '')} mm`; });
+  const pensXA = P.map(q => ({ A: q.Av, X: q.x ?? 0 })), datosOk = P.every(q => q.x != null && q.Av > 0);
+  const pX: (number | null)[] = P.map(() => null);
+  if (datosOk && L > 0) {
+    P.forEach(q => { if (q.zona === 'roja') pX[q.i] = N.proponerX(pensXA, q.i, L, tr); });
+    sep.filter(r => r.est === 'no').forEach(r => { const k = parseInt(r.id.replace(/\D/g, '')); if (pX[k - 1] != null || pX[k] != null) return;
+      const a = N.proponerX(pensXA, k - 1, L, tr), b = N.proponerX(pensXA, k, L, tr), da = a == null ? Infinity : Math.abs(a - pensXA[k - 1].X), db = b == null ? Infinity : Math.abs(b - pensXA[k].X);
+      if (da <= db && a != null) pX[k - 1] = a; else if (b != null) pX[k] = b; });
+    P.forEach(q => { if (pX[q.i] != null && Math.round(pX[q.i]!) === Math.round(pensXA[q.i].X)) pX[q.i] = null; });
+  }
   const malK = P.filter(q => q.malD || q.malA).map(q => `${q.i}:${q.Dn}:${q.Av}:${q.m.Dmax}`).join('|'), [visto, setVisto] = React.useState(''), [armado, setArmado] = React.useState('');
   // La ventana solo se abre al salir de una caja de texto (blur), no en cada cifra que se teclea.
   const avisoD = malK !== '' && malK === armado && malK !== visto;
@@ -178,12 +191,14 @@ export function NormaRefuerzos() {
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
         {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
           <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles</div>
-          {q.alts.map((a, k) => <label key={k} data-alt={`${q.i}-${k}`} title={a.nombre} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', margin: '1px 0' }}>
-            <input type="checkbox" data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
-            <span style={{ border: '1px solid #90a4ae', borderRadius: 3, background: '#fff', padding: '0 5px' }}>A {a.A} × h {a.h}</span></label>)}
+          {q.alts.map((a, k) => { const cp = datosOk ? N.anchoCompatible(pensXA.map((p, k) => (pX[k] != null ? { ...p, X: pX[k]! } : p)), q.i, a.A, tr) : { ok: true, motivo: undefined }; return <label key={k} data-alt={`${q.i}-${k}`} title={cp.ok ? a.nombre : `No válido: ${cp.motivo}`} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: cp.ok ? 'pointer' : 'not-allowed', margin: '1px 0', opacity: cp.ok ? 1 : 0.55 }}>
+            <input type="checkbox" disabled={!cp.ok} data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
+            <span style={{ border: `1px solid ${cp.ok ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok ? undefined : '#d32f2f', textDecoration: cp.ok ? undefined : 'line-through' }}>{cp.ok ? '' : '⚠ '}A {a.A} × h {a.h}</span></label>; })}
         </div>)}
-      </div>; })()}{(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2 }}>Adaptar</Button>}<FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
-        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
+      </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', gap: 8 }}>
+        {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
+        {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div><FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
