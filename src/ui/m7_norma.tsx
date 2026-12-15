@@ -443,7 +443,7 @@ export function NormaMamparos() {
       <Row label="L2 · clara contigua (opcional)" color={C.in} unit="mm">{inp(L2, setL2)}</Row>
       {em && <><Row label="L/20" color={C.out} unit="mm" bold>{f(em.l20)}</Row><Row label="L/10" color={C.out} unit="mm" bold>{f(em.l10)}</Row>{em.l210 != null && <Row label="L2/10" color={C.out} unit="mm" bold>{f(em.l210)}</Row>}</>}
 
-      {fotoJ(<div style={{ width: '90%', maxWidth: '100%' }}><FigHueco v={{ B: vv(nz(bh), true), H: vv(nz(hh), true), b4: vv(og && f(og.b4)), b8: vv(og && f(og.b8)), b8b: vv(og && f(og.b8)) }} /></div>)}
+      {fotoJ(<div style={{ width: '90%', maxWidth: '100%' }}><FigHueco v={{ B: vv(nz(bh), true), H: vv(nz(hh), true), b2: vv(og && f(og.b2)), b4: vv(og && f(og.b4)), b8: vv(og && f(og.b8)) }} /></div>)}
       <Row label="B · dimensión mayor del orificio" color={C.in} unit="mm">{inp(bh, setBh)}</Row>
       <Row label="H · dimensión de referencia" color={C.in} unit="mm">{inp(hh, setHh)}</Row>
       {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H ≥ B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
