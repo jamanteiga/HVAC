@@ -59,17 +59,25 @@ function FigRef({ n, pens, H, b, S, de, dh }: { n: number; pens: FigPen[]; H?: s
     {/* S */}
     {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tag((stif[0] + stif[1]) / 2, 28, 'S', S, true)}
     {/* H y b */}
-    {ext(x0, yP, yP)}{vd(56, yP - 5, yF + 5)}{tag(56, (yP + yF) / 2, 'H', H, true)}
+    {ext(56, yP - 5, yP - 5)}<line x1={x0} x2={50} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={x0} x2={50} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
+    {vd(56, yP - 5, yF + 5)}{tag(56, (yP + yF) / 2, 'H', H, true)}
+    <line x1={lf(0)} x2={144} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(0)} x2={144} y1={yF} y2={yF} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
     {vd(150, yB, yF)}{tag(150, (yB + yF) / 2, 'b', b)}
     {/* de y dh */}
-    {hd(fin, fin + 55, 132)}{tag(fin + 27, 132, 'de', de, false, 'm')}
+    {ext(fin, 132, yT + 40)}{ext(fin + 55, 96, 138)}{hd(fin, fin + 55, 132)}{tag(fin + 27, 132, 'de', de, false, 'm')}
+    <line x1={fin - 20} x2={stif[stif.length - 1] + 20} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={stif[stif.length - 1] + 9} x2={stif[stif.length - 1] + 20} y1={96} y2={96} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
     {vd(stif[stif.length - 1] + 14, 96, yT)}{tag(stif[stif.length - 1] + 20, 123, 'dh', dh, false, 's')}
     {pens.slice(0, n).map((q, i) => <g key={i}>
-      {vd(cx(i), yP, yT)}{tag(cx(i) + 5, 105, `e${i + 1}`, q.e, false, 's')}
+      {/* e: de la plancha asociada al borde superior de la penetración */}
+      <line x1={lf(i) + Wp - 30} x2={lf(i) + Wp + 24} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(i) + Wp + 6} x2={lf(i) + Wp + 24} y1={yP} y2={yP} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
+      {vd(lf(i) + Wp + 18, yP, yT)}{tag(lf(i) + Wp + 12, 105, `e${i + 1}`, q.e, false, 'e')}
+      {/* D: altura de la penetración */}
+      <line x1={lf(i) - 24} x2={lf(i) + 30} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(i) - 24} x2={lf(i) + 30} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
       {vd(lf(i) - 14, yT, yB)}{tag(lf(i) - 14, 172, `D${i + 1}`, q.D, true)}
-      {hd(lf(i), lf(i) + Wp, 268)}{tag(cx(i), 268, `A${i + 1}`, q.A, true)}
+      {/* A */}
+      {ext(lf(i), yB, 268)}{ext(lf(i) + Wp, yB, 268)}{hd(lf(i), lf(i) + Wp, 268)}{tag(cx(i), 268, `A${i + 1}`, q.A, true)}
       {tag(cx(i), 200, 'r', q.r)}
-      {(i < n - 1 || n === 1) && <g>{hd(lf(i) + Wp, lf(i) + Wp + G, 218)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp)}</g>}
+      {(i < n - 1 || n === 1) && <g>{ext(lf(i) + Wp, 200, 218)}{ext(lf(i) + Wp + G, 200, 218)}{hd(lf(i) + Wp, lf(i) + Wp + G, 218)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp)}</g>}
       {ext(cx(i), yB, 330 + 22 * i)}{hd(x0, cx(i), 330 + 22 * i)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true)}
     </g>)}
     {ext(x0, yF, 330 + 22 * (n - 1))}
