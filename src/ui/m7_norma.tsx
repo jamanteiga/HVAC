@@ -49,7 +49,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
   const H2 = 330 + 22 * n + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm', mal?: string, foco?: string, azul = false) => {
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
-    return <g className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
+    return <g data-azul={azul ? name : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
   };
   const RJ = '#d32f2f';
   const Ln = num(L ?? '') ?? 0, fz = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -127,11 +127,27 @@ export function NormaRefuerzos() {
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
     return { i, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
-  const adaptar = () => P.forEach(q => {
-    const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
-    if (q.malD && q.hTope != null) q.D[1](String(q.hTope));
-    if (q.malA) q.A[1](String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))));
-  });
+  const adaptar = () => {
+    const cambios: { key: string; val: string; set: (s: string) => void }[] = [];
+    P.forEach(q => {
+      const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
+      if (q.malD && q.hTope != null) cambios.push({ key: `h${q.i + 1}`, val: String(q.hTope), set: q.D[1] });
+      if (q.malA) cambios.push({ key: `A${q.i + 1}`, val: String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))), set: q.A[1] });
+    });
+    // Cada etiqueta azul "vuela" despacio hasta su caja de texto y entonces se cambia el valor.
+    const DUR = 1500;
+    cambios.forEach(c => {
+      const g = document.querySelector<SVGGElement>(`[data-azul="${c.key}"]`), dst = document.querySelector<HTMLInputElement>(`[data-foco="${c.key}"]`);
+      if (!g || !dst) { c.set(c.val); return; }
+      const a = g.getBoundingClientRect(), b = dst.getBoundingClientRect(), v = document.createElement('div');
+      v.textContent = `${c.key} = ${c.val}`;
+      Object.assign(v.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, background: '#7ec0ff', border: '1px solid #1565c0', borderRadius: '4px', font: 'bold 13px sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: '99999', pointerEvents: 'none', boxShadow: '0 4px 14px rgba(0,0,0,.35)' });
+      document.body.appendChild(v);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      const anim = v.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 40}px) scale(1.25)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.9)` }], { duration: DUR, easing: 'ease-in-out', fill: 'forwards' });
+      anim.onfinish = () => { v.remove(); c.set(c.val); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
+    });
+  };
   const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
   const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
   const ests = P.map(q => q.m.est), est: N.Estado | null = reglasAll.some(r => r.est === 'no') || ests.includes('no') ? 'no' : ests.includes(null) ? null : ests.includes('cond') ? 'cond' : 'ok';
