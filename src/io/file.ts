@@ -1,6 +1,7 @@
 import { saveAs } from 'file-saver';
 import { Project } from '../engine/types';
 import { useStore, useSave } from '../store';
+import { Edicion, leerEdicion, marcaGuardado, registrarApertura, analizarImportacion } from './edicion';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from '../engine/defaults';
 
 const w: any = typeof window !== 'undefined' ? window : {};
@@ -24,33 +25,33 @@ export function parseProject(text: string): Project {
 }
 
 /** Contenido del archivo de sesión (el mismo que «Guardar sesión»). */
-export const textoSesion = (p: Project) => JSON.stringify({ app: 'HVAC', version: 1, savedAt: new Date().toISOString(), project: p }, null, 2);
+export const textoSesion = (p: Project, edicion?: Edicion) => JSON.stringify({ app: 'HVAC', version: 1, savedAt: new Date().toISOString(), ...(edicion ? { edicion } : {}), project: p }, null, 2);
 
 /** Guarda el proyecto en un .json. Devuelve el nombre del fichero ('' si se cancela). */
 export async function saveToFile(p: Project, saveAsNew = false): Promise<string> {
-  const text = textoSesion(p);
   if (hasFileSystem()) {
     try {
       if (!handle || saveAsNew) handle = await w.showSaveFilePicker({ suggestedName: suggested(p), types: FILETYPES });
+      const text = textoSesion(p, await marcaGuardado(p));
       const ws = await handle.createWritable(); await ws.write(text); await ws.close();
       marcar(p); return handle.name;
     } catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
   }
-  saveAs(new Blob([text], { type: 'application/json' }), suggested(p));
+  saveAs(new Blob([textoSesion(p, await marcaGuardado(p))], { type: 'application/json' }), suggested(p));
   marcar(p); return suggested(p);
 }
 
 /** Abre un .json. Devuelve null si se cancela. */
-export async function openFromFile(): Promise<{ project: Project; name: string } | null> {
+export async function openFromFile(): Promise<{ project: Project; name: string; edicion: Edicion | null } | null> {
   if (typeof w.showOpenFilePicker === 'function') {
     try {
       const [h] = await w.showOpenFilePicker({ types: FILETYPES, multiple: false });
-      const file = await h.getFile(); const project = parseProject(await file.text()); handle = h; return { project, name: file.name };
+      const file = await h.getFile(), txt = await file.text(); const project = parseProject(txt); handle = h; return { project, name: file.name, edicion: leerEdicion(txt) };
     } catch (e: any) { if (e?.name === 'AbortError') return null; throw e; }
   }
   return new Promise((resolve, reject) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { const f = i.files?.[0]; if (!f) return resolve(null); try { resolve({ project: parseProject(await f.text()), name: f.name }); } catch (e) { reject(e); } };
+    i.onchange = async () => { const f = i.files?.[0]; if (!f) return resolve(null); try { const txt = await f.text(); resolve({ project: parseProject(txt), name: f.name, edicion: leerEdicion(txt) }); } catch (e) { reject(e); } };
     i.click();
   });
 }
@@ -60,7 +61,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export async function backupToFile(p: Project): Promise<string> {
   const dt = new Date(); const stamp = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}_${pad(dt.getHours())}${pad(dt.getMinutes())}`;
   const name = `HVAC_BACKUP_${slug(p.design.codigo || p.design.nombre || 'proyecto')}_${stamp}.json`;
-  const text = JSON.stringify({ app: 'HVAC', version: 1, tipo: 'backup', savedAt: dt.toISOString(), project: p }, null, 2);
+  const text = JSON.stringify({ app: 'HVAC', version: 1, tipo: 'backup', savedAt: dt.toISOString(), edicion: await marcaGuardado(p), project: p }, null, 2);
   if (hasFileSystem()) {
     try { const h = await w.showSaveFilePicker({ suggestedName: name, types: FILETYPES }); const ws = await h.createWritable(); await ws.write(text); await ws.close(); marcar(p); return h.name; }
     catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
@@ -70,10 +71,18 @@ export async function backupToFile(p: Project): Promise<string> {
 }
 
 /** Selecciona un .json de backup/proyecto sin tocar el fichero abierto. */
-export async function restoreFromFile(): Promise<{ project: Project; name: string } | null> {
+export async function restoreFromFile(): Promise<{ project: Project; name: string; edicion: Edicion | null } | null> {
   return new Promise((resolve, reject) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { const f = i.files?.[0]; if (!f) return resolve(null); try { resolve({ project: parseProject(await f.text()), name: f.name }); } catch (e) { reject(e); } };
+    i.onchange = async () => { const f = i.files?.[0]; if (!f) return resolve(null); try { const txt = await f.text(); resolve({ project: parseProject(txt), name: f.name, edicion: leerEdicion(txt) }); } catch (e) { reject(e); } };
     i.click();
   });
+}
+
+/** Revisa un archivo recién leído contra lo que hay en pantalla. Devuelve false si el usuario decide no cargarlo; si se carga, deja registrada la versión de partida. */
+export async function revisarImportacion(r: { project: Project; name: string; edicion: Edicion | null }, actual: Project, siempreConfirmar = false): Promise<boolean> {
+  const a = await analizarImportacion({ project: r.project, edicion: r.edicion }, actual);
+  if ((a.preguntar || siempreConfirmar) && !window.confirm(`«${r.name}»\n\n${a.texto}\n\n¿Cargarlo y sustituir lo que tienes ahora?`)) return false;
+  await registrarApertura(r.project, r.edicion);
+  return true;
 }

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { FluentProvider, Tab, TabList, Text, Dropdown, Option, Button, Input } from '@fluentui/react-components';
 import { Home24Regular, Home24Filled, DataBarVertical24Regular, DataBarVertical24Filled, Document24Regular, Document24Filled, Database24Regular, Database24Filled, Flash24Filled, Flash24Regular, Scales24Filled, Scales24Regular, bundleIcon } from '@fluentui/react-icons';
-import { backupToFile, restoreFromFile } from './io/file';
+import { backupToFile, restoreFromFile, revisarImportacion } from './io/file';
 import './history';
 import { BarraSuperior } from './ui/BarraSuperior';
 import { undo, redo } from './history';
@@ -103,7 +103,7 @@ export default function App() {
               {estrecho && <Button size="small" aria-label="Más opciones" data-testid="barra-mas" onClick={() => setBarraMas(v => !v)}>{barraMas ? '✕' : '⋯'}</Button>}
               {(!estrecho || barraMas) && <>
               {!SOLO6 && <Button size="small" appearance="primary" title="Guarda en un .json todo lo de los módulos 0 a 9 (no incluye el módulo 10)" onClick={async () => { try { const n = await backupToFile(project); if (n) aviso(true, tr(`Backup guardado: ${n}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Backup (.json)</Button>}
-              {!SOLO6 && <CopiaAuto />}{!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!window.confirm(tr(`¿Restaurar «${r.name}»? Se sustituirán TODOS los datos actuales (módulos 0 a 8).`))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
+              {!SOLO6 && <CopiaAuto />}{!SOLO6 && <Button size="small" title="Restaura un backup .json: sustituye todos los datos actuales" onClick={async () => { try { const r = await restoreFromFile(); if (!r) return; if (!(await revisarImportacion(r, useStore.getState().project, true))) return; setProject(r.project); useSave.getState().markFile(r.project); aviso(true, tr(`Restaurado: ${r.name}`)); } catch (e: any) { aviso(false, e.message || String(e)); } }}>Restaurar backup</Button>}
               <Idioma />
               </>}
             </div>

@@ -11,7 +11,7 @@ import { ColDef } from 'ag-grid-community';
 import { DataGrid, numCol } from './DataGrid';
 import { defaultLocales, normDatosImportantes } from '../engine/defaults';
 import { leerPlantillas, guardarPlantilla, borrarPlantilla, aplicarPlantilla, Plantilla } from '../engine/plantillas';
-import { saveToFile, openFromFile, hasFileSystem, currentFileName } from '../io/file';
+import { saveToFile, openFromFile, revisarImportacion, hasFileSystem, currentFileName } from '../io/file';
 
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 };
 
@@ -41,7 +41,7 @@ export function Module1() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button appearance="primary" onClick={() => run(async () => { const n = await saveToFile(p); return n ? `Guardado en «${n}»` : null; })}>Guardar proyecto (.json)</Button>
             {hasFileSystem() && <Button onClick={() => run(async () => { const n = await saveToFile(p, true); return n ? `Guardado en «${n}»` : null; })}>Guardar como…</Button>}
-            <Button onClick={() => run(async () => { const r = await openFromFile(); if (!r) return null; setProject(r.project); useSave.getState().markFile(r.project); return `Abierto «${r.name}»`; })}>Abrir proyecto (.json)</Button>
+            <Button onClick={() => run(async () => { const r = await openFromFile(); if (!r) return null; if (!(await revisarImportacion(r, useStore.getState().project))) return null; setProject(r.project); useSave.getState().markFile(r.project); return `Abierto «${r.name}»`; })}>Abrir proyecto (.json)</Button>
             {currentFileName() && <Text size={200} style={{ color: 'var(--subtle)' }}>Fichero actual: {currentFileName()}</Text>}
           </div>
           <Text size={200} style={{ color: 'var(--subtle)' }}>{hasFileSystem() ? '«Guardar» sobrescribe el fichero abierto (la primera vez pregunta dónde). ' : 'Guardar descarga el .json a la carpeta de descargas; guárdalo donde quieras. '}Además, los cambios se guardan solos en este navegador.</Text>
