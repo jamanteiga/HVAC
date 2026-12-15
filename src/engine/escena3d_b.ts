@@ -396,6 +396,9 @@ export function escenaRefPrimario(p: { H: number; t: number; pens: PenRef[]; tr?
     piezas.push({ k: 'placa', nombre: `Alma sobre el paso${sf}`, forma: rect(q.D1, q.A), t: p.t, z: 0, ox: q.D1 / 2, oy, color: cz });
     piezas.push({ k: 'placa', nombre: `Alma a la altura del paso${sf}`, forma: rect(q.D, q.A), hueco: rect(q.D, q.A, rr), t: p.t, z: 0, ox: q.D1 + q.D / 2, oy, color: cz });
     piezas.push({ k: 'placa', nombre: `Alma bajo el paso${sf}`, forma: rect(h2, q.A), t: p.t, z: 0, ox: q.D1 + q.D + h2 / 2, oy, color: cz });
+    // Tubo rectangular de esquinas redondeadas (L = 200 mm): sobresale (200 − t)/2 a cada lado del alma.
+    const wT = Math.min(4, q.D / 4, q.A / 4);
+    piezas.push({ k: 'placa', nombre: `Tubo rectangular${sf} (L = 200 mm, ${(200 - p.t) / 2} mm a cada lado del alma)`, forma: rect(q.D, q.A, rr), hueco: rect(q.D - 2 * wT, q.A - 2 * wT, Math.max(rr - wT, 1)), t: 200, z: 0, ox: q.D1 + q.D / 2, oy, color: DUCTO });
     if (q.b1 && q.t1 && q.b1 > 0 && q.t1 > 0) piezas.push({ k: 'placa', nombre: `Pletina de compensación${sf}`, forma: rect(q.D + 2 * q.b1, q.A + 2 * q.b1, rr + q.b1), hueco: rect(q.D, q.A, rr), t: q.t1, z: p.t / 2 + q.t1 / 2, ox: q.D1 + q.D / 2, oy, color: INOX });
   });
   const huecos = p.pens.map((q, i) => [xs[i] - q.A / 2, xs[i] + q.A / 2] as [number, number]).sort((a, b) => a[0] - b[0]);
