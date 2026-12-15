@@ -71,20 +71,20 @@ export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax
   return { reglas: R, est: estadoGlobal(R), Dmax, rMin, b1Min };
 }
 
-/** Valores mínimos/máximos que fija la norma para una penetración en un refuerzo primario (todo calculado a partir de H, t, s, D, A y la zona). */
-export function refuerzoMin(p: { H: number; t: number; s?: number; D: number; A: number; zona: Zona; t1?: number }) {
-  const { H, t, D, A, zona } = p, s = p.s && p.s > 0 ? p.s : null; // s = null: no hay longitudinales (no aplican de ni d)
-  if (![H, t, D, A].every(v => isFinite(v) && v > 0)) return null;
-  const Dmax = zona === 'roja' ? 0 : zona === 'azul' ? H / 3 : H / 2, t1 = p.t1 && p.t1 > 0 ? p.t1 : t;
-  const pletina = zona === 'azul' ? 'obligatoria' as const : 'opcional' as const;
-  const rBase = Math.max(D / 8, 25), rPl = Math.max(rBase, 0.2 * D), Sp = D * t, Sc = 0.25 * Sp;
+/** Valores que fija la norma para una penetración en un refuerzo primario. Cada valor se calcula en cuanto están sus datos (dp solo necesita A, b solo H…); `null` si faltan o no aplica. */
+export function refuerzoMin(p: { H?: number; t?: number; s?: number; D?: number; A?: number; zona?: Zona | null; t1?: number }) {
+  const pos = (v?: number) => (v != null && isFinite(v) && v > 0 ? v : null);
+  const H = pos(p.H), t = pos(p.t), s = pos(p.s), D = pos(p.D), A = pos(p.A), zona = p.zona ?? null; // s = null: no hay longitudinales (no aplican de ni d)
+  const t1 = pos(p.t1) ?? t, rBase = D != null ? Math.max(D / 8, 25) : null, Sc = D != null && t != null ? 0.25 * D * t : null;
   const R: Regla[] = [];
-  if (zona === 'roja') R.push({ id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' as Estado });
-  R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
-  const est = estadoGlobal(R) === 'no' ? 'no' as Estado : zona === 'azul' ? 'cond' as Estado : 'ok' as Estado;
+  if (zona === 'roja') R.push({ id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' });
+  if (A != null && D != null) R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
+  const completo = zona != null && A != null && D != null, est: Estado | null = !completo ? null : estadoGlobal(R) === 'no' ? 'no' : zona === 'azul' ? 'cond' : 'ok';
   return {
-    reglas: R, est, Dmax, A2D: 2 * D, dpMin: A, deMin: s != null ? Math.max(s / 5, 75) : null, deMinCorbata: 60, bMin: 0.15 * H, dMin: s != null ? 0 : null, dMinCorbata: -30, conLongitudinales: s != null,
-    rMin: rBase, rMinPletina: rPl, pletina, t1, Sp, Sc, b1Min: Sc / t1, D1Rec: H / 3 - D / 2,
+    reglas: R, est, zona, pletina: zona == null ? null : zona === 'azul' ? 'obligatoria' as const : 'opcional' as const,
+    dpMin: A, deMin: s != null ? Math.max(s / 5, 75) : null, deMinCorbata: 60, bMin: H != null ? 0.15 * H : null, dMin: s != null ? 0 : null, dMinCorbata: -30, conLongitudinales: s != null,
+    rMin: rBase, rMinPletina: rBase != null && D != null ? Math.max(rBase, 0.2 * D) : null, t1, Sc, b1Min: Sc != null && t1 != null ? Sc / t1 : null,
+    D1Rec: H != null && D != null ? H / 3 - D / 2 : null, A2D: D != null ? 2 * D : null,
   };
 }
 
