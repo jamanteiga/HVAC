@@ -108,10 +108,12 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
 // ───────────────────────── Refuerzos primarios ─────────────────────────
 export function NormaRefuerzos() {
   const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [ns, setN] = usePS('pn.n', '1');
-  const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', '');
+  const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', ''), [ed, setEd] = usePS('pn.ed', '1');
   const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
   const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = num(xts) ?? undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
+  // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
+  const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
     const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
@@ -216,7 +218,12 @@ export function NormaRefuerzos() {
       </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', gap: 8 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
         {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div><FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
-        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
+        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
+        {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
+          {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
+            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>Ancho = {f(a)} · Alto = {f(h)}</div></div>; })}
+        </div>; })()}
+        <div style={{ height: 40 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
@@ -245,6 +252,10 @@ export function NormaRefuerzos() {
         <Row label={`b1 · ancho mínimo de la pletina ${q.i + 1}: Sc = b1·t1 ≥ 0,25·h${q.i + 1}·t`} color={C.out} unit="mm" bold>{fv(q.m.b1Min, '≥ ')}</Row>
       </React.Fragment>)}
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
+      <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
+      {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
+        <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
+        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></React.Fragment>; })}
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
       {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
       {P.some(q => q.zona === 'azul') && aviso('Zona azul: se puede tocar, pero hay que avisar a Estructuras para que analicen la penetración.')}
