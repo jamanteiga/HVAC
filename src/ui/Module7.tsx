@@ -1,4 +1,5 @@
 import React from 'react';
+import { FigEstr } from './m7_figestr';
 import { Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { PenetracionEstructural } from './m6_nuevos';
 import { NormaRefuerzos, NormaTaladros, NormaMamparos, NormaUniones } from './m7_norma';
@@ -49,7 +50,9 @@ function Portada7({ ir }: { ir: (n: string) => void }) {
         {M7_SUBS.map(([n, ti]) => (
           <Card key={n} role="button" tabIndex={0} data-testid={`portada-${n}`} onClick={() => ir(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir(n); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
             <div style={{ background: '#fff', borderRadius: 6, height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <img loading="lazy" decoding="async" src={`./img/${PORTADA[n][0]}.png`} alt={ti} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+              {n === '7.1'
+                ? <div style={{ width: '100%', pointerEvents: 'none' }}><FigEstr cfg="pasos" e="10" pasos={[{ a: 120, b: 120, r: 0, circ: true, na: 'D', nb: 'D' }, { a: 200, b: 200, r: 0, circ: true, na: 'D', nb: 'D' }]} d={90} dTxt="d ≥ dp" proy={false} mal={false} prop={null} latente={false} hayRestaurar={false} onAdaptar={() => {}} onRestaurar={() => {}} /></div>
+                : <img loading="lazy" decoding="async" src={`./img/${PORTADA[n][0]}.png`} alt={ti} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />}
             </div>
             <Text weight="semibold" size={400}>{`${n} · ${ti}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{PORTADA[n][1]}</Text>
