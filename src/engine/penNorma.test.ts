@@ -68,3 +68,23 @@ describe('mamparos, puertas, huecos y uniones', () => {
     expect(unionPlanchas({ dist: 0 })!.zona).toBe(3);
   });
 });
+
+import { refuerzoMin } from './penNorma';
+describe('refuerzoMin (valores calculados)', () => {
+  const b = { H: 600, t: 8, s: 600, D: 200, A: 300, zona: 'gris' as const };
+  it('mínimos de la norma', () => {
+    const m = refuerzoMin(b)!;
+    expect([m.dpMin, m.deMin, m.bMin, m.dMin, m.rMin, m.Dmax, m.A2D]).toEqual([300, 120, 90, 0, 25, 300, 400]);
+    expect(m.D1Rec).toBeCloseTo(100); expect(m.est).toBe('ok'); expect(m.pletina).toBe('opcional');
+  });
+  it('de mínimo 75 mm con s pequeña', () => { expect(refuerzoMin({ ...b, s: 200 })!.deMin).toBe(75); });
+  it('azul: condicionado, pletina obligatoria; b1 = 0,25·D·t/t1', () => {
+    const m = refuerzoMin({ ...b, zona: 'azul', D: 150, A: 200, t1: 10 })!;
+    expect(m.est).toBe('cond'); expect(m.pletina).toBe('obligatoria'); expect(m.b1Min).toBeCloseTo(30); expect(m.rMinPletina).toBe(30);
+  });
+  it('roja inviolable y D/A fuera de límite no cumplen', () => {
+    expect(refuerzoMin({ ...b, zona: 'roja' })!.est).toBe('no');
+    expect(refuerzoMin({ ...b, D: 350 })!.est).toBe('no');
+    expect(refuerzoMin({ ...b, A: 500 })!.est).toBe('no');
+  });
+});

@@ -71,6 +71,24 @@ export function refuerzoPrimario(p: RefIn): { reglas: Regla[]; est: Estado; Dmax
   return { reglas: R, est: estadoGlobal(R), Dmax, rMin, b1Min };
 }
 
+/** Valores mínimos/máximos que fija la norma para una penetración en un refuerzo primario (todo calculado a partir de H, t, s, D, A y la zona). */
+export function refuerzoMin(p: { H: number; t: number; s: number; D: number; A: number; zona: Zona; t1?: number }) {
+  const { H, t, s, D, A, zona } = p;
+  if (![H, t, s, D, A].every(v => isFinite(v) && v > 0)) return null;
+  const Dmax = zona === 'roja' ? 0 : zona === 'azul' ? H / 3 : H / 2, t1 = p.t1 && p.t1 > 0 ? p.t1 : t;
+  const pletina = zona === 'azul' ? 'obligatoria' as const : 'opcional' as const;
+  const rBase = Math.max(D / 8, 25), rPl = Math.max(rBase, 0.2 * D), Sp = D * t, Sc = 0.25 * Sp;
+  const R: Regla[] = [];
+  R.push(zona === 'roja' ? { id: 'zona', txt: 'Zona roja', valor: 'inviolable', lim: 'no se puede penetrar', est: 'no' as Estado }
+    : { id: 'D', txt: `D ≤ ${zona === 'azul' ? 'H/3 (zona azul)' : 'H/2 (zona gris)'}`, valor: r1(D), lim: `≤ ${r1(Dmax)}`, est: ge(Dmax, D) ? 'ok' as Estado : 'no' as Estado });
+  R.push({ id: 'A', txt: 'A ≤ 2·D', valor: r1(A), lim: `≤ ${r1(2 * D)}`, est: ge(2 * D, A) ? 'ok' : 'no' });
+  const est = estadoGlobal(R) === 'no' ? 'no' as Estado : zona === 'azul' ? 'cond' as Estado : 'ok' as Estado;
+  return {
+    reglas: R, est, Dmax, A2D: 2 * D, dpMin: A, deMin: Math.max(s / 5, 75), deMinCorbata: 60, bMin: 0.15 * H, dMin: 0, dMinCorbata: -30,
+    rMin: rBase, rMinPletina: rPl, pletina, t1, Sp, Sc, b1Min: Sc / t1, D1Rec: H / 3 - D / 2,
+  };
+}
+
 // ───────────────────────── Taladros ─────────────────────────
 export type ElemT = 'ala' | 'marco';
 export interface TalIn { elem: ElemT; dia: number; canto: number; soldadura?: number; alma?: number; refuerzo?: number; rayada: boolean }
