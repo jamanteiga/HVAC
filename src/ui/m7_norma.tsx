@@ -40,7 +40,7 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 }
 
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
-interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string }
+interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string }
 function FigRef({ n, pens, H, L, t, b, S, de, dh }: { n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
   const lf = (i: number) => h1 + i * (Wp + G), cx = (i: number) => lf(i) + Wp / 2, fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110;
@@ -50,12 +50,14 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh }: { n: number; pens: FigPen[];
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
     return <g className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
   };
-  const hd = (xa: number, xb: number, y: number, dash = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke="#000" strokeWidth={1} strokeDasharray={dash ? '3 3' : undefined} markerStart="url(#fa)" markerEnd="url(#fa)" />;
-  const vd = (x: number, ya: number, yb: number) => <line x1={x} x2={x} y1={ya} y2={yb} stroke="#000" strokeWidth={1} markerStart="url(#fa)" markerEnd="url(#fa)" />;
+  const RJ = '#d32f2f';
+  const hd = (xa: number, xb: number, y: number, dash = false, mal = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} strokeDasharray={dash ? '3 3' : undefined} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
+  const vd = (x: number, ya: number, yb: number, mal = false) => <line x1={x} x2={x} y1={ya} y2={yb} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
+  const ln = (x1: number, y1: number, x2: number, y2: number, mal = false) => <line x1={x1} x2={x2} y1={y1} y2={y2} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 1.6 : 0.5} strokeDasharray="3 3" className={mal ? 'pn-mal-svg' : undefined} />;
   const hole = (x: number, dash = false) => <g><rect x={x} y={yT} width={Wp} height={yB - yT} rx={22} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={dash ? '5 4' : undefined} /><rect x={x + 7} y={yT + 7} width={Wp - 14} height={yB - yT - 14} rx={16} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={dash ? '5 4' : undefined} /></g>;
-  const ext = (x: number, ya: number, yb: number) => <line x1={x} x2={x} y1={ya} y2={yb} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />;
+  const ext = (x: number, ya: number, yb: number, mal = false) => ln(x, ya, x, yb, mal);
   return <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 960, background: '#fff', display: 'block' }} data-testid="fig-ref">
-    <defs><marker id="fa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker></defs>
+    <defs><marker id="fa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker><marker id="far" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d32f2f" /></marker></defs>
     <rect x={x0} y={yP} width={webR - x0} height={yF - yP} fill="#fff" stroke="#000" strokeWidth={1.2} />
     <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
     <text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
@@ -78,13 +80,13 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh }: { n: number; pens: FigPen[];
       <line x1={lf(i) + Wp - 30} x2={lf(i) + Wp + 24} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(i) + Wp + 6} x2={lf(i) + Wp + 24} y1={yP} y2={yP} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
       {vd(lf(i) + Wp + 18, yP, yT)}{tag(lf(i) + Wp + 12, 105, `D${SB[i]}`, q.e, false, 'e')}
       {/* D: altura de la penetración */}
-      <line x1={lf(i) - 24} x2={lf(i) + 30} y1={yT} y2={yT} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" /><line x1={lf(i) - 24} x2={lf(i) + 30} y1={yB} y2={yB} stroke="#000" strokeWidth={0.5} strokeDasharray="3 3" />
-      {vd(lf(i) - 14, yT, yB)}{tag(lf(i) - 14, 172, `h${i + 1}`, q.D, true, 'm', q.mH, `h${i + 1}`)}
+      {ln(lf(i) - 24, yT, lf(i) + 30, yT, !!q.mH)}{ln(lf(i) - 24, yB, lf(i) + 30, yB, !!q.mH)}
+      {vd(lf(i) - 14, yT, yB, !!q.mH)}{tag(lf(i) - 14, 172, `h${i + 1}`, q.D, true, 'm', q.mH, `h${i + 1}`)}
       {/* A */}
-      {ext(lf(i), yB, 268)}{ext(lf(i) + Wp, yB, 268)}{hd(lf(i), lf(i) + Wp, 268)}{tag(cx(i), 268, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}
+      {ext(lf(i), yB, 268, !!q.mA)}{ext(lf(i) + Wp, yB, 268, !!q.mA)}{hd(lf(i), lf(i) + Wp, 268, false, !!q.mA)}{tag(cx(i), 268, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}
       {tag(cx(i), 180, 'r', q.r)}{tag(cx(i), 200, `h${i + 1}`, q.hmax)}{i === 0 && tag(cx(0), 220, 't (anillo)', t, true)}
-      {(i < n - 1 || n === 1) && <g>{ext(lf(i) + Wp, 200, 218)}{ext(lf(i) + Wp + G, 200, 218)}{hd(lf(i) + Wp, lf(i) + Wp + G, 218)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp)}</g>}
-      {ext(cx(i), yB, 330 + 22 * i)}{hd(x0, cx(i), 330 + 22 * i)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}
+      {(i < n - 1 || n === 1) && <g>{ext(lf(i) + Wp, 200, 218, !!q.mDp)}{ext(lf(i) + Wp + G, 200, 218, !!q.mDp)}{hd(lf(i) + Wp, lf(i) + Wp + G, 218, false, !!q.mDp)}{tag(lf(i) + Wp + G / 2, 218, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
+      {ext(cx(i), yB, 330 + 22 * i, !!q.mX)}{hd(x0, cx(i), 330 + 22 * i, false, !!q.mX)}{tag((x0 + cx(i)) / 2, 330 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}
     </g>)}
     {ext(x0, yF, 330 + 22 * n)}{ext(webR, yF, 330 + 22 * n)}{hd(x0, webR, 330 + 22 * n)}{tag((x0 + webR) / 2, 330 + 22 * n, 'L', L, true)}
   </svg>;
@@ -126,7 +128,7 @@ export function NormaRefuerzos() {
     <Estilo />
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff' }}><FigRef n={n} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
-        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, mX: q.mX ?? sepMal[q.i] }))} /></td></tr>
+        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>

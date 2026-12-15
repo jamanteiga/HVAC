@@ -407,7 +407,24 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
       setMedidas(m => [...m, `${f1(d.length())} mm  (ΔX ${f1(Math.abs(d.x))} · ΔY ${f1(Math.abs(d.y))} · ΔZ ${f1(Math.abs(d.z))})`]);
     };
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointerup', onUp);
-    let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); raf = requestAnimationFrame(loop); }; loop();
+    // Triada de ejes (X rojo, Y verde, Z azul) en la esquina inferior izquierda; gira con la cámara
+    const gscene = new THREE.Scene(), gcam = new THREE.PerspectiveCamera(35, 1, 0.1, 20);
+    const eje = (dir: THREE.Vector3, color: number, letra: string) => {
+      const m = new THREE.MeshBasicMaterial({ color }), g = new THREE.Group();
+      const cil = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 12), m); cil.position.y = 0.4; g.add(cil);
+      const cono = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.25, 16), m); cono.position.y = 0.92; g.add(cono);
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); gscene.add(g);
+      const cvs = document.createElement('canvas'); cvs.width = cvs.height = 64; const cx = cvs.getContext('2d')!; cx.font = 'bold 48px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#' + color.toString(16).padStart(6, '0'); cx.fillText(letra, 32, 34);
+      const tx = new THREE.CanvasTexture(cvs); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false })); sp.scale.set(0.5, 0.5, 1); sp.position.copy(dir).multiplyScalar(1.3); gscene.add(sp);
+    };
+    eje(new THREE.Vector3(1, 0, 0), 0xe53935, 'X'); eje(new THREE.Vector3(0, 1, 0), 0x2e9d3a, 'Y'); eje(new THREE.Vector3(0, 0, 1), 0x1e66e6, 'Z');
+    const dibujaTriada = () => {
+      const t = Math.min(110, W() / 3, alto / 2.5), m = 6;
+      renderer.autoClear = false; renderer.clearDepth(); renderer.setScissorTest(true); renderer.setViewport(m, m, t, t); renderer.setScissor(m, m, t, t);
+      gcam.position.copy(cam.position).sub(oc.target).normalize().multiplyScalar(5.6); gcam.up.copy(cam.up); gcam.lookAt(0, 0, 0); renderer.render(gscene, gcam);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, W(), alto); renderer.autoClear = true;
+    };
+    let raf = 0; const loop = () => { oc.update(); renderer.render(scene, cam); dibujaTriada(); raf = requestAnimationFrame(loop); }; loop();
     const ro = new ResizeObserver(() => { renderer.setSize(W(), alto); cam.aspect = W() / alto; cam.updateProjectionMatrix(); }); ro.observe(el);
     return () => {
       cancelAnimationFrame(raf); ro.disconnect(); oc.dispose(); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointerup', onUp); limpiarMedidas.current = null; el.removeEventListener('touchmove', noScroll); el.removeEventListener('touchstart', noScroll); el.removeEventListener('gesturestart', noScroll as EventListener);
