@@ -2,12 +2,14 @@ import React from 'react';
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
 import { Hoja, num } from './m6_reg';
-import { C, Fila3D, Row, field, fotoImg, fotoJ, selJ, cellT } from './m6common';
+import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
 import { escenaRefPrimario, escenaTaladro, escenaHuecoPuerta, escenaPenProximidad } from '../engine/escena3d_b';
 
 const inp = (v: string, set: (s: string) => void, ph = '') => <input value={v} placeholder={ph} onChange={e => set(e.target.value)} inputMode="decimal" style={field} />;
 const lista = (items: [string, string][]) => <tr><td colSpan={3} style={{ ...cellT, fontSize: 13 }}>{items.map(([k, t]) => <div key={k} style={{ marginBottom: 6 }}><b>{k}</b> {t}</div>)}</td></tr>;
 const aviso = (t: string) => <tr><td colSpan={3} style={{ background: '#fff3cd', color: '#5c4700', fontWeight: 600, padding: '6px 8px' }}>{t}</td></tr>;
+const nz = (s: string) => { const v = num(s); return v != null ? f(v) : undefined; };
+const q = (n: string, v?: string, u = '') => (v != null ? `${n} = ${v}${u}` : undefined);
 const f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ICO: Record<N.Estado, string> = { ok: '✔ cumple', cond: '⚠ condicionado', no: '✖ NO cumple' };
 const resumen = (e: N.Estado, ok = 'Cumple todas las comprobaciones', cond = 'Cumple con condiciones (ver avisos)', no = 'NO CUMPLE') => <Row label="Resultado" color={C.out} unit="" bold>{e === 'ok' ? ok : e === 'cond' ? cond : no}</Row>;
@@ -45,7 +47,10 @@ export function NormaRefuerzos() {
   const escena = Hn > 0 && Dn > 0 && Av > 0 ? escenaRefPrimario({ H: Hn, t: num(t) || 8, D: Dn, A: Av, D1: Math.max(D1n, 10), r: num(r) || Math.max(Dn / 8, 25), b1: comp !== 'ninguna' ? num(b1) ?? undefined : undefined, t1: comp !== 'ninguna' ? num(t1) ?? undefined : undefined }) : null;
   return (
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
-      {fotoJ(fotoImg('pn-ref1', 'Geometría de la penetración en un refuerzo primario', '90%'))}
+      {fotoJ(fotoVal('pn-ref1', 'Geometría de la penetración en un refuerzo primario', '90%', [
+        { x: 46, y: 17, t: q('S', nz(s)), ent: true }, { x: 19, y: 49, t: q('D1', D1 !== '' ? nz(D1) : Hn > 0 && Dn > 0 && D1n > 0 ? f(D1n) : undefined), ent: D1 !== '' }, { x: 23, y: 66, t: q('r', nz(r)), ent: true },
+        { x: 0.5, y: 62, t: q('H', nz(H)), a: 'l', ent: true }, { x: 15, y: 73, t: q('D', nz(D)), a: 'l', ent: true }, { x: 11, y: 92, t: q('b', nz(b)), ent: true }, { x: 22, y: 91, t: q('A', nz(A)), ent: true },
+        { x: 34, y: 91, t: q('dp', nz(dp)), ent: true }, { x: 60, y: 89, t: q('de', nz(de)), ent: true }, { x: 63, y: 71, t: q('dh', nz(d)), ent: true }, { x: 69, y: 67, t: q('H', nz(H)), a: 'l', ent: true }]))}
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v => setCaso(v as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL)}</Row>
       {caso === 'B' && <Row label="xt · posición del elemento transversal (desde el origen de L)" color={C.in} unit="mm">{inp(xts, setXt)}</Row>}
@@ -74,9 +79,14 @@ export function NormaRefuerzos() {
       </>}
       {!res && L > 0 && aviso('Completa x, A, H, s, D y las distancias para comprobar la penetración.')}
       <Fila3D id="pnRef" escena={escena} />
-      {fotoJ(fotoImg('pn-pletina1', 'Compensación tipo pletina', '75%'))}
-      {fotoJ(fotoImg('pn-pletina2', 'Compensación tipo pletina con paso redondeado', '75%'))}
-      {fotoJ(fotoImg('pn-alt', 'Alternativa a la compensación tipo pletina', '75%'))}
+      {fotoJ(fotoVal('pn-pletina1', 'Compensación tipo pletina', '75%', [
+        { x: 36, y: 7, t: q('S', nz(s)), ent: true }, { x: 36, y: 30, t: q('D1', D1 !== '' ? nz(D1) : undefined), ent: true }, { x: 19, y: 47, t: q('d', nz(d)), ent: true }, { x: 44, y: 51, t: q('D', nz(D)), ent: true },
+        { x: 36, y: 77, t: q('A', nz(A)), ent: true }, { x: 46, y: 84, t: q('de', nz(de)), ent: true }, { x: 87, y: 28, t: q('t', nz(t)), ent: true }, { x: 76, y: 52, t: q('b1', comp !== 'ninguna' ? nz(b1) : undefined), a: 'r', ent: true }, { x: 90, y: 58, t: q('t1', comp !== 'ninguna' ? nz(t1) : undefined), ent: true }]))}
+      {fotoJ(fotoVal('pn-pletina2', 'Compensación tipo pletina con paso redondeado', '75%', [
+        { x: 39, y: 9, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 42, t: q('H', nz(H)), a: 'l', ent: true }, { x: 46, y: 23, t: q('de', nz(de)), ent: true }, { x: 24, y: 45, t: q('d', nz(d)), a: 'r', ent: true },
+        { x: 27, y: 47, t: q('D', nz(D)), a: 'l', ent: true }, { x: 39, y: 80, t: q('A', nz(A)), ent: true }, { x: 85, y: 49, t: q('t1', comp !== 'ninguna' ? nz(t1) : undefined), ent: true }, { x: 85, y: 71, t: q('b1', comp !== 'ninguna' ? nz(b1) : undefined), ent: true }]))}
+      {fotoJ(fotoVal('pn-alt', 'Alternativa a la compensación tipo pletina', '75%', [
+        { x: 25, y: 5, t: q('S', nz(s)), ent: true }, { x: 7.5, y: 32, t: q('H', nz(H)), a: 'l', ent: true }, { x: 14, y: 17, t: q('d', nz(d)), ent: true }, { x: 16, y: 69, t: q('b', nz(b)), ent: true }]))}
       {lista([
         ['Reglas.–', '1) Centrar la penetración entre longitudinales. 2) D ≤ H/2 en zona gris y D ≤ H/3 en zona azul. 3) A ≤ 2·D. 4) dp ≥ A; de ≥ s/5 (mín. 75 mm). 5) b ≥ 15 % H. 6) d (dh) ≥ 0. 7) r ≥ D/8 (mín. 25 mm). Si se plantean varias posibilidades, se escoge la más conservadora.'],
         ['Compensación.–', 't1 ≥ t; aplicable en zonas azul y gris. Si d < 0 se cierra el paso del longitudinal con corbata estanca (d mín. = −30 mm). Si de < s/5 se cierra con corbata estanca (de mín. = 60 mm). La pletina compensa el módulo perdido: Sc = 0,25·Sp con Sp = D·t y Sc = b1·t1. Alternativa: pletina mínima 60×6, a 10–20 mm según espesor.'],
@@ -93,12 +103,13 @@ export function NormaTaladros() {
   const [el, setEl] = usePS<N.ElemT>('pn.tel', 'ala'), [dia, setDia] = usePS('pn.tdia', ''), [c, setC] = usePS('pn.tc', ''), [so, setSo] = usePS('pn.tso', ''), [al, setAl] = usePS('pn.tal', ''), [re, setRe] = usePS('pn.tre', ''), [ra, setRa] = usePS('pn.tra', 'no');
   const ala = el === 'ala';
   const res = N.taladro({ elem: el, dia: num(dia) ?? 0, canto: num(c) ?? 0, soldadura: num(so) ?? undefined, alma: ala ? num(al) ?? undefined : undefined, refuerzo: num(re) ?? undefined, rayada: ra === 'si' });
+  const legT = [q('Ø', nz(dia), ' mm'), q('canto', nz(c), ' mm'), q('soldadura', nz(so), ' mm'), ala ? q('alma', nz(al), ' mm') : undefined, q('refuerzo', nz(re), ' mm')];
   const esc = escenaTaladro({ dia: num(dia) ?? 0, canto: num(c) ?? 0, alma: num(al) ?? undefined });
   return (
     <Hoja titulo="TALADROS EN ALAS DE BAOS Y ESLORAS Y EN MARCOS ESTRUCTURALES">
-      {fotoJ(fotoImg('pn-tal-alas', 'Taladros en alas de baos y esloras', '75%'))}
-      {fotoJ(fotoImg('pn-tal-ala2', 'Taladros en alas de baos y esloras', '55%'))}
-      {fotoJ(fotoImg('pn-tal-marco', 'Detalle de taladros en marcos estructurales', '75%'))}
+      {fotoJ(fotoVal('pn-tal-alas', 'Taladros en alas de baos y esloras', '75%', [], legT))}
+      {fotoJ(fotoVal('pn-tal-ala2', 'Taladros en alas de baos y esloras', '55%', [], legT))}
+      {fotoJ(fotoVal('pn-tal-marco', 'Detalle de taladros en marcos estructurales', '75%', [], legT))}
       <Row label="Elemento" color={C.in} unit="">{sel(el, v => setEl(v as N.ElemT), [['ala', 'Ala de bao o eslora'], ['marco', 'Marco estructural']], 'pn-tel')}</Row>
       <Row label="Ø · diámetro del taladro" color={C.in} unit="mm">{inp(dia, setDia)}</Row>
       <Row label="Distancia al canto" color={C.in} unit="mm">{inp(c, setC)}</Row>
@@ -127,7 +138,7 @@ export function NormaMamparos() {
   const eG = num(d1) ? escenaPenProximidad({ cfg: 'refuerzo', e: 8, D: num(d1)!, d: num(rf) || 50 }) : null;
   return (
     <Hoja titulo="PENETRACIONES EN MAMPAROS, CUBIERTAS Y FORRO · PUERTAS · HUECOS · PUNTALES">
-      {fotoJ(fotoImg('pn-mamp', 'Penetraciones de mamparos, cubiertas y forro. Norma general', '75%'))}
+      {fotoJ(fotoVal('pn-mamp', 'Penetraciones de mamparos, cubiertas y forro. Norma general', '75%', [], [q('D1', nz(d1), ' mm'), q('D2', nz(d2), ' mm'), q('borde', nz(bo), ' mm'), q('refuerzo', nz(rf), ' mm'), q('dp', nz(dp), ' mm')]))}
       <Row label="D1 · diámetro de la penetración" color={C.in} unit="mm">{inp(d1, setD1)}</Row>
       <Row label="D2 · diámetro de la penetración contigua (opcional)" color={C.in} unit="mm">{inp(d2, setD2)}</Row>
       <Row label="Distancia al borde (forro, cubierta o mamparo)" color={C.in} unit="mm">{inp(bo, setBo)}</Row>
@@ -138,21 +149,22 @@ export function NormaMamparos() {
       <Fila3D id="pnMamp" escena={eG} />
       {lista([['Norma general.–', 'Franjas de 150 mm junto al forro, cubierta o mamparo y de 50 mm a cada lado de los refuerzos; dp (mín.) = D; 200 mm mínimo al borde del puntal. Prevalecerán las zonas definidas en los reglamentos de la sociedad de clasificación, si existen.']])}
 
-      {fotoJ(fotoImg('pn-puntal', 'Apoyo de puntales en cubierta', '60%'))}
+      {fotoJ(fotoVal('pn-puntal', 'Apoyo de puntales en cubierta', '60%', [], [q('distancia al puntal', nz(pu), ' mm')]))}
 
-      {fotoJ(fotoImg('pn-puerta', 'Puertas y accesos', '70%'))}
+      {fotoJ(fotoVal('pn-puerta', 'Puertas y accesos', '70%', [
+        { x: 45, y: 29.5, t: q('B', nz(B)), ent: true }, { x: 46.5, y: 33.5, t: q('H', nz(H)), a: 'l', ent: true }, { x: 62, y: 18.5, t: pz && q('L', f(pz.L)) }, { x: 41, y: 11.5, t: pz && q('P', f(pz.P)) }]))}
       <Row label="B · ancho del hueco de puerta o acceso" color={C.in} unit="mm">{inp(B, setB)}</Row>
       <Row label="H · alto del hueco" color={C.in} unit="mm">{inp(H, setH)}</Row>
       {pz && <><Row label="L · banda junto al hueco" color={C.out} unit="mm" bold>{f(pz.L)}</Row><Row label="P · banda en las esquinas" color={C.out} unit="mm" bold>{f(pz.P)}</Row></>}
       <Fila3D id="pnPuerta" escena={escenaHuecoPuerta({ B: num(B) ?? 0, H: num(H) ?? 0 })} />
       {lista([['Puertas.–', 'Huecos B × H hasta 800 × 2000: L = 150 mm, P = 300 mm. Por encima de 800 × 2000: L = 250 mm, P = 500 mm.']])}
 
-      {fotoJ(fotoImg('pn-empot', 'Empotramientos de refuerzos primarios en mamparos', '75%'))}
+      {fotoJ(fotoVal('pn-empot', 'Empotramientos de refuerzos primarios en mamparos', '75%', [], [em && q('L/20', f(em.l20), ' mm'), em && q('L/10', f(em.l10), ' mm'), em && em.l210 != null ? q('L2/10', f(em.l210), ' mm') : undefined]))}
       <Row label="L · clara del refuerzo" color={C.in} unit="mm">{inp(L, setL)}</Row>
       <Row label="L2 · clara contigua (opcional)" color={C.in} unit="mm">{inp(L2, setL2)}</Row>
       {em && <><Row label="L/20" color={C.out} unit="mm" bold>{f(em.l20)}</Row><Row label="L/10" color={C.out} unit="mm" bold>{f(em.l10)}</Row>{em.l210 != null && <Row label="L2/10" color={C.out} unit="mm" bold>{f(em.l210)}</Row>}</>}
 
-      {fotoJ(fotoImg('pn-hueco', 'Orificios de grandes dimensiones', '90%'))}
+      {fotoJ(fotoVal('pn-hueco', 'Orificios de grandes dimensiones', '90%', [], [q('B', nz(bh), ' mm'), q('H', nz(hh), ' mm'), og && q('B/2', f(og.b2)), og && q('B/4', f(og.b4)), og && q('B/8', f(og.b8))]))}
       <Row label="B · dimensión mayor del orificio" color={C.in} unit="mm">{inp(bh, setBh)}</Row>
       <Row label="H · dimensión de referencia" color={C.in} unit="mm">{inp(hh, setHh)}</Row>
       {og && <><Row label="Zona" color={C.out} unit="" bold>{og.zona === 'baja' ? 'H ≤ B/2' : og.zona === 'dos' ? 'Zona 2: B/2 < H < B' : 'Zona 1: H > B'}</Row><Row label="B/2 · B/4 · B/8" color={C.out} unit="mm" bold>{`${f(og.b2)} · ${f(og.b4)} · ${f(og.b8)}`}</Row></>}
@@ -168,7 +180,7 @@ export function NormaUniones() {
   const esc = num(Dd) ? escenaPenProximidad({ cfg: 'union', e: 10, D: num(Dd)!, d: Math.max(num(dist) ?? 40, 5) }) : null;
   return (
     <Hoja titulo="PENETRACIONES EN LA PROXIMIDAD DE JUNTAS SOLDADAS (UNIONES DE PLANCHAS)">
-      {fotoJ(fotoImg('pn-union', 'Uniones de planchas', '85%'))}
+      {fotoJ(fotoVal('pn-union', 'Uniones de planchas', '85%', [], [q('distancia', nz(dist), ' mm'), r ? `zona ${r.zona}` : undefined, q('σ', nz(sg), ' MPa'), q('tubo', nz(tu), ' mm')]))}
       <Row label="Distancia libre del borde del paso a la unión (≤ 0 si la cruza)" color={C.in} unit="mm">{inp(dist, setDist)}</Row>
       <Row label="σ VON MISES en la zona (opcional)" color={C.in} unit="MPa">{inp(sg, setSg)}</Row>
       <Row label="Espesor del tubo soldado (opcional)" color={C.in} unit="mm">{inp(tu, setTu)}</Row>

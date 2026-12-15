@@ -165,6 +165,18 @@ export const f1 = (x: number | null | undefined, d = 1) => (x == null ? '' : fmt
 // ---- Plenum MBB, difusor PKA, rejilla GS23-V y uniones (hojas 22A–22D) ----
 export const fotoImg = (src: string, alt: string, w = '48%') => <img loading="lazy" decoding="async" src={`./img/${src}.png`} alt={alt} style={{ flex: `0 1 ${w}`, minWidth: 0, maxWidth: '100%', height: 'auto' }} />;
 
+/** Figura con valores superpuestos: `vals` en % de la imagen (x, y; a = anclaje: l / r; in = dato manual, si no resultado) y `leg` como etiquetas arriba a la izquierda. */
+export interface ValFig { x: number; y: number; t?: string | null | false; a?: 'l' | 'r'; ent?: boolean }
+export const fotoVal = (src: string, alt: string, w = '48%', vals: ValFig[] = [], leg: (string | null | false | undefined)[] = []) => {
+  const chip: React.CSSProperties = { border: '1px solid #222', borderRadius: 4, padding: '0 5px', fontSize: 13, fontWeight: 700, color: '#000', whiteSpace: 'nowrap', lineHeight: '19px' };
+  const L = leg.filter(Boolean) as string[];
+  return <div style={{ position: 'relative', flex: `0 1 ${w}`, minWidth: 0, maxWidth: '100%' }}>
+    <img loading="lazy" decoding="async" src={`./img/${src}.png`} alt={alt} style={{ width: '100%', height: 'auto', display: 'block' }} />
+    {vals.filter(v => v.t).map((v, i) => <span key={i} data-testid="fig-val" style={{ ...chip, position: 'absolute', left: `${v.x}%`, top: `${v.y}%`, transform: `translate(${v.a === 'r' ? '-100%' : v.a === 'l' ? '0' : '-50%'}, -50%)`, background: v.ent ? C.in : C.out }}>{v.t}</span>)}
+    {L.length > 0 && <div style={{ position: 'absolute', left: 4, top: 4, display: 'flex', flexWrap: 'wrap', gap: 3, maxWidth: '96%' }}>{L.map((t, i) => <span key={i} data-testid="fig-val" style={{ ...chip, background: C.out }}>{t}</span>)}</div>}
+  </div>;
+};
+
 export const cellT: React.CSSProperties = { border: '1px solid #c9ced3', padding: '4px 8px', fontSize: 14, background: '#fff', color: '#111' };
 
 export const tablaMat = (cab0: string[], filas0: (string | number)[][]) => {

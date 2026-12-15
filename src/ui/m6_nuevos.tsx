@@ -4,7 +4,7 @@ import * as X from '../engine/m6extra';
 import { Hoja, aviso, num, matRows } from './m6_reg';
 import { FilasBrida } from './m6_rel';
 import { useRemache } from './m6_juntas';
-import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, notaJ, selJ, tablaMat, cellT } from './m6common';
+import { C, Fila3D, Row, field, fmt, fotoImg, fotoJ, fotoVal, notaJ, selJ, tablaMat, cellT } from './m6common';
 import { escenaSoporte, escenaSondaTemp, escenaTermostato, escenaSondaPT100, escenaWeatherAir, escenaAislamiento, escenaFiltroEMC, escenaGPD, escenaDrenaje, escenaPenCF, escenaPenEstructural, escenaPenProximidad, escenaSeparador, calcSeparador, SEP } from '../engine/escena3d_b';
 import { escenaDamper } from '../engine/escena3d';
 import { useDn } from './dimTrabajo';
@@ -433,7 +433,13 @@ export function PenetracionEstructural() {
   const escena = pasos ? escenaPenEstructural({ e, D1: Dn1 || 200, D2: Dn2 || 200, d: r ? dEsc : 200 }) : escenaPenProximidad({ cfg, e, D: D || 200, d: r ? dEsc : 150 });
   return (
     <Hoja titulo="PENETRACIÓN ESTRUCTURAL: SEPARACIÓN MÍNIMA «d»">
-      {fotoJ(fotoImg(FIG[cfg][0], FIG[cfg][1], cfg === 'union' ? '90%' : '70%'))}
+      {fotoJ(fotoVal(FIG[cfg][0], FIG[cfg][1], cfg === 'union' ? '90%' : '70%', (() => {
+        const dT = r ? `d ${r.estricta ? '>' : '≥'} ${f(r.dMin)}` : undefined, dd0 = D != null ? `D = ${f(D)}` : undefined, nm = (v?: number) => (v != null ? f(v) : undefined);
+        if (cfg === 'pasos') return [{ x: 17, y: 89, t: nm(Dn1) && `${mixto ? 'D_NI' : 'D1'} = ${nm(Dn1)}`, ent: true }, { x: 50, y: 89, t: dT }, { x: 82, y: 89, t: nm(Dn2) && `${mixto ? 'D_NI' : 'D2'} = ${nm(Dn2)}`, ent: true }];
+        if (cfg === 'soldadura') return [{ x: 14, y: 86, t: dT }, { x: 60, y: 88, t: dd0, ent: true }];
+        if (cfg === 'refuerzo') return [{ x: 14, y: 88, t: dT }, { x: 60, y: 88, t: dd0, ent: true }];
+        return [{ x: 37, y: 23, t: dT }, { x: 94, y: 23, t: dT, a: 'r' as const }, { x: 97, y: 49, t: dd0, a: 'r' as const, ent: true }];
+      })()))}
       <Row label="Caso" color={C.in} unit=""><select data-testid="pe-cfg" value={cfg} onChange={x => setCfg(x.target.value as X.PeConfig)} style={selJ}><option value="pasos">Entre dos pasos</option><option value="soldadura">Paso junto a una soldadura de la plancha</option><option value="refuerzo">Paso junto a un refuerzo soldado</option><option value="union">Paso junto a una unión soldada a tope (atado de cuadernas)</option></select></Row>
       <Row label="Clase de la estructura" color={C.in} unit=""><select data-testid="pe-clase" value={cl} onChange={x => setCl(x.target.value as '1')} style={selJ}><option value="1">Clase 1</option><option value="2">Clase 2</option><option value="3">Clase 3</option></select></Row>
       <Row label="e · espesor de la plancha soporte sin reforzar" color={C.in} unit="mm"><select data-testid="pe-e" value={es} onChange={x => setEs(x.target.value)} style={selJ}>{X.PE_ESPESORES.map(v => <option key={v} value={v}>{String(v).replace('.', ',')}</option>)}</select></Row>
