@@ -162,3 +162,17 @@ export function unionPlanchas(p: { dist: number; sigma?: number; tubo?: number }
   return ok ? { zona: 2, est: 'ok', txt: 'Zona 2 (franja de 40 mm): autorizada (σ VON MISES < 120 MPa o tubo soldado ≥ 6 mm).' }
     : { zona: 2, est: 'no', txt: 'Zona 2 (franja de 40 mm): solo se autoriza si σ VON MISES < 120 MPa o el tubo soldado tiene t ≥ 6 mm.' };
 }
+
+/** Tres tamaños alternativos (A × h) que cumplen A ≤ 2·h y h ≤ Dmax (H/3 azul, H/2 gris, redondeado arriba), sin superar la A original.
+ *  Zona roja: inviolable, sin alternativas. */
+export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A: number; h: number }): { A: number; h: number; nombre: string }[] {
+  const { H, zona, A, h } = p;
+  if (!(H > 0) || !(A > 0) || !(h > 0) || !zona || zona === 'roja') return [];
+  const Dmax = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), e = 1e-9;
+  const A1 = Math.min(A, 2 * Dmax), h1 = Math.min(Dmax, Math.max(h, Math.ceil(A1 / 2 - e)));
+  const s = Math.min(1, Dmax / h, (2 * Dmax) / A), h2 = Math.max(1, Math.floor(h * s + e)), A2 = Math.min(Math.floor(A * s + e), 2 * h2);
+  const A3 = Math.min(A, Math.floor(1.5 * Dmax + e)), h3 = Math.max(Math.ceil(A3 / 2 - e), Math.min(h, Dmax));
+  const todas = [{ A: A1, h: h1, nombre: 'Mantener A' }, { A: A2, h: h2, nombre: 'Misma proporción' }, { A: A3, h: h3, nombre: 'Compacta' }];
+  const vistas = new Set<string>();
+  return todas.filter(a => a.A >= 1 && a.A <= 2 * a.h && a.h <= Dmax && !vistas.has(`${a.A}x${a.h}`) && !!vistas.add(`${a.A}x${a.h}`));
+}

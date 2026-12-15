@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral } from './penNorma';
+import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -123,5 +123,20 @@ describe('separacionPenetraciones', () => {
   it('orden y datos incompletos', () => {
     expect(separacionPenetraciones([{ A: 400, X: 900 }, { A: 300, X: 500 }])[0].est).toBe('no');
     expect(separacionPenetraciones([{ A: 400, X: 500 }, { A: undefined, X: 900 }])).toHaveLength(0);
+  });
+});
+
+describe('alternativasPenetracion', () => {
+  it('416x216 en zona azul con H=470: tres tamaños que cumplen', () => {
+    const r = alternativasPenetracion({ H: 470, zona: 'azul', A: 416, h: 216 });
+    expect(r.map(a => [a.A, a.h])).toEqual([[314, 157], [302, 157], [235, 157]]);
+    r.forEach(a => { expect(a.A).toBeLessThanOrEqual(2 * a.h); expect(a.h).toBeLessThanOrEqual(157); });
+  });
+  it('zona roja: ninguna; datos incompletos: ninguna', () => {
+    expect(alternativasPenetracion({ H: 470, zona: 'roja', A: 300, h: 150 })).toEqual([]);
+    expect(alternativasPenetracion({ H: 470, zona: 'azul', A: 0, h: 150 })).toEqual([]);
+  });
+  it('no supera la A original', () => {
+    alternativasPenetracion({ H: 470, zona: 'gris', A: 200, h: 300 }).forEach(a => expect(a.A).toBeLessThanOrEqual(200));
   });
 });

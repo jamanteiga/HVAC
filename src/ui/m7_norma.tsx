@@ -42,6 +42,7 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
 interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string }
+const figGeom = (n: number) => { const Wp = 150, G = 120, h1 = 190, lf = (i: number) => h1 + i * (Wp + G), fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110; return { Wp, G, h1, lf, cx: (i: number) => lf(i) + Wp / 2, fin, webR, VW: Math.max(webR + 40, 700) }; };
 function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const Wp = 150, G = 120, x0 = 100, h1 = 190, yP = 60, yF = 300, yT = 150, yB = 240;
   const lf = (i: number) => h1 + i * (Wp + G), cx = (i: number) => lf(i) + Wp / 2, fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110;
@@ -49,7 +50,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas }: { zonas?: { x0: numbe
   const H2 = 330 + 22 * n + 58 + (zonas ? 96 : 0), VW = Math.max(webR + 40, 700);
   const tag = (x: number, y: number, name: string, v: string | undefined, ent = false, a: 'm' | 's' | 'e' = 'm', mal?: string, foco?: string, azul = false) => {
     const t = v ? `${name} ${v.startsWith('≥') || v.startsWith('≤') ? v : '= ' + v}` : name, w = t.length * 6.6 + 10, x1 = a === 'm' ? x - w / 2 : a === 's' ? x : x - w;
-    return <g data-azul={azul ? name : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
+    return <g data-azul={azul ? name : undefined} data-fig={!azul && foco ? foco : undefined} className={`${mal ? 'pn-mal-svg ' : ''}${foco ? 'pn-clic' : ''}`} onClick={foco ? () => irA(foco) : undefined}>{mal || foco ? <title>{mal ?? 'Ir al campo'}</title> : null}<rect x={x1} y={y - 9} width={w} height={18} rx={3} fill={v ? (mal ? '#d32f2f' : azul ? AZ : ent ? C.in : C.out) : '#fff'} stroke={v ? (mal ? '#8b0000' : azul ? '#0d47a1' : '#555') : 'none'} strokeWidth={mal ? 2 : 0.6} /><text x={x1 + w / 2} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={mal ? 800 : 400} fill={mal ? '#fff' : '#000'}>{t}</text></g>;
   };
   const RJ = '#d32f2f';
   const Ln = num(L ?? '') ?? 0, fz = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -125,28 +126,36 @@ export function NormaRefuerzos() {
     const mH = malD ? `h${i + 1} = ${f(Dn)} mm supera el máximo ${f(m.Dmax ?? 0)} mm (${zona === 'azul' ? 'zona azul: D ≤ H/3' : 'zona gris: D ≤ H/2'})` : undefined;
     const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
-    return { i, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
+    const alts = (malD || malA) && zona ? N.alternativasPenetracion({ H: Hn, zona, A: Av, h: Dn }) : [];
+    return { i, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
+  const [elegido, setElegido] = React.useState<Record<number, number>>({});
+  const vuela = (src: Element | null, dst: Element | null, texto: string, fin: () => void, ancho = 0) => {
+    if (!src || !dst) { fin(); return; }
+    const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect(), v = document.createElement('div'), w = ancho || a.width, hh = Math.max(a.height, 20);
+    v.textContent = texto;
+    Object.assign(v.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${w}px`, height: `${hh}px`, background: '#7ec0ff', border: '1px solid #1565c0', borderRadius: '4px', font: 'bold 13px sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: '99999', pointerEvents: 'none', boxShadow: '0 4px 14px rgba(0,0,0,.35)' });
+    document.body.appendChild(v);
+    const dx = b.left + b.width / 2 - (a.left + w / 2), dy = b.top + b.height / 2 - (a.top + hh / 2);
+    const an = v.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 40}px) scale(1.25)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.9)` }], { duration: 1500, easing: 'ease-in-out', fill: 'forwards' });
+    an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
+  };
   const adaptar = () => {
-    const cambios: { key: string; val: string; set: (s: string) => void }[] = [];
+    const q$ = (c: string) => document.querySelector(c);
     P.forEach(q => {
+      const k = q.i + 1, alt = elegido[q.i] != null ? q.alts[elegido[q.i]] : undefined;
+      if (alt) {
+        // Tamaño elegido: vuela desde su caja hasta el valor de la figura y cambia a la vez la tabla.
+        const src = q$(`[data-alt="${q.i}-${elegido[q.i]}"]`);
+        if (alt.A !== q.Av) vuela(src, q$(`[data-fig="A${k}"]`), `A = ${alt.A}`, () => q.A[1](String(alt.A)));
+        if (alt.h !== q.Dn) vuela(src, q$(`[data-fig="h${k}"]`), `h = ${alt.h}`, () => q.D[1](String(alt.h)));
+        return;
+      }
       const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
-      if (q.malD && q.hTope != null) cambios.push({ key: `h${q.i + 1}`, val: String(q.hTope), set: q.D[1] });
-      if (q.malA) cambios.push({ key: `A${q.i + 1}`, val: String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))), set: q.A[1] });
+      if (q.malD && q.hTope != null) vuela(q$(`[data-azul="h${k}"]`), q$(`[data-foco="h${k}"]`), `h${k} = ${q.hTope}`, () => q.D[1](String(q.hTope)));
+      if (q.malA) { const val = String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))); vuela(q$(`[data-azul="A${k}"]`), q$(`[data-foco="A${k}"]`), `A${k} = ${val}`, () => q.A[1](val)); }
     });
-    // Cada etiqueta azul "vuela" despacio hasta su caja de texto y entonces se cambia el valor.
-    const DUR = 1500;
-    cambios.forEach(c => {
-      const g = document.querySelector<SVGGElement>(`[data-azul="${c.key}"]`), dst = document.querySelector<HTMLInputElement>(`[data-foco="${c.key}"]`);
-      if (!g || !dst) { c.set(c.val); return; }
-      const a = g.getBoundingClientRect(), b = dst.getBoundingClientRect(), v = document.createElement('div');
-      v.textContent = `${c.key} = ${c.val}`;
-      Object.assign(v.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, background: '#7ec0ff', border: '1px solid #1565c0', borderRadius: '4px', font: 'bold 13px sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: '99999', pointerEvents: 'none', boxShadow: '0 4px 14px rgba(0,0,0,.35)' });
-      document.body.appendChild(v);
-      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      const anim = v.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 40}px) scale(1.25)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.9)` }], { duration: DUR, easing: 'ease-in-out', fill: 'forwards' });
-      anim.onfinish = () => { v.remove(); c.set(c.val); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
-    });
+    setElegido({});
   };
   const m0 = P[0].m, sep = N.separacionPenetraciones(P.map(q => ({ A: q.Av || null, X: q.x }))), colocar = P.every(q => q.x != null);
   const reglasAll = [...P.flatMap(q => q.m.reglas.map(r => ({ ...r, id: `${r.id}${q.i}`, txt: n > 1 ? `Penetración ${q.i + 1}: ${r.txt}` : r.txt }))), ...sep];
@@ -166,7 +175,14 @@ export function NormaRefuerzos() {
     <div onBlur={e => { if (e.target instanceof HTMLInputElement) setArmado(malK); }}>
     <Estilo />
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
-      <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}>{P.some(q => q.malD || q.malA) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2 }}>Adaptar</Button>}<FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
+      <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
+        {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
+          <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles</div>
+          {q.alts.map((a, k) => <label key={k} data-alt={`${q.i}-${k}`} title={a.nombre} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', margin: '1px 0' }}>
+            <input type="checkbox" data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
+            <span style={{ border: '1px solid #90a4ae', borderRadius: 3, background: '#fff', padding: '0 5px' }}>A {a.A} × h {a.h}</span></label>)}
+        </div>)}
+      </div>; })()}{P.some(q => q.malD || q.malA) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2 }}>Adaptar</Button>}<FigRef n={n} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
