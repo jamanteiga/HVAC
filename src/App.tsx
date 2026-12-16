@@ -41,7 +41,7 @@ export default function App() {
   useEffect(() => { if (m.startsWith('6')) setOpen6(true); }, [m]); const d = useStore(s => s.project.design);
   const { theme, setTheme, custom } = useUi(); const { lang, setLang } = useLang(); const project = useStore(s => s.project); const setProject = useStore(s => s.setProject); const [bmsg, setBmsg] = useState<{ ok: boolean; t: string } | null>(null);
   const aviso = (ok: boolean, t: string) => { setBmsg({ ok, t }); setTimeout(() => setBmsg(null), 8000); };
-  const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 232; } catch { return 232; } });
+  const [navW, setNavW] = useState<number>(() => { try { const v = Number(localStorage.getItem('hvac.navW')); return v >= 120 && v <= 420 ? v : 190; } catch { return 190; } });
   const arrastrarNav = (e: React.MouseEvent) => {
     e.preventDefault(); const x0 = e.clientX, w0 = navW; let w = w0;
     const mv = (ev: MouseEvent) => { w = Math.max(120, Math.min(420, w0 + ev.clientX - x0)); setNavW(w); };
@@ -92,7 +92,7 @@ export default function App() {
           </div>
         </nav>
         {estrecho && navAbierto && <div onClick={() => setNavAbierto(false)} style={{ position: 'fixed', inset: 0, zIndex: 20, background: 'rgba(0,0,0,.25)' }} />}
-        {!estrecho && <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(232); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />}
+        {!estrecho && <div onMouseDown={arrastrarNav} onDoubleClick={() => { setNavW(190); try { localStorage.removeItem('hvac.navW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del menú (doble clic: ancho original)" style={{ flex: '0 0 6px', cursor: 'col-resize', marginLeft: -3, zIndex: 5 }} />}
         <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 16, gap: 10 }}>
           <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             {estrecho && <Button size="small" appearance="primary" aria-label="Menú" onClick={() => setNavAbierto(true)}>☰ Menú</Button>}
