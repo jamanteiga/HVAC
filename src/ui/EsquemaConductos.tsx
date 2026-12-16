@@ -63,6 +63,18 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
     nodos.filter(d => d.padre && !d.cont).forEach(d => { const k = d.padre!.r.uid; const y0 = ult.get(k) ?? d.padre!.row; ult.set(k, d.row); out.push({ k: d.r.uid, x: d.x0, y0, y1: d.row, est: d.est }); });
     return out;
   }, [nodos]);
+  const [q, setQ] = useState(''); const [cur, setCur] = useState(0);
+  /** Búsqueda con comodín *: sin asteriscos busca el texto contenido; con ellos, cada * vale «cualquier cosa». Sin distinguir mayúsculas. */
+  const coinc = useMemo(() => {
+    const t = q.trim(); if (!t) return [] as Nodo[];
+    const re = new RegExp(t.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*'), 'i');
+    return nodos.filter(d => re.test(`${d.ref} ${d.texto}`));
+  }, [q, nodos]);
+  const sel = new Set(coinc.map(d => d.r.uid)); const actual = coinc.length ? coinc[Math.min(cur, coinc.length - 1)] : undefined;
+  const ir = (k: number) => {
+    if (!coinc.length) return; const i = (k + coinc.length) % coinc.length; setCur(i); const d = coinc[i], a = area.current; if (!a) return;
+    a.scrollTo({ left: Math.max(0, (d.x0 - 40) * zoom), top: Math.max(0, (46 + d.row * 56 - 80) * zoom), behavior: 'smooth' });
+  };
   const ajustar = () => { const a = area.current; if (!a) return; setZoom(Math.max(0.1, Math.min(4, Math.min((a.clientWidth - 20) / W, (a.clientHeight - 20) / H)))); a.scrollTo(0, 0); };
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
   return (
@@ -73,6 +85,9 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.ok, display: 'inline-block' }} /><Text size={200}>Cumple ({n('ok')})</Text></span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.mal, display: 'inline-block' }} /><Text size={200}>No cumple ({n('mal')})</Text></span>
           <span style={{ flex: 1 }} />
+          <input data-testid="esquema-buscar" value={q} placeholder="Buscar (* = comodín)" aria-label="Buscar en el árbol" title="Busca en los códigos y nombres de línea. * sustituye a cualquier texto. Intro: siguiente coincidencia" onChange={e => { setQ(e.target.value); setCur(0); }}
+            onKeyDown={e => { if (e.key === 'Enter') ir(cur + (e.shiftKey ? -1 : 1)); }} style={{ width: 170, height: 24, padding: '0 6px', border: '1px solid #888', borderRadius: 4, background: 'var(--surface, #fff)', color: 'inherit' }} />
+          {q.trim() && <Text size={200} data-testid="esquema-n">{coinc.length ? `${Math.min(cur, coinc.length - 1) + 1}/${coinc.length}` : '0'}</Text>}
           <Button size="small" onClick={() => setZoom(z => Math.max(0.1, z - 0.15))}>−</Button><Text size={200}>{Math.round(zoom * 100)} %</Text>
           <Button size="small" onClick={() => setZoom(z => Math.min(2.5, z + 0.15))}>+</Button><Button size="small" onClick={() => setZoom(1)}>100 %</Button>
           <Button size="small" data-testid="esquema-ajustar" title="Ajusta el tamaño de la red de conductos a la ventana" onClick={ajustar}>Ajustar</Button><Button appearance="primary" size="small" onClick={onClose}>Cerrar</Button>
@@ -82,6 +97,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
             <svg width={W * zoom} height={H * zoom} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
               {conectores.map(c => <line key={'c' + c.k} x1={c.x} y1={y(c.y0)} x2={c.x} y2={y(c.y1)} stroke={COLOR[c.est]} strokeWidth={3} />)}
               {nodos.map(d => <g key={d.r.uid}>
+                {sel.has(d.r.uid) && <rect data-testid="esquema-sel" x={d.x0 - 2} y={y(d.row) - 30} width={d.x1 - d.x0 + 4} height={24} rx={4} fill={d === actual ? '#fdba74' : '#fef08a'} stroke={d === actual ? '#ea580c' : '#ca8a04'} strokeWidth={d === actual ? 2 : 1} />}
                 <line x1={d.x0} y1={y(d.row)} x2={d.x1} y2={y(d.row)} stroke={COLOR[d.est]} strokeWidth={6} strokeLinecap="round" />
                 <text x={d.x0 + 4} y={y(d.row) - 12} fontSize={13} fill="currentColor"><tspan fontWeight={700}>{d.ref}</tspan><tspan dx={6}>{d.texto}</tspan></text>
               </g>)}
