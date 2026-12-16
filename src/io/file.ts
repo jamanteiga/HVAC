@@ -41,6 +41,23 @@ export async function saveToFile(p: Project, saveAsNew = false): Promise<string>
   marcar(p); return suggested(p);
 }
 
+/** Nombre de la sesión de cálculo de conductos: HVAC_<proyecto>_CALCULO_CONDUCTOS_DDMMAAAAHHMM.json (sin guiones en la fecha). */
+export function nombreSesionConductos(p: Project, f = new Date()): string {
+  const d = (n: number) => String(n).padStart(2, '0');
+  return `HVAC_${slug(p.design.nombre || p.design.codigo || 'proyecto')}_CALCULO_CONDUCTOS_${d(f.getDate())}${d(f.getMonth() + 1)}${f.getFullYear()}${d(f.getHours())}${d(f.getMinutes())}.json`;
+}
+/** Guarda la sesión pidiendo siempre la carpeta (cuadro «Guardar como» con el nombre propuesto); sin esa función del navegador, descarga el archivo. */
+export async function saveSesionConductos(p: Project): Promise<string> {
+  const nombre = nombreSesionConductos(p); const text = textoSesion(p, await marcaGuardado(p));
+  if (hasFileSystem()) {
+    try {
+      const h = await w.showSaveFilePicker({ suggestedName: nombre, id: 'hvac-sesiones', types: FILETYPES });
+      const ws = await h.createWritable(); await ws.write(text); await ws.close(); marcar(p); return h.name;
+    } catch (e: any) { if (e?.name === 'AbortError') return ''; throw e; }
+  }
+  saveAs(new Blob([text], { type: 'application/json' }), nombre); marcar(p); return nombre;
+}
+
 /** Abre un .json. Devuelve null si se cancela. */
 export async function openFromFile(): Promise<{ project: Project; name: string; edicion: Edicion | null } | null> {
   if (typeof w.showOpenFilePicker === 'function') {
