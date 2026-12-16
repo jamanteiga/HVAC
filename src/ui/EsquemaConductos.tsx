@@ -27,8 +27,9 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
       const texto = `${r.linea || '—'}${q != null ? ' - ' + q : ''}`;
       const n: Nodo = { r, x0, x1: x0 + Math.max(130, texto.length * 7.4 + 54), row, est: estadoDuct(calc.get(r.uid) ?? ({} as DuctCalc)), texto, ref: r.codigo || String(r.id), padre, cont };
       out.push(n);
-      for (const h of hijos.get(r.uid) ?? []) { if (h.continuaDe === r.uid) visita(h, n, n.x1, n.row, true); }
+      // primero los ramales propios del tramo (justo debajo), después la continuación con los suyos (más abajo y más a la derecha)
       for (const h of hijos.get(r.uid) ?? []) { if (h.continuaDe !== r.uid) visita(h, n, n.x1, ++fila, false); }
+      for (const h of hijos.get(r.uid) ?? []) { if (h.continuaDe === r.uid) visita(h, n, n.x1, n.row, true); }
     };
     raices.forEach(r => visita(r, undefined, 30, fila++, false));
     ducts.forEach(r => { if (!vistos.has(r.uid)) visita(r, undefined, 30, fila++, false); });
