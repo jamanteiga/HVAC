@@ -12,6 +12,16 @@ export function estadoDuct(c: DuctCalc): Estado {
   return (c.state === 'low' || c.state === 'equal' || c.dhOk === true) ? 'ok' : 'mal';
 }
 
+let ctxMed: CanvasRenderingContext2D | null | undefined;
+/** Ancho real del rótulo (código en negrita + texto) a 13 px; si no hay canvas, estimación por caracteres. */
+function anchoRotulo(ref: string, texto: string): number {
+  try {
+    if (ctxMed === undefined) ctxMed = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+    if (ctxMed) { const fam = getComputedStyle(document.body).fontFamily || 'Segoe UI, Arial, sans-serif'; ctxMed.font = `700 13px ${fam}`; const a = ctxMed.measureText(ref).width; ctxMed.font = `400 13px ${fam}`; return a + 6 + ctxMed.measureText(texto).width; }
+  } catch { /* sin canvas */ }
+  return ref.length * 8.2 + 6 + texto.length * 7.2;
+}
+
 interface Nodo { r: DuctRow; x0: number; x1: number; row: number; est: Estado; texto: string; ref: string; padre?: Nodo; cont: boolean }
 
 /** Dibuja el árbol: cada línea es un tramo horizontal; los ramales salen hacia abajo desde el final de su línea y las continuaciones siguen en la misma fila. */
@@ -25,7 +35,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
       if (vistos.has(r.uid)) return; vistos.add(r.uid);
       const q = r.eCaudal ? Math.round(r.eCaudal * 10) / 10 : null;
       const texto = `${r.linea || '—'}${q != null ? ' - ' + q : ''}`;
-      const n: Nodo = { r, x0, x1: x0 + Math.max(130, texto.length * 7.4 + 54), row, est: estadoDuct(calc.get(r.uid) ?? ({} as DuctCalc)), texto, ref: r.codigo || String(r.id), padre, cont };
+      const refTxt = r.codigo || String(r.id); const n: Nodo = { r, x0, x1: x0 + Math.ceil(anchoRotulo(refTxt, texto)) + 22, row, est: estadoDuct(calc.get(r.uid) ?? ({} as DuctCalc)), texto, ref: refTxt, padre, cont };
       out.push(n);
       // primero los ramales propios del tramo (justo debajo), después la continuación con los suyos (más abajo y más a la derecha)
       for (const h of hijos.get(r.uid) ?? []) { if (h.continuaDe !== r.uid) visita(h, n, n.x1, ++fila, false); }
