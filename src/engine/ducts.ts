@@ -64,7 +64,7 @@ export function nivelesDuctos(rows: DuctRow[]): Map<string, number> {
 /** Siguiente Nº de línea libre para un nivel: 1, 1B… / 2A, 2B… */
 export function nuevaLinea(rows: DuctRow[], nivel: number): string {
   const usadas = new Set(rows.map(r => (r.codigo ?? '').trim().toUpperCase()));
-  if (nivel === 1 && !usadas.has('1')) return '1';
+  if (nivel === 1) { for (let n = 1; n < 1000; n++) if (!usadas.has(String(n))) return String(n); }
   for (let i = 0; i < 26; i++) { const c = `${nivel}${String.fromCharCode(65 + i)}`; if (!usadas.has(c)) return c; }
   return String(nivel);
 }
