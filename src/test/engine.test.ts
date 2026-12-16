@@ -550,3 +550,9 @@ describe('Penetraciones: cálculo parcial', () => {
   it('sin thk: C = ancho + 2·e1, D = alto + 2·e1, E = C + 5, F = D + 5', () => { const r = penetracionTipo2({ tipo: 'rectangular', c: 400, d: 250, e1: 10 }); expect([r.cExt, r.dExt, r.E, r.F]).toEqual([420, 270, 425, 275]); });
   it('e por defecto = e1', () => { expect(penetracionTipo2({ tipo: 'rectangular', c: 300, d: 200, thk: 1, e1: 6 }).e).toBe(6); });
 });
+describe('Orden del árbol con continuación', () => {
+  it('los ramales propios van antes que la continuación y los suyos', () => {
+    const rows: any[] = [{ uid: '2G', padre: null }, { uid: '2GH', padre: null, continuaDe: '2G' }, { uid: '3N', padre: '2GH' }, { uid: '3O', padre: '2GH' }, { uid: '3M', padre: '2G' }];
+    expect(ordenArbol(rows).map(r => r.uid)).toEqual(['2G', '3M', '2GH', '3N', '3O']);
+  });
+});

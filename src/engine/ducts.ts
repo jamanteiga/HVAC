@@ -82,10 +82,10 @@ export function descendientes(rows: DuctRow[], uid: string): string[] {
   while (pend.length) { const u = pend.pop()!; for (const r of rows) if (enlace(r) === u && !out.includes(r.uid) && r.uid !== uid) { out.push(r.uid); pend.push(r.uid); } }
   return out;
 }
-/** Orden de presentación del árbol: cada padre seguido de sus hijos (en el orden de la tabla). */
+/** Orden de presentación del árbol: cada padre seguido de sus ramales y, después, de su continuación con lo que cuelga de ella (igual que la Vista árbol). */
 export function ordenArbol(rows: DuctRow[]): DuctRow[] {
   const ids = new Set(rows.map(r => r.uid)); const out: DuctRow[] = []; const visto = new Set<string>();
-  const visita = (r: DuctRow) => { if (visto.has(r.uid)) return; visto.add(r.uid); out.push(r); rows.filter(h => enlace(h) === r.uid).forEach(visita); };
+  const visita = (r: DuctRow) => { if (visto.has(r.uid)) return; visto.add(r.uid); out.push(r); const hs = rows.filter(h => enlace(h) === r.uid); hs.filter(h => h.continuaDe !== r.uid).forEach(visita); hs.filter(h => h.continuaDe === r.uid).forEach(visita); };
   rows.filter(r => { const e = enlace(r); return !e || !ids.has(e); }).forEach(visita); rows.forEach(visita);
   return out;
 }
