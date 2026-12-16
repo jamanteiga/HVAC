@@ -1,4 +1,6 @@
 import React from 'react';
+import { CasoJson } from './CasoJson';
+import { fijarFicha } from '../calcState';
 import { FigEstr } from './m7_figestr';
 import { Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { PenetracionEstructural } from './m6_nuevos';
@@ -65,8 +67,10 @@ function Portada7({ ir }: { ir: (n: string) => void }) {
 
 export function Module7({ sub = '7.1' }: { sub?: string }) {
   const ir = useNav(x => x.setModule);
+  React.useEffect(() => () => fijarFicha(''), []);
   if (sub === '7') return <TituloCtx.Provider value="7 · Penetración estructural"><Portada7 ir={ir} /></TituloCtx.Provider>;
   const s = M7_SUBS.some(x => x[0] === sub) ? sub : '7.1', tit = M7_SUBS.find(x => x[0] === s)![1];
+  fijarFicha(s);
   const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
   return (
     <TituloCtx.Provider value={`${s} · ${tit}`}>
@@ -76,6 +80,7 @@ export function Module7({ sub = '7.1' }: { sub?: string }) {
           <nav aria-label="Ruta" data-testid="migas7" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
             <button type="button" style={enlace} title="Ir a la portada del 7" onClick={() => ir('7')}>7 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
             <Title3 aria-current="page">{s} · {tit}</Title3>
+            <span className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><CasoJson sub={s} num={s} titulo={tit} /></span>
           </nav>
           <div className="no-print" data-testid="apartados7" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
             <Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Apartados:</Text>
