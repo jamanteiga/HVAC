@@ -218,10 +218,10 @@ function Ducts() {
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div className="hvac-fino" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
-    <style>{`.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#9aa0a6 transparent}.hvac-fino ::-webkit-scrollbar{width:5px;height:5px}.hvac-fino ::-webkit-scrollbar-thumb{background:#9aa0a6;border-radius:3px}.hvac-fino ::-webkit-scrollbar-track{background:transparent}`}</style>
+    <style>{`.hvac-fino ::-webkit-scrollbar{width:7px;height:7px}.hvac-fino ::-webkit-scrollbar-thumb{background:#6b7280;border-radius:4px}.hvac-fino ::-webkit-scrollbar-track{background:#e5e7eb}.hvac-fino ::-webkit-scrollbar-corner{background:transparent}@supports not selector(::-webkit-scrollbar){.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#6b7280 #e5e7eb}}`}</style>
     <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
-      <Card ref={arbolRef as any} onScroll={scrollArbol} style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, maxHeight: '100%' }}>
+      <Card ref={arbolRef as any} onScroll={scrollArbol} style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'scroll', padding: 8, maxHeight: '100%' }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
