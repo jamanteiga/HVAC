@@ -194,12 +194,34 @@ function Ducts() {
     const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('hvac.arbolW', String(Math.round(w))); } catch { /* */ } };
     document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   };
+  /** Scroll sincronizado: al desplazar la tabla el árbol sigue a la misma fila, y al revés (con un bloqueo corto para evitar rebotes). */
+  const arbolRef = useRef<HTMLElement | null>(null); const bloqueo = useRef({ por: '', t: 0 });
+  const libre = (por: string) => !(bloqueo.current.por === por && Date.now() - bloqueo.current.t < 160);
+  const marcarScroll = (por: string) => { bloqueo.current = { por, t: Date.now() }; };
+  const scrollArbol = () => {
+    if (!libre('arbol')) return; const a = arbolRef.current, g = apiS; if (!a || !g) return;
+    const filas = a.querySelectorAll<HTMLElement>('[data-uid]'); const top = a.scrollTop + 4 + (filas[0]?.offsetTop ?? 0) - 8;
+    let uid = ''; for (const f of filas) { if (f.offsetTop >= top) { uid = f.dataset.uid!; break; } }
+    const nodo = uid ? g.getRowNode(uid) : null; if (!nodo || nodo.rowIndex == null) return;
+    marcarScroll('tabla'); g.ensureIndexVisible(Math.max(0, nodo.rowIndex), 'top');
+  };
+  useEffect(() => {
+    const g = apiS; if (!g) return;
+    const h = () => {
+      if (!libre('tabla')) return; const a = arbolRef.current; if (!a) return;
+      const i = g.getFirstDisplayedRowIndex(); const uid = i >= 0 ? g.getDisplayedRowAtIndex(i)?.data?.uid : null; if (!uid) return;
+      const el = a.querySelector<HTMLElement>(`[data-uid="${uid}"]`); if (!el) return;
+      const primera = a.querySelector<HTMLElement>('[data-uid]'); marcarScroll('arbol'); a.scrollTop = Math.max(0, el.offsetTop - (primera?.offsetTop ?? 0) + 0);
+    };
+    g.addEventListener('bodyScroll', h); return () => { try { g.removeEventListener('bodyScroll', h); } catch { /* */ } };
+  }, [apiS]);
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
-    <div style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
+    <div className="hvac-fino" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
+    <style>{`.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#9aa0a6 transparent}.hvac-fino ::-webkit-scrollbar{width:5px;height:5px}.hvac-fino ::-webkit-scrollbar-thumb{background:#9aa0a6;border-radius:3px}.hvac-fino ::-webkit-scrollbar-track{background:transparent}`}</style>
     <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
-      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, maxHeight: '100%' }}>
+      <Card ref={arbolRef as any} onScroll={scrollArbol} style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, maxHeight: '100%' }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
@@ -212,7 +234,7 @@ function Ducts() {
         {sel && <EnlacesComp r={sel} />}
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
-          <div key={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a otra rama`}
+          <div key={r.uid} data-uid={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a otra rama`}
             draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.uid); setArr(r.uid); }} onDragEnd={() => { setArr(null); setDz(null); }}
             onDragOver={e => { if (!arr || arr === r.uid || descendientes(p.ducts, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
             onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona); setArr(null); setDz(null); }}
