@@ -197,9 +197,9 @@ function Ducts() {
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
     <div style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
-    <div style={{ display: 'flex', gap: 0, minHeight: '100%', alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
-      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, ...(orden.length > MAX_FILAS_AUTO ? { alignSelf: 'stretch', maxHeight: '85vh' } : {}) }}>
+      <Card style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'auto', padding: 8, maxHeight: '100%' }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
@@ -235,14 +235,14 @@ function Ducts() {
       </Card>
       <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
         style={{ flex: '0 0 10px', cursor: 'col-resize', display: 'flex', justifyContent: 'center' }}><div style={{ width: 3, height: '100%', borderRadius: 2, background: 'rgba(128,128,128,.35)' }} /></div>
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, height: '100%' }}>
         <BarraFiltros ducts={p.ducts} filtro={filtro} setFiltro={setFiltro} api={apiS} nVisibles={pasan ? pasan.size : p.ducts.length} />
         {avisosAspecto.length > 0 && <MessageBar intent="warning" style={{ flexShrink: 0 }}><MessageBarBody>
           <b>Relación de aspecto superior a {MAX_ASPECTO.toString().replace('.', ',')}:1</b> en {avisosAspecto.length === 1 ? 'la línea' : 'las líneas'}:{' '}
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
-        <div style={filasGrid.length > MAX_FILAS_AUTO ? { height: '85vh' } : undefined}>
-        <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= MAX_FILAS_AUTO} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <div style={filasGrid.length > FILAS_COMPACTAS ? { flex: '1 1 0', minHeight: 260 } : undefined}>
+        <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= FILAS_COMPACTAS} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => { if (!sel) return; const l = lineaDesdeDuctos(p.ducts, sel.uid); if (!l) return; useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, 'm6.lin.tipo': l.base, 'm6.lin.els': l.els }, updatedAt: Date.now() } })); const n = SECCIONES.find(x => x.sub === 'montajeLinea')?.num; if (n) useNav.getState().setModule(n); }} title="Crea en «Montaje de línea» (apartado 6) la secuencia de tramos de la línea seleccionada y sus antecesores, con reducciones y terminal; después añade bridas, juntas o dampers">Montaje de línea</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => setComp(true)} title="Abre la ficha de codo, reducción o junta que corresponde a la sección de la línea seleccionada, con las medidas cargadas">Componentes…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveToFile(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
@@ -464,6 +464,8 @@ const FONDO_ARBOL = { rojo: 'rgba(255,90,90,.28)', azul: 'rgba(90,160,240,.32)',
 const BORDE_ARBOL = { rojo: '#dc2626', azul: '#2f7fd8', verde: '#16a34a' } as const;
 /** Hasta este nº de filas la tabla de ductos crece con su contenido; por encima, altura fija con scroll interno. */
 const MAX_FILAS_AUTO = 60;
+/** Hasta este nº de filas la tabla se ajusta a su contenido; con más, ocupa el alto disponible y hace scroll propio (cabecera y filtros fijos). */
+const FILAS_COMPACTAS = 12;
 export function Module2() {
   const tab = useNav(x => x.tab2), setTab = useNav(x => x.setTab2);
   return (

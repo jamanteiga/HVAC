@@ -28,7 +28,7 @@ interface Nodo { r: DuctRow; x0: number; x1: number; row: number; est: Estado; t
 export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; calc: Map<string, DuctCalc>; onClose: () => void }) {
   const [zoom, setZoom] = useState(1);
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1400, vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const [pos, setPos] = useState(() => ({ x: Math.round(vw * 0.03), y: Math.round(vh * 0.07) }));
+  const [pos, setPos] = useState({ x: 0, y: 0 });
   const panel = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null);
   /** Mover la ventana arrastrando su barra superior. */
   const arrastrar = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -63,6 +63,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
     nodos.filter(d => d.padre && !d.cont).forEach(d => { const k = d.padre!.r.uid; const y0 = ult.get(k) ?? d.padre!.row; ult.set(k, d.row); out.push({ k: d.r.uid, x: d.x0, y0, y1: d.row, est: d.est }); });
     return out;
   }, [nodos]);
+  const [hx, setHx] = useState(false);
   const [q, setQ] = useState(''); const [cur, setCur] = useState(0);
   /** Búsqueda con comodín *: sin asteriscos busca el texto contenido; con ellos, cada * vale «cualquier cosa». Sin distinguir mayúsculas. */
   const coinc = useMemo(() => {
@@ -79,7 +80,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1200, pointerEvents: 'none' }}>
-      <div ref={panel} data-testid="esquema-ventana" style={{ pointerEvents: 'auto', position: 'absolute', left: pos.x, top: pos.y, background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, width: 'min(1400px, 94vw)', height: '86vh', minWidth: 360, minHeight: 240, maxWidth: `calc(100vw - ${pos.x}px)`, maxHeight: `calc(100vh - ${pos.y}px)`, resize: 'both', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 30px rgba(0,0,0,.45)', border: '1px solid rgba(128,128,128,.5)' }}>
+      <div ref={panel} data-testid="esquema-ventana" style={{ pointerEvents: 'auto', position: 'absolute', left: pos.x, top: pos.y, background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, width: '100vw', height: '100vh', minWidth: 360, minHeight: 240, maxWidth: `calc(100vw - ${pos.x}px)`, maxHeight: `calc(100vh - ${pos.y}px)`, resize: 'both', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 30px rgba(0,0,0,.45)', border: '1px solid rgba(128,128,128,.5)' }}>
         <div data-testid="esquema-barra" onPointerDown={arrastrar} title="Arrastra esta barra para mover la ventana; el borde inferior derecho la redimensiona" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderBottom: '1px solid rgba(128,128,128,.3)', flexWrap: 'wrap', cursor: 'move', userSelect: 'none', touchAction: 'none' }}>
           <Subtitle2>Vista árbol</Subtitle2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.ok, display: 'inline-block' }} /><Text size={200}>Cumple ({n('ok')})</Text></span>
@@ -90,7 +91,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
           {q.trim() && <Text size={200} data-testid="esquema-n">{coinc.length ? `${Math.min(cur, coinc.length - 1) + 1}/${coinc.length}` : '0'}</Text>}
           <Button size="small" onClick={() => setZoom(z => Math.max(0.1, z - 0.15))}>−</Button><Text size={200}>{Math.round(zoom * 100)} %</Text>
           <Button size="small" onClick={() => setZoom(z => Math.min(2.5, z + 0.15))}>+</Button><Button size="small" onClick={() => setZoom(1)}>100 %</Button>
-          <Button size="small" data-testid="esquema-ajustar" title="Ajusta el tamaño de la red de conductos a la ventana" onClick={ajustar}>Ajustar</Button><Button appearance="primary" size="small" onClick={onClose}>Cerrar</Button>
+          <Button size="small" data-testid="esquema-ajustar" title="Ajusta el tamaño de la red de conductos a la ventana" onClick={ajustar}>Ajustar</Button><button type="button" data-testid="esquema-cerrar" aria-label="Cerrar" title="Cerrar" onClick={onClose} onMouseEnter={() => setHx(true)} onMouseLeave={() => setHx(false)} style={{ width: 46, height: 32, margin: '-10px -14px -10px 4px', border: 'none', background: hx ? '#e81123' : 'transparent', color: hx ? '#fff' : 'inherit', fontSize: 16, cursor: 'default', alignSelf: 'flex-start' }}>✕</button>
         </div>
         <div ref={area} style={{ flex: 1, overflow: 'auto', padding: 8, minHeight: 0 }}>
           {!nodos.length ? <Text>No hay conductos que dibujar (las ramas principales contraídas en el árbol no se muestran). Crea o expande una línea principal en el árbol.</Text> :
