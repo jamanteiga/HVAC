@@ -55,7 +55,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
           <Button appearance="primary" size="small" onClick={onClose}>Cerrar</Button>
         </div>
         <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
-          {!nodos.length ? <Text>No hay conductos que dibujar. Crea la línea principal en el árbol.</Text> :
+          {!nodos.length ? <Text>No hay conductos que dibujar (las ramas principales contraídas en el árbol no se muestran). Crea o expande una línea principal en el árbol.</Text> :
             <svg width={W * zoom} height={H * zoom} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
               {conectores.map(c => <line key={'c' + c.k} x1={c.x} y1={y(c.y0)} x2={c.x} y2={y(c.y1)} stroke={COLOR[c.est]} strokeWidth={3} />)}
               {nodos.map(d => <g key={d.r.uid}>

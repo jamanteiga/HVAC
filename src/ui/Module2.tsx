@@ -261,7 +261,7 @@ function Ducts() {
       {comp && sel && <DialogoComponentes ducts={p.ducts} uid={sel.uid} onClose={() => setComp(false)} />}
       {redim && <DialogoRedim ducts={p.ducts} design={d} uidsSel={multi} uidsVisibles={p.ducts.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))).map(r => r.uid)} onClose={() => setRedim(false)}
         onApply={(rowsNew, n) => { replaceRows('ducts', rowsNew); setRedim(false); setMsg(`Redimensionadas por velocidad · líneas: ${n}`); }} />}
-      {esq && <EsquemaConductos ducts={p.ducts} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
+      {esq && <EsquemaConductos ducts={(() => { const fuera = new Set<string>(); p.ducts.forEach(r => { if (!r.padre && !r.continuaDe && cerr.has(r.uid) && conHijos.has(r.uid)) { fuera.add(r.uid); descendientes(p.ducts, r.uid).forEach(d => fuera.add(d)); } }); return fuera.size ? p.ducts.filter(r => !fuera.has(r.uid)) : p.ducts; })()} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
           {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)], ['Bifurcar (continuación + 2 ramales)', () => bifurcar(mn.r)], ['Trifurcar (2 ramales + continuación)', () => trifurcar(mn.r)]].map(([t, f]: any) =>
