@@ -17,6 +17,17 @@ import type { DuctRow, Dir3, TipoAire } from '../engine/types';
 
 const C = 'ducts3d' as const, VACIO: DuctRow[] = [];
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
+/** Órdenes del visor con su atajo por defecto (formato «Ctrl+Alt+Shift+tecla», tecla en minúscula) */
+export const ORDENES: [string, string, string][] = [
+  ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
+  ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
+  ['encajar', 'Encajar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
+  ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
+];
+const ATAJOS0: Record<string, string> = Object.fromEntries(ORDENES.map(([id, , k]) => [id, k]));
+const teclaDe = (e: KeyboardEvent) => { if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return ''; return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', e.key.length === 1 ? e.key.toLowerCase() : e.key].filter(Boolean).join('+'); };
+const NOMBRES: Record<string, string> = { Enter: 'Intro', Delete: 'Supr', Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ' ': 'Espacio', Backspace: 'Retroceso' };
+const nombreTecla = (k: string) => k ? k.split('+').map(x => NOMBRES[x] ?? (x.length === 1 ? x.toUpperCase() : x)).join('+') : '—';
 const num = (t: string) => { const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 const fmtQ = (q: number) => String(Math.round(q * 100) / 100);
 
@@ -91,7 +102,7 @@ export function Editor3d() {
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(false);
-  const [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(false), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
   const [gizmo, setGizmo] = useState(false), [dm, setDm] = useState(['0', '0', '0']), [anchoHD, setAnchoHD] = useState('3840'), [animando, setAnimando] = useState(false), [grabar, setGrabar] = useState(false), [hv, setHv] = useState(0);
@@ -156,20 +167,25 @@ export function Editor3d() {
     else { const ax = axOfPlane(clip.plane), L = Math.max(1e-6, ext.mx[ax] - ext.mn[ax]); setClip({ ...clip, pt: p, pos: Math.min(1, Math.max(0, (p[ax] - ext.mn[ax]) / L)) }); }
     setModo('normal');
   };
+  // Órdenes del visor y sus atajos (personalizables; se guardan en este navegador)
+  const [atajos, setAtajos] = useState<Record<string, string>>(() => { try { return { ...ATAJOS0, ...JSON.parse(localStorage.getItem('hvac.d3.atajos') || '{}') }; } catch { return { ...ATAJOS0 }; } });
+  const guardaAtajos = (a: Record<string, string>) => { setAtajos(a); try { localStorage.setItem('hvac.d3.atajos', JSON.stringify(a)); } catch { /* sin almacenamiento */ } };
+  const ke = (id: string) => nombreTecla(atajos[id] ?? '');
+  const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
+    cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); } },
+    dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
+    principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
+    planta: { f: () => apiRef.current?.vista('planta') }, alzado: { f: () => apiRef.current?.vista('alzado') }, perfil: { f: () => apiRef.current?.vista('perfil') }, iso: { f: () => apiRef.current?.vista('iso') },
+    vant: { f: () => apiRef.current?.anterior() }, vsig: { f: () => apiRef.current?.siguiente() }, arbol: { f: () => setArbol(a => !a) },
+    deshacer: { f: deshacer }, rehacer: { f: rehacer }, copiar: { f: copiar }, pegar: { f: pegar },
+    ramal: { sel: true, f: () => sel && ops.ramal(sel) }, cont: { sel: true, f: () => sel && ops.continuacion(sel) }, bif: { sel: true, f: () => sel && ops.bifurcar(sel) }, trif: { sel: true, f: () => sel && ops.trifurcar(sel) },
+    repetir: { sel: true, f: () => sel && repetir(sel) }, invertir: { sel: true, f: () => sel && invertir(sel.uid) }, editar: { sel: true, f: () => setWin(w => ({ ...w, edit: true })) }, eliminar: { sel: true, f: () => sel && eliminar(sel) },
+  };
   const acc = useRef<(e: KeyboardEvent) => void>(() => {});
   acc.current = e => {
-    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d]')) return;
-    const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, ya = () => e.preventDefault();
-    if (ctrl) { if (k === 'z') { ya(); if (e.shiftKey) rehacer(); else deshacer(); } else if (k === 'y') { ya(); rehacer(); } else if (k === 'c') { ya(); copiar(); } else if (k === 'v') { ya(); pegar(); } return; }
-    if (e.altKey) return;
-    if (k === 'escape') { setModo('normal'); setMenu(null); setMulti(new Set()); }
-    else if (k === 'd') setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')); else if (k === 'm') setModo(m => (m === 'medir' ? 'normal' : 'medir'));
-    else if (k === 'p') nuevaPrincipal();
-    else if (k === 'n') apiRef.current?.normalA(); else if (k === 'g') setGizmo(g => !g);
-    else if (k === 'f') apiRef.current?.zoomSel(); else if (k === '1') apiRef.current?.vista('planta'); else if (k === '2') apiRef.current?.vista('alzado'); else if (k === '3') apiRef.current?.vista('perfil'); else if (k === '4') apiRef.current?.vista('iso');
-    else if (!sel) return;
-    else if (k === 'r') ops.ramal(sel); else if (k === 'c') ops.continuacion(sel); else if (k === 'b') ops.bifurcar(sel); else if (k === 't') ops.trifurcar(sel); else if (k === 'e') repetir(sel); else if (k === 'i') invertir(sel.uid);
-    else if (k === 'enter') setWin(w => ({ ...w, edit: true })); else if (k === 'delete' || k === 'backspace') eliminar(sel);
+    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || captura || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d]')) return;
+    const k = teclaDe(e); if (!k) return; const id = Object.keys(atajos).find(x => atajos[x] === k) ?? (k === 'Ctrl+Shift+Z' ? 'rehacer' : k === 'Backspace' ? 'eliminar' : undefined); if (!id || !ordenes[id]) return;
+    if (ordenes[id].sel && !sel) return; e.preventDefault(); ordenes[id].f();
   };
   useEffect(() => { const f = (e: KeyboardEvent) => acc.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const tb = (id: string, txt: string, tip: string, fn: () => void, on = false, dis = false) => <Button size="small" data-testid={`tb3-${id}`} appearance={on ? 'primary' : 'secondary'} title={tip} disabled={dis} onClick={fn}>{txt}</Button>;
@@ -191,41 +207,41 @@ export function Editor3d() {
   const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
   return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 4, background: 'Canvas', color: 'CanvasText', colorScheme: 'light dark', font: '12px system-ui, "Segoe UI", sans-serif' }}>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-      {cr('ramal', 'Ramal (R)', 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramal(b))}
-      {cr('cont', 'Continuación (C)', 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
-      {cr('bif', 'Bifurcación (B)', 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
-      {cr('trif', 'Trifurcación (T)', 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
-      {tb('principal', 'Línea principal (P)', 'Nueva línea principal', nuevaPrincipal)}
+      {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramal(b))}
+      {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
+      {cr('bif', `Bifurcación (${ke('bif')})`, 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
+      {cr('trif', `Trifurcación (${ke('trif')})`, 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
+      {tb('principal', `Línea principal (${ke('principal')})`, 'Nueva línea principal', nuevaPrincipal)}
       <span style={{ width: 8 }} />
-      {cr('rep', 'Repetir tramo (E)', 'Otro tramo igual a continuación, con mismo sentido, longitud, medidas y aire', b => repetir(b))}
-      {cr('copiar', 'Copiar rama (Ctrl+C)', 'Copia el tramo con todo lo que cuelga de él', () => copiar())}
-      {tb('pegar', 'Pegar (Ctrl+V)', 'Pega la rama copiada como línea principal desplazada 500 mm', pegar)}
+      {cr('rep', `Repetir tramo (${ke('repetir')})`, 'Otro tramo igual a continuación, con mismo sentido, longitud, medidas y aire', b => repetir(b))}
+      {cr('copiar', `Copiar rama (${ke('copiar')})`, 'Copia el tramo con todo lo que cuelga de él', () => copiar())}
+      {tb('pegar', `Pegar (${ke('pegar')})`, 'Pega la rama copiada como línea principal desplazada 500 mm', pegar)}
       {cr('espejo', 'Duplicar en espejo', 'Copia la rama simétrica respecto al plano XZ (Y → −Y)', () => espejo())}
       <span style={{ width: 8 }} />
-      {cr('editar', 'Editar tramo (Intro)', 'Abre la ventana de edición del tramo (también doble clic sobre el tramo)', () => setWin(w => ({ ...w, edit: true })))}
-      {cr('invertir', 'Invertir flecha (I)', 'Invierte el sentido de la flecha del aire (también doble clic sobre la flecha)', b => invertir(b.uid))}
+      {cr('editar', `Editar tramo (${ke('editar')})`, 'Abre la ventana de edición del tramo (también doble clic sobre el tramo)', () => setWin(w => ({ ...w, edit: true })))}
+      {cr('invertir', `Invertir flecha (${ke('invertir')})`, 'Invierte el sentido de la flecha del aire (también doble clic sobre la flecha)', b => invertir(b.uid))}
     </div>
     <div data-testid="tb3" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
       {tb('encajar', 'Encajar', 'Encuadra toda la red en la pantalla', () => setAjuste(n => n + 1))}
-      {tb('planta', 'Planta (1)', 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', 'Alzado (2)', 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', 'Perfil (3)', 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', 'Iso (4)', 'Vista isométrica', () => apiRef.current?.vista('iso'))}
-      {tb('zoomsel', 'Zoom selección (F)', 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
-      {tb('normal', 'Normal a (N)', 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
-      {tb('dibujo', 'Dibujar (D)', 'Arrastra desde un tramo para crear un ramal con sentido y longitud. Shift: plano vertical', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
-      {tb('medir', 'Medir (M)', 'Mide la distancia entre dos puntos', () => setModo(m => (m === 'medir' ? 'normal' : 'medir')), modo === 'medir')}
+      {tb('planta', `Planta (${ke('planta')})`, 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', `Alzado (${ke('alzado')})`, 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', `Perfil (${ke('perfil')})`, 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', `Iso (${ke('iso')})`, 'Vista isométrica', () => apiRef.current?.vista('iso'))}
+      {tb('zoomsel', `Zoom selección (${ke('zoomsel')})`, 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
+      {tb('normal', `Normal a (${ke('normal')})`, 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
+      {tb('dibujo', `Dibujar (${ke('dibujar')})`, 'Arrastra desde un tramo para crear un ramal con sentido y longitud. Shift: plano vertical', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
+      {tb('medir', `Medir (${ke('medir')})`, 'Mide la distancia entre dos puntos', () => setModo(m => (m === 'medir' ? 'normal' : 'medir')), modo === 'medir')}
       {tb('cotas', 'Cotas', 'Muestra la longitud de cada tramo, editable', () => setCotas(c => !c), cotas)}
       {tb('corte', 'Corte', 'Modo de recorte: oculta un lado de un plano para ver el interior', () => { setClip(c => (c ? null : { ...CLIP0 })); setModo('normal'); }, !!clip)}
       {tb('vista', 'Vista…', 'Malla, color, filtros y transparencia', () => setWin(w => ({ ...w, vista: !w.vista })), win.vista)}
       {tb('avisos', `Avisos (${avisos.length})`, 'Lista de avisos de la red', () => setWin(w => ({ ...w, avisos: !w.avisos })), win.avisos)}
       {tb('arbol', 'Árbol', 'Muestra u oculta el árbol de la red', () => setArbol(a => !a), arbol)}
-      {tb('mover', 'Mover (G)', 'Manipulador para mover la línea principal del tramo seleccionado, con valores numéricos y giros de 90°', () => { setGizmo(g => !g); setWin(w => ({ ...w, mover: !gizmo })); }, gizmo, !sel)}
+      {tb('mover', `Mover (${ke('mover')})`, 'Manipulador para mover la línea principal del tramo seleccionado, con valores numéricos y giros de 90°', () => { setGizmo(g => !g); setWin(w => ({ ...w, mover: !gizmo })); }, gizmo, !sel)}
       {tb('captura', 'Captura / Animar', 'Captura de alta resolución y animación de cámara (órbita o recorrido), con vídeo opcional', () => setWin(w => ({ ...w, captura: !w.captura })), win.captura)}
+      {tb('atajos', 'Atajos…', 'Personalizar los atajos de teclado del visor', () => setWin(w => ({ ...w, atajos: !w.atajos })), win.atajos)}
       {tb('historial', 'Historial', 'Lista de cambios: salta a cualquier paso anterior', () => setWin(w => ({ ...w, historial: !w.historial })), win.historial)}
-      {tb('undo', '↶ Deshacer', 'Ctrl+Z', deshacer)}{tb('redo', '↷ Rehacer', 'Ctrl+Y', rehacer)}
+      {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
       {tb('pdf', 'PDF 3D', 'Exporta la vista actual con leyenda y la tabla de tramos', pdf)}
     </div>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-      {arbol && <div data-testid="ed3-arbol" style={{ width: 190, flexShrink: 0, overflow: 'auto', borderRight: '1px solid GrayText', paddingRight: 4 }}><div style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 4px' }}>Árbol de la red</div>{arb}<Text size={100} style={{ opacity: 0.7, display: 'block', marginTop: 6 }}>Ctrl+clic: selección múltiple</Text></div>}
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })}
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 8, top: 8, zIndex: 6, width: 210, maxHeight: 'calc(100% - 140px)', overflow: 'auto', background: 'color-mix(in srgb, Canvas 82%, transparent)', color: 'CanvasText', border: '1px solid rgba(128,128,128,.55)', borderRadius: 6, boxShadow: '0 2px 10px rgba(0,0,0,.25)', padding: '4px 6px', backdropFilter: 'blur(2px)' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: 13, margin: '0 0 4px', borderBottom: '1px solid rgba(128,128,128,.4)' }}><span>▾ Árbol de la red</span><span title="Ocultar el árbol" onClick={() => setArbol(false)} style={{ cursor: 'pointer', fontWeight: 400 }}>✕</span></div>{arb}<Text size={100} style={{ opacity: 0.7, display: 'block', marginTop: 6 }}>Ctrl+clic: selección múltiple</Text></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })}
         colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
@@ -302,6 +318,18 @@ export function Editor3d() {
         {j === 0 ? 'Estado inicial' : `Paso ${j}: ${resumen(todo[j - 1], rows)}`}{j === cur ? '  ◀ actual' : ''}</div>)}</div>
       <Text size={100} style={{ display: 'block', opacity: 0.7, marginTop: 4 }}>Pulsa un paso para volver a ese estado (los posteriores se pueden rehacer).</Text>
     </Flotante>; })()}
+    {win.atajos && <Flotante id="ed3-atajos" titulo="Atajos de teclado" x={Math.max(10, window.innerWidth / 2 - 220)} y={110} ancho={440} onClose={() => { setCaptura(null); setWin(w => ({ ...w, atajos: false })); }}
+      extra={<Button size="small" data-testid="ed3-atajos-reset" onClick={() => guardaAtajos({ ...ATAJOS0 })}>Restablecer todos</Button>}>
+      <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Pulsa el atajo de una orden y luego la nueva combinación (Esc cancela, Supr lo deja sin atajo).</Text>
+      {msgAtajo && <div data-testid="ed3-atajos-msg" style={{ color: '#d32f2f', fontSize: 12, marginBottom: 4 }}>{msgAtajo}</div>}
+      <div style={{ maxHeight: 360, overflow: 'auto' }}>{ORDENES.map(([id, nombre, def]) => <div key={id} style={{ ...fila, justifyContent: 'space-between' }}>
+        <span>{nombre}</span>
+        <span><Button size="small" data-testid={`ed3-atajo-${id}`} appearance={captura === id ? 'primary' : 'secondary'} style={{ minWidth: 110 }} title="Cambiar atajo" onClick={() => { setMsgAtajo(''); setCaptura(id); }}
+          onKeyDown={e => { if (captura !== id) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { setCaptura(null); return; } if (e.key === 'Delete') { guardaAtajos({ ...atajos, [id]: '' }); setCaptura(null); return; }
+            const k = teclaDe(e.nativeEvent); if (!k) return; const otro = ORDENES.find(([o]) => o !== id && atajos[o] === k); if (otro) { setMsgAtajo(`«${nombreTecla(k)}» ya se usa en «${otro[1]}». Quítalo allí primero.`); return; } guardaAtajos({ ...atajos, [id]: k }); setCaptura(null); }}
+          onBlur={() => setCaptura(c => (c === id ? null : c))}>{captura === id ? 'Pulsa una tecla…' : nombreTecla(atajos[id])}</Button>
+          {atajos[id] !== def && <Button size="small" title="Valor por defecto" data-testid={`ed3-atajo-reset-${id}`} onClick={() => guardaAtajos({ ...atajos, [id]: def })}>↺</Button>}</span></div>)}</div>
+    </Flotante>}
     {win.avisos && <Flotante id="ed3-avisos" titulo={`Avisos (${avisos.length})`} x={window.innerWidth - 420} y={130} ancho={380} onClose={() => setWin(w => ({ ...w, avisos: false }))}>
       {avisos.length ? avisos.map((a, i) => <div key={i} data-testid="ed3-aviso" onClick={() => clic(a.uid)} style={{ fontSize: 12, cursor: 'pointer', margin: '3px 0', color: '#d32f2f' }}>{D.find(r => r.uid === a.uid)?.codigo}: {a.texto}</div>) : <Text size={200}>Sin avisos</Text>}
     </Flotante>}
