@@ -16,6 +16,8 @@ import { SECCIONES } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { Ventana3d } from './Ventana3d';
+import { crearOps } from './opsDuctos';
+import { DialogoDir3d } from './Editor3d';
 import { layout3d, DIRS, dirPorDefecto, nombreDir } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
@@ -102,40 +104,12 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
   const [foco, setFoco] = useState<string | null>(null);
   useEffect(() => { if (foco) { const el = document.getElementById('ln-' + foco) as HTMLInputElement | null; if (el) { el.focus(); el.select(); setFoco(null); } } }, [foco, D]);
   const [cola3d, setCola3d] = useState<string[]>([]); const [v3d, setV3d] = useState(false);
-  const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
-    const antes = new Set(ductosAhora().map(r => r.uid)); add(C, at);
-    const nueva = ductosAhora().find(r => !antes.has(r.uid)); if (nueva) { update(C, nueva.uid, patch); setSelected(C, nueva.uid); if (modo3d) setCola3d(c => [...c, nueva.uid]); else setFoco(nueva.uid); }
-  };
-  const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo } : {});
-  // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.
-  const heredarCont = (b: DuctRow) => ({ ...heredar(b), velTeorica: b.velTeorica ?? null, dhDiagrama: b.dhDiagrama ?? null, plenum: b.plenum, elemento: b.elemento, funcional: b.funcional, detalle: b.detalle, soportado: b.soportado });
-  const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(D, base.uid); const ult = ds.length ? D.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(D, nv), eCaudal: q, ...heredar(base) }); };
-  // La continuación (2B → 2BC) se coloca justo debajo de su tramo, no al final de la tabla ni tras sus ramales.
-  const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(D, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) }); };
-  /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
-  /** Trifurcación: del tramo salen dos ramales distintos y una tercera salida que es su continuación (3B → 3BC); el caudal se reparte a tercios y el tramo suma las tres salidas. */
-  const trifurcar = (base: DuctRow | undefined = sel) => {
-    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, t = q != null ? red(q / 3) : null;
-    const antes = new Set(ductosAhora().map(r => r.uid)); continuacion(base);
-    const c = ductosAhora().find(r => !antes.has(r.uid)); // la continuación lleva el resto, de modo que las tres salidas suman exactamente el caudal del tramo
-    if (c && q != null) update(C, c.uid, { eCaudal: red(q - 2 * (t as number)) });
-    for (let k = 0; k < 2; k++) {
-      const P = ductosAhora(); const b = P.find(r => r.uid === base.uid)!; const nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1; const ds = descendientes(P, b.uid);
-      const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b;
-      crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b) });
-    }
-  };
-  const bifurcar = (base: DuctRow | undefined = sel) => {
-    if (!base) return; const q = base.eCaudal ?? null; const antes = new Set(ductosAhora().map(r => r.uid));
-    continuacion(base);
-    const cont = ductosAhora().find(r => !antes.has(r.uid)); if (!cont) return;
-    update(C, cont.uid, { bifurca: true });
-    for (let k = 0; k < 2; k++) {
-      const P = ductosAhora(); const nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1; const ds = descendientes(P, cont.uid);
-      const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
-      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
-    }
-  };
+  const ops = useMemo(() => crearOps(C, uid => { if (modo3d) setCola3d(c => [...c, uid]); else setFoco(uid); }), [C, modo3d]); // eslint-disable-line react-hooks/exhaustive-deps
+  const crear = ops.crear, heredar = ops.heredar, heredarCont = ops.heredarCont;
+  const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => ops.ramal(base, nombre, q);
+  const continuacion = (base: DuctRow | undefined = sel) => ops.continuacion(base);
+  const trifurcar = (base: DuctRow | undefined = sel) => ops.trifurcar(base);
+  const bifurcar = (base: DuctRow | undefined = sel) => ops.bifurcar(base);
   /** Cambia el caudal de una línea. Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos (ver normalizarDuctos), de modo que al cambiar uno el total sube por todos sus ancestros. */
   const setCaudal = (id: string, v: number | null) => { update(C, id, { eCaudal: v }); };
   /** Arrastrar y soltar en el árbol: mueve un tramo con todo lo que cuelga de él y recodifica los Nº de posición según el nuevo nivel. */
@@ -325,32 +299,12 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
         onSave={patch => { const cambia = (patch.padre ?? null) !== (r.padre ?? null); const { padre, ...resto } = patch; update(C, r.uid, resto); if (cambia) mover(r.uid, padre ?? null, padre ? 'dentro' : 'principal'); setDlg(null); }} />; })()}
     </div>
     </div>
-    {modo3d && v3d && <Ventana3d tramos={tramos3d} etiquetas={etq3d} seleccionado={selected[C] ?? null} onSelect={u => setSelected(C, u)} sel={sel ?? null} onDir={(uid, dir) => update(C, uid, { dir })} onClose={() => setV3d(false)} />}
+    {modo3d && v3d && <Ventana3d onClose={() => setV3d(false)} />}
     {modo3d && cola3d.length > 0 && (() => { const r = D.find(x => x.uid === cola3d[0]); if (!r) { queueMicrotask(() => setCola3d(c => c.slice(1))); return null; }
       const base = D.find(x => x.uid === (r.continuaDe || r.padre)); const principal = !r.padre && !r.continuaDe; const ult = [...D].reverse().find(x => x.uid !== r.uid && !x.padre && !x.continuaDe);
       return <DialogoDir3d key={r.uid} r={r} principal={principal} dirIni={r.dir ?? dirPorDefecto(base, !!r.continuaDe)} xyzIni={[r.x0 ?? ult?.x0 ?? 0, r.y0 ?? ult?.y0 ?? 0, r.z0 ?? ult?.z0 ?? 0]}
         onOk={patch => { update(C, r.uid, patch); setCola3d(c => c.slice(1)); }} onSaltar={() => { update(C, r.uid, { dir: r.dir ?? dirPorDefecto(base, !!r.continuaDe) }); setCola3d(c => c.slice(1)); }} />; })()}
   </>);
-}
-
-/** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
-function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar }: { r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
-  const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
-  const num = (t: string) => { const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? n : 0; };
-  const ok = () => onOk({ dir, longitud: num(lon) > 0 ? num(lon) : 1000, ...(principal ? { x0: num(xyz[0]), y0: num(xyz[1]), z0: num(xyz[2]) } : {}) });
-  const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1150, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
-    onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
-    <div style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 430, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>{principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal'} {r.codigo}</Subtitle2>
-      {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
-        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
-      <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => <Button key={x.d} data-testid={`d3-dir-${x.d}`} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>)}</div></div>
-      <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onSaltar}>Más tarde</Button><Button appearance="primary" data-testid="d3-ok" onClick={ok}>Aceptar</Button></div>
-    </div>
-  </div>;
 }
 
 /** Panel con lo que la importación no ha entendido (filas omitidas y avisos), en vez de ignorarlo en silencio. */
