@@ -179,11 +179,19 @@ export function Editor3d() {
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [rueda, setRueda] = useState<{ uid: string; x: number; y: number } | null>(null), [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
-  const eliminar = (r: DuctRow) => {
-    const ds = descendientes(D, r.uid);
-    if (!window.confirm(`Se eliminará el tramo ${r.codigo ?? ''} ${r.linea ?? ''}${ds.length ? ` y sus ${ds.length} ramales/continuaciones dependientes` : ''}. ¿Continuar?`)) return;
-    const st = useStore.getState(); [...ds, r.uid].forEach(u => st.remove(C, u)); st.setSelected(C, null);
+  /** Ventana movible "Eliminar": elemento (deja el resto en su sitio) o tramo completo (con lo que cuelga). */
+  const [elim, setElim] = useState<{ uid: string } | null>(null);
+  const eliminar = (r: DuctRow) => setElim({ uid: r.uid });
+  const elimElemento = (r: DuctRow) => {
+    const st = useStore.getState(), rows = st.project[C] ?? VACIO, L = layout3d(rows);
+    // Los hijos (ramales/continuaciones) pasan a líneas independientes en su posición actual, para poder recolocarlos después
+    rows.filter(h => h.padre === r.uid || h.continuaDe === r.uid).forEach(h => {
+      const t = L.get(h.uid); if (!t) return;
+      st.update(C, h.uid, { padre: null, continuaDe: null, x0: Math.round(t.p0[0]), y0: Math.round(t.p0[1]), z0: Math.round(t.p0[2]), dir: t.dir, dirV: t.libre ? t.v : null });
+    });
+    st.remove(C, r.uid); st.setSelected(C, null); setElim(null);
   };
+  const elimTramo = (r: DuctRow) => { const st = useStore.getState(); [...descendientes(D, r.uid), r.uid].forEach(u => st.remove(C, u)); st.setSelected(C, null); setElim(null); };
   /** Continuación con otro tipo de conducto: crea la continuación y le pone el tipo elegido (con medidas por defecto si no las tiene). */
   const contConTipo = (b: DuctRow, forma: NonNullable<DuctRow['forma']>) => {
     const antes = new Set((useStore.getState().project[C] ?? VACIO).map(r => r.uid)); ops.continuacion(b);
@@ -362,6 +370,13 @@ export function Editor3d() {
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} />{aviso3 && <div data-testid="msg3d" onClick={() => setAviso3('')} title="Clic para cerrar" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 8, background: 'rgba(30,30,30,.92)', color: '#fff', fontSize: 12, padding: '6px 12px', borderRadius: 6, maxWidth: '70%', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{aviso3}</div>}</div>
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
+    {elim && (() => { const r = D.find(x => x.uid === elim.uid); if (!r) return null; const ds = descendientes(D, r.uid); return <Flotante id="ed3-elim" titulo={`Eliminar · tramo ${r.codigo ?? ''} ${r.linea ?? ''}`} x={Math.max(10, window.innerWidth / 2 - 170)} y={140} ancho={340} onClose={() => setElim(null)}>
+      <div style={{ fontSize: 12, marginBottom: 8 }}>{ds.length ? `Del tramo cuelgan ${ds.length} ramales/continuaciones.` : 'El tramo no tiene nada colgando.'} Puede mover esta ventana por el área gráfica.</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <button data-testid="ed3-elim-elem" onClick={() => elimElemento(r)} style={{ padding: '6px 8px', textAlign: 'left' }}><b>Eliminar elemento</b><br /><span style={{ fontSize: 11 }}>{ds.length ? 'Solo este tramo; el resto queda en su sitio como líneas sueltas (recolocables con Mover G).' : 'Solo este tramo.'}</span></button>
+        <button data-testid="ed3-elim-tramo" onClick={() => elimTramo(r)} style={{ padding: '6px 8px', textAlign: 'left', color: '#c62828' }}><b>Eliminar tramo</b><br /><span style={{ fontSize: 11 }}>{ds.length ? `Este tramo y sus ${ds.length} dependientes.` : 'Este tramo.'}</span></button>
+        <button onClick={() => setElim(null)} style={{ padding: '4px 8px' }}>Cancelar</button>
+      </div></Flotante>; })()}
     {win.edit && <Flotante id="ed3-win" titulo={sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''}` : 'Editar tramo'} x={window.innerWidth - 350} y={110} ancho={330} onClose={() => setWin(w => ({ ...w, edit: false }))}
       extra={sel && <Button size="small" data-testid="ed3-ficha" onClick={() => setDlg({ uid: sel.uid, k: 'editar' })} title="Abre la ficha completa del tramo">Ficha completa…</Button>}>
       {!sel ? <Text size={200}>Selecciona un tramo en el visor (la ventana sigue a la selección).</Text> : <>
