@@ -298,8 +298,9 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     {modo3d && v3d && <Ventana3d onClose={() => setV3d(false)} />}
     {modo3d && cola3d.length > 0 && (() => { const r = D.find(x => x.uid === cola3d[0]); if (!r) { queueMicrotask(() => setCola3d(c => c.slice(1))); return null; }
       const base = D.find(x => x.uid === (r.continuaDe || r.padre)); const principal = !r.padre && !r.continuaDe; const ult = [...D].reverse().find(x => x.uid !== r.uid && !x.padre && !x.continuaDe);
-      return <DialogoDir3d key={r.uid} r={r} principal={principal} dirIni={r.dir ?? dirPorDefecto(base, !!r.continuaDe)} xyzIni={[r.x0 ?? ult?.x0 ?? 0, r.y0 ?? ult?.y0 ?? 0, r.z0 ?? ult?.z0 ?? 0]}
-        onOk={patch => { update(C, r.uid, patch); setCola3d(c => c.slice(1)); }} onSaltar={() => { update(C, r.uid, { dir: r.dir ?? dirPorDefecto(base, !!r.continuaDe) }); setCola3d(c => c.slice(1)); }} />; })()}
+      const tb = base ? tramos3d.find(x => x.uid === base.uid) : undefined, vb = r.continuaDe && !r.dir && tb?.libre ? tb.v : null;
+      return <DialogoDir3d key={r.uid} r={r} principal={principal} vIni={vb} dirIni={r.dir ?? dirPorDefecto(base, !!r.continuaDe)} xyzIni={[r.x0 ?? ult?.x0 ?? 0, r.y0 ?? ult?.y0 ?? 0, r.z0 ?? ult?.z0 ?? 0]}
+        onOk={patch => { update(C, r.uid, patch); setCola3d(c => c.slice(1)); }} onSaltar={() => { update(C, r.uid, { dir: r.dir ?? dirPorDefecto(base, !!r.continuaDe), ...(vb ? { dirV: vb } : {}) }); setCola3d(c => c.slice(1)); }} />; })()}
   </>);
 }
 

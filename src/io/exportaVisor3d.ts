@@ -25,7 +25,7 @@ export function exportarVisor3d(v: Visor3dPdf) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Tramos', mg, 12);
   const cuerpo = v.filas.map(r => {
     const t = v.tramos.get(r.uid), n = nomenclatura(r.linea), dim = !t ? '' : t.forma === 'circ' ? `Ø${t.d}` : `${t.a}x${t.h}`;
-    return [r.codigo ?? '', r.linea ?? '', n.servicio ? nombreServicio(n.servicio) : '', infoAire(r.aire).nombre, r.forma ?? '', dim, t ? String(t.pared) : '', t ? String(Math.round(t.long)) : '', r.dir ?? t?.dir ?? '', t ? `${Math.round(t.p0[0])}, ${Math.round(t.p0[1])}, ${Math.round(t.p0[2])}` : '', t ? `${Math.round(t.p1[0])}, ${Math.round(t.p1[1])}, ${Math.round(t.p1[2])}` : ''];
+    return [r.codigo ?? '', r.linea ?? '', n.servicio ? nombreServicio(n.servicio) : '', infoAire(r.aire).nombre, r.forma ?? '', dim, t ? String(t.pared) : '', t ? String(Math.round(t.long)) : '', t?.libre ? `Libre (${t.v.map(c => Math.round(c * 1000) / 1000).join(', ')})` : r.dir ?? t?.dir ?? '', t ? `${Math.round(t.p0[0])}, ${Math.round(t.p0[1])}, ${Math.round(t.p0[2])}` : '', t ? `${Math.round(t.p1[0])}, ${Math.round(t.p1[1])}, ${Math.round(t.p1[2])}` : ''];
   });
   autoTable(doc, { startY: 16, head: [['Cód.', 'Línea', 'Servicio', 'Aire', 'Tipo', 'Medidas (mm)', 'Espesor', 'Long. (mm)', 'Sentido', 'Inicio X,Y,Z', 'Final X,Y,Z']], body: cuerpo, theme: 'grid', styles: { fontSize: 7.5, cellPadding: 1 }, headStyles: { fillColor: [60, 60, 60] }, margin: { left: mg, right: mg } });
   if (v.avisos.length) {

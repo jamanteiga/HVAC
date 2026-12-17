@@ -2,6 +2,7 @@ import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3 } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
+import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
 export type Colec = 'ducts' | 'ducts3d';
@@ -58,12 +59,36 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
       const nueva = filas().find(x => !antes.has(x.uid)); if (!nueva) continue; map.set(r.uid, nueva.uid);
       const { uid: _u, id: _i, codigo: _c, padre: _p, continuaDe: _cd, hist: _h, notas: _n, ...resto } = r as DuctRow & { hist?: unknown }; void _u; void _i; void _c; void _p; void _cd; void _h; void _n;
       const pl = op.plano ?? (op.espejo ? { eje: 'y' as const, pos: 0 } : null), k = pl ? 'xyz'.indexOf(pl.eje) : -1, flip = (d: Dir3): Dir3 => (k >= 0 && d[1] === pl!.eje.toUpperCase() ? ((d[0] === '+' ? '-' : '+') + d[1]) as Dir3 : d);
-      const patch: Partial<DuctRow> = { ...resto, dir: flip(t.dir) };
+      const patch: Partial<DuctRow> = { ...resto, dir: flip(t.dir), dirV: t.libre ? (k >= 0 ? t.v.map((c, i) => (i === k ? -c : c)) as [number, number, number] : t.v) : null };
       if (r.uid === raiz) { primero = nueva.uid; Object.assign(patch, { codigo: nuevaLinea(filas(), 1), padre: null, continuaDe: null, x0: (k === 0 ? 2 * pl!.pos - t.p0[0] : t.p0[0]) + (op.dx ?? 0), y0: (k === 1 ? 2 * pl!.pos - t.p0[1] : t.p0[1]) + (op.dy ?? 0), z0: (k === 2 ? 2 * pl!.pos - t.p0[2] : t.p0[2]) + (op.dz ?? 0) }); }
       useStore.getState().update(C, nueva.uid, patch);
     }
     if (primero) useStore.getState().setSelected(C, primero);
     return primero;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama };
+  /** Parte el tramo a d mm de su inicio. La pieza nueva es continuación suya, con las mismas medidas, y recibe lo que colgaba del final. Devuelve el motivo si no se puede. */
+  const partir = (uid: string, d: number): string | null => {
+    const D = filas(), lay = layout3d(D), plan = planPartir(D, lay, uid, d); if (typeof plan === 'string') return plan;
+    const r = D.find(x => x.uid === uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
+    const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza nueva';
+    const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, t = lay.get(uid)!;
+    const st = useStore.getState();
+    st.update(C, n.uid, { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: plan.longB, dir: t.dir, dirV: t.libre ? t.v : null, notas: plan.notasB.length ? plan.notasB : undefined });
+    st.update(C, uid, { longitud: plan.longA, terminal: undefined, termCuello: undefined, notas: plan.notasA.length ? plan.notasA : undefined });
+    for (const m of plan.mover) st.update(C, m.uid, { [m.campo]: n.uid });
+    st.setSelected(C, n.uid); return null;
+  };
+  /** Une el tramo con su continuación (o con su origen, si es continuación). Devuelve el motivo si no se puede. */
+  const unir = (uid: string): string | null => {
+    const D = filas(), lay = layout3d(D), pl = planUnir(D, lay, uid); if (typeof pl === 'string') return pl;
+    const { parches, eliminar } = aplicaUnir(D, lay, pl.a, pl.b), st = useStore.getState();
+    for (const [u, p] of Object.entries(parches)) st.update(C, u, p as Record<string, unknown>);
+    st.remove(C, eliminar); st.setSelected(C, pl.a); return null;
+  };
+  /** Desplaza el cuerpo de un tramo por un eje (0 = X, 1 = Y, 2 = Z) y estira los vecinos. Devuelve el motivo si no se puede. */
+  const arrastrar = (uid: string, k: number, delta: number): string | null => {
+    const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
+    const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
+  };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar };
 }

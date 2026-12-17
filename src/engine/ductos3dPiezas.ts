@@ -33,7 +33,7 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
       }
     } else { // derivaciones: los ramales perpendiculares a la continuación arrancan en su pared
       const paso = cs.find(x => x.cont === A.uid); if (!paso) continue; const uC = dirV(paso), rC = tam(paso) / 2;
-      for (const r of cs) if (r !== paso && Math.abs(dot(dirV(r), uC)) < 0.7) trim.get(r.uid)![0] += rC;
+      for (const r of cs) if (r !== paso) { const cd = Math.abs(dot(dirV(r), uC)); if (cd < 0.7) trim.get(r.uid)![0] += rC / Math.max(0.5, Math.sqrt(1 - cd * cd)); } // en ramales oblicuos el recorte crece como 1/sen(ángulo)
     }
   }
   return { trim, codos, reductores };

@@ -66,6 +66,7 @@ export interface DuctRow {
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire
   /** Ductos 3D: notas de revisión ancladas al tramo (t = posición 0…1 entre su inicio y su final) */ notas?: { id: string; t: number; texto: string; estado: 'abierta' | 'resuelta'; fecha: string }[];
   espesor3d?: number;                           // Ductos 3D: espesor de chapa (mm) para dibujar el conducto hueco; en espiro lo da el diámetro
+  dirV?: [number, number, number] | null;       // Ductos 3D: sentido libre (vector unitario); si existe, manda sobre `dir`, que guarda el eje más cercano
   dir?: Dir3;                                   // Ductos 3D: sentido del tramo desde su origen (proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z)
   x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }

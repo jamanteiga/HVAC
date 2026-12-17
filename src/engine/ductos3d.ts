@@ -8,6 +8,17 @@ export const DIRS: { d: Dir3; nombre: string; v: [number, number, number] }[] = 
   { d: '+Z', nombre: 'Arriba (+Z)', v: [0, 0, 1] }, { d: '-Z', nombre: 'Abajo (−Z)', v: [0, 0, -1] },
 ];
 export const vecDir = (d: Dir3 | undefined): [number, number, number] => DIRS.find(x => x.d === d)?.v ?? [1, 0, 0];
+/** Vector unitario válido (o null) */
+export function unitario(v: readonly number[] | null | undefined): [number, number, number] | null {
+  if (!v || v.length !== 3 || v.some(x => !Number.isFinite(x))) return null; const n = Math.hypot(v[0], v[1], v[2]); return n < 1e-9 ? null : [v[0] / n, v[1] / n, v[2] / n];
+}
+/** Eje (sentido de la nave) más cercano a un vector */
+export function ejeCercano(v: readonly number[]): Dir3 { const a = [Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2])], k = a.indexOf(Math.max(...a)); return ((v[k] >= 0 ? '+' : '-') + 'XYZ'[k]) as Dir3; }
+/** Vector a partir de acimut (0° = +X, 90° = +Y babor) y elevación (+90° = arriba), en grados */
+export function vectorAE(az: number, el: number): [number, number, number] { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; }
+export function aeDeVector(v: readonly number[]): { az: number; el: number } { return { az: Math.atan2(v[1], v[0]) * 180 / Math.PI, el: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI }; }
+/** Si el vector coincide con un eje (tolerancia 0,05°) devuelve ese sentido; si no, null (sentido libre) */
+export function comoEje(v: readonly number[]): Dir3 | null { const u = unitario(v); if (!u) return null; const d = ejeCercano(u), e = vecDir(d); return u[0] * e[0] + u[1] * e[1] + u[2] * e[2] > Math.cos(0.05 * Math.PI / 180) ? d : null; }
 export const nombreDir = (d: Dir3 | undefined) => DIRS.find(x => x.d === d)?.nombre ?? DIRS[0].nombre;
 
 /** Clases de conducto según el aire. `haciaFin`: el aire va del origen del tramo a su final (impulsión y ventilación natural); el resto (retorno, extracción, desenfumaje) va hacia el origen, es decir, hacia el equipo. */
@@ -26,7 +37,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -48,13 +59,13 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
   const calc = (r: DuctRow): Tramo3d => {
     const hecho = out.get(r.uid); if (hecho) return hecho;
     const origen = r.continuaDe && por.has(r.continuaDe) ? por.get(r.continuaDe)! : r.padre && por.has(r.padre) ? por.get(r.padre)! : null;
-    let p0: [number, number, number], dir: Dir3 = r.dir ?? '+X';
+    let p0: [number, number, number], dir: Dir3 = r.dir ?? '+X', heredaV: [number, number, number] | null = null;
     if (origen && !en.has(origen.uid)) {
-      en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; if (!r.dir && r.continuaDe) dir = o.dir;
+      en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; if (!r.dir && !r.dirV && r.continuaDe) { dir = o.dir; if (o.libre) heredaV = o.v; }
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
-    const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const v = vecDir(dir);
+    const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
-    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null };
+    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null };
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;
@@ -117,10 +128,14 @@ export function raizDe(D: DuctRow[], uid: string): DuctRow | undefined {
   let r = D.find(x => x.uid === uid), n = 0; while (r && (r.padre || r.continuaDe) && n++ < 1000) { const up = r.continuaDe || r.padre; const p = D.find(x => x.uid === up); if (!p) break; r = p; } return r;
 }
 /** Giro de la rama completa (línea principal y todo lo que cuelga) alrededor de uno de los ejes del origen de la línea, en múltiplos de 90°. Devuelve el parche {uid: {dir}} de cada tramo. */
-export function giroRama(D: DuctRow[], raiz: string, eje: 'x' | 'y' | 'z', grados: number): Record<string, { dir: Dir3 }> {
+export function giroRama(D: DuctRow[], raiz: string, eje: 'x' | 'y' | 'z', grados: number): Record<string, { dir: Dir3; dirV?: [number, number, number] | null }> {
   const lay = layout3d(D), ids = new Set<string>([raiz]); let ch = true; while (ch) { ch = false; for (const r of D) { const up = r.continuaDe || r.padre; if (up && ids.has(up) && !ids.has(r.uid)) { ids.add(r.uid); ch = true; } } }
-  const k = ((Math.round(grados / 90) % 4) + 4) % 4, out: Record<string, { dir: Dir3 }> = {};
+  const k = ((Math.round(grados / 90) % 4) + 4) % 4, out: Record<string, { dir: Dir3; dirV?: [number, number, number] | null }> = {};
   const rot = (v: [number, number, number]): [number, number, number] => { let [x, y, z] = v; for (let i = 0; i < k; i++) { if (eje === 'z') [x, y] = [-y, x]; else if (eje === 'x') [y, z] = [-z, y]; else [z, x] = [-x, z]; } return [x, y, z]; };
-  for (const u of ids) { const t = lay.get(u); if (!t) continue; const v = DIRS.find(d => d.d === t.dir)!.v, w = rot(v as [number, number, number]), nd = DIRS.find(d => d.v[0] === w[0] && d.v[1] === w[1] && d.v[2] === w[2]); if (nd) out[u] = { dir: nd.d }; }
+  for (const u of ids) {
+    const t = lay.get(u); if (!t) continue;
+    if (t.libre) { const w = rot(t.v), nd = ejeCercano(w); out[u] = { dir: nd, dirV: w }; continue; }
+    const v = DIRS.find(d => d.d === t.dir)!.v, w = rot(v as [number, number, number]), nd = DIRS.find(d => d.v[0] === w[0] && d.v[1] === w[1] && d.v[2] === w[2]); if (nd) out[u] = { dir: nd.d };
+  }
   return out;
 }

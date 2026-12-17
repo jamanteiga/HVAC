@@ -8,7 +8,8 @@ import type { Conexion } from './spacemouse';
 import type { Preset } from './geo3d';
 import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
-import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama } from '../engine/ductos3d';
+import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama, vectorAE, aeDeVector, comoEje, ejeCercano } from '../engine/ductos3d';
+import { ejesArrastre, longHasta } from '../engine/ductos3dEdit';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -22,7 +23,7 @@ const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 
 /** Órdenes del visor con su atajo por defecto (formato «Ctrl+Alt+Shift+tecla», tecla en minúscula) */
 export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
-  ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
+  ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['angulo', 'Ángulo: ortogonal / libre', 'l'], ['partir', 'Partir tramo', 'x'], ['unir', 'Unir tramos', 'u'], ['recortar', 'Recortar / extender hasta otro tramo', 'q'], ['arrastrar', 'Arrastrar tramo', 'w'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
   ['encajar', 'Ajustar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
   ['nota', 'Añadir nota de revisión', 'o'], ['notas', 'Lista de notas', ''], ['matriz', 'Matriz / simetría', ''],
   ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
@@ -59,10 +60,10 @@ function Flotante({ id, titulo, x, y, ancho = 320, onClose, children, extra }: {
 const fila: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }, lab: React.CSSProperties = { width: 104, flexShrink: 0 };
 
 /** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
-export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo }: { titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
+export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo, vIni }: { /** sentido libre de partida: se conserva si no se cambia el sentido */ vIni?: [number, number, number] | null; titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
   const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
   const n0 = (t: string) => { const n = num(t); return Number.isFinite(n) ? n : 0; };
-  const ok = () => onOk({ dir, longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}) });
+  const ok = () => onOk({ dir, ...(dir === dirIni ? (vIni ? { dirV: vIni } : {}) : { dirV: null }), longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}) });
   const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
     onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
@@ -79,9 +80,9 @@ export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, tit
 }
 
 /** Casilla numérica que confirma al salir o con Intro (Esc devuelve el valor anterior). */
-function Campo({ id, etiqueta, valor, onCommit, unidad = 'mm', ayuda }: { id: string; etiqueta: string; valor: number | null | undefined; onCommit: (v: number) => void; unidad?: string; ayuda?: string }) {
+function Campo({ id, etiqueta, valor, onCommit, unidad = 'mm', ayuda, neg }: { id: string; etiqueta: string; valor: number | null | undefined; onCommit: (v: number) => void; unidad?: string; ayuda?: string; neg?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
-  const confirmar = () => { const el = ref.current; if (!el) return; const v = num(el.value); if (Number.isFinite(v) && v >= 0 && v !== valor) onCommit(v); else el.value = valor != null ? String(valor) : ''; };
+  const confirmar = () => { const el = ref.current; if (!el) return; const v = num(el.value); if (Number.isFinite(v) && (neg || v >= 0) && v !== valor) onCommit(v); else el.value = valor != null ? String(valor) : ''; };
   return <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }} title={ayuda}>
     <span style={{ width: 92 }}>{etiqueta}</span>
     <input ref={ref} key={`${id}-${valor ?? ''}`} data-testid={`ed3-${id}`} defaultValue={valor != null ? String(valor) : ''} placeholder={['diam', 'ancho', 'alto'].includes(id) ? 'def. 200' : ''} inputMode="decimal" style={{ width: 84, padding: '2px 6px', fontSize: 12 }}
@@ -102,9 +103,9 @@ export function Editor3d() {
   // Rótulo: nomenclatura, caudal entre paréntesis (sin unidades; por defecto m³/h), clase de aire y (!) si la flecha es incongruente
   const etq = useMemo(() => new Map(D.map(r => [r.uid, `${r.linea || r.codigo || ''}${r.eCaudal != null ? ` (${fmtQ(r.eCaudal)})` : ''} ${flechasMal.has(r.uid) ? '(!)' : ''}`.trim()])), [D, flechasMal]);
   const [malla, setMalla] = useState('25'), [verMalla, setVerMalla] = useState(true), paso = verMalla ? Math.max(0, Number(malla.replace(',', '.')) || 0) : 0;
-  const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
+  const tSel = selUid ? lay.get(selUid) : undefined, sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
-  const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
+  const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
   const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, notas: false, matriz: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(false), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
@@ -140,7 +141,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
   const eliminar = (r: DuctRow) => {
@@ -156,8 +157,25 @@ export function Editor3d() {
   const r0 = cola.length ? D.find(x => x.uid === cola[0]) : undefined;
   if (cola.length && !r0) queueMicrotask(() => setCola(c => c.slice(1)));
   const nuevaPrincipal = () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(r => r.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(r => !antes.has(r.uid)); if (n) { setSelected(C, n.uid); setCola(c => [...c, n.uid]); } };
-  const repetir = (b: DuctRow) => { opsSil.continuacion(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: lay.get(b.uid)?.dir ?? b.dir, longitud: b.longitud, fDiam: b.fDiam, fAncho: b.fAncho, fAlto: b.fAlto, espesor3d: b.espesor3d, aire: b.aire, aireInv: b.aireInv }); };
-  const onDibujo = (i: { uid: string | null; dir: Dir3; long: number }) => { const b = D.find(r => r.uid === i.uid); if (!b) return; opsSil.ramal(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: i.dir, longitud: i.long }); };
+  const repetir = (b: DuctRow) => { opsSil.continuacion(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: lay.get(b.uid)?.dir ?? b.dir, dirV: lay.get(b.uid)?.libre ? lay.get(b.uid)!.v : null, longitud: b.longitud, fDiam: b.fDiam, fAncho: b.fAncho, fAlto: b.fAlto, espesor3d: b.espesor3d, aire: b.aire, aireInv: b.aireInv }); };
+  const onDibujo = (i: { uid: string | null; dir: Dir3; long: number; v?: [number, number, number] | null }) => { const b = D.find(r => r.uid === i.uid); if (!b) return; opsSil.ramal(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: i.dir, dirV: i.v ?? null, longitud: i.long }); };
+  // Avisos breves sobre el área gráfica, partir / unir / recortar / arrastrar
+  const tAviso = useRef(0), avisar = (m: string) => { setAviso3(m); window.clearTimeout(tAviso.current); tAviso.current = window.setTimeout(() => setAviso3(''), 7000); };
+  useEffect(() => { if (modo !== 'recortar') setRecA(null); }, [modo]);
+  const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
+  const unir = (uid: string) => { const m = opsSil.unir(uid); avisar(m ?? 'Tramos unidos'); };
+  const onPick = (uid: string, mm: number) => {
+    if (modo === 'partir') { partir(uid, mm); return; }
+    if (modo !== 'recortar') return;
+    if (!recA) { setRecA(uid); setSelected(C, uid); return; }
+    if (uid === recA) { avisar('Elige otro tramo como límite'); return; }
+    const A = lay.get(recA), B = lay.get(uid), r = A && B ? longHasta(A, B) : null;
+    if (!r) { avisar('No se puede: los tramos son paralelos o el límite queda detrás del origen del tramo'); setRecA(null); return; }
+    update(C, recA, { longitud: r.long }); setSelected(C, recA); setRecA(null); setModo('normal');
+    avisar(r.dist > 1 ? `Final llevado al punto más cercano (los ejes no se cortan: quedan a ${Math.round(r.dist)} mm). Longitud ${r.long} mm` : `Final llevado al eje del otro tramo: longitud ${r.long} mm`);
+  };
+  const onArrastre = (uid: string, k: number, delta: number) => { const m = opsSil.arrastrar(uid, k, delta); avisar(m ?? `Tramo desplazado ${'XYZ'[k]} ${delta > 0 ? '+' : ''}${delta} mm`); };
+  const ayuda = modo === 'partir' ? 'Partir: haz clic en el punto del tramo donde quieres cortarlo (paso 25 mm) · Esc: salir' : modo === 'recortar' ? (recA ? 'Recortar / extender: ahora haz clic en el tramo hasta cuyo eje debe llegar · Esc: salir' : 'Recortar / extender: haz clic en el tramo que quieres alargar o acortar (se mueve su final) · Esc: salir') : modo === 'arrastrar' ? 'Arrastrar tramo: arrastra el tramo en perpendicular; los vecinos se estiran · Shift: plano vertical · Esc: salir' : null;
   const copiar = () => { if (sel) copiado.current = sel.uid; };
   const pegar = () => { if (copiado.current && (useStore.getState().project[C] ?? VACIO).some(r => r.uid === copiado.current)) opsSil.copiarRama(copiado.current, { dy: 500 }); };
   const espejo = () => { if (sel) opsSil.copiarRama(sel.uid, { espejo: true }); };
@@ -195,8 +213,9 @@ export function Editor3d() {
   const creaSimetria = () => { if (!raiz) return; const pos = num(mx.pos); if (Number.isFinite(pos)) opsSil.copiarRama(raiz.uid, { plano: { eje: mx.eje, pos } }); };
   const ke = (id: string) => nombreTecla(atajos[id] ?? '');
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
-    cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); } },
-    dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
+    cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
+    dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, angulo: { f: () => setAngulo(a => (a === 'orto' ? '15' : a === '15' ? '5' : a === '5' ? 'libre' : 'orto')) },
+    partir: { f: () => setModo(m => (m === 'partir' ? 'normal' : 'partir')) }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
     principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
     planta: { f: () => apiRef.current?.vista('planta') }, alzado: { f: () => apiRef.current?.vista('alzado') }, perfil: { f: () => apiRef.current?.vista('perfil') }, iso: { f: () => apiRef.current?.vista('iso') },
     nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
@@ -237,7 +256,7 @@ export function Editor3d() {
   const info = (uid: string): string[] => {
     const r = D.find(x => x.uid === uid), t = lay.get(uid); if (!r || !t) return [];
     const n = nomenclatura(r.linea), f = (p: number[]) => p.map(v => Math.round(v * 10) / 10).join(', '), dim = t.forma === 'circ' ? `Ø${t.d}` : `${t.a} x ${t.h}`;
-    const dirTxt = DIRS.find(x => x.d === t.dir)?.nombre ?? t.dir, ai = infoAire(r.aire);
+    const ae = aeDeVector(t.v), dirTxt = t.libre ? `Libre · acimut ${Math.round(ae.az * 10) / 10}° · elevación ${Math.round(ae.el * 10) / 10}°` : DIRS.find(x => x.d === t.dir)?.nombre ?? t.dir, ai = infoAire(r.aire);
     return [`Tramo ${r.codigo ?? ''}${r.linea ? ` · ${r.linea}` : ''}`, `${principalDe(r)} · ${r.forma ?? 'Circular'} ${dim} mm · e=${t.pared} mm`, `Aire: ${ai.nombre}${r.aireInv ? ' (flecha invertida)' : ''}${n.servicio ? ` · ${nombreServicio(n.servicio)}` : ''}`,
       `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
       ...avisos.filter(a => a.uid === uid).map(a => `⚠ ${a.texto}`)];
@@ -264,7 +283,12 @@ export function Editor3d() {
       {tb('planta', `Planta (${ke('planta')})`, 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', `Alzado (${ke('alzado')})`, 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', `Perfil (${ke('perfil')})`, 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', `Iso (${ke('iso')})`, 'Vista isométrica', () => apiRef.current?.vista('iso'))}
       {tb('zoomsel', `Zoom selección (${ke('zoomsel')})`, 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
       {tb('normal', `Normal a (${ke('normal')})`, 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
-      {tb('dibujo', `Dibujar (${ke('dibujar')})`, 'Arrastra desde un tramo para crear un ramal con sentido y longitud. Shift: plano vertical', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
+      {tb('dibujo', `Dibujar (${ke('dibujar')})`, 'Arrastra desde un tramo para crear un ramal con sentido y longitud (Shift: plano vertical). Con el ratón sobre el visor, teclea la longitud para precisarla: Tab pasa a acimut y elevación, Intro aplica', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
+      <label title={`Ángulo al dibujar y al arrastrar el extremo de un tramo (${ke('angulo')} cambia): ortogonal solo admite los ejes; libre admite cualquier ángulo (con paso de 15°, 5° o sin paso). Shift cambia de plano horizontal a vertical`} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12 }}>Ángulo<select data-testid="tb3-angulo" value={angulo} onChange={e => setAngulo(e.target.value as typeof angulo)} style={{ fontSize: 12 }}><option value="orto">Ortogonal</option><option value="15">Libre · 15°</option><option value="5">Libre · 5°</option><option value="libre">Libre · sin paso</option></select></label>
+      {tb('partir', `Partir (${ke('partir')})`, 'Parte un tramo en dos con un clic (paso 25 mm); también en el menú del botón derecho, con la distancia exacta', () => setModo(m => (m === 'partir' ? 'normal' : 'partir')), modo === 'partir')}
+      {cr('unir', `Unir (${ke('unir')})`, 'Une el tramo con su continuación (o con el anterior si es continuación) si son colineales y de igual sección', b => unir(b.uid))}
+      {tb('recortar', `Recortar / extender (${ke('recortar')})`, 'Lleva el final de un tramo hasta el eje de otro: lo recorta si se pasa y lo extiende si no llega', () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')), modo === 'recortar')}
+      {tb('arrastrar', `Arrastrar tramo (${ke('arrastrar')})`, 'Desplaza el cuerpo de un tramo en perpendicular: el tramo anterior se alarga o acorta y los siguientes paralelos se estiran', () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')), modo === 'arrastrar')}
       {tb('medir', `Medir (${ke('medir')})`, 'Mide la distancia entre dos puntos', () => setModo(m => (m === 'medir' ? 'normal' : 'medir')), modo === 'medir')}
       {tb('cotas', 'Cotas', 'Muestra la longitud de cada tramo, editable', () => setCotas(c => !c), cotas)}
       {tb('corte', 'Corte', 'Modo de recorte: oculta un lado de un plano para ver el interior', () => { setClip(c => (c ? null : { ...CLIP0 })); setModo('normal'); }, !!clip)}
@@ -283,9 +307,9 @@ export function Editor3d() {
     </div>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 260, maxHeight: 'calc(100% - 190px)', overflow: 'auto', pointerEvents: 'none', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff' }}><div style={{ pointerEvents: 'auto', color: '#000', width: 'fit-content' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
-        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
-        flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l) => update(C, u, { dir: d, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
-        onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
+        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
+        flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l, v) => update(C, u, { dir: d, dirV: v ?? null, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
+        onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} />{aviso3 && <div data-testid="msg3d" onClick={() => setAviso3('')} title="Clic para cerrar" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 8, background: 'rgba(30,30,30,.92)', color: '#fff', fontSize: 12, padding: '6px 12px', borderRadius: 6, maxWidth: '70%', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{aviso3}</div>}</div>
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
     {win.edit && <Flotante id="ed3-win" titulo={sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''}` : 'Editar tramo'} x={window.innerWidth - 350} y={110} ancho={330} onClose={() => setWin(w => ({ ...w, edit: false }))}
@@ -294,7 +318,9 @@ export function Editor3d() {
         {multi.size > 1 && <div style={{ color: '#b45309', fontSize: 12, marginBottom: 4 }}>{multi.size} tramos seleccionados: tipo, medidas, espesor y aire se aplican a todos.</div>}
         <label style={fila} title="Los cambios de tipo, medidas, espesor y aire se aplican también a todos sus ramales y continuaciones"><input type="checkbox" data-testid="ed3-prop" checked={prop} onChange={e => setProp(e.target.checked)} /><span>Aplicar también aguas abajo</span></label>
         <Text size={200} style={{ opacity: 0.7, display: 'block' }}>{principal ? 'Línea principal' : sel.continuaDe ? 'Continuación' : 'Ramal'}</Text>
-        <label style={fila}><span style={lab}>Sentido</span><select data-testid="ed3-dir" value={sel.dir ?? '+X'} onChange={e => set({ dir: e.target.value as Dir3 })} style={{ fontSize: 12 }}>{DIRS.map(x => <option key={x.d} value={x.d}>{x.nombre}</option>)}</select></label>
+        <label style={fila}><span style={lab}>Sentido</span><select data-testid="ed3-dir" value={tSel?.libre ? 'libre' : sel.dir ?? '+X'} onChange={e => set({ dir: e.target.value as Dir3, dirV: null })} style={{ fontSize: 12 }}>{tSel?.libre && <option value="libre" disabled>Libre (ángulo)</option>}{DIRS.map(x => <option key={x.d} value={x.d}>{x.nombre}</option>)}</select></label>
+        {tSel && <><Campo id="az" etiqueta="Acimut" valor={Math.round(aeDeVector(tSel.v).az * 100) / 100} neg unidad="°" ayuda="Ángulo en planta: 0° = proa (+X), 90° = babor (+Y), −90° = estribor" onCommit={v => { const w = vectorAE(v, aeDeVector(tSel.v).el), e = comoEje(w); set({ dir: e ?? ejeCercano(w), dirV: e ? null : w }); }} />
+          <Campo id="elev" etiqueta="Elevación" valor={Math.round(aeDeVector(tSel.v).el * 100) / 100} neg unidad="°" ayuda="Ángulo sobre la horizontal: +90° = arriba (+Z), −90° = abajo" onCommit={v => { const w = vectorAE(aeDeVector(tSel.v).az, Math.max(-90, Math.min(90, v))), e = comoEje(w); set({ dir: e ?? ejeCercano(w), dirV: e ? null : w }); }} /></>}
         <Campo id="long" etiqueta="Longitud" valor={sel.longitud} onCommit={v => set({ longitud: v })} ayuda="Longitud del tramo en mm" />
         <label style={fila}><span style={lab}>Tipo conducto</span><select data-testid="ed3-forma" value={sel.forma ?? (circ ? 'Circular' : 'Rectangular')} onChange={e => cambiarFormaT(e.target.value as NonNullable<DuctRow['forma']>)} style={{ fontSize: 12 }}>{FORMAS.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {circ ? (sel.forma === 'Circular-espiro'
@@ -419,6 +445,9 @@ export function Editor3d() {
             <div data-testid="m3-cont-tipo" onClick={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Continuación con otro tipo <span>▸</span></div>
             {menu.sub && <div style={{ marginLeft: 8, borderLeft: '2px solid #1565c0' }}>{FORMAS.map(f => item(`→ ${f}`, () => contConTipo(filaMenu, f), { padding: '5px 14px' }))}</div>}
           </div>
+          {item('Partir tramo…', () => setDlg({ uid: filaMenu.uid, k: 'partir' }))}
+          {item(filaMenu.continuaDe ? 'Unir con el tramo anterior' : 'Unir con su continuación', () => unir(filaMenu.uid))}
+          {item('Recortar / extender hasta otro tramo', () => { setSelected(C, filaMenu.uid); setRecA(filaMenu.uid); setModo('recortar'); })}
           {item('Bifurcación', () => ops.bifurcar(filaMenu))}
           {item('Trifurcación', () => ops.trifurcar(filaMenu))}{sep}
           {item('Editar tramo…', () => { setSelected(C, filaMenu.uid); setWin(w => ({ ...w, edit: true })); })}
@@ -445,14 +474,29 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
-      if (dlg.k === 'sentido') { const prin = !r.padre && !r.continuaDe; return <DialogoDir3d key={r.uid} titulo="Modificar sentido y longitud ·" r={r} principal={prin} dirIni={r.dir ?? '+X'} xyzIni={[r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0]} onOk={p => { update(C, r.uid, p); cerrar(); }} onSaltar={cerrar} />; }
+      if (dlg.k === 'partir') return <PartirDialog long={lay.get(r.uid)?.long ?? r.longitud ?? 0} codigo={r.codigo ?? ''} onOk={d => { cerrar(); partir(r.uid, d); }} onClose={cerrar} />;
+      if (dlg.k === 'sentido') { const prin = !r.padre && !r.continuaDe; return <DialogoDir3d key={r.uid} titulo="Modificar sentido y longitud ·" r={r} principal={prin} dirIni={r.dir ?? '+X'} vIni={lay.get(r.uid)?.libre ? lay.get(r.uid)!.v : null} xyzIni={[r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0]} onOk={p => { update(C, r.uid, p); cerrar(); }} onSaltar={cerrar} />; }
       return <MoverDialog r={r} todos={D} onClose={cerrar} onMover={(dest, modo) => { const res = moverRama(useStore.getState().project[C] ?? VACIO, r.uid, dest, modo); if (res) { useStore.getState().replaceRows(C, res.rows); useStore.getState().setSelected(C, r.uid); } cerrar(); }} />;
     })()}
     {r0 && (() => {
       const base = D.find(x => x.uid === (r0.continuaDe || r0.padre)), prin = !r0.padre && !r0.continuaDe, ult = [...D].reverse().find(x => x.uid !== r0.uid && !x.padre && !x.continuaDe);
-      return <DialogoDir3d key={r0.uid} r={r0} principal={prin} dirIni={r0.dir ?? dirPorDefecto(base, !!r0.continuaDe)} xyzIni={[r0.x0 ?? ult?.x0 ?? 0, r0.y0 ?? ult?.y0 ?? 0, r0.z0 ?? ult?.z0 ?? 0]}
-        onOk={patch => { update(C, r0.uid, patch); setCola(c => c.slice(1)); }} onSaltar={() => { update(C, r0.uid, { dir: r0.dir ?? dirPorDefecto(base, !!r0.continuaDe) }); setCola(c => c.slice(1)); }} />;
+      const vb = r0.continuaDe && !r0.dir && base && lay.get(base.uid)?.libre ? lay.get(base.uid)!.v : null;
+      return <DialogoDir3d key={r0.uid} r={r0} principal={prin} vIni={vb} dirIni={r0.dir ?? dirPorDefecto(base, !!r0.continuaDe)} xyzIni={[r0.x0 ?? ult?.x0 ?? 0, r0.y0 ?? ult?.y0 ?? 0, r0.z0 ?? ult?.z0 ?? 0]}
+        onOk={patch => { update(C, r0.uid, patch); setCola(c => c.slice(1)); }} onSaltar={() => { update(C, r0.uid, { dir: r0.dir ?? dirPorDefecto(base, !!r0.continuaDe), ...(vb ? { dirV: vb } : {}) }); setCola(c => c.slice(1)); }} />;
     })()}
+  </div>;
+}
+
+/** Partir un tramo a una distancia exacta de su inicio. */
+function PartirDialog({ long, codigo, onOk, onClose }: { long: number; codigo: string; onOk: (d: number) => void; onClose: () => void }) {
+  const [t, setT] = useState(String(Math.round(long / 2))), d = num(t), ok = Number.isFinite(d) && d >= 50 && long - d >= 50;
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-partir3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter' && ok) onOk(d); }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 360, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <Subtitle2>Partir el tramo {codigo}</Subtitle2>
+      <label style={{ fontSize: 13, display: 'block', margin: '10px 0 4px' }}>Distancia desde su inicio (mm) <input autoFocus data-testid="partir-d" style={{ width: 90, padding: '3px 6px', fontSize: 13 }} value={t} onChange={e => setT(e.target.value)} onFocus={e => e.currentTarget.select()} /></label>
+      <div style={{ fontSize: 12, color: ok ? '#555' : '#c62828', marginBottom: 10 }}>{ok ? `Quedan ${Math.round(d)} mm + ${Math.round(long - d)} mm (la segunda parte es continuación de la primera y se lleva lo que colgaba del final).` : `Cada parte debe medir al menos 50 mm (el tramo mide ${Math.round(long)} mm).`}</div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onClose}>Cancelar</Button><Button appearance="primary" data-testid="partir-ok" disabled={!ok} onClick={() => onOk(d)}>Partir</Button></div>
+    </div>
   </div>;
 }
 

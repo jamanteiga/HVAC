@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { AIRES, infoAire } from '../engine/ductos3d';
+import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje } from '../engine/ductos3d';
 import { PALETA } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -35,14 +35,17 @@ export interface Api3d {
 }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
-export interface InfoDibujo { uid: string | null; p: [number, number, number]; dir: Dir3; long: number }
+export interface InfoDibujo { uid: string | null; p: [number, number, number]; dir: Dir3; long: number; /** sentido libre (vector unitario); null si es un eje */ v?: [number, number, number] | null }
+interface Ent { tipo: 'ext' | 'dib'; uid: string; p0: [number, number, number]; long: string; az: string; el: string }
+const nu = (t: string) => Number(String(t).replace(',', '.'));
+const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
   onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void; /** botón derecho sobre el fondo (sin tramo) */ onContextVacio?: (x: number, y: number) => void;
   colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void; /** líneas del tooltip que se muestra al dejar el puntero sobre un tramo */ info?: (uid: string) => string[];
   modoVis?: ModoVis; material?: Preset; aislante?: boolean; sombras?: boolean; ao?: boolean; piezas?: boolean; detalle?: 'auto' | 'alto' | 'bajo'; filtroSel?: FiltroSel;
   /** selección por ventana (izq→der: dentro) o cruce (der→izq: toca); add = Ctrl */ onCaja?: (uids: string[], add: boolean) => void; /** posición del origen de la línea principal para el manipulador de movimiento (null: oculto) */ gizmo?: { uid: string; p: [number, number, number] } | null; onMoverRaiz?: (uid: string, p: [number, number, number]) => void; onAnimaFin?: (blob: Blob | null) => void;
-  cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto' | 'nota'; /** notas de revisión: posición en 3D, número y estado */ notas?: { id: string; uid: string; n: number; p: [number, number, number]; estado: string }[]; onNota?: (id: string) => void; onNotaCrear?: (uid: string, t: number, p: [number, number, number]) => void; /** el nodo final se ha arrastrado a otro eje: nuevo sentido y longitud */ onNodo?: (uid: string, dir: Dir3, long: number) => void; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
+  cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'; /** ángulo del dibujo y del arrastre del nodo: undefined/null = solo ejes; 0 = libre; N = libre con paso de N grados */ angulo?: number | null; /** clic sobre un tramo en los modos partir/recortar: distancia desde su inicio (mm, paso 25) y punto */ onPick?: (uid: string, mm: number, p: [number, number, number]) => void; /** arrastre del cuerpo de un tramo: eje (0 X, 1 Y, 2 Z) y desplazamiento (mm) */ onArrastre?: (uid: string, k: number, delta: number) => void; /** ejes por los que se puede arrastrar un tramo */ ejesArr?: (uid: string) => number[]; /** texto de ayuda fijo del modo activo */ ayuda?: string | null; /** notas de revisión: posición en 3D, número y estado */ notas?: { id: string; uid: string; n: number; p: [number, number, number]; estado: string }[]; onNota?: (id: string) => void; onNotaCrear?: (uid: string, t: number, p: [number, number, number]) => void; /** el nodo final se ha arrastrado a otro eje: nuevo sentido y longitud */ onNodo?: (uid: string, dir: Dir3, long: number, v?: [number, number, number] | null) => void; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
 }
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 const tam = (t: Tramo3d) => Math.max(t.a, t.d, t.h);
@@ -51,8 +54,9 @@ const tam = (t: Tramo3d) => Math.max(t.a, t.d, t.h);
 export function Ductos3dPanel(props: Props3d) {
   const { tramos, etiquetas, seleccionado, ajustar, malla = 1000, colorPor = 'ninguno', filtro, opac = 1, planos, cotas = false, modo = 'normal', avisos, seleccionados } = props;
   const host = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null);
-  const st = useRef<{ fit: () => void; dibujar: () => void; irA: (d: [number, number, number]) => void; setGizmo: (g: Props3d['gizmo']) => void } | null>(null), cubeRef = useRef<((m: number[]) => void) | null>(null), regCubo = useCallback((fn: (m: number[]) => void) => { cubeRef.current = fn; }, []);
+  const st = useRef<{ fit: () => void; dibujar: () => void; irA: (d: [number, number, number]) => void; setGizmo: (g: Props3d['gizmo']) => void; previa: (p0: [number, number, number], L: number, az: number, el: number) => void; quitaPrevia: () => void } | null>(null), cubeRef = useRef<((m: number[]) => void) | null>(null), regCubo = useCallback((fn: (m: number[]) => void) => { cubeRef.current = fn; }, []);
   const pr = useRef(props); pr.current = props;
+  const [ent, setEntS] = useState<Ent | null>(null), entRef = useRef<Ent | null>(null), entLong = useRef<HTMLInputElement>(null), setEnt = (e: Ent | null) => { entRef.current = e; setEntS(e); };
   const [ley, setLey] = useState<[string, string][]>([]), [tip, setTip] = useState<string | null>(null), [hov, setHov] = useState<{ uid: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -235,7 +239,7 @@ export function Ductos3dPanel(props: Props3d) {
       t.addEventListener('mouseUp', () => { const q = pivot.position, p: [number, number, number] = [Math.round(q.x / 25) * 25, Math.round(q.y / 25) * 25, Math.round(q.z / 25) * 25]; pivot.position.set(...p); pr.current.onMoverRaiz?.(g.uid, p); });
       pintar();
     };
-    st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo };
+    st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo, previa: () => {}, quitaPrevia: () => {} };
     const apiObj: Api3d = {
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = calc(bbTodo(), dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
       zoomSel: () => { const bb = new THREE.Box3(), S = pr.current.seleccionados, u = pr.current.seleccionado; mallas.forEach(m => { if (m.userData.uid === u || S?.has(m.userData.uid)) bb.expandByObject(m); }); const dir = cam.position.clone().sub(ctl.target).normalize(); if (bb.isEmpty()) return fit(); const { c, d, dir: dn } = calc(bb, dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -294,26 +298,57 @@ export function Ductos3dPanel(props: Props3d) {
       pr.current.onCaja?.(res, add);
     };
     let down: [number, number] | null = null, movido = false;
-    let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number; dir0: Dir3; dir: Dir3 } | null = null;
+    let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null; v: THREE.Vector3 | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number; dir0: Dir3; dir: Dir3; libre0: boolean; v: THREE.Vector3 | null; movido: boolean } | { k: 'cuerpo'; uid: string; s: THREE.Vector3; ejes: number[]; kk: number; delta: number } | null = null;
     let medPts: THREE.Vector3[] = [];
     const lineaG = (g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, color: number, r: number) => {
       const v = b.clone().sub(a), L = v.length(); if (L < 1) return; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), new THREE.MeshBasicMaterial({ color, depthTest: false })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.position.copy(a.clone().add(b).multiplyScalar(0.5)); m.renderOrder = 9; g.add(m);
     };
     const punto = (g: THREE.Group, p: THREE.Vector3, color: number, r: number) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, depthTest: false })); m.position.copy(p); m.renderOrder = 9; g.add(m); };
     const pasoSnap = () => { const m = pr.current.malla ?? 0; return m > 0 ? Math.min(m, 100) : 50; };
+    /** Sentido libre: el cursor fija el acimut en el plano horizontal (se conserva la elevación del tramo) o, con Shift (y siempre en tramos verticales), la elevación en un plano vertical alineado con X o Y (o con el acimut del tramo). Con paso angular se redondea. */
+    const libre = (r: THREE.Ray, shift: boolean, s0: THREE.Vector3, v0: THREE.Vector3 | null) => {
+      const paso = pr.current.angulo ?? 0, sn = (a: number) => (paso > 0 ? Math.round(a / paso) * paso : Math.round(a * 10) / 10), el0 = v0 ? Math.asin(Math.max(-1, Math.min(1, v0.z))) * 180 / Math.PI : 0, vertT = !!v0 && Math.abs(v0.z) > 0.9, usarVert = shift !== vertT;
+      const plano = new THREE.Plane(); let h = new THREE.Vector3(1, 0, 0);
+      if (usarVert) {
+        if (v0 && !vertT) h.set(v0.x, v0.y, 0).normalize(); else { const f = cam.getWorldDirection(new THREE.Vector3()), d = new THREE.Vector3(f.y, -f.x, 0); h = Math.abs(d.x) >= Math.abs(d.y) ? new THREE.Vector3(Math.sign(d.x) || 1, 0, 0) : new THREE.Vector3(0, Math.sign(d.y) || 1, 0); }
+        plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(-h.y, h.x, 0), s0);
+      } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s0);
+      const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return null; const o = q.sub(s0); let v: THREE.Vector3, L: number, az: number, el: number;
+      if (usarVert) { const hh = o.dot(h), zz = o.z; el = sn(Math.atan2(zz, hh) * 180 / Math.PI); const e = el * Math.PI / 180; v = h.clone().multiplyScalar(Math.cos(e)).add(new THREE.Vector3(0, 0, Math.sin(e))); L = Math.hypot(hh, zz); az = Math.atan2(v.y, v.x) * 180 / Math.PI; }
+      else { az = sn(Math.atan2(o.y, o.x) * 180 / Math.PI); el = Math.abs(el0) > 80 ? 0 : el0; const a = az * Math.PI / 180, e = el * Math.PI / 180; v = new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)); L = Math.hypot(o.x, o.y) / Math.max(0.2, Math.cos(e)); }
+      L = Math.max(50, Math.round(L / pasoSnap()) * pasoSnap()); return { v, L, az, el };
+    };
+    const vArr = (v: THREE.Vector3): [number, number, number] | null => (comoEje([v.x, v.y, v.z]) ? null : [v.x, v.y, v.z]);
+    /** distancia desde el inicio (paso 25 mm, sin pasar de 50 mm a cada extremo) del punto de un tramo más cercano al clic */
+    const distSnap = (t: Tramo3d, pt: THREE.Vector3) => { const a = new THREE.Vector3(...t.p0), v = new THREE.Vector3(...t.p1).sub(a), d = Math.round(pt.clone().sub(a).dot(v) / v.length() / 25) * 25; return t.long >= 100 ? Math.max(50, Math.min(t.long - 50, d)) : t.long / 2; };
+    const previa = (p0: [number, number, number], L: number, az: number, el: number) => { limpiar(ghost); if (!(L > 0) || !Number.isFinite(az) || !Number.isFinite(el)) { pintar(); return; } const s = new THREE.Vector3(...p0), v = new THREE.Vector3(...vectorAE(az, el)), f = s.clone().add(v.multiplyScalar(L)); lineaG(ghost, s, f, 0x1565c0, 14); punto(ghost, f, 0x1565c0, 40); pintar(); };
+    st.current!.previa = previa; st.current!.quitaPrevia = () => { limpiar(ghost); setTip(null); pintar(); };
+    const abreEnt = (tipo: 'ext' | 'dib', uid: string, p0: THREE.Vector3, v: THREE.Vector3, L: number, primera: string) => { const { az, el } = aeDeVector([v.x, v.y, v.z]); setEnt({ tipo, uid, p0: [p0.x, p0.y, p0.z], long: primera, az: r2(az), el: r2(el) }); previa([p0.x, p0.y, p0.z], nu(primera) || L, az, el); setTip(null); requestAnimationFrame(() => { const i = entLong.current; if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } }); };
+    const dirNuevoRamal = (t: Tramo3d) => { const v = new THREE.Vector3(...t.v); return Math.abs(v.z) < 0.9 ? new THREE.Vector3(v.y, -v.x, 0).normalize() : new THREE.Vector3(1, 0, 0); };
+    const teclas = (ev: KeyboardEvent) => {
+      if (entRef.current || ev.ctrlKey || ev.metaKey || ev.altKey || !/^[0-9.,]$/.test(ev.key)) return; const tg = ev.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName) || tg.isContentEditable) return;
+      const P = pr.current; let ini: { tipo: 'ext' | 'dib'; uid: string; p0: THREE.Vector3; v: THREE.Vector3; L: number } | null = null;
+      if (arr && arr.k === 'ext') ini = { tipo: 'ext', uid: arr.uid, p0: arr.p0, v: arr.v ?? arr.u, L: arr.long };
+      else if (arr && arr.k === 'dib' && arr.uid) { const au = arr.uid, t = tramosAct.find(x => x.uid === au); if (t) ini = { tipo: 'dib', uid: t.uid, p0: arr.p0, v: arr.v ?? dirNuevoRamal(t), L: arr.info?.long ?? 1000 }; }
+      else if (!arr && P.modo === 'dibujo' && P.seleccionado) { const t = tramosAct.find(x => x.uid === P.seleccionado); if (t) ini = { tipo: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), v: dirNuevoRamal(t), L: 1000 }; }
+      if (!ini) return; ev.preventDefault(); ev.stopPropagation(); if (arr) { arr = null; ctl.enabled = true; down = null; } abreEnt(ini.tipo, ini.uid, ini.p0, ini.v, ini.L, ev.key === ',' ? '.' : ev.key);
+    };
+    window.addEventListener('keydown', teclas, true);
     renderer.domElement.addEventListener('pointerdown', e => {
       down = [e.clientX, e.clientY]; movido = false; if (e.button !== 0) return;
       if (tc?.axis) return;
       if (e.altKey) { const hit = pickT(e); if (hit) mover(hit.point.clone(), cam.position.clone().add(hit.point.clone().sub(ctl.target))); e.stopPropagation(); down = null; return; } // Alt+clic: centra la vista (y el giro) en el punto
       if (e.shiftKey && pr.current.modo === 'normal') { const b = renderer.domElement.getBoundingClientRect(); arr = { k: 'caja', x0: e.clientX - b.left, y0: e.clientY - b.top, x1: e.clientX - b.left, y1: e.clientY - b.top }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
       const mh = (rayo(e), rc.intersectObjects(manijas, false)[0]);
-      if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long, dir0: t.dir, dir: t.dir }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
-      if (pr.current.modo === 'dibujo') { const hit = pickT(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); } }
+      if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long, dir0: t.dir, dir: t.dir, libre0: t.libre, v: null, movido: false }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
+      if (pr.current.modo === 'arrastrar') { const hit = pickT(e); if (hit) { const uid = hit.object.userData.uid as string; pr.current.onSelect(uid); arr = { k: 'cuerpo', uid, s: hit.point.clone(), ejes: pr.current.ejesArr?.(uid) ?? [0, 1, 2], kk: -1, delta: 0 }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); } return; }
+      if (pr.current.modo === 'dibujo') { const hit = pickT(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null, v: null }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); } }
     }, true);
     let hovUid = '';
     renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); if (hovMesh.length) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); hovMesh = []; pintar(); } });
     renderer.domElement.addEventListener('pointermove', e => {
       if (!arr) {
+        if (pr.current.modo === 'partir' && !e.buttons) { const h = pickT(e); limpiar(ghost); if (h) { const t = tramosAct.find(x => x.uid === h.object.userData.uid)!, d = distSnap(t, h.point), a = new THREE.Vector3(...t.p0); punto(ghost, a.add(new THREE.Vector3(...t.v).multiplyScalar(d)), 0xdc2626, 55); setTip(`Partir a ${Math.round(d)} mm del inicio (${Math.round(t.long - d)} mm hasta el final)`); } else setTip(null); pintar(); }
         if (e.buttons) { if (hovUid) { hovUid = ''; setHov(null); } return; }
         const hit = pick(e), u = (hit ? uidDe(hit.object) : '') ?? '', b = renderer.domElement.getBoundingClientRect();
         const nuevos = hit && hit.object.userData.mat0 ? mallas.filter(m => m.userData.uid === u) : [];
@@ -324,7 +359,24 @@ export function Ductos3dPanel(props: Props3d) {
       if (hov !== null) setHov(null);
       if (arr.k === 'caja') { const b = renderer.domElement.getBoundingClientRect(); arr.x1 = e.clientX - b.left; arr.y1 = e.clientY - b.top; const cr = arr.x1 < arr.x0; Object.assign(cajaEl.style, { display: 'block', left: Math.min(arr.x0, arr.x1) + 'px', top: Math.min(arr.y0, arr.y1) + 'px', width: Math.abs(arr.x1 - arr.x0) + 'px', height: Math.abs(arr.y1 - arr.y0) + 'px', border: cr ? '1px solid #16a34a' : '1px dashed #1565c0', background: cr ? 'rgba(22,163,74,.12)' : 'rgba(21,101,192,.10)' }); setTip(cr ? 'Selección por cruce: todo lo que toca la ventana' : 'Selección por ventana: solo lo que queda dentro'); return; }
       const r = rayo(e);
+      if (arr.k === 'cuerpo') {
+        if (!arr.ejes.length) { setTip('Este tramo no se puede arrastrar: su tramo anterior no es paralelo a ningún eje perpendicular al tramo'); return; }
+        const soloZ = arr.ejes.length === 1 && arr.ejes[0] === 2, plano = new THREE.Plane(), s = arr.s;
+        if (e.shiftKey || soloZ) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s);
+        const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return; const dl = q.sub(s), comp = [dl.x, dl.y, dl.z]; let kk = arr.ejes[0]; for (const k of arr.ejes) if (Math.abs(comp[k]) > Math.abs(comp[kk])) kk = k;
+        const delta = Math.round(comp[kk] / pasoSnap()) * pasoSnap(); arr.kk = kk; arr.delta = delta; limpiar(ghost); const au = arr.uid, t = tramosAct.find(x => x.uid === au); if (t) { const dv = new THREE.Vector3(kk === 0 ? delta : 0, kk === 1 ? delta : 0, kk === 2 ? delta : 0); lineaG(ghost, new THREE.Vector3(...t.p0).add(dv), new THREE.Vector3(...t.p1).add(dv), 0xf59e0b, 14); }
+        setTip(delta ? `Desplazar ${'XYZ'[kk]} ${delta > 0 ? '+' : ''}${delta} mm${e.shiftKey ? '' : '  (Shift: plano vertical)'}` : 'Arrastra para desplazar el tramo'); pintar(); return;
+      }
+      if (arr.k === 'ext' && pr.current.angulo != null) {
+        arr.movido = true; const s0 = arr.p0, o = libre(r, e.shiftKey, s0, arr.u); if (!o) return; arr.v = o.v; arr.long = o.L; arr.dir = ejeCercano([o.v.x, o.v.y, o.v.z]); limpiar(ghost); const f = s0.clone().add(o.v.clone().multiplyScalar(o.L));
+        lineaG(ghost, s0, f, 0xf59e0b, 14); punto(ghost, f, 0xf59e0b, 45); setTip(`Acimut ${Math.round(o.az * 10) / 10}° · elevación ${Math.round(o.el * 10) / 10}° · longitud ${o.L} mm${e.shiftKey ? '' : '  (Shift: plano vertical · teclea para precisar)'}`); pintar(); return;
+      }
+      if (arr.k === 'dib' && pr.current.angulo != null) {
+        const s = arr.p0, o = libre(r, e.shiftKey, s, null); if (!o) return; arr.v = o.v; limpiar(ghost); const f = s.clone().add(o.v.clone().multiplyScalar(o.L)); lineaG(ghost, s, f, 0x1565c0, 14); punto(ghost, f, 0x1565c0, 40);
+        arr.info = { uid: arr.uid, p: [s.x, s.y, s.z], dir: ejeCercano([o.v.x, o.v.y, o.v.z]), long: o.L, v: vArr(o.v) }; setTip(`Nuevo ramal · acimut ${Math.round(o.az * 10) / 10}° · elevación ${Math.round(o.el * 10) / 10}° · ${o.L} mm${e.shiftKey ? '' : '  (Shift: plano vertical · teclea para precisar)'}`); pintar(); return;
+      }
       if (arr.k === 'ext') {
+        arr.movido = true;
         // El nodo final se arrastra libremente: el tramo toma el eje dominante (sentido y longitud). En tramos verticales, o con Shift, se usa un plano vertical que mira a la cámara.
         const plano = new THREE.Plane(), s0 = arr.p0, vert = Math.abs(arr.u.z) > 0.9; if (vert !== e.shiftKey) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s0); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s0.clone().add(arr.u.clone().multiplyScalar(arr.long)));
         const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return; const dl = q.clone().sub(s0), ab = [Math.abs(dl.x), Math.abs(dl.y), Math.abs(dl.z)];
@@ -347,12 +399,13 @@ export function Ductos3dPanel(props: Props3d) {
     });
     renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (movido) return; const hit = pick(e); if (!hit) { pr.current.onContextVacio?.(e.clientX, e.clientY); return; } if (pr.current.onContext) { pr.current.onSelect(uidDe(hit.object)); pr.current.onContext(uidDe(hit.object), e.clientX, e.clientY); } });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'caja') { finCaja(a, e.ctrlKey || e.metaKey); down = null; return; } if (a.k === 'ext') { if (a.dir !== a.dir0) pr.current.onNodo?.(a.uid, a.dir, a.long); else if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
+      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'caja') { finCaja(a, e.ctrlKey || e.metaKey); down = null; return; } if (a.k === 'cuerpo') { if (a.kk >= 0 && a.delta !== 0) pr.current.onArrastre?.(a.uid, a.kk, a.delta); return; } if (a.k === 'ext') { if (!a.movido) return; if (a.v) pr.current.onNodo?.(a.uid, a.dir, a.long, vArr(a.v)); else if (a.dir !== a.dir0 || a.libre0) pr.current.onNodo?.(a.uid, a.dir, a.long, null); else if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) movido = true;
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; down = null; if (e.button !== 0) return;
       if (tc?.axis) return;
       { rayo(e); const hn = rc.intersectObjects(notasMk, false)[0]; if (hn) { pr.current.onNota?.(hn.object.userData.nota as string); return; } }
       if (pr.current.modo === 'nota') { const h = pickT(e); if (!h) return; const t = tramosAct.find(x => x.uid === h.object.userData.uid)!, a = new THREE.Vector3(...t.p0), v = new THREE.Vector3(...t.p1).sub(a), k = Math.min(1, Math.max(0, h.point.clone().sub(a).dot(v) / v.lengthSq())), pt = a.clone().add(v.multiplyScalar(k)); pr.current.onNotaCrear?.(t.uid, Math.round(k * 1000) / 1000, [pt.x, pt.y, pt.z]); return; }
+      if (pr.current.modo === 'partir' || pr.current.modo === 'recortar') { const h = pickT(e); if (!h) return; const t = tramosAct.find(x => x.uid === h.object.userData.uid)!; limpiar(ghost); pr.current.onPick?.(t.uid, distSnap(t, h.point), [h.point.x, h.point.y, h.point.z]); pintar(); return; }
       const hit = (pr.current.modo === 'punto' || pr.current.modo === 'medir') ? pickT(e) : pick(e);
       if (pr.current.modo === 'punto' || pr.current.modo === 'medir') {
         if (!hit) return; const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!, cand = [new THREE.Vector3(...t.p0), new THREE.Vector3(...t.p1), new THREE.Vector3(...t.p0).add(new THREE.Vector3(...t.p1)).multiplyScalar(0.5)];
@@ -369,7 +422,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { window.removeEventListener('keydown', teclas, true); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
@@ -381,13 +434,24 @@ export function Ductos3dPanel(props: Props3d) {
   }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas]);
   useEffect(() => { if (ajustar) st.current?.fit(); }, [ajustar]);
   useEffect(() => { st.current?.setGizmo(props.gizmo ?? null); }, [props.gizmo?.uid, props.gizmo?.p.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal'); if (modo === 'nota') setTip('Nota: haz clic en un punto de un tramo'); }, [modo]);
+  useEffect(() => { st.current?.quitaPrevia?.(); if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal (teclea la longitud para precisarla)'); if (modo === 'nota') setTip('Nota: haz clic en un punto de un tramo'); }, [modo]);
   return <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 120, overflow: 'hidden' }}>
     <div ref={host} data-testid="ductos3d-canvas" style={{ width: '100%', height: '100%', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 4, overflow: 'hidden', cursor: modo === 'normal' ? undefined : 'crosshair' }} />
     {hov && props.info && <div data-testid="tooltip3d" style={{ position: 'absolute', left: Math.min(hov.x + 14, Math.max(0, (host.current?.clientWidth ?? 600) - 250)), top: hov.y + 16, background: 'rgba(30,30,30,.93)', color: '#fff', fontSize: 12, lineHeight: 1.45, padding: '6px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre', zIndex: 5, boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{props.info(hov.uid).join('\n')}</div>}
     <div ref={ov} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
     <ViewCube reg={regCubo} onVista={d => st.current?.irA(d)} />
-    {tip && <div data-testid="tip3d" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(0,0,0,.78)', color: '#fff', fontSize: 12, padding: '4px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{tip}</div>}
+    {(tip ?? props.ayuda) && !ent && <div data-testid="tip3d" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(0,0,0,.78)', color: '#fff', fontSize: 12, padding: '4px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{tip ?? props.ayuda}</div>}
+    {ent && (() => {
+      const cierra = () => { st.current?.quitaPrevia(); setEnt(null); };
+      const prev = (n: Ent) => { const L = nu(n.long), az = nu(n.az), el = nu(n.el); if (L > 0 && Number.isFinite(az) && Number.isFinite(el)) st.current?.previa(n.p0, L, az, el); };
+      const cambia = (k: 'long' | 'az' | 'el', v: string) => { const n = { ...ent, [k]: v }; setEnt(n); prev(n); };
+      const ok = () => { const L = nu(ent.long), az = nu(ent.az), el = nu(ent.el); if (!(L >= 50) || !Number.isFinite(az) || !Number.isFinite(el)) return; const v = vectorAE(az, el), eje = comoEje(v), dir = eje ?? ejeCercano(v); cierra(); if (ent.tipo === 'ext') pr.current.onNodo?.(ent.uid, dir, L, eje ? null : v); else pr.current.onDibujo?.({ uid: ent.uid, p: ent.p0, dir, long: L, v: eje ? null : v }); };
+      const inp: React.CSSProperties = { width: 64, padding: '2px 4px', fontSize: 12, textAlign: 'right' };
+      const campo = (k: 'long' | 'az' | 'el', t: string, u: string, ref?: React.Ref<HTMLInputElement>) => <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{t}<input ref={ref} data-testid={`ent-${k}`} style={inp} value={ent[k]} inputMode="decimal" onChange={e => cambia(k, e.target.value)} onFocus={e => e.currentTarget.select()} />{u}</label>;
+      return <div data-testid="ent3d" onPointerDown={e => e.stopPropagation()} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') ok(); else if (e.key === 'Escape') cierra(); }} style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(255,255,255,.97)', border: '1px solid #1565c0', borderRadius: 6, padding: '6px 10px', fontSize: 12, color: '#000', display: 'flex', gap: 10, alignItems: 'center', boxShadow: '0 2px 10px rgba(0,0,0,.25)', zIndex: 7 }}>
+        <b>{ent.tipo === 'ext' ? 'Tramo' : 'Nuevo ramal'}</b>{campo('long', 'Longitud', 'mm', entLong)}{campo('az', 'Acimut', '°')}{campo('el', 'Elevación', '°')}
+        <span style={{ color: '#555' }} title="Acimut: 0° = proa (+X), 90° = babor (+Y). Elevación: +90° = arriba (+Z)">Tab: siguiente · Intro: aplicar · Esc: cancelar</span></div>;
+    })()}
     <div data-testid="leyenda-aire" style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Sentido del aire</div>
       {AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
