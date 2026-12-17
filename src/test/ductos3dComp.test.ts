@@ -125,3 +125,16 @@ describe('Ductos 3D · fichas del apartado Componentes en el nodo', () => {
 it('ejesGiro excluye los dos sentidos de la línea del tramo (selector de ramal)', () => {
   expect(ejesGiroT([1, 0, 0]).map(e => e.d).sort()).toEqual(['+Y', '+Z', '-Y', '-Z']);
 });
+describe('Spools', () => {
+  it('se parten por bridas y componentes en línea', async () => {
+    const { calcularSpools } = await import('../engine/spools3d');
+    const base = (uid: string, extra: object = {}) => fila({ uid, id: 1, codigo: uid, dir: '+X', longitud: 1000, ...extra });
+    const D = [base('a', { x0: 0, y0: 0, z0: 0, bridaFin: 'brCirc1' }), base('b', { continuaDe: 'a' }), base('c', { continuaDe: 'b' }), base('d', { padre: 'c', dir: '+Y' })] as DuctRow[];
+    useStore.getState().replaceRows('ducts3d', D); const ops = crearOps('ducts3d', () => {});
+    let r = calcularSpools(D, layout3d(D)); expect(r.spools.length).toBe(2); expect(r.spools[0].uids).toEqual(['a']); expect(r.spools[1].uids.sort()).toEqual(['b', 'c', 'd']); expect(r.spools[1].nRamales).toBe(1);
+    expect(ops.insertarComp('c', catalogoComp(D[2]).find(i => i.kind === 'valvula') ?? catalogoComp(D[2])[0])).toBeNull();
+    const D2 = useStore.getState().project.ducts3d as DuctRow[]; r = calcularSpools(D2, layout3d(D2));
+    expect(r.accesorios.length).toBe(1); expect(r.spools.length).toBe(3); expect(r.accesorios[0].spoolAntes).toBe('S02'); expect(r.accesorios[0].spoolDespues).toBe('S03');
+    expect(r.spools[0].peso).toBeGreaterThan(0);
+  });
+});
