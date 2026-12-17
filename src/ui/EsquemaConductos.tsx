@@ -22,6 +22,18 @@ function anchoRotulo(ref: string, texto: string): number {
   return ref.length * 8.2 + 6 + texto.length * 7.2;
 }
 
+/** Ancho real de un texto a los px indicados (para rotular las líneas verticales). */
+function anchoTexto(t: string, px: number, peso = 600): number {
+  try {
+    if (ctxMed === undefined) ctxMed = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+    if (ctxMed) { ctxMed.font = `${peso} ${px}px ${getComputedStyle(document.body).fontFamily || 'Segoe UI, Arial, sans-serif'}`; return ctxMed.measureText(t).width; }
+  } catch { /* sin canvas */ }
+  return t.length * px * 0.6;
+}
+
+/** Separación vertical entre filas (px): deja sitio para rotular la denotación en las líneas verticales cortas. */
+const PASO = 72;
+
 interface Nodo { r: DuctRow; x0: number; x1: number; row: number; est: Estado; texto: string; ref: string; padre?: Nodo; cont: boolean }
 
 /** Dibuja el árbol: cada línea es un tramo horizontal; los ramales salen hacia abajo desde el final de su línea y las continuaciones siguen en la misma fila. */
@@ -54,13 +66,13 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
     };
     raices.forEach(r => visita(r, undefined, 30, fila++, false));
     ducts.forEach(r => { if (!vistos.has(r.uid)) visita(r, undefined, 30, fila++, false); });
-    return { nodos: out, W: Math.max(400, ...out.map(n => n.x1)) + 60, H: Math.max(1, fila + 1) * 56 + 20 };
+    return { nodos: out, W: Math.max(400, ...out.map(n => n.x1)) + 60, H: Math.max(1, fila + 1) * PASO + 20 };
   }, [ducts, calc]);
-  const y = (row: number) => 46 + row * 56;
+  const y = (row: number) => 46 + row * PASO;
   // Conectores verticales: cada tramo nuevo parte de la fila del hermano anterior (o del padre) y toma el color del tramo al que llega.
   const conectores = useMemo(() => {
-    const out: { k: string; x: number; y0: number; y1: number; est: Estado }[] = []; const ult = new Map<string, number>();
-    nodos.filter(d => d.padre && !d.cont).forEach(d => { const k = d.padre!.r.uid; const y0 = ult.get(k) ?? d.padre!.row; ult.set(k, d.row); out.push({ k: d.r.uid, x: d.x0, y0, y1: d.row, est: d.est }); });
+    const out: { k: string; x: number; y0: number; y1: number; est: Estado; txt: string }[] = []; const ult = new Map<string, number>();
+    nodos.filter(d => d.padre && !d.cont).forEach(d => { const k = d.padre!.r.uid; const y0 = ult.get(k) ?? d.padre!.row; ult.set(k, d.row); out.push({ k: d.r.uid, x: d.x0, y0, y1: d.row, est: d.est, txt: d.r.linea || d.ref }); });
     return out;
   }, [nodos]);
   const [hx, setHx] = useState(false);
@@ -74,7 +86,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
   const sel = new Set(coinc.map(d => d.r.uid)); const actual = coinc.length ? coinc[Math.min(cur, coinc.length - 1)] : undefined;
   const ir = (k: number) => {
     if (!coinc.length) return; const i = (k + coinc.length) % coinc.length; setCur(i); const d = coinc[i], a = area.current; if (!a) return;
-    a.scrollTo({ left: Math.max(0, (d.x0 - 40) * zoom), top: Math.max(0, (46 + d.row * 56 - 80) * zoom), behavior: 'smooth' });
+    a.scrollTo({ left: Math.max(0, (d.x0 - 40) * zoom), top: Math.max(0, (46 + d.row * PASO - 80) * zoom), behavior: 'smooth' });
   };
   const ajustar = () => { const a = area.current; if (!a) return; setZoom(Math.max(0.1, Math.min(4, Math.min((a.clientWidth - 20) / W, (a.clientHeight - 20) / H)))); a.scrollTo(0, 0); };
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
@@ -97,6 +109,11 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
           {!nodos.length ? <Text>No hay conductos que dibujar (las ramas principales contraídas en el árbol no se muestran). Crea o expande una línea principal en el árbol.</Text> :
             <svg width={W * zoom} height={H * zoom} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }}>
               {conectores.map(c => <line key={'c' + c.k} x1={c.x} y1={y(c.y0)} x2={c.x} y2={y(c.y1)} stroke={COLOR[c.est]} strokeWidth={3} />)}
+              {conectores.map(c => {
+                // Denotación del tramo al que llega la línea vertical (junto a su extremo inferior); si no cabe, se conserva el final, que es lo que distingue una línea de otra
+                const disp = Math.max(0, y(c.y1) - y(c.y0) - 10); let fs = 11; while (fs > 8.5 && anchoTexto(c.txt, fs) > disp) fs -= 0.5; let t = c.txt; if (anchoTexto(t, fs) > disp) { while (t.length > 3 && anchoTexto('…' + t, fs) > disp) t = t.slice(1); t = '…' + t; }
+                return <text key={'t' + c.k} data-testid="esquema-vtxt" transform={`rotate(-90 ${c.x - 5} ${y(c.y1) - 6})`} x={c.x - 5} y={y(c.y1) - 6} fontSize={fs} fontWeight={600} fill="currentColor"><title>{c.txt}</title>{t}</text>;
+              })}
               {nodos.map(d => <g key={d.r.uid}>
                 {sel.has(d.r.uid) && <rect data-testid="esquema-sel" x={d.x0 - 2} y={y(d.row) - 30} width={d.x1 - d.x0 + 4} height={24} rx={4} fill={d === actual ? '#fdba74' : '#fef08a'} stroke={d === actual ? '#ea580c' : '#ca8a04'} strokeWidth={d === actual ? 2 : 1} />}
                 <line x1={d.x0} y1={y(d.row)} x2={d.x1} y2={y(d.row)} stroke={COLOR[d.est]} strokeWidth={6} strokeLinecap="round" />
