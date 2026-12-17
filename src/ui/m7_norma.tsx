@@ -166,6 +166,14 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
 }
 
 
+/** El generador de la memoria lo registra la ficha 8.2 mientras está abierta; el botón de la barra superior lo llama. */
+export const memo82: { fn: null | (() => Promise<string>) } = { fn: null };
+export function BotonMemoria82() {
+  const [msg, setMsg] = React.useState('');
+  const ir = async () => { if (!memo82.fn) return; setMsg('Generando PDF…'); try { setMsg('PDF guardado: ' + await memo82.fn()); } catch { setMsg('No se pudo generar el PDF'); } window.setTimeout(() => setMsg(''), 4500); };
+  return <><Button size="small" data-testid="btn-memoria" title="Descarga un PDF con los datos, las reglas aplicadas, el resultado y toda la figura de la ficha" onClick={ir}>Memoria de cálculo (PDF)</Button>{msg && <span style={{ fontSize: 12 }}>{msg}</span>}</>;
+}
+
 // ───────────────────────── «Probar b» (ventana aparte): b manual → D₁ = H − (b + h) ─────────────────────────
 export function ProbarB() {
   const [abierto, setAbierto] = React.useState(false), [k, setK] = React.useState(0), [bv, setBv] = React.useState('');
@@ -261,7 +269,6 @@ export function NormaRefuerzos() {
     window.setTimeout(() => els.forEach(el => el.removeAttribute('data-lat-on')), 20000);
   };
   const [msgGris, setMsgGris] = React.useState<string | null>(null);
-  const [msgPdf, setMsgPdf] = React.useState('');
   const memoriaPdf = async () => {
     const { memoria82Pdf } = await import('../io/memoria82'), { useStore } = await import('../store'), d = useStore.getState().project.design as { nombre?: string; codigo?: string }, nowD = new Date();
     const estT = (e: N.Estado | null) => (e === 'ok' ? '✓ Cumple' : e === 'cond' ? '✓ Con condiciones' : e === 'no' ? '✗ No cumple' : '—');
@@ -272,11 +279,11 @@ export function NormaRefuerzos() {
       pens: P.map(q => ({ n: q.i + 1, X: q.x != null ? f(q.x) : '—', A: f(q.Av), h: f(q.Dn), zona: q.zona ?? '—', b: q.m.bMin != null ? f(q.m.bMin) : '—', D1: q.e != null ? f(q.e) : '—', hMax: q.m.Dmax != null ? f(q.m.Dmax) : '—', est: estT(q.m.est) })),
       reglas: reglasAll.map(r => ({ txt: r.txt, valor: String(r.valor), lim: String(r.lim), est: r.est === 'ok' ? '✓ ok' : r.est === 'cond' ? '✓ con condiciones' : '✗ no cumple' })),
       avisos: [...P.filter(q => q.mH).map(q => q.mH as string), ...P.filter(q => q.mA).map(q => q.mA as string)],
-      svg: document.querySelector<SVGSVGElement>('[data-testid="fig-ref"] svg'),
+      svg: document.querySelector<SVGSVGElement>('[data-testid="fig-ref"] svg'), captura: document.querySelector<HTMLElement>('[data-testid="fig-scroll"] > div'),
     };
-    try { const nom = await memoria82Pdf(m); setMsgPdf('PDF guardado: ' + nom); } catch { setMsgPdf('No se pudo generar el PDF'); }
-    window.setTimeout(() => setMsgPdf(''), 4500);
+    return memoria82Pdf(m);
   };
+  memo82.fn = memoriaPdf; React.useEffect(() => () => { memo82.fn = null; }, []);
   const [propAb, setPropAb] = React.useState(false);
   const propuesta = React.useMemo(() => propAb && Hn > 0 && L > 0 ? N.proponerSolucion({ H: Hn, L, tr, pens: P.map(q => ({ A: q.Av, h: q.Dn, X: q.x })) }) : [], [propAb, Hn, L, tr, P.map(q => `${q.Av}|${q.Dn}|${q.x}`).join(';')]); // eslint-disable-line
   const aplicarProp = () => {
@@ -363,9 +370,8 @@ export function NormaRefuerzos() {
             <input type="checkbox" disabled={off} data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
             <span style={{ border: `1px solid ${cp.ok || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok || igual ? undefined : '#d32f2f', textDecoration: cp.ok || igual ? undefined : 'line-through' }}>{cp.ok || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
         </div>)}
-      </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+      </div>; })()}<div data-html2canvas-ignore="true" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
         <Button data-testid="btn-dims-ducto" onClick={() => { setEDd(ed); setDd(true); }} title="Calcula A y h del anillo de cada penetración a partir del ancho y el alto nominales del ducto rectangular">Dimensiones ducto</Button>
-        <Button data-testid="btn-memoria" onClick={memoriaPdf} title="Descarga un PDF con los datos, las reglas aplicadas, el resultado y la figura">Memoria de cálculo (PDF)</Button>{msgPdf && <span style={{ fontSize: 12 }}>{msgPdf}</span>}
         <Button data-testid="btn-proponer" onClick={() => setPropAb(true)} title="Calcula h, A, X y b que cumplen la norma, lo más cercanos a tus valores">Proponer solución</Button>
         <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>

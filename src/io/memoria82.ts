@@ -6,7 +6,7 @@ export interface Memoria82 {
   datos: [string, string][];
   pens: { n: number; X: string; A: string; h: string; zona: string; b: string; D1: string; hMax: string; est: string }[];
   reglas: { txt: string; valor: string; lim: string; est: string }[];
-  avisos: string[]; global: string; svg?: SVGSVGElement | null;
+  avisos: string[]; global: string; svg?: SVGSVGElement | null; /** zona completa de la ficha (cuadros de tamaños posibles, figura, contraconductos): se captura tal como se ve */ captura?: HTMLElement | null;
 }
 
 /** SVG de la figura → PNG sobre fondo blanco (para incrustar en el PDF). */
@@ -26,8 +26,17 @@ async function svgAPng(svg: SVGSVGElement): Promise<{ url: string; w: number; h:
 const S = (v: string) => v.replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/✓/g, 'OK').replace(/✗/g, 'NO').replace(/₁/g, '1').replace(/₂/g, '2').replace(/₃/g, '3').replace(/→/g, '->').replace(/Ø/g, 'D').replace(/—/g, '-').replace(/−/g, '-').replace(/·/g, '·');
 const deep = <T,>(x: T): T => typeof x === 'string' ? S(x) as unknown as T : Array.isArray(x) ? x.map(deep) as unknown as T : x && typeof x === 'object' && !(x instanceof Element) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v)])) as T : x;
 
+/** Captura de la zona de la ficha tal como se ve (cuadros, figura, contraconductos), sobre fondo blanco y sin los botones. */
+async function capturaPng(el: HTMLElement): Promise<{ url: string; w: number; h: number } | null> {
+  try {
+    const { default: html2canvas } = await import('html2canvas');
+    const cv = await html2canvas(el, { backgroundColor: '#ffffff', scale: 2, logging: false, useCORS: true, ignoreElements: n => n.hasAttribute?.('data-html2canvas-ignore') });
+    return { url: cv.toDataURL('image/png'), w: cv.width, h: cv.height };
+  } catch { return null; }
+}
+
 export async function memoria82Pdf(m0: Memoria82): Promise<string> {
-  const m = { ...deep({ ...m0, svg: undefined }), svg: m0.svg } as Memoria82;
+  const m = { ...deep({ ...m0, svg: undefined, captura: undefined }), svg: m0.svg, captura: m0.captura } as Memoria82;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, mg = 14;
   doc.setFontSize(15); doc.setFont('helvetica', 'bold'); doc.text('Memoria de cálculo · 8.2 Refuerzos primarios', mg, 18);
   doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(`Proyecto: ${m.proyecto || '—'}   ·   Fecha: ${m.fecha}   ·   Caso del refuerzo: ${m.caso}`, mg, 24);
@@ -40,8 +49,12 @@ export async function memoria82Pdf(m0: Memoria82): Promise<string> {
     didParseCell: d => { if (d.section === 'body' && d.column.index === 3) d.cell.styles.textColor = String(d.cell.raw).startsWith('✗') ? [190, 30, 30] : [30, 110, 30]; } });
   y = (doc as any).lastAutoTable.finalY + 6;
   if (m.avisos.length) { doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Avisos', mg, y); doc.setFont('helvetica', 'normal'); y += 4; m.avisos.forEach(a => { const l = doc.splitTextToSize('• ' + a, W - 2 * mg); if (y + l.length * 4 > 285) { doc.addPage(); y = 16; } doc.text(l, mg, y); y += l.length * 4 + 1; }); y += 3; }
-  const fig = m.svg ? await svgAPng(m.svg) : null;
-  if (fig) { const w = W - 2 * mg, h = w * fig.h / fig.w; if (y + h + 8 > 287) { doc.addPage(); y = 16; } doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Figura', mg, y); doc.addImage(fig.url, 'PNG', mg, y + 2, w, h); }
+  let fig = m.captura ? await capturaPng(m.captura) : null;
+  if (!fig && m.svg) fig = await svgAPng(m.svg);
+  if (fig) {
+    doc.addPage(); doc.setFillColor(66, 165, 245); doc.rect(mg, 14, W - 2 * mg, 7, 'F'); doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(255); doc.text('PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)', mg + 2, 19); doc.setTextColor(0);
+    const wMax = W - 2 * mg, hMax = 297 - 30 - 20, k = Math.min(wMax / fig.w, hMax / fig.h); doc.addImage(fig.url, 'PNG', mg, 24, fig.w * k, fig.h * k);
+  }
   const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(120); doc.text(`HVAC · 8.2 Refuerzos primarios · ${i}/${n}`, mg, 292); doc.setTextColor(0); }
   const nombre = `HVAC-Memoria-8.2-${m.fecha.replace(/[^\d]/g, '').slice(0, 12)}.pdf`; doc.save(nombre); return nombre;
 }
