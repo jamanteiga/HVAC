@@ -1,7 +1,7 @@
 import React from 'react';
 import { FigMamparo, FigPuntal, FigPuertas, FigEmpot, FigHueco } from './FigM74';
 import { FigPletina1, FigPletina2, FigPletinaAlt } from './m7_figpletina';
-import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle } from '@fluentui/react-components';
+import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Input } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
 import { Hoja, num } from './m6_reg';
@@ -163,6 +163,45 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
       {pop.foco && <div style={{ marginTop: 6 }}><button type="button" onClick={() => { const f = pop.foco!; setPop(null); irA(f); }} style={{ border: '1px solid #888', borderRadius: 4, background: '#f5f5f5', cursor: 'pointer', padding: '2px 8px' }}>Ir a la tabla</button></div>}
     </div>}
   </div>;
+}
+
+
+// ───────────────────────── «Probar b» (ventana aparte): b manual → D₁ = H − (b + h) ─────────────────────────
+export function ProbarB() {
+  const [abierto, setAbierto] = React.useState(false), [k, setK] = React.useState(0), [bv, setBv] = React.useState('');
+  const [caso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls] = usePS('pn.L', ''), [xts] = usePS('pn.xt', ''), [ns] = usePS('pn.n', '1');
+  const [H] = usePS('pn.H', ''), [t] = usePS('pn.t', ''), [s] = usePS('pn.s', ''), [t1] = usePS('pn.t1', '');
+  const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', '')[0], A: usePS(i ? `pn.A${i + 1}` : 'pn.A', '')[0], D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '')[0] }));
+  const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), kk = Math.min(k, n - 1), q = st[kk];
+  const Hn = num(H) ?? 0, h = num(q.D) ?? 0, Av = num(q.A) ?? 0, x = num(q.X), L = num(Ls) ?? 0, xt = xts.trim() ? (num(xts) ?? 0) : undefined;
+  const tr = N.zonasL(caso, L, xt), zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null;
+  const m = N.refuerzoMin({ H: Hn || undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: h || undefined, A: Av, zona, t1: num(t1) ?? undefined });
+  const pl = m.pletina === 'obligatoria', b1 = pl && m.b1Min ? m.b1Min : 0, bMin = m.bMin ?? 0.15 * Hn;
+  const b = num(bv), D1 = b != null ? Hn - b - h : null;
+  const R: { t: string; ok: boolean }[] = [];
+  if (b != null && D1 != null && Hn > 0 && h > 0) {
+    R.push({ t: `b = ${f(b)} mm ${b + 1e-9 >= bMin ? '≥' : '<'} b mín. = 15 % H = ${f(bMin)} mm`, ok: b + 1e-9 >= bMin });
+    R.push({ t: `D₁ = H − (b + h) = ${f(Hn)} − (${f(b)} + ${f(h)}) = ${f(D1)} mm ${D1 > 0 ? '> 0' : '≤ 0 (no cabe)'}`, ok: D1 > 0 });
+    if (b1 > 0) R.push({ t: `Pletina b1 = ${f(b1)} mm ${b1 <= Math.min(D1, b) + 1e-9 ? '≤' : '>'} mín(D₁, b) = ${f(Math.min(D1, b))} mm`, ok: b1 <= Math.min(D1, b) + 1e-9 });
+  }
+  const todoOk = R.length > 0 && R.every(r => r.ok);
+  return <>
+    <Button size="small" data-testid="btn-probar-b" title="Prueba un valor de b a mano y comprueba si D₁ cumple" onClick={() => { setAbierto(true); if (!bv && Hn > 0) setBv(String(Math.round(bMin * 10) / 10).replace('.', ',')); }}>Probar b</Button>
+    <Dialog open={abierto} onOpenChange={(_, d) => setAbierto(d.open)}>
+      <DialogSurface><DialogBody><DialogTitle>Probar b</DialogTitle>
+        <DialogContent style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {Hn <= 0 || h <= 0 ? <div>Falta H o la altura h de la penetración en la ficha 8.2.</div> : <>
+            {n > 1 && <label>Penetración <select data-testid="pb-pen" value={kk} onChange={e => setK(Number(e.target.value))}>{Array.from({ length: n }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label>}
+            <div>H = <b>{f(Hn)}</b> mm · h{kk + 1} = <b>{f(h)}</b> mm · b mín. = <b>{f(bMin)}</b> mm{pl ? ` · pletina b1 = ${f(b1)} mm` : ''}</div>
+            <label>b (mm) <Input data-testid="pb-b" autoFocus value={bv} inputMode="decimal" onChange={(_, d) => setBv(d.value)} /></label>
+            {R.map((r, i) => <div key={i} style={{ color: r.ok ? '#2e7d32' : '#d32f2f', fontWeight: 600 }}>{r.ok ? '✓' : '✗'} {r.t}</div>)}
+            {R.length > 0 && <div data-testid="pb-res" style={{ fontWeight: 700, color: todoOk ? '#2e7d32' : '#d32f2f' }}>{todoOk ? `D₁ = ${f(D1 ?? 0)} mm cumple` : 'No cumple'}</div>}
+          </>}
+        </DialogContent>
+        <DialogActions><Button appearance="primary" onClick={() => setAbierto(false)}>Cerrar</Button></DialogActions>
+      </DialogBody></DialogSurface>
+    </Dialog>
+  </>;
 }
 
 // ───────────────────────── Refuerzos primarios ─────────────────────────

@@ -5,7 +5,7 @@ import { fijarFicha } from '../calcState';
 import { FigEstr } from './m7_figestr';
 import { Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { PenetracionEstructural } from './m6_nuevos';
-import { NormaRefuerzos, NormaTaladros, NormaMamparos, NormaUniones } from './m7_norma';
+import { ProbarB, NormaRefuerzos, NormaTaladros, NormaMamparos, NormaUniones } from './m7_norma';
 import { TituloCtx } from './m6common';
 import { M7_SUBS } from './m7subs';
 import { useNav } from '../nav';
@@ -81,7 +81,7 @@ export function Module7({ sub = '7.1' }: { sub?: string }) {
           <nav aria-label="Ruta" data-testid="migas7" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
             <button type="button" style={enlace} title="Ir a la portada del 7" onClick={() => ir('7')}>8 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
             <Title3 aria-current="page">{numVista(s)} · {tit}</Title3>
-            <span className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><CasoJson sub={s} num={s} titulo={tit} /></span>
+            <span className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><CasoJson sub={s} num={s} titulo={tit} />{s === '7.2' && <ProbarB />}</span>
           </nav>
           <div className="no-print" data-testid="apartados7" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
             <Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Apartados:</Text>
