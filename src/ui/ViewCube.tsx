@@ -19,7 +19,7 @@ const CARAS: Cara[] = [
 export function ViewCube({ onVista, reg }: { onVista: (dir: V) => void; reg: (fn: (m: number[]) => void) => void }) {
   const cubo = useRef<HTMLDivElement>(null), [h, setH] = useState('');
   useEffect(() => { reg(m => { if (cubo.current) cubo.current.style.transform = `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`; }); }, [reg]);
-  return <div data-testid="viewcube" style={{ position: 'absolute', left: 10, top: 10, width: S * 1.9, height: S * 1.9, perspective: 420, pointerEvents: 'none', userSelect: 'none' }}>
+  return <div data-testid="viewcube" style={{ position: 'absolute', right: 10, top: 10, width: S * 1.9, height: S * 1.9, perspective: 420, pointerEvents: 'none', userSelect: 'none' }}>
     <div ref={cubo} style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, transformStyle: 'preserve-3d' }}>
       {CARAS.map(c => <div key={c.nombre} style={{ position: 'absolute', left: -S / 2, top: -S / 2, width: S, height: S, transform: c.css, transformStyle: 'preserve-3d', boxSizing: 'border-box', border: '1px solid #9fb2c8', background: FONDO[c.nombre], backfaceVisibility: 'hidden' }}>
         {[-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => {

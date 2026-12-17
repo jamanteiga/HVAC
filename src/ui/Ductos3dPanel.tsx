@@ -359,7 +359,7 @@ export function Ductos3dPanel(props: Props3d) {
     <div ref={ov} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
     <ViewCube reg={regCubo} onVista={d => st.current?.irA(d)} />
     {tip && <div data-testid="tip3d" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(0,0,0,.78)', color: '#fff', fontSize: 12, padding: '4px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{tip}</div>}
-    <div data-testid="leyenda-aire" style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>
+    <div data-testid="leyenda-aire" style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Sentido del aire</div>
       {AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
       {ley.length > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Color por {colorPor === 'diam' ? 'diámetro' : colorPor === 'linea' ? 'línea' : 'espesor'}</div>
