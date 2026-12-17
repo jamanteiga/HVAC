@@ -147,12 +147,28 @@ export function Editor3d() {
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
   const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
-  const [prog, setProg] = useState<number | null>(null);
+  const [prog, setProg] = useState<number | null>(null), ocupadoSp = useRef(false), prevLong = useRef<Map<string, number | null> | null>(null), pendSp = useRef(new Map<string, string>()), timerSp = useRef(0);
+  // Al cambiar la longitud de un tramo de una línea ya spooleada, se rehace el spooleado de esa línea (solo de ella)
+  useEffect(() => {
+    const act = new Map(D.map(x => [x.uid, x.longitud ?? null])), ant = prevLong.current; prevLong.current = act;
+    if (!ant || ocupadoSp.current) return;
+    const cambiados = D.filter(x => ant.has(x.uid) && ant.get(x.uid) !== (x.longitud ?? null)); if (!cambiados.length) return;
+    const raices = new Map<string, string>(); for (const x of cambiados) { const rz = raizDe(D, x.uid); if (rz && D.some(y => y.spoolAuto || y.spoolAutoIni) && [rz.uid, ...descendientes(D, rz.uid)].some(u => { const y = D.find(z => z.uid === u); return y?.spoolAuto || y?.spoolAutoIni; })) raices.set(rz.uid, rz.linea || rz.codigo || ''); }
+    if (!raices.size) return;
+    raices.forEach((v, k) => pendSp.current.set(k, v)); window.clearTimeout(timerSp.current);
+    timerSp.current = window.setTimeout(() => {
+      const raices = new Map(pendSp.current); pendSp.current.clear(); ocupadoSp.current = true; const sel0 = useStore.getState().selected[C], msgs: string[] = [];
+      try { for (const [u, nom] of raices) { const r = opsSil.respoolLinea(u, { maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); msgs.push(typeof r === 'string' ? `${nom}: ${r}` : `${nom}: ${r.n} brida${r.n === 1 ? '' : 's'}`); } useStore.getState().setSelected(C, sel0 ?? null); }
+      finally { ocupadoSp.current = false; prevLong.current = new Map((useStore.getState().project[C] ?? VACIO).map(x => [x.uid, x.longitud ?? null])); }
+      avisar(`Spooleado recalculado (${msgs.join(' · ')})`);
+    }, 700);
+  }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
   const spooleaConBarra = async () => {
     const g = opsSil.spoolearGen({ maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); setProg(0);
+    ocupadoSp.current = true;
     try { let r = g.next(); while (!r.done) { setProg(r.value); await new Promise(res => setTimeout(res, 30)); r = g.next(); } setProg(100); await new Promise(res => setTimeout(res, 250)); const m = r.value; avisar(typeof m === 'string' ? m : `Spoolear: ${m.n} bridas insertadas`); }
-    finally { setProg(null); }
+    finally { ocupadoSp.current = false; prevLong.current = new Map((useStore.getState().project[C] ?? VACIO).map(x => [x.uid, x.longitud ?? null])); setProg(null); }
   };
   const [busca, setBusca] = useState(''), [explosion, setExplosion] = useState(0);
   const [fondo, setFondo] = useState<Fondo3d>(() => { try { return JSON.parse(localStorage.getItem('hvac.fondo3d') || '') as Fondo3d; } catch { return FONDO0; } }); useEffect(() => { try { localStorage.setItem('hvac.fondo3d', JSON.stringify(fondo)); } catch { /* imagen demasiado grande */ } }, [fondo]);

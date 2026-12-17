@@ -33,3 +33,21 @@ describe('rama: derivación en el tubo, tipo y aislamiento', () => {
     ops.medidasRama('b', { d: 150 }); expect(useStore.getState().project.ducts3d!.find(r => r.uid === 'b')!.fDiam).toBe(150);
   });
 });
+
+describe('respoolLinea', () => {
+  it('rehace el spooleado de una línea sin tocar las demás', async () => {
+    const { calcularSpoolsLim } = await import('../engine/spools3d');
+    const f = (o: Partial<DuctRow>) => ({ forma: 'Circular-espiro', fDiam: 200, aire: 'IMP', ...o }) as DuctRow;
+    useStore.getState().replaceRows('ducts3d', [f({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 4000, x0: 0, y0: 0, z0: 0, linea: 'A' }), f({ uid: 'z', id: 2, codigo: '2', dir: '+X', longitud: 4000, x0: 0, y0: 3000, z0: 0, linea: 'B' })]);
+    const ops = crearOps('ducts3d', () => {}), lim = { maxL: 1500, maxP: 80 };
+    ops.spoolear(lim); const n0 = useStore.getState().project.ducts3d!.length;
+    const filaA = () => useStore.getState().project.ducts3d!.filter(r => r.codigo?.startsWith('1') || r.linea === 'A');
+    const nB = useStore.getState().project.ducts3d!.filter(r => r.linea === 'B').length;
+    // alarga la primera parte de la línea A 1000 mm y rehace
+    const a = useStore.getState().project.ducts3d!.find(r => r.uid === 'a')!; useStore.getState().update('ducts3d', 'a', { longitud: (a.longitud ?? 0) + 1000 });
+    const r = ops.respoolLinea('a', lim); expect(typeof r).toBe('object');
+    const D = useStore.getState().project.ducts3d!; expect(calcularSpoolsLim(D, layout3d(D), lim).cortes).toBe(0);
+    expect(D.filter(x => x.linea === 'B').length).toBe(nB); expect(D.length).toBeGreaterThanOrEqual(n0); void filaA;
+    expect(Math.round(layout3d(D).get('z')!.long)).toBeGreaterThan(0);
+  });
+});

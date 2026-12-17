@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
-import { layout3d, riteMin } from '../engine/ductos3d';
+import { layout3d, riteMin, raizDe } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
@@ -120,8 +120,8 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Spoolear: inserta bridas reales donde un spool supera la longitud o el peso máximos (parte el tramo con «partir» y pone la brida del tipo de ducto). Devuelve el nº de cortes o el motivo. */
   /** Spooleado paso a paso: cada brida insertada cede el control con el porcentaje de avance (para la barra de progreso). */
-  function* spoolearGen(lim: LimitesSpool): Generator<number, { n: number } | string, void> {
-    const D0 = filas().filter(r => !r.inactivo), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
+  function* spoolearGen(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number } | string, void> {
+    const D0 = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
     const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
     for (const r of D0) {
       const parts = [r.uid]; for (let k = 2; res.lay2.has(`${r.uid}#${k}`); k++) parts.push(`${r.uid}#${k}`);
@@ -133,10 +133,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const c of cortes) for (const d of [...c.ds].sort((a, b) => b - a)) {
       const r = filas().find(x => x.uid === c.uid)!, sub = subDe(r), antes = new Set(filas().map(x => x.uid)), m = partir(c.uid, d); if (m) return `No se pudo cortar ${r.codigo} a ${d} mm: ${m}`;
       const nuevo = filas().find(x => !antes.has(x.uid))!, pts = r.puntos ?? [];
-      st.update(C, nuevo.uid, { bridaFin: r.bridaFin, puntos: pts.filter(q => q.d > d).map(q => ({ ...q, d: q.d - d })) });
-      st.update(C, c.uid, { bridaFin: sub, puntos: pts.filter(q => q.d <= d) }); n++; yield Math.round(100 * n / total);
+      st.update(C, nuevo.uid, { bridaFin: r.bridaFin, spoolAuto: r.spoolAuto, puntos: pts.filter(q => q.d > d).map(q => ({ ...q, d: q.d - d })) });
+      st.update(C, c.uid, { bridaFin: sub, spoolAuto: true, puntos: pts.filter(q => q.d <= d) }); n++; yield Math.round(100 * n / total);
     }
-    for (const u of inis) { const r = filas().find(x => x.uid === u); if (r) { st.update(C, u, { bridaIni: subDe(r) }); n++; yield Math.round(100 * n / total); } }
+    for (const u of inis) { const r = filas().find(x => x.uid === u); if (r) { st.update(C, u, { bridaIni: subDe(r), spoolAutoIni: true }); n++; yield Math.round(100 * n / total); } }
     return { n };
   }
   const spoolear = (lim: LimitesSpool): { n: number } | string => { const g = spoolearGen(lim); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
@@ -147,6 +147,21 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const antes = new Set(D.map(x => x.uid)); ramal(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la derivación';
     const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
     useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
+  };
+  /** Rehace el spooleado de la línea (árbol) del tramo: quita las bridas que puso el spooleado automático y vuelve a spoolear solo esa línea. Devuelve nº de bridas o el motivo. */
+  const respoolLinea = (uid: string, lim: LimitesSpool): { n: number } | string => {
+    const st = useStore.getState(), raiz = raizDe(filas(), uid); if (!raiz) return 'No existe la línea';
+    const dentro = () => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)]), saltar = new Set<string>();
+    for (let g = 0; g < 500; g++) {
+      const D = filas(), T = dentro(), a = D.find(r => T.has(r.uid) && r.spoolAuto && !saltar.has(r.uid)); if (!a) break;
+      const b = D.filter(x => x.continuaDe === a.uid); if (b.length !== 1) { saltar.add(a.uid); continue; }
+      const largoA = layout3d(D).get(a.uid)?.long ?? 0, rb = b[0];
+      if (unir(a.uid)) { saltar.add(a.uid); continue; }
+      st.update(C, a.uid, { bridaFin: rb.bridaFin, spoolAuto: rb.spoolAuto, puntos: [...(a.puntos ?? []), ...(rb.puntos ?? []).map(q => ({ ...q, d: q.d + largoA }))] });
+    }
+    for (const r of filas()) if (dentro().has(r.uid) && r.spoolAutoIni) st.update(C, r.uid, { bridaIni: undefined, spoolAutoIni: undefined });
+    const g = spoolearGen(lim, dentro()); let r = g.next(); while (!r.done) r = g.next(); const v = r.value;
+    return typeof v === 'string' && v === 'Ningún spool supera los límites' ? { n: 0 } : v;
   };
   /** Derivación en mitad de un tubo: parte el tramo a d mm del inicio y sale una derivación (45°, 90° o cónica) en el punto de corte. */
   const derivarEn = (uid: string, d: number, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
@@ -200,5 +215,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }
