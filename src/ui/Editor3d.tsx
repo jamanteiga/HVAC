@@ -220,7 +220,7 @@ export function Editor3d() {
     const caja = (pleg: boolean | null, f?: () => void) => <span onClick={f} style={{ display: 'inline-block', width: 11, height: 11, lineHeight: '9px', textAlign: 'center', fontSize: 11, border: pleg === null ? 'none' : '1px solid #455a64', background: pleg === null ? 'transparent' : '#fff', color: '#263238', cursor: pleg === null ? 'default' : 'pointer', marginRight: 4, flexShrink: 0, textShadow: 'none' }}>{pleg === null ? '' : pleg ? '+' : '−'}</span>;
     const fl = (r: DuctRow, vis: Set<string>): React.ReactNode => { if (vis.has(r.uid)) return null; vis.add(r.uid); const on = r.uid === selUid || multi.has(r.uid), av = avisosSet.has(r.uid), hs = hijos.get(r.uid) ?? [], pleg = plegados.has(r.uid), ai = infoAire(r.aire);
       return <div key={r.uid}>
-        <div data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} title={av ? 'Tiene avisos' : undefined} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', padding: '1px 0' }}>
+        <div data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} onContextMenu={e => { e.preventDefault(); if (!multi.has(r.uid)) clic(r.uid); else setSelected(C, r.uid); setMenu({ uid: r.uid, x: e.clientX, y: e.clientY }); }} title={av ? 'Tiene avisos' : undefined} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', padding: '1px 0' }}>
           <span style={{ width: 8, borderTop: '1px solid #78909c', marginRight: 2, flexShrink: 0 }} />{caja(hs.length ? pleg : null, () => setPlegados(o => { const n = new Set(o); if (n.has(r.uid)) n.delete(r.uid); else n.add(r.uid); return n; }))}
           <span style={{ width: 10, height: 10, borderRadius: r.continuaDe ? 2 : 5, background: `#${ai.color.toString(16).padStart(6, '0')}`, border: '1px solid #37474f', marginRight: 5, flexShrink: 0 }} title={ai.nombre} />
           <span style={{ padding: '0 4px', borderRadius: 3, textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : '#000', outline: on ? undefined : undefined }}>{r.linea || r.codigo}{r.linea && r.codigo ? ` · ${r.codigo}` : ''} <span style={{ opacity: 0.65 }}>{ai.abr}</span></span>
@@ -229,7 +229,7 @@ export function Editor3d() {
       </div>; };
     const vis = new Set<string>(); const sub = raices.map(r => fl(r, vis)); const rootPleg = plegados.has('#raiz');
     return <div style={{ fontSize: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', fontWeight: 700 }}>{caja(rootPleg, () => setPlegados(o => { const n = new Set(o); if (n.has('#raiz')) n.delete('#raiz'); else n.add('#raiz'); return n; }))}<span style={{ marginRight: 5, color: '#1565c0' }}>▣</span>Red de ductos 3D</div>
+      <div onContextMenu={e => { e.preventDefault(); setMenuV({ x: e.clientX, y: e.clientY }); }} style={{ display: 'flex', alignItems: 'center', fontWeight: 700 }}>{caja(rootPleg, () => setPlegados(o => { const n = new Set(o); if (n.has('#raiz')) n.delete('#raiz'); else n.add('#raiz'); return n; }))}<span style={{ marginRight: 5, color: '#1565c0' }}>▣</span>Red de ductos 3D</div>
       {!rootPleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #78909c' }}>{sub.length ? sub : <div style={{ opacity: 0.6, fontStyle: 'italic' }}>(vacía)</div>}</div>}
     </div>; })();
   const nom = sel ? nomenclatura(sel.linea) : null;
