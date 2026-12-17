@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { penetracion2De } from '../engine/bridas3d';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
@@ -176,7 +177,14 @@ export function Ductos3dPanel(props: Props3d) {
             const brida = (d: number) => at(d, [0, 0, 0], circ ? new THREE.CylinderGeometry(rad + 30, rad + 30, 14, 32) : new THREE.BoxGeometry(dw + 60, dh + 60, 14), mk(0x334155), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
             if (t.brIni) brida(8); if (t.brFin) brida(L - 8);
             for (const p of t.pts ?? []) {
-              if (p.cat === 'pen') { const sz = Math.max(dw, dh) + 500; at(p.d, [0, 0, 0], new THREE.BoxGeometry(sz, sz, 6), mk(0x92400e, 0.45)); at(p.d, [0, 0, 0], circ ? new THREE.CylinderGeometry(rad + 18, rad + 18, 60, 28, 1, true) : new THREE.BoxGeometry(dw + 36, dh + 36, 60), mk(0x92400e), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
+              if (p.cat === 'pen') {
+                // Anillo según 8.2 (tipo 2, estanco) a partir de las medidas del ducto, con brida estanca a ≥100 mm de la estructura
+                const pn = penetracion2De(t, p.e1), e1p = pn?.e1 ?? 8, Lp = pn?.L ?? 208, cE = pn?.cExt ?? dw + 2 * e1p, dE = pn?.dExt ?? dh + 2 * e1p, sz = Math.max(cE, dE) + 500;
+                at(p.d, [0, 0, 0], new THREE.BoxGeometry(sz, sz, e1p), mk(0x92400e, 0.45));
+                at(p.d, [0, 0, 0], circ ? new THREE.CylinderGeometry(cE / 2, cE / 2, Lp, 28, 1, true) : new THREE.BoxGeometry(cE, dE, Lp), mk(0x92400e), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+                const bg = pn?.brida, bx = bg ? (circ ? bg.De! : bg.D!) : cE + 70, by = bg ? (circ ? bg.De! : bg.E!) : dE + 70, off = Math.max(Lp / 2, e1p / 2 + 100);
+                for (const sg of [-1, 1]) at(p.d + sg * off, [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 6, 32) : new THREE.BoxGeometry(bx, by, 6), mk(0x1e3a8a), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+              }
               else if (p.cat === 'tapa') at(p.d, [0, dh / 2 + 16, 0], new THREE.BoxGeometry(Math.min(260, dw * 0.8 + 80), 32, 160), mk(0x2563eb));
               else at(p.d, [0, dh / 2 + 75, 0], new THREE.CylinderGeometry(7, 7, 150, 10), mk(0x16a34a));
             }
