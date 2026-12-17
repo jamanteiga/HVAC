@@ -66,6 +66,8 @@ export interface DuctRow {
   aisMm?: number;               // Ductos 3D: espesor de aislamiento (mm) fijado a mano o por RITE
   spoolAuto?: boolean;          // Ductos 3D: la brida del final la insertó el spooleado automático
   spoolAutoIni?: boolean;       // ídem para la brida del inicio
+  radioK?: number;              // Ductos 3D: radio del codo de entrada en múltiplos del ancho (rect./oval) o del Ø (circular); por defecto 1
+  fab?: 'pendiente' | 'cortado' | 'montado'; // Ductos 3D: estado de fabricación del tramo
   inactivo?: boolean;           // Ductos 3D: línea desactivada (no entra en spools; se dibuja atenuada)                            // Ductos 3D: el tramo lleva aislamiento (espirotubo: serie aislada de la tabla 4S-1; resto: 30 mm)
   aire?: TipoAire;                              // Ductos 3D: clase de conducto según el aire que lleva (por defecto, impulsión)
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire

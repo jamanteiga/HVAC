@@ -11,6 +11,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { alabesDe } from '../engine/mejoras3d';
+import { geoAlabe } from './geo3d';
 import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, geoEspiral, pasoEspiral, dimsT, PRESETS } from './geo3d';
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
@@ -28,6 +30,7 @@ const rotulo = (t: string, color: string, px = 64) => {
 export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas' | 'simbolico';
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
+  /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
   vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
@@ -42,6 +45,7 @@ interface Ent { tipo: 'ext' | 'dib'; uid: string; p0: [number, number, number]; 
 const nu = (t: string) => Number(String(t).replace(',', '.'));
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
+  /** medida terminada entre dos puntos (para guardarla) */ onMedida?: (a: [number, number, number], b: [number, number, number]) => void;
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
   onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** nodo imantado (inicio o final de un tramo) seleccionado, y clic sobre uno: tramo propietario (el que acaba ahí; en el origen de una línea principal, ella misma), si es el inicio de la línea, punto y posición del cursor */ nodoSel?: { uid: string; inicio: boolean } | null; onNodoClick?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** mantener pulsado sobre un nodo imantado: abre la rueda de inserción */ onNodoRueda?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void; /** botón derecho sobre el fondo (sin tramo) */ onContextVacio?: (x: number, y: number) => void;
   /** estado de cada tramo frente a ØDh y velocidad: rojo = no cumple (parpadea), azul = de acuerdo a diagrama */ estados?: Map<string, 'rojo' | 'azul'>; parpadeo?: boolean; /** líneas desactivadas: se dibujan atenuadas */ inactivos?: Set<string>; /** fondo del visor: color, degradado y foto opcional */ fondo?: Fondo3d; /** vista explosionada de los spools: 0 = off, 1 = separación media */ explosion?: number; /** rótulos de spool (posición y texto) */ etiquetasSpool?: { p: [number, number, number]; txt: string }[]; /** tramos marcados con un color fijo (colisiones, resultados de búsqueda…) */ marcados?: Map<string, number>;
@@ -224,7 +228,11 @@ export function Ductos3dPanel(props: Props3d) {
           const roja = P.avisos?.has(uid); if (mv !== 'sombreado' && mv !== 'simbolico') { const ln = new THREE.LineSegments(geoAristas(g, lineal ? 5 : 30), getMat(`l|${roja}|true`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937 })) as THREE.LineBasicMaterial); if (pos) ln.position.copy(pos); if (q) ln.quaternion.copy(q); grupo.add(ln); }
         };
         if (mv !== 'simbolico') {
-          for (const c of pz.codos) pieza(geoCodo(c, seg), c.uid);
+          for (const c of pz.codos) {
+            pieza(geoCodo(c, seg), c.uid);
+            // álabes (deflectores) del codo rectangular según la tabla 1E-1
+            const al = alabesDe(c); if (al.radios.length) for (const r of al.radios) { const g = geoAlabe(c, r, al.H, seg), m = new THREE.Mesh(g, getMat('alabe', () => new THREE.MeshStandardMaterial({ color: 0x64748b, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 }))); m.userData.uid = c.uid; grupo.add(m); }
+          }
           for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), vv = Math.abs(uB.z) > 0.9, eX = vv ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(uB, new THREE.Vector3(0, 0, 1)).normalize(); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
         }
       }
@@ -314,6 +322,8 @@ export function Ductos3dPanel(props: Props3d) {
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo, previa: () => {}, quitaPrevia: () => {} };
     const apiObj: Api3d = {
+      getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
+      setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = calc(bbTodo(), dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
       zoomSel: () => { const bb = new THREE.Box3(), S = pr.current.seleccionados, u = pr.current.seleccionado; mallas.forEach(m => { if (m.userData.uid === u || S?.has(m.userData.uid)) bb.expandByObject(m); }); const dir = cam.position.clone().sub(ctl.target).normalize(); if (bb.isEmpty()) return fit(); const { c, d, dir: dn } = calc(bb, dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
       captura: () => { pintar(); try { return renderer.domElement.toDataURL('image/png'); } catch { return null; } },
@@ -495,7 +505,7 @@ export function Ductos3dPanel(props: Props3d) {
         let p = hit.point.clone(), best = Math.max(150, t.long * 0.2); for (const c of cand) { const dd = c.distanceTo(hit.point); if (dd < best) { best = dd; p = c.clone(); } }
         if (pr.current.modo === 'punto') { pr.current.onPunto?.([p.x, p.y, p.z]); return; }
         if (medPts.length >= 2) medPts = []; medPts.push(p); limpiar(medG); medPts.forEach(q => punto(medG, q, 0xd32f2f, 28));
-        if (medPts.length === 2) { const [A, B] = medPts; lineaG(medG, A, B, 0xd32f2f, 8); const d = B.clone().sub(A); setTip(`Distancia ${Math.round(d.length())} mm  ·  ΔX ${Math.round(d.x)}  ΔY ${Math.round(d.y)}  ΔZ ${Math.round(d.z)}`); } else setTip('Medir: elige el segundo punto'); pintar(); return;
+        if (medPts.length === 2) { const [A, B] = medPts; lineaG(medG, A, B, 0xd32f2f, 8); const d = B.clone().sub(A); pr.current.onMedida?.([A.x, A.y, A.z], [B.x, B.y, B.z]); setTip(`Distancia ${Math.round(d.length())} mm  ·  ΔX ${Math.round(d.x)}  ΔY ${Math.round(d.y)}  ΔZ ${Math.round(d.z)}`); } else setTip('Medir: elige el segundo punto'); pintar(); return;
       }
       if (hit) pr.current.onSelect(uidDe(hit.object), e.ctrlKey || e.metaKey);
     });

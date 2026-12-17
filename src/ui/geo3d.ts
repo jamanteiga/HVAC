@@ -83,3 +83,11 @@ export function geoEspiral(R: number, L: number, paso: number): THREE.BufferGeom
 }
 /** Paso de la espiral de un espirotubo (mm) */
 export const pasoEspiral = (d: number) => Math.max(60, Math.min(160, d * 0.5));
+
+/** Álabe de un codo rectangular: lámina de radio r (a eje, desde el centro de curvatura) y altura H fuera del plano. */
+export function geoAlabe(c: Codo, r: number, H: number, seg: number): THREE.BufferGeometry {
+  const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R), b = new THREE.Vector3().crossVectors(n, u).normalize(), N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
+  const pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) { const f = c.theta * i / N, p = C.clone().addScaledVector(n, -r * Math.cos(f)).addScaledVector(u, r * Math.sin(f)); for (const k of [-1, 1]) { const q = p.clone().addScaledVector(b, k * H / 2); pos.push(q.x, q.y, q.z); } if (i) { const j = 2 * i; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}

@@ -3,7 +3,7 @@
 import type { Tramo3d } from './ductos3d';
 
 type V3 = [number, number, number];
-export interface Codo { uid: string; /** inicio del arco */ a: V3; /** dirección de entrada */ uA: V3; /** hacia el centro del arco */ n: V3; R: number; theta: number; A: Tramo3d; B: Tramo3d }
+export interface Codo { uid: string; /** inicio del arco */ a: V3; /** dirección de entrada */ uA: V3; /** hacia el centro del arco */ n: V3; R: number; theta: number; A: Tramo3d; B: Tramo3d; /** el radio pedido no cabe y se ha reducido */ reducido?: boolean }
 export interface Reductor { uid: string; p0: V3; p1: V3; A: Tramo3d; B: Tramo3d }
 export interface Piezas { trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[] }
 
@@ -26,10 +26,10 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           const Lr = Math.max(120, Math.min(dif(A, B) * 3, 0.4 * Math.min(A.long, B.long))); trim.get(B.uid)![0] += Lr; reductores.push({ uid: B.uid, p0: A.p1, p1: add(A.p1, uB, Lr), A, B });
         }
       } else if (th < Math.PI - 0.05) { // codo
-        let R = Math.max(100, A.forma === "circ" ? tam(A) : A.a); const tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 30; if (R * tg > disp) R = disp / tg;
+        let R = Math.max(100, (A.forma === 'circ' ? tam(A) : A.a) * (B.radK ?? 1)); const R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 30; if (R * tg > disp) R = disp / tg;
         if (R < 0.3 * tam(A)) continue;
         const T = R * tg, k: V3 = [uB[0] - c * uA[0], uB[1] - c * uA[1], uB[2] - c * uA[2]], kl = Math.hypot(...k) || 1, n: V3 = [k[0] / kl, k[1] / kl, k[2] / kl];
-        trim.get(A.uid)![1] += T; trim.get(B.uid)![0] += T; codos.push({ uid: B.uid, a: add(A.p1, uA, -T), uA, n, R, theta: th, A, B });
+        trim.get(A.uid)![1] += T; trim.get(B.uid)![0] += T; codos.push({ uid: B.uid, a: add(A.p1, uA, -T), uA, n, R, theta: th, A, B, reducido: R < R0 - 0.5 });
       }
     } else { // derivaciones: los ramales perpendiculares a la continuación arrancan en su pared
       const paso = cs.find(x => x.cont === A.uid); if (!paso) continue; const uC = dirV(paso), rC = tam(paso) / 2;

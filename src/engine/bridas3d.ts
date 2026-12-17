@@ -51,15 +51,15 @@ export function taladros(b: BridaGeo): [number, number][] {
   return out;
 }
 
-/** Cara de una unión embridada entre dos tramos: la de A (su final) y la de B (su inicio), con la contrabrida adaptada a la estanca. */
-export interface UnionBrida { a: string; b: string; caraA: BridaGeo; caraB: BridaGeo; estanca: boolean; adaptada: boolean }
-export function unionesBridadas(lay: Map<string, Tramo3d>, enlaces: [string, string][]): UnionBrida[] {
-  const out: UnionBrida[] = [];
-  for (const [ua, ub] of enlaces) {
-    const A = lay.get(ua), B = lay.get(ub); if (!A || !B || !(A.brFin || B.brIni)) continue;
-    let ca = bridaDeSub(A, A.brFin ?? B.brIni!), cb = bridaDeSub(B, B.brIni ?? A.brFin!), ad = false;
-    if (ca.estanca !== cb.estanca || diferenciasPar(ca, cb).length) { if (ca.estanca || !cb.estanca) { cb = contrabridaDe(ca, cb); } else { ca = contrabridaDe(cb, ca); } ad = true; }
-    out.push({ a: ua, b: ub, caraA: ca, caraB: cb, estanca: ca.estanca || cb.estanca, adaptada: ad });
+/** Unión embridada entre un tramo y lo que cuelga de su final: cara de A (brida elegida) y cara de B (la de su propio tipo de ducto, que se adapta a la de A si esta es estanca). */
+export interface UnionBrida { a: string; b: string; caraA: BridaGeo; caraB: BridaGeo; estanca: boolean; adaptada: boolean; dif: string[] }
+export function unionesBridadas(D: { uid: string; bridaFin?: string; padre?: string | null; continuaDe?: string | null; codigo?: string }[], lay: Map<string, Tramo3d>): UnionBrida[] {
+  const out: UnionBrida[] = [], porUid = new Map(D.map(r => [r.uid, r]));
+  for (const rb of D) {
+    const ua = rb.continuaDe || rb.padre; if (!ua) continue; const ra = porUid.get(ua), A = lay.get(ua), B = lay.get(rb.uid); if (!ra?.bridaFin || !A || !B) continue;
+    const ca = bridaDeSub(A, ra.bridaFin); let cb = bridaDeSub(B, B.forma === 'circ' ? 'brCirc1' : 'brRect1'), ad = false;
+    if (ca.forma === cb.forma && (ca.estanca !== cb.estanca || diferenciasPar(ca, cb).length)) { cb = contrabridaDe(ca, cb); ad = true; }
+    out.push({ a: ua, b: rb.uid, caraA: ca, caraB: cb, estanca: ca.estanca, adaptada: ad, dif: diferenciasPar(ca, cb) });
   }
   return out;
 }

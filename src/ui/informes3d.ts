@@ -104,3 +104,19 @@ export async function informePdf(d: DatosInforme): Promise<Blob> {
   autoTable(doc, { startY: 20, head: [BOM_CAB], body: bomFilas(d.bom) as (string | number)[][], theme: 'grid', styles: { fontSize: 7, cellPadding: 1 }, headStyles: { fillColor: [31, 58, 138] } });
   return doc.output('blob');
 }
+
+// ───────── Etiquetas imprimibles de spool ─────────
+/** Hoja A4 de etiquetas (2 × 5) con código, línea, medidas, longitud entre caras, peso, bridas y juntas de cada spool. */
+export async function etiquetasPdf(proyecto: string, b: Bom): Promise<Blob> {
+  const { jsPDF } = await import('jspdf'), doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, mg = 8, cw = (W - 2 * mg) / 2, ch = 52;
+  b.spools.forEach((s, i) => {
+    const k = i % 10; if (i && k === 0) doc.addPage(); const x = mg + (k % 2) * cw, y = mg + Math.floor(k / 2) * ch;
+    doc.setDrawColor(0); doc.setLineWidth(0.4); doc.rect(x + 1, y + 1, cw - 2, ch - 2);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(s.id, x + 5, y + 14);
+    doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(`${proyecto || 'Proyecto'}`, x + cw - 5, y + 7, { align: 'right' });
+    doc.setFontSize(10); doc.text(`Línea ${s.linea}  ·  ${s.medidas}`, x + 5, y + 22); doc.text(`Largo entre caras ${s.largo} mm  ·  ${s.peso} kg`, x + 5, y + 28);
+    doc.setFontSize(8); doc.text(`Bridas: ${Object.entries(s.bridas).map(([k2, v]) => `${v}× ${k2}`).join('; ') || '—'}`, x + 5, y + 34, { maxWidth: cw - 10 });
+    doc.text(`Juntas ${JUNTA_MM} mm: ${s.juntas}  ·  Codos ${s.codos}  ·  Derivaciones ${s.derivaciones}`, x + 5, y + 44);
+  });
+  return doc.output('blob');
+}
