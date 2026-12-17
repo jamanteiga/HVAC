@@ -41,7 +41,7 @@ import { TIPOS, disponibles, validarLinea } from './compat';
 
 /** Tipo de ducto del apartado 6 que corresponde a una línea de Ductos (por su forma final). */
 export function tipoBaseDeFila(r: DuctRow): TipoId {
-  return r.forma === 'Rectangular' ? 'rect' : r.forma === 'Oval' ? 'oval' : 'espiro';
+  return r.forma === 'Rectangular' ? 'rect' : r.forma === 'Oval' ? 'oval' : r.forma === 'Circular-espiro' && r.aislado ? 'espiroAis' : 'espiro';
 }
 /** Sección final (Foran) de la línea como texto del montaje: «Ø200» o «400×300»; si no hay Foran, la del esquema. */
 export function dimDeFila(r: DuctRow): string {

@@ -1,3 +1,4 @@
+import { tipoBaseDeFila as tipoBaseDeFilaT } from '../engine/componentesLinea';
 import type { Tramo3d } from '../engine/ductos3d';
 import { ejesGiro as ejesGiroT } from '../engine/ductos3dNodo';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -192,5 +193,14 @@ describe('Eje del ancho de la sección', () => {
     expect(r(L.get('c')!.ex!)).toEqual([0, 0, 1]); // vuelve a horizontal: el ancho gira con el codo (queda vertical)
     expect(L.get('d')!.ex!.every(Number.isFinite)).toBe(true);
     for (const t of L.values()) expect(Math.abs(t.ex![0] * t.v[0] + t.ex![1] * t.v[1] + t.ex![2] * t.v[2])).toBeLessThan(1e-9);
+  });
+});
+describe('Aislamiento por tramo', () => {
+  it('30 mm en general; en espirotubo, el de la serie aislada; avisos de condiciones', async () => {
+    const { validar } = await import('../engine/ductos3d');
+    const D = [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 4000, x0: 0, y0: 0, z0: 0, aislado: true, fDiam: 200 }), { forma: 'Rectangular', fAncho: 400, fAlto: 200, uid: 'b', id: 2, codigo: '1A', continuaDe: 'a', dir: '+X', longitud: 1000, aislado: true } as DuctRow, fila({ uid: 'c', id: 3, codigo: '2', dir: '+Y', longitud: 1000, x0: 0, y0: 900, z0: 0, aislado: true, fDiam: 333 }), fila({ uid: 'd', id: 4, codigo: '3', dir: '+Y', longitud: 1000, x0: 0, y0: 2000, z0: 0 })];
+    const L = layout3d(D); expect(L.get('a')!.ais).toBe(16); expect(L.get('b')!.ais).toBe(30); expect(L.get('d')!.ais).toBeUndefined();
+    const av = validar(D, L).map(x => x.texto).join('|'); expect(av).toMatch(/máximo 3000/); expect(av).toMatch(/no existe en Ø333/);
+    expect(tipoBaseDeFilaT(D[0])).toBe('espiroAis'); expect(tipoBaseDeFilaT(D[3])).toBe('espiro');
   });
 });

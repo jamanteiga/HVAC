@@ -1,4 +1,5 @@
 import type { DuctRow, Dir3, TipoAire } from './types';
+import { ESPIRO_AIS, ESPIRO_AIS_L_MAX } from './components';
 import { espesorEspiro } from './components';
 
 /** Sentidos de la nave: proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z. */
@@ -38,7 +39,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number }[]; /** eje del ancho de la sección (unitario, perpendicular al sentido): se arrastra de un tramo al siguiente al girar */ ex?: [number, number, number]; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number }[]; /** eje del ancho de la sección (unitario, perpendicular al sentido): se arrastra de un tramo al siguiente al girar */ ex?: [number, number, number]; /** espesor del aislamiento (mm) si el tramo está aislado */ ais?: number; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -55,6 +56,12 @@ export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'espiro' | 'd' | '
  * donde acaba su padre / su tramo de origen. Sentido propio (dir); la continuación hereda el de su tramo si no tiene.
  * Protegido contra ciclos y referencias rotas.
  */
+export const AISLAMIENTO_MM = 30;
+/** Espesor del aislamiento: 30 mm; en espirotubo, el de la serie aislada (camisa ØD de la tabla 4S-1). */
+export function espesorAislamiento(t: Pick<Tramo3d, 'forma' | 'espiro' | 'd'>): number {
+  if (t.forma === 'circ' && t.espiro) { const f = ESPIRO_AIS.find(x => x[0] === t.d); if (f) return (f[1] - f[0]) / 2; }
+  return AISLAMIENTO_MM;
+}
 /** Eje del ancho por defecto: horizontal (u × Z); en tramos verticales, a lo largo de X. */
 export function ejeAnchoBase(u: readonly number[]): [number, number, number] {
   if (Math.abs(u[2]) > 0.9) return [1, 0, 0]; const x = u[1] * 1 - 0, y = 0 - u[0] * 1, l = Math.hypot(x, y) || 1; return [x / l, y / l, 0];
@@ -82,6 +89,7 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
     const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind, brIni: r.bridaIni, brFin: r.bridaFin, pts: r.puntos?.map(q => ({ id: q.id, cat: q.cat, d: q.d })) };
+    if (r.aislado) t.ais = espesorAislamiento(t);
     t.ex = exO && vO ? ejeAnchoSigue(exO, vO, t.v) : ejeAnchoBase(t.v);
     out.set(r.uid, t); return t;
   };
@@ -128,6 +136,10 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
     else if (!r.comp && r.longitud < radio(t) * 2) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud menor que su propia sección' });
     const rect = r.forma === 'Rectangular' || r.forma === 'Oval', hay = rect ? (r.fAncho ?? r.eAncho) != null && (r.fAlto ?? r.eAlto) != null : (r.fDiam ?? r.eDiam) != null;
     if (!hay) out.push({ uid: r.uid, tipo: 'medidas', texto: 'Sin medidas: se dibuja con 200 mm por defecto' });
+    if (r.aislado && r.forma === 'Circular-espiro' && !r.comp) {
+      if (!ESPIRO_AIS.some(x => x[0] === t.d)) out.push({ uid: r.uid, tipo: 'medidas', texto: `Espirotubo aislado: no existe en Ø${t.d} (serie 4S-1: ${ESPIRO_AIS.map(x => x[0]).join(', ')})` });
+      if (t.long > ESPIRO_AIS_L_MAX) out.push({ uid: r.uid, tipo: 'longitud', texto: `Espirotubo aislado: máximo ${ESPIRO_AIS_L_MAX} mm por tubo (parte el tramo)` });
+    }
     const par = r.continuaDe || r.padre, pt = par ? lay.get(par) : undefined;
     if (pt && pt.flujo !== t.flujo) out.push({ uid: r.uid, tipo: 'flecha', texto: `Flecha incongruente con ${cod(par!)}: el aire va en sentido contrario al de su tramo de origen` });
     else if (pt && pt.aire !== t.aire) out.push({ uid: r.uid, tipo: 'flecha', texto: `Tipo de aire distinto al de su tramo de origen ${cod(par!)}` });
