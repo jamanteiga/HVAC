@@ -9,13 +9,13 @@ export const newGrille = (): GrilleRow => ({ uid: uid(), nr: 0, sws: 510, idReji
 export const newLoss = (): LossRow => ({ uid: uid(), n1: 1, n2: null, n3: null, sistema: '', nLinea: '', tipo: 'Circular', accesorio: 'Conducto', caudal: null, alto: null, ancho: null, ovAlto: null, ovAncho: null, diam: null, longitud: null, material: 'Acero galvanizado' });
 
 export const newProject = (): Project => ({
-  id: uid(), design: defaultDesign(), ducts: [], grilles: [], losses: [],
+  id: uid(), design: defaultDesign(), ducts: [], ducts3d: [], grilles: [], losses: [],
   accessories: DEFAULT_ACCESSORIES.map(a => ({ ...a })), materials: DEFAULT_MATERIALS.map(m => ({ ...m })), updatedAt: Date.now(),
 });
 
-type Coll = 'ducts' | 'grilles' | 'losses';
-const fixes = { ducts: (r: DuctRow[]) => normalizarDuctos(renumber(r)), grilles: renumberG, losses: (r: LossRow[]) => r } as const;
-const makers = { ducts: newDuct, grilles: newGrille, losses: newLoss } as const;
+type Coll = 'ducts' | 'ducts3d' | 'grilles' | 'losses';
+const fixes = { ducts: (r: DuctRow[]) => normalizarDuctos(renumber(r)), ducts3d: (r: DuctRow[]) => normalizarDuctos(renumber(r)), grilles: renumberG, losses: (r: LossRow[]) => r } as const;
+const makers = { ducts: newDuct, ducts3d: newDuct, grilles: newGrille, losses: newLoss } as const;
 
 interface S {
   project: Project;
@@ -50,13 +50,13 @@ const load = (): Project => { try { const s = localStorage.getItem(KEY); if (s) 
 
 export const useStore = create<S>((set) => ({
   project: load(),
-  selected: { ducts: null, grilles: null, losses: null },
+  selected: { ducts: null, ducts3d: null, grilles: null, losses: null },
   setSelected: (c, id) => set(s => ({ selected: { ...s.selected, [c]: id } })),
   setDesign: p => set(s => ({ project: { ...s.project, design: { ...s.project.design, ...p }, updatedAt: Date.now() } })),
-  setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []) } }),
+  setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []), ducts3d: normalizarDuctos(p.ducts3d ?? []) } }),
   reset: () => set({ project: newProject() }),
-  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
-  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...(c === 'ducts' ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
+  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => (c === 'ducts' || c === 'ducts3d') ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
+  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => (c === 'ducts' || c === 'ducts3d') ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {
@@ -90,7 +90,7 @@ export const hayCambiosSinArchivo = (): boolean => {
 };
 
 let t: any;
-useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []) } }));
+useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []), ducts3d: normalizarDuctos(s.project.ducts3d ?? []) } }));
 useStore.subscribe(s => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
 // Solo para pruebas de verificación (Playwright).
 if (typeof window !== 'undefined') (window as unknown as { __store?: typeof useStore }).__store = useStore;

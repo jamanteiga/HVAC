@@ -15,6 +15,9 @@ import { avisosComponentes, lineaDesdeDuctos } from '../engine/componentesLinea'
 import { SECCIONES } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
+import { Ventana3d } from './Ventana3d';
+import { layout3d, DIRS, dirPorDefecto, nombreDir } from '../engine/ductos3d';
+import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { ESPIRO_DIAMETROS } from '../engine/components';
@@ -56,16 +59,19 @@ const ANCHOS: Record<string, number> = { id: 36, bloque: 56, sistema: 56, Nivel:
 /** Ancho mínimo (px) al ajustar la tabla a la ventana; Nº línea nunca se estrecha para que se lea completo. */
 const MIN_ANCHO: Record<string, number> = { id: 26, bloque: 28, sistema: 28, Nivel: 24, codigo: 28, linea: 120, forma: 36, dhDiagrama: 40, velTeorica: 40, eCaudal: 40, fAlto: 32, fAncho: 32, fDiam: 32, estado: 44, comentario: 44, Terminal: 44, 'V calculada en ducto (m/s)': 40, 'ØDh calculado (mm)': 42 };
 
+const VACIO_D: DuctRow[] = [];
 /* ---------------- Conductos ---------------- */
-function Ducts() {
+export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
+  const C: 'ducts' | 'ducts3d' = modo3d ? 'ducts3d' : 'ducts';
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject, patchMany } = useStore();
   const [filtro, setFiltro] = useState<FiltroDuctos>(FILTRO_VACIO); const [multi, setMulti] = useState<string[]>([]); const [lote, setLote] = useState(false); const [comp, setComp] = useState(false); const [redim, setRedim] = useState(false); const [apiS, setApiS] = useState<any>(null);
-  const conAviso = useMemo(() => new Set(incumplimientos(p).filter(i => i.modulo === 'ductos').map(i => i.uid)), [p]);
-  const pasan = useMemo(() => (hayFiltro(filtro) ? filtrarDuctos(p.ducts, filtro, conAviso) : null), [p.ducts, filtro, conAviso]);
+  const D = p[C] ?? VACIO_D; const ductosAhora = () => (useStore.getState().project[C] ?? VACIO_D);
+  const conAviso = useMemo(() => new Set(incumplimientos(modo3d ? { ...p, ducts: D } : p).filter(i => i.modulo === 'ductos').map(i => i.uid)), [p, D, modo3d]);
+  const pasan = useMemo(() => (hayFiltro(filtro) ? filtrarDuctos(D, filtro, conAviso) : null), [D, filtro, conAviso]);
   const d = p.design; const [msg, setMsg] = useState(''); const [imp, setImp] = useState<ImportResult<any> | null>(null); const gridApi = useRef<any>(null); const [esq, setEsq] = useState(false);
-  const niveles = useMemo(() => nivelesDuctos(p.ducts), [p.ducts]);
+  const niveles = useMemo(() => nivelesDuctos(D), [D]);
   const cat = useMemo(() => catalogoTerminales(p.grilles), [p.grilles]);
-  const rows = useMemo(() => p.ducts.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello, !!ct.op.comercial) } : null }; }), [p.ducts, d, niveles, cat]);
+  const rows = useMemo(() => D.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello, !!ct.op.comercial) } : null }; }), [D, d, niveles, cat]);
   const hijosRef = useRef<Set<string>>(new Set());
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
@@ -84,54 +90,61 @@ function Ducts() {
     { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(x.data._c.state === 'high' && x.data._c.dhOk === true ? COLORS.blue : stateColor(x.data._c.state)), headerTooltip: 'Verde: cumple · Rojo: no cumple · Azul: de acuerdo a Cliente (velocidad alta pero ØDh del diagrama cumplido)' }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
-  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
-  const sel = p.ducts.find(r => r.uid === selected.ducts);
+    ...(modo3d ? [
+      selCol('dir', 'Sentido 3D', DIRS.map(x => x.d), 90), numCol('longitud', 'Longitud (mm)', { d: 0, width: 100 }),
+      numCol('x0', 'X0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (proa +X). Al cambiarlo se mueve toda la línea' }),
+      numCol('y0', 'Y0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (babor +Y)' }),
+      numCol('z0', 'Z0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (arriba +Z)' }),
+    ] as ColDef[] : []),
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), [modo3d]);
+  const sel = D.find(r => r.uid === selected[C]);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
-  useEffect(() => { if (foco) { const el = document.getElementById('ln-' + foco) as HTMLInputElement | null; if (el) { el.focus(); el.select(); setFoco(null); } } }, [foco, p.ducts]);
+  useEffect(() => { if (foco) { const el = document.getElementById('ln-' + foco) as HTMLInputElement | null; if (el) { el.focus(); el.select(); setFoco(null); } } }, [foco, D]);
+  const [cola3d, setCola3d] = useState<string[]>([]); const [v3d, setV3d] = useState(false);
   const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
-    const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); add('ducts', at);
-    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); setFoco(nueva.uid); }
+    const antes = new Set(ductosAhora().map(r => r.uid)); add(C, at);
+    const nueva = ductosAhora().find(r => !antes.has(r.uid)); if (nueva) { update(C, nueva.uid, patch); setSelected(C, nueva.uid); if (modo3d) setCola3d(c => [...c, nueva.uid]); else setFoco(nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo } : {});
   // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.
   const heredarCont = (b: DuctRow) => ({ ...heredar(b), velTeorica: b.velTeorica ?? null, dhDiagrama: b.dhDiagrama ?? null, plenum: b.plenum, elemento: b.elemento, funcional: b.funcional, detalle: b.detalle, soportado: b.soportado });
-  const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(p.ducts, base.uid); const ult = ds.length ? p.ducts.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(p.ducts, nv), eCaudal: q, ...heredar(base) }); };
+  const ramal = (base: DuctRow | undefined = sel, nombre = '', q: number | null = null) => { if (!base) return; const nv = (niveles.get(base.uid) ?? 1) + 1; const ds = descendientes(D, base.uid); const ult = ds.length ? D.filter(r => ds.includes(r.uid)).pop()! : base; crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(D, nv), eCaudal: q, ...heredar(base) }); };
   // La continuación (2B → 2BC) se coloca justo debajo de su tramo, no al final de la tabla ni tras sus ramales.
-  const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(p.ducts, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) }); };
+  const continuacion = (base: DuctRow | undefined = sel) => { if (!base) return; crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(D, base.codigo || String(niveles.get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) }); };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
   /** Trifurcación: del tramo salen dos ramales distintos y una tercera salida que es su continuación (3B → 3BC); el caudal se reparte a tercios y el tramo suma las tres salidas. */
   const trifurcar = (base: DuctRow | undefined = sel) => {
     if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, t = q != null ? red(q / 3) : null;
-    const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); continuacion(base);
-    const c = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); // la continuación lleva el resto, de modo que las tres salidas suman exactamente el caudal del tramo
-    if (c && q != null) update('ducts', c.uid, { eCaudal: red(q - 2 * (t as number)) });
+    const antes = new Set(ductosAhora().map(r => r.uid)); continuacion(base);
+    const c = ductosAhora().find(r => !antes.has(r.uid)); // la continuación lleva el resto, de modo que las tres salidas suman exactamente el caudal del tramo
+    if (c && q != null) update(C, c.uid, { eCaudal: red(q - 2 * (t as number)) });
     for (let k = 0; k < 2; k++) {
-      const P = useStore.getState().project.ducts; const b = P.find(r => r.uid === base.uid)!; const nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1; const ds = descendientes(P, b.uid);
+      const P = ductosAhora(); const b = P.find(r => r.uid === base.uid)!; const nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1; const ds = descendientes(P, b.uid);
       const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b;
       crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b) });
     }
   };
   const bifurcar = (base: DuctRow | undefined = sel) => {
-    if (!base) return; const q = base.eCaudal ?? null; const antes = new Set(useStore.getState().project.ducts.map(r => r.uid));
+    if (!base) return; const q = base.eCaudal ?? null; const antes = new Set(ductosAhora().map(r => r.uid));
     continuacion(base);
-    const cont = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (!cont) return;
-    update('ducts', cont.uid, { bifurca: true });
+    const cont = ductosAhora().find(r => !antes.has(r.uid)); if (!cont) return;
+    update(C, cont.uid, { bifurca: true });
     for (let k = 0; k < 2; k++) {
-      const P = useStore.getState().project.ducts; const nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1; const ds = descendientes(P, cont.uid);
+      const P = ductosAhora(); const nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1; const ds = descendientes(P, cont.uid);
       const ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
       crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
     }
   };
   /** Cambia el caudal de una línea. Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos (ver normalizarDuctos), de modo que al cambiar uno el total sube por todos sus ancestros. */
-  const setCaudal = (id: string, v: number | null) => { update('ducts', id, { eCaudal: v }); };
+  const setCaudal = (id: string, v: number | null) => { update(C, id, { eCaudal: v }); };
   /** Arrastrar y soltar en el árbol: mueve un tramo con todo lo que cuelga de él y recodifica los Nº de posición según el nuevo nivel. */
   const [arr, setArr] = useState<string | null>(null); const [dz, setDz] = useState<{ uid: string; zona: 'antes' | 'dentro' | 'despues' } | null>(null);
   const mover = (id: string, destino: string | null, modo: ModoMover) => {
-    const P = useStore.getState().project.ducts; const r = moverRama(P, id, destino, modo); if (!r) return false;
+    const P = ductosAhora(); const r = moverRama(P, id, destino, modo); if (!r) return false;
     const o = P.find(x => x.uid === id)!, d = destino ? P.find(x => x.uid === destino) : undefined;
     const aviso = d && (modo === 'dentro' || modo === 'continuacion') && !P.some(x => (x.padre === d.uid || x.continuaDe === d.uid)) && d.eCaudal != null ? ` · el caudal de ${d.codigo} pasa a ser la suma de sus ramales` : '';
-    useStore.getState().replaceRows('ducts', r.rows); setSelected('ducts', id);
+    useStore.getState().replaceRows(C, r.rows); setSelected(C, id);
     if (d && (modo === 'dentro' || modo === 'continuacion') && cerr.has(d.uid)) { const n = new Set(cerr); n.delete(d.uid); guardaCerr(n); }
     const rn = r.renombres.filter(x => x.de !== x.a);
     setMsg(`Rama ${o.codigo} movida ${modo === 'principal' ? 'a línea principal' : modo === 'dentro' ? `como ramal de ${d!.codigo}` : modo === 'continuacion' ? `como continuación de ${d!.codigo}` : `junto a ${d!.codigo}`}${rn.length ? ` · renombrados: ${rn.slice(0, 8).map(x => `${x.de || '—'}→${x.a}`).join(', ')}${rn.length > 8 ? ` y ${rn.length - 8} más` : ''}` : ' · sin renombrar'}${aviso} (Ctrl+Z deshace)`);
@@ -148,49 +161,49 @@ function Ducts() {
     else if (e.key === 'ArrowLeft' && r.padre) mover(r.uid, r.padre, 'despues');
     else if (e.key === 'ArrowRight' && i > 0) mover(r.uid, sib[i - 1].uid, 'dentro');
   };
-  const insertar = (id: string, w: 'above' | 'below') => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); };
+  const insertar = (id: string, w: 'above' | 'below') => { const b = D.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(D, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); };
   const [mn, setMn] = useState<{ r: DuctRow; x: number; y: number } | null>(null);
-  const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(p.ducts, 1), eCaudal: q, ...heredar(p.ducts[p.ducts.length - 1]) });
+  const principal = (nombre = '', q: number | null = null) => crear(null, { padre: null, linea: nombre, codigo: nuevaLinea(D, 1), eCaudal: q, ...heredar(D[D.length - 1]) });
   // Si se salta a una línea que el filtro oculta (por ejemplo, desde el informe de incumplimientos), se quita el filtro.
-  useEffect(() => { const u = selected.ducts; if (u && pasan && !pasan.has(u)) setFiltro(FILTRO_VACIO); }, [selected.ducts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const duplicar = () => { if (!sel) return; const r = duplicarRama(p.ducts, sel.uid); if (!r.nuevaRaiz) return; replaceRows('ducts', r.rows); setSelected('ducts', r.nuevaRaiz); setMsg(`Rama duplicada · líneas nuevas: ${r.copiadas} · nombres con sufijo «-n»`); };
+  useEffect(() => { const u = selected[C]; if (u && pasan && !pasan.has(u)) setFiltro(FILTRO_VACIO); }, [selected[C]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const duplicar = () => { if (!sel) return; const r = duplicarRama(D, sel.uid); if (!r.nuevaRaiz) return; replaceRows(C, r.rows); setSelected(C, r.nuevaRaiz); setMsg(`Rama duplicada · líneas nuevas: ${r.copiadas} · nombres con sufijo «-n»`); };
   const quitar = (id: string) => {
-    const r = p.ducts.find(x => x.uid === id); if (!r) return; const ds = descendientes(p.ducts, id);
+    const r = D.find(x => x.uid === id); if (!r) return; const ds = descendientes(D, id);
     if (ds.length && !confirm(tr(`Se eliminará la línea ${r.codigo || r.id} ${r.linea ?? ''} y sus ${ds.length} ramales dependientes. ¿Continuar?`))) return;
-    [...ds, id].forEach(u => remove('ducts', u)); setSelected('ducts', null);
+    [...ds, id].forEach(u => remove(C, u)); setSelected(C, null);
   };
   const [dlg, setDlg] = useState<{ uid: string; modo: 'editar' | 'modificar' } | null>(null);
   const cambiar = (id: string, f: string, v: any) => {
-    if (f === 'forma') { update('ducts', id, v === 'Circular' || v === 'Circular-espiro' ? { forma: v, fAlto: null, fAncho: null } : { forma: v, fDiam: null }); return; }
+    if (f === 'forma') { update(C, id, v === 'Circular' || v === 'Circular-espiro' ? { forma: v, fAlto: null, fAncho: null } : { forma: v, fDiam: null }); return; }
     if (f === 'eCaudal') { setCaudal(id, v === '' || v == null ? null : Number(v)); return; }
-    if (f === 'estado') { update('ducts', id, { estado: ESTADOS_LINEA.find(e => e[1] === v || e[0] === v)?.[0] ?? 'pendiente' }); return; }
-    update('ducts', id, { [f]: f === 'tipo' ? Number(v) : v });
+    if (f === 'estado') { update(C, id, { estado: ESTADOS_LINEA.find(e => e[1] === v || e[0] === v)?.[0] ?? 'pendiente' }); return; }
+    update(C, id, { [f]: f === 'tipo' ? Number(v) : v });
   };
   // Pegar desde Excel (Ctrl+V) y rellenar hacia abajo (Ctrl+D): un solo paso de «Deshacer». Las filas pegadas por debajo del final se crean como líneas principales.
   const aplicarCeldas = (cambios: { uid: string | null; fila: number; campo: string; valor: any }[], origen: 'pegar' | 'rellenar') => {
-    const r = celdasAParches(useStore.getState().project.ducts, cambios);
+    const r = celdasAParches(ductosAhora(), cambios);
     const parches: Record<string, Record<string, unknown>> = { ...r.parches } as any;
     r.nuevas.forEach(pt => {
-      const ducts = useStore.getState().project.ducts; const antes = new Set(ducts.map(x => x.uid)); add('ducts', null);
-      const st = useStore.getState().project.ducts; const nueva = st.find(x => !antes.has(x.uid)); if (!nueva) return;
+      const ducts = ductosAhora(); const antes = new Set(ducts.map(x => x.uid)); add(C, null);
+      const st = ductosAhora(); const nueva = st.find(x => !antes.has(x.uid)); if (!nueva) return;
       const ult = ducts[ducts.length - 1];
       parches[nueva.uid] = { padre: null, codigo: nuevaLinea(st, 1), ...heredar(ult), ...pt } as any;
     });
-    if (Object.keys(parches).length) patchMany('ducts', parches);
+    if (Object.keys(parches).length) patchMany(C, parches);
     const nF = Object.keys(parches).length;
     setMsg(`${origen === 'pegar' ? 'Pegado' : 'Rellenado'} · celdas: ${r.aplicadas} · líneas: ${nF}${r.nuevas.length ? ` · nuevas: ${r.nuevas.length}` : ''}${r.omitidas ? ` · omitidas (valor no válido): ${r.omitidas}` : ''}`);
   };
-  const avisosAspecto = useMemo(() => p.ducts.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [p.ducts]);
+  const avisosAspecto = useMemo(() => D.filter(r => r.forma === 'Rectangular' && (r.fAlto ?? 0) > 0 && (r.fAncho ?? 0) > 0).map(r => ({ ref: r.codigo || String(r.id), linea: r.linea, alto: r.fAlto!, ancho: r.fAncho!, ratio: Math.max(r.fAlto!, r.fAncho!) / Math.min(r.fAlto!, r.fAncho!) })).filter(a => a.ratio > MAX_ASPECTO + 1e-9), [D]);
   const [cerr, setCerr] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('hvac.arbolCerr') ?? '[]')); } catch { return new Set(); } });
   const guardaCerr = (n: Set<string>) => { setCerr(n); try { localStorage.setItem('hvac.arbolCerr', JSON.stringify([...n])); } catch { /* */ } };
-  const conHijos = useMemo(() => new Set(p.ducts.flatMap(r => [r.padre, r.continuaDe]).filter((x): x is string => !!x)), [p.ducts]);
+  const conHijos = useMemo(() => new Set(D.flatMap(r => [r.padre, r.continuaDe]).filter((x): x is string => !!x)), [D]);
   hijosRef.current = conHijos;
-  const ocultas = useMemo(() => { const o = new Set<string>(); cerr.forEach(u => { if (conHijos.has(u)) descendientes(p.ducts, u).forEach(d => o.add(d)); }); return o; }, [cerr, conHijos, p.ducts]);
-  useEffect(() => { const u = selected.ducts; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(p.ducts, c).includes(u)))); }, [selected.ducts, ocultas]); // eslint-disable-line
+  const ocultas = useMemo(() => { const o = new Set<string>(); cerr.forEach(u => { if (conHijos.has(u)) descendientes(D, u).forEach(d => o.add(d)); }); return o; }, [cerr, conHijos, D]);
+  useEffect(() => { const u = selected[C]; if (u && ocultas.has(u)) guardaCerr(new Set([...cerr].filter(c => !descendientes(D, c).includes(u)))); }, [selected[C], ocultas]); // eslint-disable-line
   const alternar = (u: string) => { const n = new Set(cerr); if (n.has(u)) n.delete(u); else n.add(u); guardaCerr(n); };
   const filasGrid = rows.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
-  const colArb = useMemo(() => coloresArbol(p.ducts, d), [p.ducts, d]);
-  const orden = ordenArbol(p.ducts).filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
+  const colArb = useMemo(() => coloresArbol(D, d), [D, d]);
+  const orden = ordenArbol(D).filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid)));
   const anchoMin = 322 + (Math.max(1, ...orden.map(r => niveles.get(r.uid) ?? 1)) - 1) * 8;
   const [anchoUsr, setAnchoUsr] = useState<number | null>(() => { try { const v = Number(localStorage.getItem('hvac.arbolW')); return v > 0 ? v : null; } catch { return null; } });
   const anchoArbol = anchoUsr ?? anchoMin;
@@ -228,8 +241,10 @@ function Ducts() {
     };
     g.addEventListener('bodyScroll', h); return () => { try { g.removeEventListener('bodyScroll', h); } catch { /* */ } };
   }, [apiS]);
+  const tramos3d = useMemo(() => (modo3d ? [...layout3d(D).values()] : []), [modo3d, D]);
+  const etq3d = useMemo(() => new Map(D.map(r => [r.uid, r.codigo ?? ''])), [D]);
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-  return (
+  return (<>
     <div ref={raiz} className="hvac-fino" style={{ height: altoRaiz ?? '100%', overflowY: 'auto', overflowX: 'hidden' }}>
     <style>{`.hvac-arbol{display:block !important}.hvac-arbol>*{flex-shrink:0 !important}.hvac-fino ::-webkit-scrollbar{width:7px;height:7px}.hvac-fino ::-webkit-scrollbar-thumb{background:#6b7280;border-radius:4px}.hvac-fino ::-webkit-scrollbar-track{background:#e5e7eb}.hvac-fino ::-webkit-scrollbar-corner{background:transparent}@supports not selector(::-webkit-scrollbar){.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#6b7280 #e5e7eb}}`}</style>
     <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
@@ -244,12 +259,12 @@ function Ducts() {
           <Button size="small" disabled={!sel} onClick={() => bifurcar()} title="Bifurca la línea seleccionada: crea su continuación (3B → 3BC) y dos ramales que se reparten su caudal">+ Bifurcar</Button>
           <Button size="small" disabled={!sel} onClick={() => trifurcar()} title="Trifurca la línea seleccionada: dos ramales y su continuación (3B → 3BC) como tercera salida; el caudal se reparte a tercios">+ Trifurcar</Button>
         </div>
-        {sel && <EnlacesComp r={sel} />}
+        {sel && <EnlacesComp r={sel} col={C} />}
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
-        {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
-          <div key={r.uid} data-uid={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a cualquier rama: arriba/abajo = hermano, centro = ramal, Mayús + centro = continuación · Alt+flechas con la fila seleccionada`} tabIndex={-1} onKeyDown={e => teclaArbol(e, r)}
+        {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected[C]; return (
+          <div key={r.uid} data-uid={r.uid} onClick={() => setSelected(C, r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a cualquier rama: arriba/abajo = hermano, centro = ramal, Mayús + centro = continuación · Alt+flechas con la fila seleccionada`} tabIndex={-1} onKeyDown={e => teclaArbol(e, r)}
             draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.uid); setArr(r.uid); }} onDragEnd={() => { setArr(null); setDz(null); }}
-            onDragOver={e => { if (!arr || arr === r.uid || descendientes(p.ducts, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
+            onDragOver={e => { if (!arr || arr === r.uid || descendientes(D, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
             onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona === 'dentro' && e.shiftKey ? 'continuacion' : dz.zona === 'antes' ? 'antes' : dz.zona === 'despues' ? 'despues' : 'dentro'); setArr(null); setDz(null); }}
             style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: colArb.get(r.uid) ? FONDO_ARBOL[colArb.get(r.uid)!] : on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, borderLeft: colArb.get(r.uid) ? `4px solid ${BORDE_ARBOL[colArb.get(r.uid)!]}` : undefined, outline: on && colArb.get(r.uid) ? '2px solid var(--brand, #0067c0)' : undefined, outlineOffset: -2, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
@@ -258,7 +273,7 @@ function Ducts() {
                 style={{ width: 14, height: 14, lineHeight: '12px', textAlign: 'center', border: '1px solid #888', borderRadius: 2, fontSize: 12, cursor: 'pointer', flex: '0 0 auto', userSelect: 'none' }}>{cerr.has(r.uid) ? '+' : '−'}</span>
               : <span style={{ width: 14, flex: '0 0 auto' }} />}
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
-            <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => { const el = e.target, pos = el.selectionStart; update('ducts', r.uid, { linea: el.value.toUpperCase() }); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }}
+            <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => { const el = e.target, pos = el.selectionStart; update(C, r.uid, { linea: el.value.toUpperCase() }); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }}
               style={{ width: 92, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
             <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} disabled={conHijos.has(r.uid)} title={conHijos.has(r.uid) ? 'Suma automática del caudal de sus ramales y continuaciones' : undefined} onClick={e => e.stopPropagation()}
               onChange={e => setCaudal(r.uid, e.target.value === '' ? null : Number(e.target.value))}
@@ -274,43 +289,68 @@ function Ducts() {
       <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
         style={{ flex: '0 0 10px', cursor: 'col-resize', display: 'flex', justifyContent: 'center' }}><div style={{ width: 3, height: '100%', borderRadius: 2, background: 'rgba(128,128,128,.35)' }} /></div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, height: '100%' }}>
-        <BarraFiltros ducts={p.ducts} filtro={filtro} setFiltro={setFiltro} api={apiS} nVisibles={pasan ? pasan.size : p.ducts.length} />
+        <BarraFiltros ducts={D} filtro={filtro} setFiltro={setFiltro} api={apiS} nVisibles={pasan ? pasan.size : D.length} />
         {avisosAspecto.length > 0 && <MessageBar intent="warning" style={{ flexShrink: 0 }}><MessageBarBody>
           <b>Relación de aspecto superior a {MAX_ASPECTO.toString().replace('.', ',')}:1</b> en {avisosAspecto.length === 1 ? 'la línea' : 'las líneas'}:{' '}
           {avisosAspecto.map(a => `${a.ref}${a.linea ? ' (' + a.linea + ')' : ''}: ${a.ancho}×${a.alto} → ${a.ratio.toFixed(2).replace('.', ',')}:1`).join(' · ')}
         </MessageBarBody></MessageBar>}
         <div style={filasGrid.length > FILAS_COMPACTAS ? { flex: '1 1 0', minHeight: 260 } : undefined}>
-        <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= FILAS_COMPACTAS} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected.ducts} onSelect={id => setSelected('ducts', id)}
+        <DataGrid onCeldas={aplicarCeldas} autoAlto={filasGrid.length <= FILAS_COMPACTAS} fit pad={4} zebra multi onSelectMany={setMulti} onReady={a => { gridApi.current = a; setApiS(a); }} rows={filasGrid} columns={cols} selectedId={selected[C]} onSelect={id => setSelected(C, id)}
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
-          extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => { if (!sel) return; const l = lineaDesdeDuctos(p.ducts, sel.uid); if (!l) return; useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, 'm6.lin.tipo': l.base, 'm6.lin.els': l.els }, updatedAt: Date.now() } })); const n = SECCIONES.find(x => x.sub === 'montajeLinea')?.num; if (n) useNav.getState().setModule(n); }} title="Crea en «Montaje de línea» (apartado 7) la secuencia de tramos de la línea seleccionada y sus antecesores, con reducciones y terminal; después añade bridas, juntas o dampers">Montaje de línea</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => setComp(true)} title="Abre la ficha de codo, reducción o junta que corresponde a la sección de la línea seleccionada, con las medidas cargadas">Componentes…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveSesionConductos(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
-            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r && await revisarImportacion(r, useStore.getState().project)) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado · líneas: ${p.ducts.length} · velocidad alta: ${dc.filter(c => c.state === 'high').length} · ØDh menor que el del diagrama: ${dc.filter(c => c.dhOk === false).length}${avisosAspecto.length ? ` · relación de aspecto > 3,5:1: ${avisosAspecto.length}` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
+          extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => { if (!sel) return; const l = lineaDesdeDuctos(D, sel.uid); if (!l) return; useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, 'm6.lin.tipo': l.base, 'm6.lin.els': l.els }, updatedAt: Date.now() } })); const n = SECCIONES.find(x => x.sub === 'montajeLinea')?.num; if (n) useNav.getState().setModule(n); }} title="Crea en «Montaje de línea» (apartado 7) la secuencia de tramos de la línea seleccionada y sus antecesores, con reducciones y terminal; después añade bridas, juntas o dampers">Montaje de línea</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => setComp(true)} title="Abre la ficha de codo, reducción o junta que corresponde a la sección de la línea seleccionada, con las medidas cargadas">Componentes…</ToolbarButton><ToolbarButton disabled={!D.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!D.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveSesionConductos(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r && await revisarImportacion(r, useStore.getState().project)) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!D.length} onClick={() => (modo3d ? setV3d(true) : setEsq(true))}>{modo3d ? 'Vista 3D' : 'Vista árbol'}</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!D.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: ductosAhora().map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = D.map(r => calcDuct(r, d)); setMsg(`Recalculado · líneas: ${D.length} · velocidad alta: ${dc.filter(c => c.state === 'high').length} · ØDh menor que el del diagrama: ${dc.filter(c => c.dhOk === false).length}${avisosAspecto.length ? ` · relación de aspecto > 3,5:1: ${avisosAspecto.length}` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!D.length} onClick={() => exportDuctosExcel(modo3d ? { ...p, ducts: D } : p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `filas: ${rows.length - ocultas.size}${ocultas.size ? ` · ocultas por nodos contraídos: ${ocultas.size}` : ''} · ID renumerado automáticamente`}
-          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(tr(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
+          onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!D.length || confirm(tr(`Se reemplazarán las ${D.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows(C, r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
         <div data-testid="leyenda-velocidad" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', fontSize: 12, padding: '2px 4px' }}>
           <b>Leyenda:</b>
           {([[COLORS.green, 'Verde: OK'], [COLORS.red, 'Rojo: no cumple'], [COLORS.blue, 'Azul: de acuerdo a Cliente (ØDh del diagrama cumplido)']] as const).map(([c, t]) => <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 14, height: 14, background: c, border: '1px solid #888', display: 'inline-block' }} />{t}</span>)}
         </div>
       </div>
-      {lote && (() => { const vis = p.ducts.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))); const objetivo = multi.length > 1 ? p.ducts.filter(r => multi.includes(r.uid)) : vis;
-        return <DialogoLote filas={objetivo} ambito={multi.length > 1 ? 'selección' : 'líneas visibles'} grilles={p.grilles} onClose={() => setLote(false)} onApply={pa => { patchMany('ducts', pa); setLote(false); setMsg(`Cambios en lote aplicados · líneas: ${objetivo.length}`); }} />; })()}
+      {lote && (() => { const vis = D.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))); const objetivo = multi.length > 1 ? D.filter(r => multi.includes(r.uid)) : vis;
+        return <DialogoLote filas={objetivo} ambito={multi.length > 1 ? 'selección' : 'líneas visibles'} grilles={p.grilles} onClose={() => setLote(false)} onApply={pa => { patchMany(C, pa); setLote(false); setMsg(`Cambios en lote aplicados · líneas: ${objetivo.length}`); }} />; })()}
       {sel && (() => { const av = avisosComponentes(sel); return av.length > 0 && <div data-testid="avisos-comp" style={{ fontSize: 12, color: '#8a6d00', background: '#fff3cd', padding: '2px 8px', borderRadius: 4 }}>{'Apartado 6 · '}{av.join(' · ')}</div>; })()}
-      {comp && sel && <DialogoComponentes ducts={p.ducts} uid={sel.uid} onClose={() => setComp(false)} />}
-      {redim && <DialogoRedim ducts={p.ducts} design={d} uidsSel={multi} uidsVisibles={p.ducts.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))).map(r => r.uid)} onClose={() => setRedim(false)}
-        onApply={(rowsNew, n) => { replaceRows('ducts', rowsNew); setRedim(false); setMsg(`Redimensionadas por velocidad · líneas: ${n}`); }} />}
-      {esq && <EsquemaConductos ducts={(() => { const fuera = new Set<string>(); p.ducts.forEach(r => { if (!r.padre && !r.continuaDe && cerr.has(r.uid) && conHijos.has(r.uid)) { fuera.add(r.uid); descendientes(p.ducts, r.uid).forEach(d => fuera.add(d)); } }); return fuera.size ? p.ducts.filter(r => !fuera.has(r.uid)) : p.ducts; })()} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
+      {comp && sel && <DialogoComponentes ducts={D} uid={sel.uid} onClose={() => setComp(false)} />}
+      {redim && <DialogoRedim ducts={D} design={d} uidsSel={multi} uidsVisibles={D.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))).map(r => r.uid)} onClose={() => setRedim(false)}
+        onApply={(rowsNew, n) => { replaceRows(C, rowsNew); setRedim(false); setMsg(`Redimensionadas por velocidad · líneas: ${n}`); }} />}
+      {esq && <EsquemaConductos ducts={(() => { const fuera = new Set<string>(); D.forEach(r => { if (!r.padre && !r.continuaDe && cerr.has(r.uid) && conHijos.has(r.uid)) { fuera.add(r.uid); descendientes(D, r.uid).forEach(d => fuera.add(d)); } }); return fuera.size ? D.filter(r => !fuera.has(r.uid)) : D; })()} calc={new Map(rows.map(r => [r.uid, r._c]))} onClose={() => setEsq(false)} />}
       {mn && <div onClick={() => setMn(null)} onContextMenu={e => { e.preventDefault(); setMn(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
         <div style={{ position: 'fixed', left: mn.x, top: mn.y, background: 'var(--surface, #fff)', border: '1px solid var(--border, #ccc)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.25)', padding: 4, fontSize: 13 }}>
           {[['Ramal (nivel siguiente)', () => ramal(mn.r)], ['Continuación (mismo nivel, otra velocidad)', () => continuacion(mn.r)], ['Bifurcar (continuación + 2 ramales)', () => bifurcar(mn.r)], ['Trifurcar (2 ramales + continuación)', () => trifurcar(mn.r)]].map(([t, f]: any) =>
             <div key={t} onClick={() => { setMn(null); f(); }} style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 4 }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>)}
         </div>
       </div>}
-      {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
-        onSave={patch => { const cambia = (patch.padre ?? null) !== (r.padre ?? null); const { padre, ...resto } = patch; update('ducts', r.uid, resto); if (cambia) mover(r.uid, padre ?? null, padre ? 'dentro' : 'principal'); setDlg(null); }} />; })()}
+      {dlg && (() => { const r = D.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={D} onClose={() => setDlg(null)}
+        onSave={patch => { const cambia = (patch.padre ?? null) !== (r.padre ?? null); const { padre, ...resto } = patch; update(C, r.uid, resto); if (cambia) mover(r.uid, padre ?? null, padre ? 'dentro' : 'principal'); setDlg(null); }} />; })()}
     </div>
     </div>
-  );
+    {modo3d && v3d && <Ventana3d tramos={tramos3d} etiquetas={etq3d} seleccionado={selected[C] ?? null} onSelect={u => setSelected(C, u)} sel={sel ?? null} onDir={(uid, dir) => update(C, uid, { dir })} onClose={() => setV3d(false)} />}
+    {modo3d && cola3d.length > 0 && (() => { const r = D.find(x => x.uid === cola3d[0]); if (!r) { queueMicrotask(() => setCola3d(c => c.slice(1))); return null; }
+      const base = D.find(x => x.uid === (r.continuaDe || r.padre)); const principal = !r.padre && !r.continuaDe; const ult = [...D].reverse().find(x => x.uid !== r.uid && !x.padre && !x.continuaDe);
+      return <DialogoDir3d key={r.uid} r={r} principal={principal} dirIni={r.dir ?? dirPorDefecto(base, !!r.continuaDe)} xyzIni={[r.x0 ?? ult?.x0 ?? 0, r.y0 ?? ult?.y0 ?? 0, r.z0 ?? ult?.z0 ?? 0]}
+        onOk={patch => { update(C, r.uid, patch); setCola3d(c => c.slice(1)); }} onSaltar={() => { update(C, r.uid, { dir: r.dir ?? dirPorDefecto(base, !!r.continuaDe) }); setCola3d(c => c.slice(1)); }} />; })()}
+  </>);
+}
+
+/** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
+function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar }: { r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
+  const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
+  const num = (t: string) => { const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+  const ok = () => onOk({ dir, longitud: num(lon) > 0 ? num(lon) : 1000, ...(principal ? { x0: num(xyz[0]), y0: num(xyz[1]), z0: num(xyz[2]) } : {}) });
+  const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1150, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
+    onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
+    <div style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 430, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <Subtitle2>{principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal'} {r.codigo}</Subtitle2>
+      {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
+        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
+      <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => <Button key={x.d} data-testid={`d3-dir-${x.d}`} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>)}</div></div>
+      <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onSaltar}>Más tarde</Button><Button appearance="primary" data-testid="d3-ok" onClick={ok}>Aceptar</Button></div>
+    </div>
+  </div>;
 }
 
 /** Panel con lo que la importación no ha entendido (filas omitidas y avisos), en vez de ignorarlo en silencio. */
@@ -504,15 +544,15 @@ const BORDE_ARBOL = { rojo: '#dc2626', azul: '#2f7fd8', verde: '#16a34a' } as co
 const MAX_FILAS_AUTO = 60;
 /** Hasta este nº de filas la tabla se ajusta a su contenido; con más, ocupa el alto disponible y hace scroll propio (cabecera y filtros fijos). */
 const FILAS_COMPACTAS = 12;
-export function Module2() {
-  const tab = useNav(x => x.tab2), setTab = useNav(x => x.setTab2);
+export function Module2({ modo3d = false }: { modo3d?: boolean } = {}) {
+  const tabG = useNav(x => x.tab2), setTabG = useNav(x => x.setTab2); const [tabL, setTabL] = useState('ducts'); const tab = modo3d ? tabL : tabG, setTab = modo3d ? setTabL : setTabG;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
       <TabList selectedValue={tab} onTabSelect={(_, d) => setTab(d.value as string)}>
         <Tab value="ducts">Conductos</Tab><Tab value="grilles">Rejillas exteriores</Tab><Tab value="losses">Pérdidas de carga</Tab><Tab value="sizing">Dimensionado</Tab><Tab value="tables">Accesorios y materiales</Tab>
       </TabList>
       <div style={{ flex: 1, minHeight: 0 }}>
-        {tab === 'ducts' && <Ducts />}{tab === 'grilles' && <Grilles />}{tab === 'losses' && <Losses />}{tab === 'sizing' && <Sizing />}{tab === 'tables' && <Tables />}
+        {tab === 'ducts' && <Ducts modo3d={modo3d} />}{tab === 'grilles' && <Grilles />}{tab === 'losses' && <Losses />}{tab === 'sizing' && <Sizing />}{tab === 'tables' && <Tables />}
       </div>
     </div>
   );

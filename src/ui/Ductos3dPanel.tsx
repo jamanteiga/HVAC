@@ -34,7 +34,7 @@ export function Ductos3dPanel({ tramos, etiquetas, seleccionado, onSelect, ajust
     const pintar = () => {
       renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam);
       const T = Math.round(Math.min(150, h * 0.34)); renderer.setViewport(6, 6, T, T); renderer.setScissor(6, 6, T, T); renderer.setScissorTest(true); renderer.clearDepth();
-      cam2.position.copy(cam.position).sub(ctl.target).normalize().multiplyScalar(4.2); cam2.quaternion.copy(cam.quaternion); renderer.render(sc2, cam2); renderer.setScissorTest(false);
+      cam2.position.copy(cam.position).sub(ctl.target).normalize().multiplyScalar(5.6); cam2.quaternion.copy(cam.quaternion); renderer.render(sc2, cam2); renderer.setScissorTest(false);
     };
     ctl.addEventListener('change', pintar);
     const dibujar = (tr: Tramo3d[], et: Map<string, string>, sel: string | null) => {

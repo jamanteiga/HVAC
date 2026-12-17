@@ -99,6 +99,7 @@ export interface Project {
   id: string;
   design: DesignData;
   ducts: DuctRow[];
+  ducts3d?: DuctRow[];                 // apartado 3 · Ductos 3D: red propia, independiente de la del apartado 2
   grilles: GrilleRow[];
   losses: LossRow[];
   accessories: Accessory[];
