@@ -81,3 +81,18 @@ describe('Ductos 3D · codo y derivación conservan las medidas', () => {
     const D = useStore.getState().project.ducts3d as DuctRow[]; expect(D.filter(x => x.uid !== 'a').map(x => x.fDiam)).toEqual([250, 250]);
   });
 });
+describe('Ductos 3D · rueda de inserción', () => {
+  it('árbol: grupos, opciones y orientaciones en posiciones fijas', async () => {
+    const { opcionesNodo, arbolRueda } = await import('../engine/ductos3dNodo');
+    const D = [fila({ uid: 'a', id: 1, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[], lay = layout3d(D);
+    const raiz = arbolRueda(opcionesNodo(D, lay, 'a'), [{ clave: 'valvula', nombre: 'Válvula de mariposa', motivo: null }], lay.get('a')!.v);
+    expect(raiz.sec.map(s => s.label)).toEqual(['Seguir', 'Derivar', 'Equipar']); expect(raiz.sec.every(s => !s.motivo)).toBe(true);
+    const seguir = raiz.sec[0].hijos!, codo = seguir.sec.find(s => s.id === 'codo')!, ori = codo.hijos!.sec.find(s => s.label === '45°')!.hijos!;
+    expect(ori.sec.find(s => s.label === 'Estribor')!.ang).toBe(0); expect(ori.sec.find(s => s.label === 'Proa')!.ang).toBe(90); expect(ori.sec.find(s => s.label === 'Babor')!.ang).toBe(180);
+    expect(ori.sec.find(s => s.label === 'Proa')!.motivo).toMatch(/misma línea/); expect(ori.sec.find(s => s.label === 'Babor')!.motivo).toBeNull();
+    expect(ori.sec.find(s => s.label === 'Arriba')!.accion).toEqual({ id: 'codo', ang: 45, hacia: '+Z' });
+    expect(raiz.sec[2].hijos!.sec.map(s => s.id)).toEqual(['comp', 'rec-valvula']);
+    const rect = [fila({ uid: 'a', id: 1, forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[], l2 = layout3d(rect);
+    const r2 = arbolRueda(opcionesNodo(rect, l2, 'a'), [], l2.get('a')!.v); expect(r2.sec[1].hijos!.sec.filter(s => s.motivo).map(s => s.id)).toEqual(['d45', 'd90', 'dcono']);
+  });
+});

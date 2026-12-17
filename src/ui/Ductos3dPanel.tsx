@@ -42,7 +42,7 @@ const nu = (t: string) => Number(String(t).replace(',', '.'));
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
-  onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** nodo imantado (inicio o final de un tramo) seleccionado, y clic sobre uno: tramo propietario (el que acaba ahí; en el origen de una línea principal, ella misma), si es el inicio de la línea, punto y posición del cursor */ nodoSel?: { uid: string; inicio: boolean } | null; onNodoClick?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void; /** botón derecho sobre el fondo (sin tramo) */ onContextVacio?: (x: number, y: number) => void;
+  onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** nodo imantado (inicio o final de un tramo) seleccionado, y clic sobre uno: tramo propietario (el que acaba ahí; en el origen de una línea principal, ella misma), si es el inicio de la línea, punto y posición del cursor */ nodoSel?: { uid: string; inicio: boolean } | null; onNodoClick?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** mantener pulsado sobre un nodo imantado: abre la rueda de inserción */ onNodoRueda?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void; /** botón derecho sobre el fondo (sin tramo) */ onContextVacio?: (x: number, y: number) => void;
   colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void; /** líneas del tooltip que se muestra al dejar el puntero sobre un tramo */ info?: (uid: string) => string[];
   modoVis?: ModoVis; material?: Preset; aislante?: boolean; sombras?: boolean; ao?: boolean; piezas?: boolean; detalle?: 'auto' | 'alto' | 'bajo'; filtroSel?: FiltroSel;
   /** selección por ventana (izq→der: dentro) o cruce (der→izq: toca); add = Ctrl */ onCaja?: (uids: string[], add: boolean) => void; /** posición del origen de la línea principal para el manipulador de movimiento (null: oculto) */ gizmo?: { uid: string; p: [number, number, number] } | null; onMoverRaiz?: (uid: string, p: [number, number, number]) => void; onAnimaFin?: (blob: Blob | null) => void;
@@ -314,7 +314,7 @@ export function Ductos3dPanel(props: Props3d) {
       }
       pr.current.onCaja?.(res, add);
     };
-    let down: [number, number] | null = null, movido = false;
+    let down: [number, number] | null = null, movido = false, pulsado = false, holdT = 0; const soltar = () => { pulsado = false; window.clearTimeout(holdT); }; window.addEventListener('pointerup', soltar, true); window.addEventListener('pointercancel', soltar, true);
     let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null; v: THREE.Vector3 | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number; dir0: Dir3; dir: Dir3; libre0: boolean; v: THREE.Vector3 | null; movido: boolean } | { k: 'cuerpo'; uid: string; s: THREE.Vector3; ejes: number[]; kk: number; delta: number } | null = null;
     let medPts: THREE.Vector3[] = [];
     const lineaG = (g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, color: number, r: number) => {
@@ -355,8 +355,10 @@ export function Ductos3dPanel(props: Props3d) {
     };
     window.addEventListener('keydown', teclas, true);
     renderer.domElement.addEventListener('pointerdown', e => {
-      down = [e.clientX, e.clientY]; movido = false; if (e.button !== 0) return;
+      down = [e.clientX, e.clientY]; movido = false; pulsado = e.button === 0; if (e.button !== 0) return;
       if (tc?.axis) return;
+      // Mantener pulsado sobre un nodo imantado (sin mover) abre la rueda de inserción; un clic suelto sigue abriendo el menú de lista
+      if (pr.current.modo === 'normal' && pr.current.onNodoRueda && !e.altKey && !e.shiftKey) { const nd = nodoCerca(e); if (nd) { const x0 = e.clientX, y0 = e.clientY, ptr = e.pointerId; window.clearTimeout(holdT); holdT = window.setTimeout(() => { if (!pulsado || movido) return; pulsado = false; down = null; if (arr) { arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); } try { renderer.domElement.releasePointerCapture(ptr); } catch { /* ya liberado */ } pr.current.onNodoRueda?.(nd.uid, nd.ini, [nd.p.x, nd.p.y, nd.p.z], x0, y0); }, 380); } }
       if (e.altKey) { const hit = pickT(e); if (hit) mover(hit.point.clone(), cam.position.clone().add(hit.point.clone().sub(ctl.target))); e.stopPropagation(); down = null; return; } // Alt+clic: centra la vista (y el giro) en el punto
       if (e.shiftKey && pr.current.modo === 'normal') { const b = renderer.domElement.getBoundingClientRect(); arr = { k: 'caja', x0: e.clientX - b.left, y0: e.clientY - b.top, x1: e.clientX - b.left, y1: e.clientY - b.top }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
       const mh = pr.current.modo === 'dibujo' ? undefined : (rayo(e), rc.intersectObjects(manijas, false)[0]); // en Dibujar se crea un ramal desde el nodo, no se estira el tramo
@@ -446,7 +448,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { window.removeEventListener('keydown', teclas, true); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');

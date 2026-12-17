@@ -12,7 +12,9 @@ import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDe
 import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
 import { catalogoComp, filtraComp, motivoNoInsertar, FAMILIAS_COMP, etiquetaComp } from '../engine/ductos3dComp';
 import type { CompItem } from '../engine/ductos3dComp';
-import { opcionesNodo, ejesGiro, textoGiro, textoSentido } from '../engine/ductos3dNodo';
+import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
+import type { AccionRueda } from '../engine/ductos3dNodo';
+import { RuedaNodo } from './RuedaNodo';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -161,7 +163,7 @@ export function Editor3d() {
   const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
-  const [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
+  const [rueda, setRueda] = useState<{ uid: string; x: number; y: number } | null>(null), [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
   const eliminar = (r: DuctRow) => {
     const ds = descendientes(D, r.uid);
@@ -187,6 +189,12 @@ export function Editor3d() {
     if (id === 'ramal') ops.ramal(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
     else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
     else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' });
+  };
+  const accionRueda = (r: DuctRow, a: AccionRueda) => {
+    if (a.id === 'rec') { const it = catalogoComp(r).find(i => i.clave === a.clave); if (it) insertarComp(r.uid, it); }
+    else if (a.id === 'codo' && a.hacia) { const m = opsSil.codo(r.uid, a.ang!, a.hacia); avisar(m ?? `Codo de ${a.ang}° añadido`); }
+    else if ((a.id === 'd45' || a.id === 'd90' || a.id === 'dcono') && a.hacia) { const m = opsSil.derivar(r.uid, a.id === 'd45' ? '45' : a.id === 'd90' ? '90' : 'cono', a.hacia); avisar(m ?? 'Derivación añadida'); }
+    else accionNodo(r, a.id);
   };
   const unir = (uid: string) => { const m = opsSil.unir(uid); avisar(m ?? 'Tramos unidos'); };
   const onPick = (uid: string, mm: number) => {
@@ -251,7 +259,7 @@ export function Editor3d() {
   };
   const acc = useRef<(e: KeyboardEvent) => void>(() => {});
   acc.current = e => {
-    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || captura || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d],[data-testid=dlg-comp3d],[data-testid=dlg-partir3d],[data-testid=dlg-codo3d],[data-testid=dlg-trans3d]')) return;
+    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || captura || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d],[data-testid=dlg-comp3d],[data-testid=dlg-partir3d],[data-testid=dlg-codo3d],[data-testid=dlg-trans3d],[data-testid=rueda3d]')) return;
     const k = teclaDe(e); if (!k) return; const id = Object.keys(atajos).find(x => atajos[x] === k) ?? (k === 'Ctrl+Shift+Z' ? 'rehacer' : k === 'Backspace' ? 'eliminar' : undefined); if (!id || !ordenes[id]) return;
     if (ordenes[id].sel && !sel) return; e.preventDefault(); ordenes[id].f();
   };
@@ -332,7 +340,7 @@ export function Editor3d() {
     </div>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 260, maxHeight: 'calc(100% - 190px)', overflow: 'auto', pointerEvents: 'none', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff' }}><div style={{ pointerEvents: 'auto', color: '#000', width: 'fit-content' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
-        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} nodoSel={nodoSel} onNodoClick={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); setNodoPop({ x, y }); }} avisos={avisosSet} apiRef={apiRef}
+        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} nodoSel={nodoSel} onNodoClick={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); setNodoPop({ x, y }); }} onNodoRueda={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); if (inicio) setNodoPop({ x, y }); else setRueda({ uid, x, y }); }} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l, v) => update(C, u, { dir: d, dirV: v ?? null, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} />{aviso3 && <div data-testid="msg3d" onClick={() => setAviso3('')} title="Clic para cerrar" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 8, background: 'rgba(30,30,30,.92)', color: '#fff', fontSize: 12, padding: '6px 12px', borderRadius: 6, maxWidth: '70%', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{aviso3}</div>}</div>
     </div>
@@ -483,6 +491,11 @@ export function Editor3d() {
         </div>
       </div>;
     })()}
+    {rueda && (() => {
+      const r = D.find(x => x.uid === rueda.uid), t = lay.get(rueda.uid); if (!r || !t) return null;
+      const rec = recC().map(c => catalogoComp(r).find(i => i.clave === c)).filter((i): i is CompItem => !!i).map(i => ({ clave: i.clave, nombre: i.nombre, motivo: motivoNoInsertar(D, r.uid, i) }));
+      return <RuedaNodo key={rueda.uid} x={rueda.x} y={rueda.y} raiz={arbolRueda(opcionesNodo(D, lay, r.uid), rec, t.v)} onAccion={a => accionRueda(r, a)} onClose={() => setRueda(null)} />;
+    })()}
     {nodoPop && nodoSel && (() => {
       const r = D.find(x => x.uid === nodoSel.uid); if (!r) return null; const cerrar = () => setNodoPop(null), ops3 = opcionesNodo(D, lay, r.uid), recientes = recC().map(c => catalogoComp(r).find(i => i.clave === c)).filter((i): i is CompItem => !!i).slice(0, 3), hijos = D.filter(x => x.padre === r.uid || x.continuaDe === r.uid), f = (v: number) => String(Math.round(v * 10) / 10);
       const item = (id: string, t: string, fn: () => void, dis = false) => <div key={id} data-testid={`nd3-${id}`} onClick={() => { if (dis) return; cerrar(); fn(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
@@ -492,6 +505,7 @@ export function Editor3d() {
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#0d6b62' }}>{ini ? `Inicio de la línea ${r.codigo}` : `Final del tramo ${r.codigo}${hijos.length ? ` · inicio de ${hijos.map(h => h.codigo).join(', ')}` : ''}`}</div>
           <div style={{ padding: '0 14px 4px', color: '#666', fontSize: 11 }}>X {f(nodoSel.p[0])} · Y {f(nodoSel.p[1])} · Z {f(nodoSel.p[2])}{!ini && lay.get(r.uid) ? ` · va hacia ${textoSentido(lay.get(r.uid)!.v)}` : ''}</div>
           <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '2px 0 4px' }} />
+          {!ini && <div style={{ padding: '0 14px 4px', color: '#0d6b62', fontSize: 10.5 }}>Mantén pulsado el nodo para abrir la rueda</div>}
           {ini ? <>{item('principal', 'Nueva línea principal desde este punto', () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(q => q.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(q => !antes.has(q.uid)); if (n) { useStore.getState().update(C, n.uid, { x0: nodoSel.p[0], y0: nodoSel.p[1], z0: nodoSel.p[2] }); setSelected(C, n.uid); setCola(c => [...c, n.uid]); } })}
             <div style={{ padding: '4px 14px', color: '#777', fontSize: 11, maxWidth: 260, whiteSpace: 'normal' }}>Del inicio de una línea principal no sale ningún ramal: los ramales y continuaciones nacen del final de un tramo.</div></>
             : <>{(['Seguir', 'Derivar', 'Equipar'] as const).map(g => <div key={g}>

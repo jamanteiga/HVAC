@@ -55,3 +55,33 @@ export function opcionesNodo(D: DuctRow[], lay: Map<string, Tramo3d>, uid: strin
   add('Equipar', 'comp', 'Componentes…', cat.length ? null : 'No hay componentes de ficha para este tipo de ducto o Ø', `${disp.length} disponibles`);
   return out;
 }
+
+// ───────── Rueda de inserción (menú radial) ─────────
+export type AccionRueda = { id: string; ang?: number; hacia?: Dir3; clave?: string };
+export interface SecRueda { id: string; label: string; sub?: string; motivo: string | null; /** ángulo central en grados (0 = derecha, 90 = arriba, sentido antihorario) */ ang: number; /** anchura angular */ w: number; hijos?: NivelRueda; accion?: AccionRueda }
+export interface NivelRueda { titulo: string; sec: SecRueda[] }
+/** Sectores repartidos por igual desde arriba y en sentido horario. */
+const reparte = (n: number) => Array.from({ length: n }, (_, i) => ({ ang: ((90 - (i * 360) / n) % 360 + 360) % 360, w: Math.min(120, 360 / n - 4) }));
+/** Posiciones fijas de las orientaciones, como en la vista en planta con la proa hacia arriba: babor a la izquierda, estribor a la derecha; arriba y abajo en las diagonales. */
+const POS_ORI: Record<Dir3, number> = { '+X': 90, '-X': 270, '+Y': 180, '-Y': 0, '+Z': 45, '-Z': 225 };
+const CORTO: Record<Dir3, string> = { '+X': 'Proa', '-X': 'Popa', '+Y': 'Babor', '-Y': 'Estribor', '+Z': 'Arriba', '-Z': 'Abajo' };
+const orientaciones = (v: readonly number[], titulo: string, accion: (h: Dir3) => AccionRueda, motivoBase: string | null): NivelRueda => {
+  const ok = new Set(ejesGiro(v).map(e => e.d));
+  return { titulo, sec: (Object.keys(POS_ORI) as Dir3[]).map(d => ({ id: `ori${d}`, label: CORTO[d], motivo: motivoBase ?? (ok.has(d) ? null : 'Va en la misma línea del tramo'), ang: POS_ORI[d], w: 40, accion: accion(d) })) };
+};
+/**
+ * Árbol de la rueda: primer nivel Seguir / Derivar / Equipar, segundo nivel sus opciones y, para codo y derivaciones,
+ * una rueda final con las seis orientaciones en posiciones fijas (las que no valen desde ese tramo quedan apagadas).
+ */
+export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: string; motivo: string | null }[], v: readonly number[]): NivelRueda {
+  const op = (id: string) => ops.find(o => o.id === id)!, corto = (t: string) => t.replace(/…$/, '').replace(' (bifurcación)', '').replace(' (trifurcación)', '');
+  const hoja = (id: string, label: string, sub?: string): Omit<SecRueda, 'ang' | 'w'> => ({ id, label, sub, motivo: op(id)?.motivo ?? null, accion: { id } });
+  const ring = (titulo: string, items: Omit<SecRueda, 'ang' | 'w'>[]): NivelRueda => ({ titulo, sec: items.map((it, i) => ({ ...it, ...reparte(items.length)[i] })) });
+  const angulos = ring('Ángulo del codo', [15, 30, 45, 60, 90].map(a => ({ id: `codo${a}`, label: `${a}°`, motivo: op('codo').motivo, hijos: orientaciones(v, `Codo de ${a}° hacia…`, h => ({ id: 'codo', ang: a, hacia: h }), op('codo').motivo) })));
+  const der = (id: 'd45' | 'd90' | 'dcono', label: string): Omit<SecRueda, 'ang' | 'w'> => ({ id, label, sub: op(id).detalle, motivo: op(id).motivo, hijos: orientaciones(v, `${label} hacia…`, h => ({ id, hacia: h }), op(id).motivo) });
+  const seguir = ring('Seguir', [hoja('cont', 'Continuación'), { id: 'codo', label: 'Codo', sub: '15°–90°', motivo: op('codo').motivo, hijos: angulos }, hoja('trans', 'Transición', corto(op('trans').nombre).replace('Transición ', ''))]);
+  const derivar = ring('Derivar', [hoja('ramal', 'Ramal'), hoja('te', 'Te', 'bifurcación'), hoja('cruz', 'Cruz', 'trifurcación'), der('d45', 'Deriv. 45°'), der('d90', 'Deriv. 90°'), der('dcono', 'Deriv. cónica')]);
+  const equipar = ring('Equipar', [hoja('comp', 'Componentes', op('comp').detalle), ...recientes.slice(0, 3).map(r => ({ id: `rec-${r.clave}`, label: r.nombre.length > 20 ? r.nombre.slice(0, 19) + '…' : r.nombre, sub: 'reciente', motivo: r.motivo, accion: { id: 'rec', clave: r.clave } }))]);
+  const grupo = (id: string, nivel: NivelRueda): Omit<SecRueda, 'ang' | 'w'> => ({ id, label: nivel.titulo, motivo: nivel.sec.every(s => s.motivo) ? (nivel.sec.find(s => s.motivo)?.motivo ?? 'Sin opciones aquí') : null, hijos: nivel });
+  return ring('Insertar aquí', [grupo('g-seguir', seguir), grupo('g-derivar', derivar), grupo('g-equipar', equipar)]);
+}
