@@ -7,10 +7,10 @@ const aMundo = (c: V): V => [c[0], -c[2], -c[1]];
 interface Cara { nombre: string; css: string; n: V; xa: V; ya: V }
 // Cada cara: transformación CSS, normal y ejes locales (x derecha, y abajo) expresados en el sistema css del cubo
 const CARAS: Cara[] = [
-  { nombre: 'FRENTE', css: `translateZ(${S / 2}px)`, n: [0, 0, 1], xa: [1, 0, 0], ya: [0, 1, 0] },
-  { nombre: 'ATRÁS', css: `rotateY(180deg) translateZ(${S / 2}px)`, n: [0, 0, -1], xa: [-1, 0, 0], ya: [0, 1, 0] },
-  { nombre: 'DERECHA', css: `rotateY(90deg) translateZ(${S / 2}px)`, n: [1, 0, 0], xa: [0, 0, -1], ya: [0, 1, 0] },
-  { nombre: 'IZQUIERDA', css: `rotateY(-90deg) translateZ(${S / 2}px)`, n: [-1, 0, 0], xa: [0, 0, 1], ya: [0, 1, 0] },
+  { nombre: 'ESTRIBOR', css: `translateZ(${S / 2}px)`, n: [0, 0, 1], xa: [1, 0, 0], ya: [0, 1, 0] },
+  { nombre: 'BABOR', css: `rotateY(180deg) translateZ(${S / 2}px)`, n: [0, 0, -1], xa: [-1, 0, 0], ya: [0, 1, 0] },
+  { nombre: 'PROA', css: `rotateY(90deg) translateZ(${S / 2}px)`, n: [1, 0, 0], xa: [0, 0, -1], ya: [0, 1, 0] },
+  { nombre: 'POPA', css: `rotateY(-90deg) translateZ(${S / 2}px)`, n: [-1, 0, 0], xa: [0, 0, 1], ya: [0, 1, 0] },
   { nombre: 'ARRIBA', css: `rotateX(90deg) translateZ(${S / 2}px)`, n: [0, -1, 0], xa: [1, 0, 0], ya: [0, 0, 1] },
   { nombre: 'ABAJO', css: `rotateX(-90deg) translateZ(${S / 2}px)`, n: [0, 1, 0], xa: [1, 0, 0], ya: [0, 0, -1] },
 ];
