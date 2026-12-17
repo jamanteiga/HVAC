@@ -24,12 +24,12 @@ export const nombreCaso = (bloque: string, linea: string, comp: string, plancha:
 /** Guarda / abre el caso de la ficha en pantalla (sus datos de entrada) en un .json de justificación. */
 export function CasoJson({ sub, num, titulo }: { sub: string; num: string; titulo: string }) {
   const [ab, setAb] = useState(false); const [bloque, setBloque] = useState(''); const [linea, setLinea] = useState(''); const [comp, setComp] = useState(''); const [plancha, setPlancha] = useState(''); const [msg, setMsg] = useState('');
-  const elemento = `${num}-${titulo}`;
+  const elemento = `${numVista(num)}-${titulo}`;
   const abrir = () => { setBloque(LS('hvac.caso.bloque')); setLinea(LS('hvac.caso.linea')); setComp(LS('hvac.caso.comp')); setPlancha(LS('hvac.caso.plancha')); setMsg(''); setAb(true); };
   const guardar = async () => {
     const p = useStore.getState().project, entradas: Record<string, unknown> = {};
     for (const [k, ini] of clavesDeFicha(sub)) { const v = p.calc?.[k] ?? ini; if (v !== undefined && v !== null && v !== '') entradas[k] = v; }
-    const cuerpo = { tipo: 'HVAC-caso', version: 1, ficha: { sub, num, titulo }, bloque: bloque.trim(), linea: linea.trim(), componente: comp.trim(), plancha: plancha.trim(), proyecto: { id: p.id, codigo: p.design.codigo ?? '', nombre: p.design.nombre ?? '' }, autor: getAutor(), fecha: new Date().toISOString(), entradas };
+    const cuerpo = { tipo: 'HVAC-caso', version: 1, ficha: { sub, num, apartado: numVista(num), titulo }, bloque: bloque.trim(), linea: linea.trim(), componente: comp.trim(), plancha: plancha.trim(), proyecto: { id: p.id, codigo: p.design.codigo ?? '', nombre: p.design.nombre ?? '' }, autor: getAutor(), fecha: new Date().toISOString(), entradas };
     const huella = await hash(estable(cuerpo));
     const nombre = nombreCaso(bloque, linea, comp, plancha, elemento);
     const texto = JSON.stringify({ ...cuerpo, huella }, null, 2);
