@@ -94,12 +94,6 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(x.data._c.state === 'high' && x.data._c.dhOk === true ? COLORS.blue : stateColor(x.data._c.state)), headerTooltip: 'Verde: cumple · Rojo: no cumple · Azul: de acuerdo a Cliente (velocidad alta pero ØDh del diagrama cumplido)' }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
-    ...(modo3d ? [
-      selCol('dir', 'Sentido 3D', DIRS.map(x => x.d), 90), numCol('longitud', 'Longitud (mm)', { d: 0, width: 100 }),
-      numCol('x0', 'X0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (proa +X). Al cambiarlo se mueve toda la línea' }),
-      numCol('y0', 'Y0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (babor +Y)' }),
-      numCol('z0', 'Z0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (arriba +Z)' }),
-    ] as ColDef[] : []),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), [modo3d]);
   const sel = D.find(r => r.uid === selected[C]);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */

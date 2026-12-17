@@ -12,7 +12,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const st = useStore.getState(), antes = new Set(filas().map(r => r.uid)); st.add(C, at);
     const nueva = filas().find(r => !antes.has(r.uid)); if (nueva) { useStore.getState().update(C, nueva.uid, patch); useStore.getState().setSelected(C, nueva.uid); onNueva(nueva.uid); }
   };
-  const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo } : {});
+  const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo, aire: b.aire, espesor3d: b.espesor3d } : {});
   // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.
   const heredarCont = (b: DuctRow) => ({ ...heredar(b), velTeorica: b.velTeorica ?? null, dhDiagrama: b.dhDiagrama ?? null, plenum: b.plenum, elemento: b.elemento, funcional: b.funcional, detalle: b.detalle, soportado: b.soportado });
   const ramal = (base: DuctRow | undefined, nombre = '', q: number | null = null) => {

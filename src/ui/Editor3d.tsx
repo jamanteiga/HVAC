@@ -3,11 +3,12 @@ import { Button, Subtitle2, Text } from '@fluentui/react-components';
 import { useStore } from '../store';
 import { Ductos3dPanel } from './Ductos3dPanel';
 import { crearOps } from './opsDuctos';
-import { DIRS, layout3d, dirPorDefecto } from '../engine/ductos3d';
+import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto } from '../engine/ductos3d';
+import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { esCirc, descendientes, moverRama } from '../engine/ducts';
 import type { ModoMover } from '../engine/ducts';
 import { DuctDialog } from './DuctDialog';
-import type { DuctRow, Dir3 } from '../engine/types';
+import type { DuctRow, Dir3, TipoAire } from '../engine/types';
 
 const C = 'ducts3d' as const, VACIO: DuctRow[] = [];
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
@@ -51,7 +52,8 @@ export function Editor3d() {
   const D = useStore(s => s.project[C]) ?? VACIO, selUid = useStore(s => s.selected[C]), update = useStore(s => s.update), setSelected = useStore(s => s.setSelected);
   const [ajuste, setAjuste] = useState(0), [cola, setCola] = useState<string[]>([]);
   const ops = useMemo(() => crearOps(C, uid => setCola(c => [...c, uid])), []);
-  const tramos = useMemo(() => [...layout3d(D).values()], [D]), etq = useMemo(() => new Map(D.map(r => [r.uid, r.codigo ?? ''])), [D]);
+  const tramos = useMemo(() => [...layout3d(D).values()], [D]), etq = useMemo(() => new Map(D.map(r => [r.uid, `${r.linea || r.codigo || ''} ${infoAire(r.aire).abr}`.trim()])), [D]);
+  const [malla, setMalla] = useState('1000'), [verMalla, setVerMalla] = useState(true), paso = verMalla ? Math.max(0, Number(malla.replace(',', '.')) || 0) : 0;
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const set = (patch: Partial<DuctRow>) => { if (sel) update(C, sel.uid, patch); };
   const cambiarForma = (forma: NonNullable<DuctRow['forma']>, fila: DuctRow | undefined = sel) => {
@@ -77,9 +79,11 @@ export function Editor3d() {
   const r0 = cola.length ? D.find(x => x.uid === cola[0]) : undefined;
   if (cola.length && !r0) queueMicrotask(() => setCola(c => c.slice(1)));
   return <div style={{ display: 'flex', height: '100%', minHeight: 0, gap: 8 }}>
-    <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} onSelect={u => setSelected(C, u)} ajustar={ajuste} onContext={(uid, x, y) => setMenu({ uid, x, y })} /></div>
+    <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} onSelect={u => setSelected(C, u)} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} /></div>
     <div data-testid="ed3-panel" style={{ width: 270, flexShrink: 0, overflow: 'auto', borderLeft: '1px solid #ccc', paddingLeft: 8 }}>
       <Button size="small" data-testid="v3d-encajar" onClick={() => setAjuste(n => n + 1)} title="Encuadra toda la red">Encajar</Button>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '8px 0 0' }}><input type="checkbox" data-testid="ed3-vermalla" checked={verMalla} onChange={e => setVerMalla(e.target.checked)} /><span>Malla plano XY (mm)</span>
+        <input data-testid="ed3-malla" value={malla} onChange={e => setMalla(e.target.value)} style={{ width: 62, fontSize: 12 }} title="Paso de la malla del plano XY" /></label>
       <div style={{ margin: '8px 0 4px', fontWeight: 700, fontSize: 13 }}>Crear desde el tramo seleccionado</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {btn('ramal', 'Ramal', 'Nuevo ramal que sale del final del tramo', b => ops.ramal(b))}
@@ -96,8 +100,21 @@ export function Editor3d() {
         <Campo id="long" etiqueta="Longitud" valor={sel.longitud} onCommit={v => set({ longitud: v })} ayuda="Longitud del tramo en mm" />
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}><span style={{ width: 92 }}>Tipo conducto</span>
           <select data-testid="ed3-forma" value={sel.forma ?? (circ ? 'Circular' : 'Rectangular')} onChange={e => cambiarForma(e.target.value as NonNullable<DuctRow['forma']>)} style={{ fontSize: 12 }}>{FORMAS.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        {circ ? <Campo id="diam" etiqueta="Diámetro" valor={sel.fDiam ?? sel.eDiam} onCommit={v => set({ fDiam: v })} />
+        {circ ? (sel.forma === 'Circular-espiro'
+          ? <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}><span style={{ width: 92 }}>Ø y espesor</span>
+              <select data-testid="ed3-espiro" value={sel.fDiam ?? sel.eDiam ?? ''} onChange={e => set({ fDiam: Number(e.target.value) })} style={{ fontSize: 12 }}>
+                {!ESPIRO_DIAMETROS.includes(sel.fDiam ?? sel.eDiam ?? -1) && <option value={sel.fDiam ?? sel.eDiam ?? ''}>{`Ø${sel.fDiam ?? sel.eDiam ?? '—'} (no comercial)`}</option>}
+                {ESPIRO_DIAMETROS.map(d => <option key={d} value={d}>{`Ø${d} · e=${espesorEspiro(d)} mm`}</option>)}</select></label>
+          : <Campo id="diam" etiqueta="Diámetro" valor={sel.fDiam ?? sel.eDiam} onCommit={v => set({ fDiam: v })} />)
           : <><Campo id="ancho" etiqueta="Ancho" valor={sel.fAncho ?? sel.eAncho} onCommit={v => set({ fAncho: v })} /><Campo id="alto" etiqueta="Alto" valor={sel.fAlto ?? sel.eAlto} onCommit={v => set({ fAlto: v })} /></>}
+        {sel.forma !== 'Circular-espiro' && <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}><span style={{ width: 92 }}>Espesor (mm)</span>
+          <select data-testid="ed3-espesor" value={sel.espesor3d ?? 1} onChange={e => set({ espesor3d: Number(e.target.value) })} style={{ fontSize: 12 }}>{PEN_THK.map(t => <option key={t} value={t}>{t}</option>)}</select></label>}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}><span style={{ width: 92 }}>Tipo de aire</span>
+          <select data-testid="ed3-aire" value={infoAire(sel.aire).id} onChange={e => set({ aire: e.target.value as TipoAire })} style={{ fontSize: 12, maxWidth: 150 }}>{AIRES.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}><input type="checkbox" data-testid="ed3-inv" checked={!!sel.aireInv} onChange={e => set({ aireInv: e.target.checked })} /><span>Invertir flecha del aire</span></label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }} title="Nomenclatura, p. ej. 100VENT5616"><span style={{ width: 92 }}>Nº línea</span>
+          <input key={`ln-${sel.uid}-${sel.linea ?? ''}`} data-testid="ed3-linea" defaultValue={sel.linea ?? ''} style={{ width: 120, padding: '2px 6px', fontSize: 12 }} onBlur={e => { if (e.target.value !== (sel.linea ?? '')) set({ linea: e.target.value.trim() }); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></label>
+        {(() => { const n = nomenclatura(sel.linea); return n.servicio ? <Text size={100} style={{ color: '#444', display: 'block' }}>{`Ø hidráulico ${n.dh ?? '—'} · ${nombreServicio(n.servicio)} · línea ${n.num ?? '—'}`}</Text> : null; })()}
         {principal && <>
           <div style={{ margin: '8px 0 2px', fontSize: 12, fontWeight: 600 }}>Origen de la línea</div>
           <Campo id="x0" etiqueta="X0 (proa +)" valor={sel.x0 ?? 0} onCommit={v => set({ x0: v })} /><Campo id="y0" etiqueta="Y0 (babor +)" valor={sel.y0 ?? 0} onCommit={v => set({ y0: v })} /><Campo id="z0" etiqueta="Z0 (arriba +)" valor={sel.z0 ?? 0} onCommit={v => set({ z0: v })} />

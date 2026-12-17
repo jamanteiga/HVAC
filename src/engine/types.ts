@@ -62,9 +62,13 @@ export interface DuctRow {
   comentario?: string;
   hist?: CambioLinea[];         // trazabilidad: fecha, autor, campo, valor anterior y nuevo
   termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)
+  aire?: TipoAire;                              // Ductos 3D: clase de conducto según el aire que lleva (por defecto, impulsión)
+  aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire
+  espesor3d?: number;                           // Ductos 3D: espesor de chapa (mm) para dibujar el conducto hueco; en espiro lo da el diámetro
   dir?: Dir3;                                   // Ductos 3D: sentido del tramo desde su origen (proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z)
   x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }
+export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural';
 export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 
 export interface GrilleRow {

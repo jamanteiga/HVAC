@@ -1,4 +1,5 @@
-import type { DuctRow, Dir3 } from './types';
+import type { DuctRow, Dir3, TipoAire } from './types';
+import { espesorEspiro } from './components';
 
 /** Sentidos de la nave: proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z. */
 export const DIRS: { d: Dir3; nombre: string; v: [number, number, number] }[] = [
@@ -9,15 +10,32 @@ export const DIRS: { d: Dir3; nombre: string; v: [number, number, number] }[] = 
 export const vecDir = (d: Dir3 | undefined): [number, number, number] => DIRS.find(x => x.d === d)?.v ?? [1, 0, 0];
 export const nombreDir = (d: Dir3 | undefined) => DIRS.find(x => x.d === d)?.nombre ?? DIRS[0].nombre;
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; long: number; forma: 'circ' | 'rect'; d: number; a: number; h: number; }
+/** Clases de conducto según el aire. `haciaFin`: el aire va del origen del tramo a su final (impulsión y ventilación natural); el resto (retorno, extracción, desenfumaje) va hacia el origen, es decir, hacia el equipo. */
+export const AIRES: { id: TipoAire; nombre: string; abr: string; color: number; haciaFin: boolean }[] = [
+  { id: 'impulsion', nombre: 'Impulsión', abr: 'IMP', color: 0x1565c0, haciaFin: true },
+  { id: 'recirculacion', nombre: 'Recirculación', abr: 'REC', color: 0x2e7d32, haciaFin: false },
+  { id: 'exhaustacion', nombre: 'Exhaustación', abr: 'EXH', color: 0xe65100, haciaFin: false },
+  { id: 'desenfumaje', nombre: 'Desenfumaje (smoke duct)', abr: 'DES', color: 0x111111, haciaFin: false },
+  { id: 'natural', nombre: 'Ventilación natural', abr: 'NAT', color: 0x00897b, haciaFin: true },
+];
+export const infoAire = (t: TipoAire | undefined) => AIRES.find(x => x.id === t) ?? AIRES[0];
+/** Nomenclatura de línea: 100VENT5616 → Ø hidráulico 100 (diagrama), servicio VENT (ventilación) y nº de línea 5616; ACON = aire acondicionado. */
+export function nomenclatura(linea?: string | null): { dh: number | null; servicio: 'ACON' | 'VENT' | null; num: string | null } {
+  const m = /^\s*(\d+)?\s*(ACON|VENT)\s*0*(\d+)?/i.exec(linea ?? ''); if (!m) return { dh: null, servicio: null, num: null };
+  return { dh: m[1] ? Number(m[1]) : null, servicio: m[2].toUpperCase() as 'ACON' | 'VENT', num: m[3] ?? null };
+}
+export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
+
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
-export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h'> {
+export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'pared'> {
   const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro';
   const rect = r.forma === 'Rectangular' || r.forma === 'Oval' || (!r.forma && !circ && ((r.fAlto ?? r.eAlto) != null && (r.fAncho ?? r.eAncho) != null));
-  if (rect) { const a = r.fAncho ?? r.eAncho ?? DIAM_DEF, h = r.fAlto ?? r.eAlto ?? DIAM_DEF; return { forma: 'rect', d: 0, a, h }; }
-  const d = r.fDiam ?? r.eDiam ?? DIAM_DEF; return { forma: 'circ', d, a: d, h: d };
+  const e = r.espesor3d && r.espesor3d > 0 ? r.espesor3d : 1;
+  if (rect) { const a = r.fAncho ?? r.eAncho ?? DIAM_DEF, h = r.fAlto ?? r.eAlto ?? DIAM_DEF; return { forma: r.forma === 'Oval' ? 'oval' : 'rect', d: 0, a, h, pared: e }; }
+  const d = r.fDiam ?? r.eDiam ?? DIAM_DEF; return { forma: 'circ', d, a: d, h: d, pared: r.forma === 'Circular-espiro' ? espesorEspiro(d) : e };
 }
 
 /**
@@ -35,7 +53,8 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
       en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; if (!r.dir && r.continuaDe) dir = o.dir;
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const v = vecDir(dir);
-    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, long, ...perfil3d(r) };
+    const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
+    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '' };
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;

@@ -598,3 +598,19 @@ describe('ductos 3D', () => {
   });
   it('no se cuelga con ciclos', () => { expect(layout3d([r('a', { padre: 'b' }), r('b', { padre: 'a' })]).size).toBe(2); });
 });
+
+describe('Ductos 3D · nomenclatura, espesor y aire', () => {
+  it('parsea 100VENT5616 y ACON', async () => {
+    const { nomenclatura } = await import('../engine/ductos3d');
+    expect(nomenclatura('100VENT5616')).toEqual({ dh: 100, servicio: 'VENT', num: '5616' });
+    expect(nomenclatura('250ACON12').servicio).toBe('ACON');
+    expect(nomenclatura('xyz').servicio).toBeNull();
+  });
+  it('espiro usa espesor normativo y el aire fija el sentido de la flecha', async () => {
+    const { layout3d } = await import('../engine/ductos3d');
+    const t = [...layout3d([{ uid: 'a', dir: '+X', longitud: 1000, forma: 'Circular-espiro', fDiam: 300, aire: 'exhaustacion' } as never]).values()][0];
+    expect(t.pared).toBe(0.8); expect(t.flujo).toBe(-1); expect(t.aire).toBe('exhaustacion');
+    const u = [...layout3d([{ uid: 'b', dir: '+X', longitud: 1000, forma: 'Oval', fAncho: 400, fAlto: 200 } as never]).values()][0];
+    expect(u.forma).toBe('oval'); expect(u.flujo).toBe(1);
+  });
+});
