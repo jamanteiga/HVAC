@@ -155,6 +155,8 @@ export function Editor3d() {
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
   const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
+  // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
+  const [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
   const eliminar = (r: DuctRow) => {
     const ds = descendientes(D, r.uid);
@@ -225,7 +227,7 @@ export function Editor3d() {
   const creaSimetria = () => { if (!raiz) return; const pos = num(mx.pos); if (Number.isFinite(pos)) opsSil.copiarRama(raiz.uid, { plano: { eje: mx.eje, pos } }); };
   const ke = (id: string) => nombreTecla(atajos[id] ?? '');
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
-    cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
+    cancelar: { f: () => { setNodoPop(null); setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
     dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, angulo: { f: () => setAngulo(a => (a === 'orto' ? '15' : a === '15' ? '5' : a === '5' ? 'libre' : 'orto')) },
     partir: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'partir' }) }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
     principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
@@ -319,7 +321,7 @@ export function Editor3d() {
     </div>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 260, maxHeight: 'calc(100% - 190px)', overflow: 'auto', pointerEvents: 'none', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff' }}><div style={{ pointerEvents: 'auto', color: '#000', width: 'fit-content' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
-        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
+        colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} nodoSel={nodoSel} onNodoClick={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); setNodoPop({ x, y }); }} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l, v) => update(C, u, { dir: d, dirV: v ?? null, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} />{aviso3 && <div data-testid="msg3d" onClick={() => setAviso3('')} title="Clic para cerrar" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 8, background: 'rgba(30,30,30,.92)', color: '#fff', fontSize: 12, padding: '6px 12px', borderRadius: 6, maxWidth: '70%', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{aviso3}</div>}</div>
     </div>
@@ -467,6 +469,21 @@ export function Editor3d() {
           {item('Ficha completa…', () => setDlg({ uid: filaMenu.uid, k: 'editar' }))}
           {item('Mover…', () => setDlg({ uid: filaMenu.uid, k: 'mover' }))}
           {item('Eliminar', () => eliminar(filaMenu), { color: '#c62828' })}
+        </div>
+      </div>;
+    })()}
+    {nodoPop && nodoSel && (() => {
+      const r = D.find(x => x.uid === nodoSel.uid); if (!r) return null; const cerrar = () => setNodoPop(null), hijos = D.filter(x => x.padre === r.uid || x.continuaDe === r.uid), f = (v: number) => String(Math.round(v * 10) / 10);
+      const item = (id: string, t: string, fn: () => void, dis = false) => <div key={id} data-testid={`nd3-${id}`} onClick={() => { if (dis) return; cerrar(); fn(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
+      const x = Math.min(nodoPop.x + 8, window.innerWidth - 290), y = Math.min(nodoPop.y + 8, window.innerHeight - 260), ini = nodoSel.inicio;
+      return <div data-testid="menunodo3d" onClick={cerrar} onContextMenu={e => { e.preventDefault(); cerrar(); }} onKeyDown={e => { if (e.key === 'Escape') cerrar(); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
+        <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #0d9488', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 250 }} onClick={e => e.stopPropagation()}>
+          <div style={{ padding: '4px 14px', fontWeight: 700, color: '#0d6b62' }}>{ini ? `Inicio de la línea ${r.codigo}` : `Final del tramo ${r.codigo}${hijos.length ? ` · inicio de ${hijos.map(h => h.codigo).join(', ')}` : ''}`}</div>
+          <div style={{ padding: '0 14px 4px', color: '#666', fontSize: 11 }}>X {f(nodoSel.p[0])} · Y {f(nodoSel.p[1])} · Z {f(nodoSel.p[2])}</div>
+          <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '2px 0 4px' }} />
+          {ini ? <>{item('principal', 'Nueva línea principal desde este punto', () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(q => q.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(q => !antes.has(q.uid)); if (n) { useStore.getState().update(C, n.uid, { x0: nodoSel.p[0], y0: nodoSel.p[1], z0: nodoSel.p[2] }); setSelected(C, n.uid); setCola(c => [...c, n.uid]); } })}
+            <div style={{ padding: '4px 14px', color: '#777', fontSize: 11, maxWidth: 260, whiteSpace: 'normal' }}>Del inicio de una línea principal no sale ningún ramal: los ramales y continuaciones nacen del final de un tramo.</div></>
+            : <>{item('ramal', `Ramal (${ke('ramal')})`, () => ops.ramal(r))}{item('cont', `Continuación (${ke('cont')})`, () => ops.continuacion(r))}{item('bif', `Bifurcación (${ke('bif')})`, () => ops.bifurcar(r))}{item('trif', `Trifurcación (${ke('trif')})`, () => ops.trifurcar(r))}</>}
         </div>
       </div>;
     })()}
