@@ -63,6 +63,7 @@ export interface DuctRow {
   hist?: CambioLinea[];         // trazabilidad: fecha, autor, campo, valor anterior y nuevo
   termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)
   aislado?: boolean;
+  aisMm?: number;               // Ductos 3D: espesor de aislamiento (mm) fijado a mano o por RITE
   inactivo?: boolean;           // Ductos 3D: línea desactivada (no entra en spools; se dibuja atenuada)                            // Ductos 3D: el tramo lleva aislamiento (espirotubo: serie aislada de la tabla 4S-1; resto: 30 mm)
   aire?: TipoAire;                              // Ductos 3D: clase de conducto según el aire que lleva (por defecto, impulsión)
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire

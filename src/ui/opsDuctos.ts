@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
-import { layout3d } from '../engine/ductos3d';
+import { layout3d, riteMin } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
@@ -146,6 +146,34 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
     useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
   };
+  /** Derivación en mitad de un tubo: parte el tramo a d mm del inicio y sale una derivación (45°, 90° o cónica) en el punto de corte. */
+  const derivarEn = (uid: string, d: number, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
+    const antes = filas().find(x => x.uid === uid); if (!antes) return 'No existe el tramo';
+    const m = partir(uid, d); if (m) return m; return derivar(uid, tipo, hacia);
+  };
+  /** Ramas: la fila y todo lo que cuelga de ella (sin componentes de ficha). */
+  const rama = (uid: string) => { const D = filas(); return [uid, ...descendientes(D, uid)].map(u => D.find(r => r.uid === u)!).filter(r => r && !r.comp); };
+  /** Cambia el Ø (circular) o las medidas (rectangular) de toda la rama; la reducción se genera sola en la unión con el tramo padre. */
+  const medidasRama = (uid: string, m: { d?: number; a?: number; h?: number }): string | null => {
+    const rs = rama(uid); if (!rs.length) return 'No existe la rama'; const st = useStore.getState();
+    for (const r of rs) { const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro' || (r.forma == null && r.fDiam != null); if (circ && m.d) st.update(C, r.uid, { fDiam: m.d }); else if (!circ && (m.a || m.h)) st.update(C, r.uid, { ...(m.a ? { fAncho: m.a } : {}), ...(m.h ? { fAlto: m.h } : {}) }); }
+    return null;
+  };
+  /** Convierte la rama a otro tipo de conducto (circular, espirotubo, espirotubo aislado, rectangular, oval). Devuelve nº de piezas cambiadas. */
+  const convertirRama = (uid: string, destino: 'Circular' | 'Circular-espiro' | 'espiroAis' | 'Rectangular' | 'Oval'): number => {
+    const st = useStore.getState(); let n = 0;
+    for (const r of rama(uid)) {
+      const forma = destino === 'espiroAis' ? 'Circular-espiro' : destino, circ = forma === 'Circular' || forma === 'Circular-espiro', p: Partial<DuctRow> = { forma, aislado: destino === 'espiroAis' ? true : r.aislado && destino === 'Circular-espiro' ? false : r.aislado };
+      if (circ && r.fDiam == null) p.fDiam = (r.eDiam ?? Math.max(r.fAncho ?? 0, r.fAlto ?? 0, r.eAncho ?? 0, r.eAlto ?? 0)) || 200;
+      if (!circ && r.fAncho == null && r.fAlto == null) { p.fAncho = r.eAncho ?? r.fDiam ?? r.eDiam ?? 200; p.fAlto = r.eAlto ?? r.fDiam ?? r.eDiam ?? 200; }
+      st.update(C, r.uid, p); n++;
+    }
+    return n;
+  };
+  /** Aislamiento térmico de la rama con el espesor mínimo RITE (o quitarlo). */
+  const aislarRama = (uid: string, ubic: 'int' | 'ext' | null, modo: 'frio' | 'calor'): number => {
+    const st = useStore.getState(), rs = rama(uid); for (const r of rs) st.update(C, r.uid, ubic ? { aislado: true, aisMm: riteMin(ubic, modo) } : { aislado: false, aisMm: undefined }); return rs.length;
+  };
   /** Brida en el final (o en el inicio, solo de una línea principal) del tramo; sub = null la quita. */
   const brida = (uid: string, sub: string | null, fin = true): string | null => {
     const r = filas().find(x => x.uid === uid); if (!r) return 'No existe el tramo'; if (!fin && (r.padre || r.continuaDe)) return 'Solo una línea principal tiene brida en el inicio';
@@ -170,5 +198,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, brida, punto, quitaPunto };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

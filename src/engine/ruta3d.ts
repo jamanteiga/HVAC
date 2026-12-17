@@ -56,3 +56,17 @@ export function rutasOrtogonales(p0: V3, v0: V3, delta: V3, op: OpcRuta): Ruta[]
   for (const r of out.slice(1)) { if (pick.length >= 3) break; if (!pick.some(p => p.legs[0].i === r.legs[0].i && p.legs.length === r.legs.length) || pick.length < 2 && r.legs.map(l => l.i).join() !== pick[0].legs.map(l => l.i).join()) pick.push(r); }
   return pick;
 }
+
+/** Sustituye cada esquina de 90° por un chaflán de dos codos de 45° (un tramo diagonal de longitud c·√2). c se limita al 40 % del tramo recto adyacente más corto. */
+export function chaflan45(legs: { v: V3; len: number }[], c: number): { v: V3; len: number }[] {
+  if (legs.length < 2 || !(c > 0)) return legs.map(l => ({ ...l }));
+  const L = legs.map(l => l.len), cs: number[] = [];
+  for (let k = 0; k < legs.length - 1; k++) { const a = legs[k].v, b = legs[k + 1].v; cs.push(Math.abs(dot(a, b)) < 1e-6 ? Math.max(0, Math.min(c, 0.4 * Math.min(L[k], L[k + 1]))) : 0); }
+  const out: { v: V3; len: number }[] = [];
+  for (let k = 0; k < legs.length; k++) {
+    const ini = k > 0 ? cs[k - 1] : 0, fin = k < legs.length - 1 ? cs[k] : 0, len = Math.round(L[k] - ini - fin);
+    if (len > 0) out.push({ v: legs[k].v, len });
+    if (k < legs.length - 1 && cs[k] > 0) { const a = legs[k].v, b = legs[k + 1].v, r = Math.SQRT1_2; out.push({ v: [(a[0] + b[0]) * r, (a[1] + b[1]) * r, (a[2] + b[2]) * r], len: Math.round(cs[k] * Math.SQRT2) }); }
+  }
+  return out;
+}
