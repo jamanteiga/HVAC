@@ -15,7 +15,7 @@ import { avisosComponentes, lineaDesdeDuctos } from '../engine/componentesLinea'
 import { SECCIONES } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
+import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 import { calcLosses } from '../engine/losses';
@@ -127,20 +127,26 @@ function Ducts() {
   const setCaudal = (id: string, v: number | null) => { update('ducts', id, { eCaudal: v }); };
   /** Arrastrar y soltar en el árbol: mueve un tramo con todo lo que cuelga de él y recodifica los Nº de posición según el nuevo nivel. */
   const [arr, setArr] = useState<string | null>(null); const [dz, setDz] = useState<{ uid: string; zona: 'antes' | 'dentro' | 'despues' } | null>(null);
-  const mover = (id: string, destino: string, zona: 'antes' | 'dentro' | 'despues') => {
-    const P = useStore.getState().project.ducts; const raiz = P.find(r => r.uid === id), dest = P.find(r => r.uid === destino); if (!raiz || !dest) return;
-    const bloque = new Set([id, ...descendientes(P, id)]); if (bloque.has(destino)) return;
-    const mov = P.filter(r => bloque.has(r.uid)).map(r => r.uid === id ? { ...r, padre: zona === 'dentro' ? dest.uid : (dest.padre ?? null), continuaDe: undefined } : { ...r, codigo: r.codigo });
-    const resto = P.filter(r => !bloque.has(r.uid)); const ix = (u: string) => resto.findIndex(r => r.uid === u);
-    const fin = Math.max(ix(destino), ...descendientes(resto, destino).map(ix));
-    const pos = zona === 'antes' ? ix(destino) : fin + 1;
-    const nuevo = [...resto.slice(0, pos), ...mov.map(r => ({ ...r, codigo: '' })), ...resto.slice(pos)];
-    // recodificar el bloque (padres siempre antes que hijos en la tabla)
-    for (const r of nuevo.filter(x => bloque.has(x.uid))) {
-      const niv = nivelesDuctos(nuevo).get(r.uid) ?? 1; const base = r.continuaDe ? nuevo.find(x => x.uid === r.continuaDe)?.codigo : undefined;
-      r.codigo = r.continuaDe ? codigoContinuacion(nuevo, base || String(niv)) : nuevaLinea(nuevo, niv);
-    }
-    useStore.getState().replaceRows('ducts', nuevo); setSelected('ducts', id);
+  const mover = (id: string, destino: string | null, modo: ModoMover) => {
+    const P = useStore.getState().project.ducts; const r = moverRama(P, id, destino, modo); if (!r) return false;
+    const o = P.find(x => x.uid === id)!, d = destino ? P.find(x => x.uid === destino) : undefined;
+    const aviso = d && (modo === 'dentro' || modo === 'continuacion') && !P.some(x => (x.padre === d.uid || x.continuaDe === d.uid)) && d.eCaudal != null ? ` · el caudal de ${d.codigo} pasa a ser la suma de sus ramales` : '';
+    useStore.getState().replaceRows('ducts', r.rows); setSelected('ducts', id);
+    if (d && (modo === 'dentro' || modo === 'continuacion') && cerr.has(d.uid)) { const n = new Set(cerr); n.delete(d.uid); guardaCerr(n); }
+    const rn = r.renombres.filter(x => x.de !== x.a);
+    setMsg(`Rama ${o.codigo} movida ${modo === 'principal' ? 'a línea principal' : modo === 'dentro' ? `como ramal de ${d!.codigo}` : modo === 'continuacion' ? `como continuación de ${d!.codigo}` : `junto a ${d!.codigo}`}${rn.length ? ` · renombrados: ${rn.slice(0, 8).map(x => `${x.de || '—'}→${x.a}`).join(', ')}${rn.length > 8 ? ` y ${rn.length - 8} más` : ''}` : ' · sin renombrar'}${aviso} (Ctrl+Z deshace)`);
+    requestAnimationFrame(() => (document.querySelector(`[data-uid="${id}"]`) as HTMLElement | null)?.focus({ preventScroll: true }));
+    return true;
+  };
+  /** Teclado sobre el árbol: Alt+↑/↓ sube o baja entre hermanos; Alt+← lo saca un nivel; Alt+→ lo mete como ramal del hermano anterior. */
+  const teclaArbol = (e: React.KeyboardEvent, r: DuctRow) => {
+    if (!e.altKey || e.target !== e.currentTarget || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
+    const sib = orden.filter(x => !x.continuaDe && (x.padre ?? null) === (r.padre ?? null)); const i = sib.findIndex(x => x.uid === r.uid);
+    if (r.continuaDe) { setMsg('Una continuación no se reordena con el teclado: arrástrala o usa «Sale de» en Modificar.'); return; }
+    if (e.key === 'ArrowUp' && i > 0) mover(r.uid, sib[i - 1].uid, 'antes');
+    else if (e.key === 'ArrowDown' && i >= 0 && i < sib.length - 1) mover(r.uid, sib[i + 1].uid, 'despues');
+    else if (e.key === 'ArrowLeft' && r.padre) mover(r.uid, r.padre, 'despues');
+    else if (e.key === 'ArrowRight' && i > 0) mover(r.uid, sib[i - 1].uid, 'dentro');
   };
   const insertar = (id: string, w: 'above' | 'below') => { const b = p.ducts.find(r => r.uid === id); crear({ uid: id, where: w }, { padre: b?.padre ?? null, codigo: nuevaLinea(p.ducts, b ? niveles.get(b.uid) ?? 1 : 1), ...heredar(b) }); };
   const [mn, setMn] = useState<{ r: DuctRow; x: number; y: number } | null>(null);
@@ -241,10 +247,10 @@ function Ducts() {
         {sel && <EnlacesComp r={sel} />}
         {!orden.length && <Text size={200}>Escribe el Nº de línea y el caudal y pulsa «+ Principal». Después selecciona una línea y añade sus ramales.</Text>}
         {orden.map(r => { const n = niveles.get(r.uid) ?? 1; const on = r.uid === selected.ducts; return (
-          <div key={r.uid} data-uid={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a otra rama`}
+          <div key={r.uid} data-uid={r.uid} onClick={() => setSelected('ducts', r.uid)} title={`Nivel ${n} · arrastra para mover este tramo (con sus ramales) a cualquier rama: arriba/abajo = hermano, centro = ramal, Mayús + centro = continuación · Alt+flechas con la fila seleccionada`} tabIndex={-1} onKeyDown={e => teclaArbol(e, r)}
             draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.uid); setArr(r.uid); }} onDragEnd={() => { setArr(null); setDz(null); }}
             onDragOver={e => { if (!arr || arr === r.uid || descendientes(p.ducts, arr).includes(r.uid)) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); const f = (e.clientY - b.top) / b.height; const zona = f < 0.25 ? 'antes' : f > 0.75 ? 'despues' : 'dentro'; if (dz?.uid !== r.uid || dz.zona !== zona) setDz({ uid: r.uid, zona }); }}
-            onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona); setArr(null); setDz(null); }}
+            onDrop={e => { e.preventDefault(); if (arr && dz) mover(arr, dz.uid, dz.zona === 'dentro' && e.shiftKey ? 'continuacion' : dz.zona === 'antes' ? 'antes' : dz.zona === 'despues' ? 'despues' : 'dentro'); setArr(null); setDz(null); }}
             style={{ ...flecha, opacity: arr === r.uid ? 0.4 : 1, boxShadow: dz?.uid === r.uid ? (dz.zona === 'antes' ? 'inset 0 2px 0 #0067c0' : dz.zona === 'despues' ? 'inset 0 -2px 0 #0067c0' : 'inset 0 0 0 2px #0067c0') : undefined, display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 6 + (n - 1) * 8, background: colArb.get(r.uid) ? FONDO_ARBOL[colArb.get(r.uid)!] : on ? 'var(--fill-ghost-selected, rgba(0,0,0,.1))' : undefined, borderLeft: colArb.get(r.uid) ? `4px solid ${BORDE_ARBOL[colArb.get(r.uid)!]}` : undefined, outline: on && colArb.get(r.uid) ? '2px solid var(--brand, #0067c0)' : undefined, outlineOffset: -2, fontWeight: on ? 600 : 400 }}>
             {n > 1 && <span>└</span>}
             {conHijos.has(r.uid)
@@ -261,6 +267,9 @@ function Ducts() {
             <Button size="small" appearance="subtle" style={{ minWidth: 24, padding: '0 4px' }} title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
             <Button size="small" appearance="subtle" style={{ minWidth: 24, padding: '0 4px' }} title="Eliminar línea" onClick={e => { e.stopPropagation(); quitar(r.uid); }}>✕</Button>
           </div>); })}
+        {arr && <div onDragOver={e => { e.preventDefault(); if (dz?.uid !== '__principal') setDz({ uid: '__principal', zona: 'dentro' }); }} onDragLeave={() => setDz(d => d?.uid === '__principal' ? null : d)}
+          onDrop={e => { e.preventDefault(); if (arr) mover(arr, null, 'principal'); setArr(null); setDz(null); }}
+          style={{ marginTop: 8, padding: '10px 6px', textAlign: 'center', fontSize: 12, border: `2px dashed ${dz?.uid === '__principal' ? '#0067c0' : '#999'}`, borderRadius: 6, background: dz?.uid === '__principal' ? 'rgba(0,103,192,.12)' : undefined }}>Suelta aquí para convertirla en línea principal</div>}
       </Card>
       <div onMouseDown={arrastrar} onDoubleClick={() => { setAnchoUsr(null); try { localStorage.removeItem('hvac.arbolW'); } catch { /* */ } }} title="Arrastra para cambiar el ancho del árbol (doble clic: ajuste automático)"
         style={{ flex: '0 0 10px', cursor: 'col-resize', display: 'flex', justifyContent: 'center' }}><div style={{ width: 3, height: '100%', borderRadius: 2, background: 'rgba(128,128,128,.35)' }} /></div>
@@ -298,7 +307,7 @@ function Ducts() {
         </div>
       </div>}
       {dlg && (() => { const r = p.ducts.find(x => x.uid === dlg.uid); if (!r) return null; return <DuctDialog r={r} modo={dlg.modo} todos={p.ducts} onClose={() => setDlg(null)}
-        onSave={patch => { if ((patch.padre ?? null) !== (r.padre ?? null)) { const pp = p.ducts.find(x => x.uid === patch.padre); patch = { ...patch, codigo: nuevaLinea(p.ducts, pp ? (niveles.get(pp.uid) ?? 1) + 1 : 1) }; } update('ducts', r.uid, patch); setDlg(null); }} />; })()}
+        onSave={patch => { const cambia = (patch.padre ?? null) !== (r.padre ?? null); const { padre, ...resto } = patch; update('ducts', r.uid, resto); if (cambia) mover(r.uid, padre ?? null, padre ? 'dentro' : 'principal'); setDlg(null); }} />; })()}
     </div>
     </div>
   );

@@ -90,6 +90,44 @@ export function ordenArbol(rows: DuctRow[]): DuctRow[] {
   return out;
 }
 
+export type ModoMover = 'antes' | 'despues' | 'dentro' | 'continuacion' | 'principal';
+export interface ResultadoMover { rows: DuctRow[]; renombres: { uid: string; de: string; a: string }[]; }
+/**
+ * Mueve un tramo con todo lo que cuelga de él (ramales y continuaciones) a cualquier otro punto del árbol.
+ *  · dentro: pasa a ser ramal de «destino» · continuacion: pasa a ser su continuación · antes/despues: hermano de «destino» · principal: línea principal (al final).
+ * Los Nº de posición solo se renombran cuando hace falta (nivel distinto o código ya usado); el resto se conserva.
+ * Devuelve null si el movimiento no es posible (destino dentro de la propia rama, tramo inexistente…).
+ */
+export function moverRama(rows: DuctRow[], uid: string, destino: string | null, modo: ModoMover): ResultadoMover | null {
+  const raiz = rows.find(r => r.uid === uid); const dest = destino ? rows.find(r => r.uid === destino) : undefined;
+  if (!raiz || (modo !== 'principal' && !dest)) return null;
+  const bloque = new Set([uid, ...descendientes(rows, uid)]); if (dest && bloque.has(dest.uid)) return null;
+  const antes = new Map(rows.map(r => [r.uid, r.codigo ?? '']));
+  const enlaces: Partial<DuctRow> = modo === 'principal' ? { padre: null, continuaDe: undefined }
+    : modo === 'dentro' ? { padre: dest!.uid, continuaDe: undefined }
+    : modo === 'continuacion' ? { padre: dest!.padre ?? null, continuaDe: dest!.uid }
+    : { padre: dest!.padre ?? null, continuaDe: undefined };
+  const mov = rows.filter(r => bloque.has(r.uid)).map(r => r.uid === uid ? { ...r, ...enlaces } : { ...r });
+  const resto = rows.filter(r => !bloque.has(r.uid)); const ix = (u: string) => resto.findIndex(r => r.uid === u);
+  const finDe = (u: string) => Math.max(ix(u), ...descendientes(resto, u).map(ix));
+  const pos = modo === 'principal' ? resto.length : modo === 'antes' ? ix(dest!.uid) : finDe(dest!.uid) + 1;
+  const nuevo = [...resto.slice(0, pos), ...mov, ...resto.slice(pos)];
+  const niv = nivelesDuctos(nuevo); const por = new Map(nuevo.map(r => [r.uid, r]));
+  const usadas = new Set(resto.map(r => (r.codigo ?? '').trim().toUpperCase()));
+  const renombres: ResultadoMover['renombres'] = [];
+  for (const r of nuevo) {
+    if (!bloque.has(r.uid)) continue;
+    const n = niv.get(r.uid) ?? 1, cod = (r.codigo ?? '').trim().toUpperCase();
+    const base = r.continuaDe ? (por.get(r.continuaDe)?.codigo ?? '').trim().toUpperCase() : '';
+    const valido = !!cod && !usadas.has(cod) && (r.continuaDe ? !!base && cod.startsWith(base) && cod.length > base.length : n === 1 ? /^\d+$/.test(cod) : new RegExp(`^${n}[A-Z]$`).test(cod));
+    if (valido) { usadas.add(cod); continue; }
+    const nc = r.continuaDe ? codigoContinuacion([...nuevo.filter(x => !bloque.has(x.uid) || usadas.has((x.codigo ?? '').trim().toUpperCase())), ...[...usadas].map(c => ({ codigo: c }) as DuctRow)], base || String(n)) : nuevaLinea([...usadas].map(c => ({ codigo: c }) as DuctRow), n);
+    r.codigo = nc; usadas.add(nc.toUpperCase());
+  }
+  for (const r of nuevo) if (bloque.has(r.uid) && (antes.get(r.uid) ?? '') !== (r.codigo ?? '')) renombres.push({ uid: r.uid, de: antes.get(r.uid) ?? '', a: r.codigo ?? '' });
+  return { rows: nuevo, renombres };
+}
+
 /** Ø hidráulico del diagrama = cifras iniciales del Nº de línea (p. ej. 400ACON5564 → 400); null si no empieza por cifras. */
 export function dhDeLinea(linea?: string | null): number | null {
   const m = /^\s*(\d+)/.exec(linea ?? ''); const n = m ? Number(m[1]) : NaN; return n > 0 ? n : null;

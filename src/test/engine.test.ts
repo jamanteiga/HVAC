@@ -556,3 +556,31 @@ describe('Orden del árbol con continuación', () => {
     expect(ordenArbol(rows).map(r => r.uid)).toEqual(['2G', '3M', '2GH', '3N', '3O']);
   });
 });
+
+import { moverRama } from '../engine/ducts';
+describe('moverRama', () => {
+  const r = (uid: string, codigo: string, padre: string | null = null, continuaDe?: string) => ({ uid, codigo, padre, continuaDe, linea: uid }) as any;
+  const base = [r('a', '1'), r('b', '2A', 'a'), r('c', '3A', 'b'), r('d', '2', null), r('e', '2B', 'd')];
+  it('renombra si el código ya está en uso', () => {
+    const rows = [...base.slice(0, 4), r('e', '2A2', 'd')].map(q => q.uid === 'e' ? { ...q, codigo: '2A' } : q);
+    const m = moverRama(rows, 'b', 'd', 'dentro')!;
+    expect(m.rows.find(x => x.uid === 'b')!.padre).toBe('d');
+    expect(m.rows.find(x => x.uid === 'b')!.codigo).toBe('2B');
+    expect(m.renombres).toEqual([{ uid: 'b', de: '2A', a: '2B' }]);
+  });
+  it('conserva el código si sigue siendo válido', () => {
+    const m = moverRama(base, 'b', 'd', 'dentro')!;
+    expect(m.rows.find(x => x.uid === 'b')!.codigo).toBe('2A');
+    expect(m.renombres).toEqual([]);
+  });
+  it('renombra los descendientes al cambiar de nivel', () => {
+    const m = moverRama(base, 'c', 'a', 'dentro')!; // 3A pasa a nivel 2
+    expect(m.rows.find(x => x.uid === 'c')!.codigo).toBe('2C');
+    expect(m.renombres).toEqual([{ uid: 'c', de: '3A', a: '2C' }]);
+  });
+  it('convierte en principal y como continuación', () => {
+    const p = moverRama(base, 'b', null, 'principal')!; expect(p.rows.find(x => x.uid === 'b')!.padre).toBeNull(); expect(/^\d+$/.test(p.rows.find(x => x.uid === 'b')!.codigo!)).toBe(true);
+    const c = moverRama(base, 'e', 'b', 'continuacion')!; const e = c.rows.find(x => x.uid === 'e')!; expect(e.continuaDe).toBe('b'); expect(e.codigo!.startsWith('2A')).toBe(true);
+  });
+  it('impide mover dentro de la propia rama', () => { expect(moverRama(base, 'a', 'c', 'dentro')).toBeNull(); });
+});
