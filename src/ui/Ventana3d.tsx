@@ -23,7 +23,7 @@ export function Ventana3d({ onClose }: { onClose: () => void }) {
           <Subtitle2>Vista 3D</Subtitle2>
           <Text size={200}>proa +X · babor +Y · arriba +Z (mm)</Text>
           <span style={{ flex: 1 }} />
-          <Button size="small" data-testid="v3d-pestana" onClick={abrirVisor3dPestana} title="Abre el visor 3D en otra pestaña del navegador (queda sincronizado con la tabla)">Abrir en pestaña nueva</Button>
+          <Button size="small" data-testid="v3d-pestana" onClick={() => { abrirVisor3dPestana(); }} title="Abre el visor 3D en otra pestaña del navegador (queda sincronizado con la tabla)">Abrir en pestaña nueva</Button>
           <button type="button" data-testid="v3d-cerrar" aria-label="Cerrar" title="Cerrar" onClick={onClose} onMouseEnter={() => setHx(true)} onMouseLeave={() => setHx(false)} style={{ width: 46, height: 32, margin: '-10px -14px -10px 4px', border: 'none', background: hx ? '#e81123' : 'transparent', color: hx ? '#fff' : 'inherit', fontSize: 16, cursor: 'default', alignSelf: 'flex-start' }}>✕</button>
         </div>
         <div style={{ flex: 1, minHeight: 0, padding: 8 }}><Editor3d /></div>
