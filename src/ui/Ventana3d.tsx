@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Subtitle2, Text } from '@fluentui/react-components';
 import { Ductos3dPanel } from './Ductos3dPanel';
 import { DIRS } from '../engine/ductos3d';
@@ -9,6 +9,8 @@ import type { DuctRow, Dir3 } from '../engine/types';
 export function Ventana3d({ tramos, etiquetas, seleccionado, onSelect, sel, onDir, onClose }: { tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; onSelect: (u: string) => void; sel: DuctRow | null; onDir: (uid: string, d: Dir3) => void; onClose: () => void }) {
   const [pos, setPos] = useState({ x: Math.round(window.innerWidth * 0.1), y: Math.round(window.innerHeight * 0.1) }); // se abre al 80 % del área, centrada
   const [ajuste, setAjuste] = useState(0); const [hx, setHx] = useState(false); const panel = useRef<HTMLDivElement>(null);
+  // Ctrl + rueda no debe llegar al zoom del navegador (la rueda sola ya hace zoom del visor)
+  useEffect(() => { const el = panel.current; if (!el) return; const h = (e: WheelEvent) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }; el.addEventListener('wheel', h, { passive: false }); return () => el.removeEventListener('wheel', h); }, []);
   const arrastrar = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button,select')) return;
     const x0 = e.clientX - pos.x, y0 = e.clientY - pos.y; const el = e.currentTarget; el.setPointerCapture(e.pointerId);

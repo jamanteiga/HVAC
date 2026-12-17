@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Subtitle2, Text } from '@fluentui/react-components';
 import { DuctRow } from '../engine/types';
 import { DuctCalc } from '../engine/ducts';
@@ -88,6 +88,19 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
     if (!coinc.length) return; const i = (k + coinc.length) % coinc.length; setCur(i); const d = coinc[i], a = area.current; if (!a) return;
     a.scrollTo({ left: Math.max(0, (d.x0 - 40) * zoom), top: Math.max(0, (46 + d.row * PASO - 80) * zoom), behavior: 'smooth' });
   };
+  /** Ctrl + rueda (y Mayús + rueda) hacen zoom solo del árbol, centrado en el puntero; no llegan al zoom del navegador. */
+  const zoomRef = useRef(zoom); zoomRef.current = zoom;
+  useEffect(() => {
+    const el = panel.current; if (!el) return;
+    const h = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.shiftKey && !e.metaKey) return;
+      e.preventDefault(); e.stopPropagation(); const a = area.current; if (!a) return;
+      const z0 = zoomRef.current, z1 = Math.min(2.5, Math.max(0.1, z0 * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); if (z1 === z0) return;
+      const r = a.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; const cx = (a.scrollLeft + px) / z0, cy = (a.scrollTop + py) / z0;
+      setZoom(z1); requestAnimationFrame(() => { a.scrollLeft = cx * z1 - px; a.scrollTop = cy * z1 - py; });
+    };
+    el.addEventListener('wheel', h, { passive: false }); return () => el.removeEventListener('wheel', h);
+  }, []);
   const ajustar = () => { const a = area.current; if (!a) return; setZoom(Math.max(0.1, Math.min(4, Math.min((a.clientWidth - 20) / W, (a.clientHeight - 20) / H)))); a.scrollTo(0, 0); };
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
   return (
