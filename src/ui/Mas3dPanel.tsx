@@ -5,7 +5,7 @@ import type { Tramo3d } from '../engine/ductos3d';
 import type { ResultadoLim } from '../engine/spools3d';
 import type { Api3d, Fondo3d } from './Ductos3dPanel';
 import {
-  auditaUniones, fichasBridas, chequeoSeccion, sugiereReducciones, sugiereRegistros, codosReducidos, instantanea, comparaInst, malla3d, aObj, aGltf, aDxf3d, aIfc,
+  giraGrupo, auditaUniones, fichasBridas, chequeoSeccion, sugiereReducciones, sugiereRegistros, codosReducidos, instantanea, comparaInst, malla3d, aObj, aGltf, aDxf3d, aIfc,
   COLOR_FAB, NOMBRE_FAB, type Instantanea,
 } from '../engine/mejoras3d';
 import { bomSpools, etiquetasPdf } from './informes3d';
@@ -21,18 +21,19 @@ export interface MedidaG { id: string; a: [number, number, number]; b: [number, 
 export interface OpsMas { insertarComp: (uid: string, it: never, extra?: Partial<DuctRow>) => string | null; punto: (uid: string, p: { cat: 'tapa'; sub: string; nombre: string; d: number }) => string | null }
 
 interface Props {
+  objetivos: string[]; radioKDef: number; setRadioKDef: (v: number) => void;
   D: DuctRow[]; lay: Map<string, Tramo3d>; spl: ResultadoLim; selUid: string | null; proyecto: string;
   update: (c: 'ducts3d', uid: string, p: Partial<DuctRow>) => void; seleccionar: (uid: string) => void; ops: OpsMas; api: Api3d | null;
   fondo: Fondo3d; setFondo: (f: Fondo3d) => void; medidas: MedidaG[]; setMedidas: (f: (o: MedidaG[]) => MedidaG[]) => void;
   fabColor: boolean; setFabColor: (b: boolean) => void; descarga: (url: string, nombre: string) => void; avisar: (m: string) => void;
 }
 const C = 'ducts3d' as const;
-const SECC = ['Uniones', 'Codos', 'Sugerencias', 'Producción', 'Revisiones', 'Vistas', 'Exportar'] as const;
+const SECC = ['Uniones', 'Codos', 'Grupo', 'Sugerencias', 'Producción', 'Revisiones', 'Vistas', 'Exportar'] as const;
 const txt: React.CSSProperties = { fontSize: 12, lineHeight: 1.45 }, fila: React.CSSProperties = { ...txt, padding: '2px 4px', cursor: 'pointer', borderBottom: '1px solid #eee' };
 const blob = (s: string, tipo: string) => URL.createObjectURL(new Blob([s], { type: tipo }));
 
 export function Mas3dPanel(p: Props) {
-  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('4'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [lT, setLT] = useState('200');
+  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('4'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
   const [revs, setRevs] = useLocal<Instantanea[]>('hvac.d3.revs', []), [vistas, setVistas] = useLocal<VistaG[]>('hvac.d3.vistas', []), [nombre, setNombre] = useState(''), [rSel, setRSel] = useState(0);
   const n = (s: string) => Number(s.replace(',', '.')) || 0, cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u;
   const sel = D.find(r => r.uid === selUid), selT = selUid ? lay.get(selUid) : undefined;
@@ -77,6 +78,17 @@ export function Mas3dPanel(p: Props) {
           <Button size="small" data-testid="mas-kr-ok" disabled={!sel} onClick={() => sel && p.update(C, sel.uid, { radioK: n(kRad) > 0 ? n(kRad) : undefined })}>Aplicar</Button>
           <Button size="small" disabled={!sel} onClick={() => sel && p.update(C, sel.uid, { radioK: undefined })}>Por defecto (1)</Button></div>
         <div style={{ ...txt, color: '#555' }}>Actual: {sel?.radioK ? `${sel.radioK}×` : '1× (por defecto)'}. Si no cabe entre los tramos, se reduce solo.</div>
+        <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Radio por defecto de todos los codos</div>
+        <div style={{ ...txt, display: 'flex', gap: 6, alignItems: 'center' }}>× ancho (Ø): <input data-testid="mas-kdef" style={{ width: 50 }} value={kDef} onChange={e => setKDef(e.target.value)} />
+          <Button size="small" data-testid="mas-kdef-ok" onClick={() => p.setRadioKDef(n(kDef) > 0 ? n(kDef) : 1)}>Aplicar a todo</Button>
+          <Button size="small" data-testid="mas-klin" disabled={!sel} title="Fija ese radio en todos los tramos de la línea del tramo seleccionado" onClick={() => { if (!sel) return; for (const r of D) if (r.linea === sel.linea) p.update(C, r.uid, { radioK: n(kRad) > 0 ? n(kRad) : undefined }); p.avisar(`Radio ${n(kRad) || 1}× en la línea ${sel.linea}`); }}>Aplicar a la línea</Button></div>
+        <div style={{ ...txt, color: '#555' }}>Actual: {p.radioKDef}×. El de un tramo (arriba) manda sobre el general.</div>
+        <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Tipo de codo de entrada del tramo {sel ? sel.codigo : ''}</div>
+        <div style={{ ...txt, display: 'flex', gap: 4 }}>{([['arco', 'Arco simple'], ['recto', 'Con tramos rectos'], ['dosRadios', 'Ancho variable (dos radios)']] as const).map(([k, t]) => <Button key={k} size="small" data-testid={`mas-codo-${k}`} disabled={!sel} appearance={(sel?.codoTipo ?? 'arco') === k ? 'primary' : 'secondary'} onClick={() => sel && p.update(C, sel.uid, { codoTipo: k === 'arco' ? undefined : k })}>{t}</Button>)}</div>
+        <div style={{ ...txt, color: '#555' }}>Con tramos rectos: la pieza lleva un tramo recto a cada lado (½ ancho, mín. 100 mm). Ancho variable: en rectangulares, el ancho pasa del tramo de entrada al de salida a lo largo del codo.</div>
+        <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Pieza de derivación del ramal {sel ? sel.codigo : ''} (rectangulares)</div>
+        <div style={{ ...txt, display: 'flex', gap: 4 }}>{([['cruce', 'Solo cruce'], ['zapato', 'Zapato'], ['tRadio', 'T con radio']] as const).map(([k, t]) => <Button key={k} size="small" data-testid={`mas-der-${k}`} disabled={!sel?.padre} appearance={(sel?.derivTipo ?? 'cruce') === k ? 'primary' : 'secondary'} onClick={() => sel && p.update(C, sel.uid, { derivTipo: k === 'cruce' ? undefined : k })}>{t}</Button>)}</div>
+        <div style={{ ...txt, color: '#555' }}>{sel?.padre ? 'Zapato: radio de garganta solo aguas abajo. T con radio: a ambos lados (r = ¼ del ancho del ramal, máx. 150 mm).' : 'Elige un ramal (tramo que cuelga de otro).'}</div>
         <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Longitud de la pieza seleccionada</div>
         <div style={{ ...txt, display: 'flex', gap: 6, alignItems: 'center' }}><input data-testid="mas-lt" style={{ width: 70 }} value={lT} onChange={e => setLT(e.target.value)} /> mm
           <Button size="small" data-testid="mas-lt-ok" disabled={!sel?.comp || n(lT) <= 0} onClick={() => sel && p.update(C, sel.uid, { longitud: n(lT) })}>Aplicar</Button></div>
@@ -84,6 +96,15 @@ export function Mas3dPanel(p: Props) {
         <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Codos con radio reducido ({codosRed.length})</div>
         {codosRed.length ? codosRed.map(c => <div key={c.uid} style={fila} onClick={() => p.seleccionar(c.uid)}>⚠ {cod(c.uid)}: el radio pedido no cabe; queda en {c.R} mm</div>) : <div style={{ ...txt, color: '#16a34a' }}>Todos los codos tienen el radio pedido</div>}
         <div style={{ ...txt, color: '#555', marginTop: 6 }}>Los codos rectangulares con R/W bajo llevan álabes (deflectores) según la tabla 1E-1; se dibujan en el visor.</div>
+      </>}
+      {sec === 'Grupo' && <>
+        <div style={{ ...txt, fontWeight: 700 }}>Girar las líneas seleccionadas ({p.objetivos.length} tramo{p.objetivos.length === 1 ? '' : 's'})</div>
+        <div style={{ ...txt, color: '#555' }}>Se giran las líneas completas (con todo lo que cuelga) como un bloque. Elige tramos con Ctrl+clic o ventana.</div>
+        <div style={{ ...txt, display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>Eje <select data-testid="mas-g-eje" value={eje} onChange={e => setEje(e.target.value as 'x' | 'y' | 'z')}><option value="z">Z (vertical)</option><option value="x">X (proa-popa)</option><option value="y">Y (babor-estribor)</option></select>
+          Ángulo <input data-testid="mas-g-ang" style={{ width: 50 }} value={grados} onChange={e => setGrados(e.target.value)} />°</div>
+        <label style={txt}><input type="checkbox" checked={pivOrigen} onChange={e => setPivOrigen(e.target.checked)} /> Girar alrededor del origen del barco (0,0,0), no del centro de las líneas</label>
+        <div style={{ marginTop: 4 }}><Button size="small" appearance="primary" data-testid="mas-g-ok" disabled={!p.objetivos.length || !n(grados)} onClick={() => { const pa = giraGrupo(D, p.objetivos, eje, n(grados), pivOrigen ? [0, 0, 0] : undefined); for (const [u, v] of Object.entries(pa)) p.update(C, u, v); p.avisar(`${Object.keys(pa).length} tramos girados ${n(grados)}° alrededor de ${eje.toUpperCase()}`); }}>Girar</Button></div>
+        <div style={{ ...txt, color: '#555', marginTop: 4 }}>Positivo = sentido antihorario mirando hacia el eje. Los ángulos que no son múltiplos de 90° dejan los tramos en sentido libre.</div>
       </>}
       {sec === 'Sugerencias' && <>
         <div style={{ ...txt, fontWeight: 700 }}>Cambios de sección sin pieza ({reds.length})</div>

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Tramo3d } from '../engine/ductos3d';
 import { ejeAnchoBase } from '../engine/ductos3d';
-import type { Codo, Reductor } from '../engine/ductos3dPiezas';
+import type { Codo, Reductor, Deriv } from '../engine/ductos3dPiezas';
 
 export type FormaT = Tramo3d['forma'];
 /** Contorno (círculo, rectángulo u óvalo) para dibujar la sección del conducto. */
@@ -35,15 +35,19 @@ export function geoAristas(g: THREE.BufferGeometry, ang = 30): THREE.BufferGeome
 
 /** Codo: arco de radio R con la sección del tramo de entrada (barrido del perfil hueco). */
 export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
-  const k = `c|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
+  const k = `c|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
+  if (c.tipo === 'dosRadios' && A.forma !== 'circ') { g = geoCodoAncho(c, N); g.userData.c = 1; cache.set(k, g); return g; }
+  const Ls = c.recto ?? 0, uOut = n.clone().multiplyScalar(Math.sin(c.theta)).addScaledVector(u, Math.cos(c.theta));
+  if (Ls > 0) pts.push(a.clone().addScaledVector(u, -Ls));
   for (let i = 0; i <= N; i++) { const f = c.theta * i / N; pts.push(C.clone().addScaledVector(n, -c.R * Math.cos(f)).addScaledVector(u, c.R * Math.sin(f))); }
+  if (Ls > 0) pts.push(pts[pts.length - 1].clone().addScaledVector(uOut, Ls));
   // el eje X del perfil va según la normal del arco: si esa normal es la del alto del tramo, se intercambian ancho y alto
   const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray())));
   const ancho = Math.abs(n.dot(ejeX)) > 0.7, sh = perfilHueco(A.forma, ancho ? w : h, ancho ? h : w, A.pared);
-  g = new THREE.ExtrudeGeometry(sh, { steps: N * 2, bevelEnabled: false, curveSegments: seg, extrudePath: new THREE.CatmullRomCurve3(pts, false, 'centripetal') }); g.userData.c = 1; cache.set(k, g); return g;
+  g = new THREE.ExtrudeGeometry(sh, { steps: (N + (Ls > 0 ? 2 : 0)) * 2, bevelEnabled: false, curveSegments: seg, extrudePath: new THREE.CatmullRomCurve3(pts, false, 'centripetal') }); g.userData.c = 1; cache.set(k, g); return g;
 }
 /** Reducción: transición hueca entre las secciones de A y B. */
 export function geoReductor(r: Reductor, seg: number): THREE.BufferGeometry {
@@ -89,5 +93,32 @@ export function geoAlabe(c: Codo, r: number, H: number, seg: number): THREE.Buff
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R), b = new THREE.Vector3().crossVectors(n, u).normalize(), N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= N; i++) { const f = c.theta * i / N, p = C.clone().addScaledVector(n, -r * Math.cos(f)).addScaledVector(u, r * Math.sin(f)); for (const k of [-1, 1]) { const q = p.clone().addScaledVector(b, k * H / 2); pos.push(q.x, q.y, q.z); } if (i) { const j = 2 * i; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+/** Codo rectangular de ancho variable (dos radios): el ancho en el plano de curvatura pasa del de entrada al de salida; el eje conserva el radio R. */
+function geoCodoAncho(c: Codo, N: number): THREE.BufferGeometry {
+  const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R), b = new THREE.Vector3().crossVectors(n, u).normalize();
+  const enPlano = (t: Tramo3d) => { const ex = new THREE.Vector3(...(t.ex ?? ejeAnchoBase([t.v[0], t.v[1], t.v[2]]))); return Math.abs(n.dot(ex)) > 0.7; };
+  const dA = c.A, dB = c.B, wA = enPlano(dA) ? dA.a : dA.h, hA = enPlano(dA) ? dA.h : dA.a, wB = enPlano(dB) ? dB.a : dB.h, hB = enPlano(dB) ? dB.h : dB.a;
+  const pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const f = c.theta * i / N, t = i / N, er = n.clone().multiplyScalar(-Math.cos(f)).addScaledVector(u, Math.sin(f)), p = C.clone().addScaledVector(er, c.R), w = wA + (wB - wA) * t, h = hA + (hB - hA) * t;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = p.clone().addScaledVector(er, sx * w / 2).addScaledVector(b, sy * h / 2); pos.push(q.x, q.y, q.z); }
+    if (i) { const o = 4 * (i - 1), m = 4 * i; for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; idx.push(o + k, o + k2, m + k2, o + k, m + k2, m + k, o + k, m + k2, o + k2, o + k, m + k, m + k2); } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+/** Pieza de derivación rectangular: el ramal se ensancha con un radio de garganta r al llegar a la pared (T con radio: ambos lados; zapato: solo aguas abajo). */
+export function geoDeriv(d: Deriv): THREE.BufferGeometry {
+  const dir = new THREE.Vector3(...d.dir), fa0 = new THREE.Vector3(...d.fa), fa = fa0.clone().addScaledVector(dir, -fa0.dot(dir)).normalize(), ob = new THREE.Vector3().crossVectors(dir, fa).normalize(), p0 = new THREE.Vector3(...d.p0);
+  const N = 8, pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const s = d.L * i / N, e = d.r - Math.sqrt(Math.max(0, d.r * d.r - (d.r - s) * (d.r - s))), c = p0.clone().addScaledVector(dir, s);
+    const lo = d.tipo === 'zapato' ? -d.wb / 2 : -d.wb / 2 - e, hi = d.wb / 2 + e;
+    for (const [x, y] of [[lo, -d.hb / 2], [hi, -d.hb / 2], [hi, d.hb / 2], [lo, d.hb / 2]]) { const q = c.clone().addScaledVector(fa, x).addScaledVector(ob, y); pos.push(q.x, q.y, q.z); }
+    if (i) { const o = 4 * (i - 1), m = 4 * i; for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; idx.push(o + k, o + k2, m + k2, o + k, m + k2, m + k, o + k, m + k2, o + k2, o + k, m + k, m + k2); } }
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }

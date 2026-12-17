@@ -29,3 +29,12 @@ describe('mejoras 3D', () => {
     expect(aObj(m)).toContain('f '); expect(JSON.parse(aGltf(m)).meshes.length).toBe(3); expect(aDxf3d(m, lay)).toContain('3DFACE'); expect(aIfc(D, lay)).toContain('IFCDUCTSEGMENT');
   });
 });
+import { giraGrupo } from '../engine/mejoras3d';
+describe('giro de grupo', () => {
+  it('gira 90° dos líneas alrededor de Z', () => {
+    const D = [f({ uid: 'a', id: 1, codigo: 'A', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 }), f({ uid: 'b', id: 2, codigo: 'B', continuaDe: 'a', dir: '+Y', longitud: 500 }), f({ uid: 'c', id: 3, codigo: 'C', dir: '+X', longitud: 1000, x0: 2000, y0: 0, z0: 0 })];
+    const p = giraGrupo(D, ['a', 'c'], 'z', 90, [0, 0, 0]);
+    expect(p.a.dir).toBe('+Y'); expect(p.b.dir).toBe('-X'); expect(p.c.x0).toBeCloseTo(0); expect(p.c.y0).toBeCloseTo(2000);
+    const q = giraGrupo(D, ['a'], 'z', 45, [0, 0, 0]); expect(q.a.dirV![0]).toBeCloseTo(Math.SQRT1_2, 3);
+  });
+});

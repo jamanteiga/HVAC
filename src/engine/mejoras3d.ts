@@ -179,3 +179,23 @@ export function aIfc(D: DuctRow[], lay: Map<string, Tramo3d>, proyecto = 'HVAC')
   if (els.length) e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${guid()},#${own},$,$,(${els.map(x => `#${x}`).join(',')}),#${st})`);
   return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('red_ductos.ifc','${new Date().toISOString().slice(0, 19)}',('HVAC'),('HVAC'),'HVAC Ductos 3D','HVAC','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
 }
+
+// ───── 5. Giro de un grupo de líneas ─────
+import { layout3d, raizDe } from './ductos3d';
+import { parcheSentido } from './ductos3dNodo';
+/** Gira las líneas (con todo lo que cuelga) de los tramos `uids` un ángulo cualquiera alrededor de un eje paralelo a X, Y o Z que pasa por `pivote`
+ *  (por defecto, el centro de los orígenes de esas líneas). Devuelve el parche de cada fila: origen de la principal y sentido de cada tramo. */
+export function giraGrupo(D: DuctRow[], uids: string[], eje: 'x' | 'y' | 'z', grados: number, pivote?: V3): Record<string, Partial<DuctRow>> {
+  const lay = layout3d(D), raices = [...new Set(uids.map(u => raizDe(D, u)?.uid).filter((x): x is string => !!x))], ids = new Set<string>(raices);
+  let ch = true; while (ch) { ch = false; for (const r of D) { const up = r.continuaDe || r.padre; if (up && ids.has(up) && !ids.has(r.uid)) { ids.add(r.uid); ch = true; } } }
+  const o = raices.map(u => lay.get(u)!.p0), c: V3 = pivote ?? (o.length ? [o.reduce((s, p) => s + p[0], 0) / o.length, o.reduce((s, p) => s + p[1], 0) / o.length, o.reduce((s, p) => s + p[2], 0) / o.length] : [0, 0, 0]);
+  const a = grados * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), K = eje === 'x' ? [1, 0, 0] : eje === 'y' ? [0, 1, 0] : [0, 0, 1];
+  const rot = (v: V3): V3 => { const d = K[0] * v[0] + K[1] * v[1] + K[2] * v[2], x = [K[1] * v[2] - K[2] * v[1], K[2] * v[0] - K[0] * v[2], K[0] * v[1] - K[1] * v[0]]; return [0, 1, 2].map(i => v[i] * co + x[i] * si + K[i] * d * (1 - co)) as V3; };
+  const out: Record<string, Partial<DuctRow>> = {}, snap = (v: V3): V3 => v.map(x => (Math.abs(x) < 1e-9 ? 0 : Math.round(x * 1e6) / 1e6)) as V3;
+  for (const u of ids) {
+    const t = lay.get(u); if (!t) continue; const w = snap(rot(t.v)), patch: Partial<DuctRow> = { ...parcheSentido(w) };
+    if (raices.includes(u)) { const q = rot([t.p0[0] - c[0], t.p0[1] - c[1], t.p0[2] - c[2]]); patch.x0 = Math.round((c[0] + q[0]) * 100) / 100; patch.y0 = Math.round((c[1] + q[1]) * 100) / 100; patch.z0 = Math.round((c[2] + q[2]) * 100) / 100; }
+    out[u] = patch;
+  }
+  return out;
+}

@@ -12,7 +12,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { alabesDe } from '../engine/mejoras3d';
-import { geoAlabe } from './geo3d';
+import { geoAlabe, geoDeriv } from './geo3d';
 import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, geoEspiral, pasoEspiral, dimsT, PRESETS } from './geo3d';
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
@@ -45,6 +45,7 @@ interface Ent { tipo: 'ext' | 'dib'; uid: string; p0: [number, number, number]; 
 const nu = (t: string) => Number(String(t).replace(',', '.'));
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
+  /** animación de partículas que siguen el sentido del aire, y velocidad de cada tramo (m/s) */ flujo?: boolean; velocidades?: Map<string, number>;
   /** medida terminada entre dos puntos (para guardarla) */ onMedida?: (a: [number, number, number], b: [number, number, number]) => void;
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
   onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** nodo imantado (inicio o final de un tramo) seleccionado, y clic sobre uno: tramo propietario (el que acaba ahí; en el origen de una línea principal, ella misma), si es el inicio de la línea, punto y posición del cursor */ nodoSel?: { uid: string; inicio: boolean } | null; onNodoClick?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** mantener pulsado sobre un nodo imantado: abre la rueda de inserción */ onNodoRueda?: (uid: string, inicio: boolean, p: [number, number, number], x: number, y: number) => void; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void; /** botón derecho sobre el fondo (sin tramo) */ onContextVacio?: (x: number, y: number) => void;
@@ -125,6 +126,15 @@ export function Ductos3dPanel(props: Props3d) {
     const parp: { m: THREE.Material; base: number; i: number }[] = []; let faseP = 0; const timerP = window.setInterval(() => { if (!parp.length) return; faseP ^= 1; for (const q of parp) { const on = ((faseP + q.i) & 1) === 0, m = q.m as THREE.MeshStandardMaterial; m.color.setHex(on ? 0xe53935 : q.base); if (m.emissive) m.emissive.setHex(on ? 0x6b0f0f : 0x000000); } pintar(); }, 550);
     const notasMk: THREE.Sprite[] = []; let hovMesh: THREE.Mesh[] = []; const hovMats = new WeakMap<THREE.Material, THREE.Material>();
     let hovT = 0; const hoverDe = (m: THREE.Material) => { let r = hovMats.get(m); if (!r) { r = m.clone(); (r as THREE.MeshStandardMaterial).emissive?.setHex(0x3b4a5a); (r as THREE.MeshBasicMaterial).color?.offsetHSL(0, 0, -0.12); hovMats.set(m, r); } return r; };
+        type FDat = { a: number[]; u: number[]; L: number; gap: number; n: number; v: number; flujo: number; col: number; tam: number };
+    let fRaf = 0, fPts: THREE.Points | null = null, fDat: FDat[] = [];
+    const paraFlujo = () => { if (fRaf) cancelAnimationFrame(fRaf); fRaf = 0; };
+    const tickFlujo = (ms: number) => {
+      if (!fPts || !pr.current.flujo) { fRaf = 0; return; }
+      const pos = fPts.geometry.getAttribute('position') as THREE.BufferAttribute; let k = 0;
+      for (const d of fDat) for (let i = 0; i < d.n; i++) { const s = (((i * d.gap + ms * d.v / 1000) % d.L) + d.L) % d.L, f = d.flujo > 0 ? s : d.L - s; pos.setXYZ(k++, d.a[0] + d.u[0] * f, d.a[1] + d.u[1] * f, d.a[2] + d.u[2] * f); }
+      pos.needsUpdate = true; pintar(); fRaf = requestAnimationFrame(tickFlujo);
+    };
     const dibujar = () => {
       const P = pr.current, tr = P.tramos, et = P.etiquetas, sel = P.seleccionado, paso = P.malla ?? 1000, multi = P.seleccionados, opc = P.opac ?? 1, f = P.filtro;
       limpiar(grupo); limpiar(rejilla); parp.length = 0; aplicaFondo(scene, P.fondo, () => pintar()); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; puntos.length = 0; nodoH = null; notasMk.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
@@ -233,8 +243,20 @@ export function Ductos3dPanel(props: Props3d) {
             // álabes (deflectores) del codo rectangular según la tabla 1E-1
             const al = alabesDe(c); if (al.radios.length) for (const r of al.radios) { const g = geoAlabe(c, r, al.H, seg), m = new THREE.Mesh(g, getMat('alabe', () => new THREE.MeshStandardMaterial({ color: 0x64748b, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 }))); m.userData.uid = c.uid; grupo.add(m); }
           }
+          for (const dv of pz.derivs) pieza(geoDeriv(dv), dv.uid);
           for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), vv = Math.abs(uB.z) > 0.9, eX = vv ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(uB, new THREE.Vector3(0, 0, 1)).normalize(); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
         }
+      }
+      // Flujo de aire: partículas que recorren cada tramo en el sentido del aire (sin test de profundidad, para verlas dentro del conducto)
+      fDat = []; fPts = null; if (!P.flujo) paraFlujo();
+      if (P.flujo) {
+        for (const t of tr) { if (!pasa(t) || t.long < 100) continue; const L = Math.hypot(t.p1[0] - t.p0[0], t.p1[1] - t.p0[1], t.p1[2] - t.p0[2]), gap = Math.max(250, Math.min(600, tam(t) * 1.2)), n = Math.max(1, Math.floor(L / gap)), v = Math.max(200, Math.min(3000, (P.velocidades?.get(t.uid) ?? 2.5) * 200)); fDat.push({ a: t.p0, u: [(t.p1[0] - t.p0[0]) / L, (t.p1[1] - t.p0[1]) / L, (t.p1[2] - t.p0[2]) / L], L, gap: L / n, n, v, flujo: t.flujo, col: infoAire(t.aire).color, tam: tam(t) }); }
+        const N = fDat.reduce((a, d) => a + d.n, 0);
+        if (N) { const g = new THREE.BufferGeometry(), col = new Float32Array(N * 3); let k = 0; for (const d of fDat) { const c = new THREE.Color(d.col); for (let i = 0; i < d.n; i++, k++) col.set([c.r, c.g, c.b], k * 3); }
+          g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+          const tm = fDat.reduce((a, d) => a + d.tam, 0) / fDat.length; fPts = new THREE.Points(g, new THREE.PointsMaterial({ size: Math.max(24, Math.min(90, tm * 0.3)), vertexColors: true, sizeAttenuation: true, depthTest: false, transparent: true, opacity: 0.95 })); fPts.renderOrder = 9; fPts.frustumCulled = false; grupo.add(fPts);
+          if (!fRaf) fRaf = requestAnimationFrame(tickFlujo); }
+        else paraFlujo();
       }
       // Sombras: suelo receptor justo bajo la red y luz direccional que la abarca
       suelo.visible = !!P.sombras && !bbS.isEmpty();
@@ -518,7 +540,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearTimeout(hovT); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearTimeout(hovT); paraFlujo(); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
@@ -527,7 +549,7 @@ export function Ductos3dPanel(props: Props3d) {
     // se reencuadra al añadir/quitar tramos o mover una línea principal (no al seleccionar)
     const f = `${tramos.length}|${tramos.filter(t => t.uid).map(t => t.p0.join(',')).slice(0, 1).join('')}|${tramos.reduce((n, t) => n + t.p1[0] + t.p1[1] + t.p1[2], 0)}`;
     if (tramos.length && f !== firma.current) { firma.current = f; st.current?.fit(); }
-  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas, props.nodoSel, props.spoolDe, props.estados, props.parpadeo, props.inactivos, props.fondo, props.explosion, props.etiquetasSpool, props.marcados]);
+  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas, props.nodoSel, props.spoolDe, props.estados, props.parpadeo, props.inactivos, props.fondo, props.explosion, props.etiquetasSpool, props.marcados, props.flujo, props.velocidades]);
   useEffect(() => { if (ajustar) st.current?.fit(); }, [ajustar]);
   useEffect(() => { st.current?.setGizmo(props.gizmo ?? null); }, [props.gizmo?.uid, props.gizmo?.p.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { st.current?.quitaPrevia?.(); if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal (teclea la longitud para precisarla)'); if (modo === 'nota') setTip('Nota: haz clic en un punto de un tramo'); }, [modo]);
