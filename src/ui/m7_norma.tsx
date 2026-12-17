@@ -203,6 +203,7 @@ export function NormaRefuerzos() {
     an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
   };
   const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
+  const [dd, setDd] = React.useState(false), [anN, setAnN] = usePS('pn.ducto.ancho', ''), [alN, setAlN] = usePS('pn.ducto.alto', ''), [eDd, setEDd] = React.useState('');
   const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); setLatentes([]); document.querySelectorAll('[data-lat-on]').forEach(el => el.removeAttribute('data-lat-on')); };
   // Valores modificados por Adaptar: quedan "latentes" (parpadeo suave) durante 20 s.
   const [latentes, setLatentes] = React.useState<string[]>([]);
@@ -231,6 +232,15 @@ export function NormaRefuerzos() {
     setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     window.setTimeout(() => marcaDerivados(antes), 1900);
     cambios.forEach(c => vuela(btn, document.querySelector(`[data-foco="${c.k}"]`), `${c.k} = ${c.v}`, () => { c.set(c.v); marca(c.k); }));
+  };
+  /** Dimensiones del ducto rectangular → medidas del anillo de cada penetración: A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e (inversa del contraconducto). Después se ajusta a mano. */
+  const dimsDucto = () => {
+    const w = num(anN) ?? 0, hh = num(alN) ?? 0, e = num(eDd) ?? 0, tt = num(t) ?? 0; if (!(w > 0 && hh > 0 && e > 0 && tt > 0)) return;
+    const r1 = (v: number) => String(Math.round(v * 10) / 10), A = r1(w + 2 * tt - 2 * e), Hh = r1(hh + 2 * tt - 2 * e);
+    const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
+    if (eDd !== ed) setEd(eDd);
+    P.forEach(q => { q.A[1](A); q.D[1](Hh); marca(`A${q.i + 1}`); marca(`h${q.i + 1}`); });
+    window.setTimeout(() => marcaDerivados(antes), 600); setDd(false);
   };
   const adaptar = () => {
     const antes = instantanea();
@@ -289,6 +299,7 @@ export function NormaRefuerzos() {
             <span style={{ border: `1px solid ${cp.ok || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok || igual ? undefined : '#d32f2f', textDecoration: cp.ok || igual ? undefined : 'line-through' }}>{cp.ok || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
         </div>)}
       </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+        <Button data-testid="btn-dims-ducto" onClick={() => { setEDd(ed); setDd(true); }} title="Calcula A y h del anillo de cada penetración a partir del ancho y el alto nominales del ducto rectangular">Dimensiones ducto</Button>
         <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
@@ -357,6 +368,18 @@ export function NormaRefuerzos() {
       ])}
       {aviso('Zona roja inviolable; zona azul: se puede tocar avisando a Estructuras y con pletina obligatoria (criterio conservador); en gris, opcional. Con pletina, r mínimo = mayor de D/8 (25 mm) y 0,2·D. Los valores dp, b, de, d y r son los que fija la norma, calculados.')}
     </Hoja>
+    <Dialog open={dd} onOpenChange={(_, d) => { if (!d.open) setDd(false); }}>
+      <DialogSurface data-testid="dlg-dims-ducto"><DialogBody><DialogTitle>Dimensiones del ducto rectangular</DialogTitle><DialogContent>
+        {(() => { const w = num(anN) ?? 0, hh = num(alN) ?? 0, e = num(eDd) ?? 0, tt = num(t) ?? 0, ok = w > 0 && hh > 0 && e > 0 && tt > 0, r1 = (v: number) => Math.round(v * 10) / 10; const campo: React.CSSProperties = { width: 110, padding: '4px 6px', fontSize: 14 };
+          return <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 10px', alignItems: 'center' }}>
+            <label>Ancho nominal del ducto (mm)</label><input data-testid="dd-ancho" autoFocus inputMode="decimal" style={campo} value={anN} onChange={e => setAnN(e.target.value)} />
+            <label>Alto nominal del ducto (mm)</label><input data-testid="dd-alto" inputMode="decimal" style={campo} value={alN} onChange={e => setAlN(e.target.value)} />
+            <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e => setEDd(e.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
+            <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{tt > 0 ? <>t (espesor del alma) = {tt} mm. </> : <b style={{ color: '#d32f2f' }}>Indica antes t · espesor del alma. </b>}
+              {ok ? <>Resultado en {n === 1 ? 'la penetración' : `las ${n} penetraciones`}: <b>A = {r1(w + 2 * tt - 2 * e)}</b> y <b>h = {r1(hh + 2 * tt - 2 * e)}</b> mm (A = ancho + 2·t − 2·e). Después ajustas a mano lo que haga falta.</> : 'A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e.'}</div>
+          </div>; })()}
+      </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(anN) ?? 0) > 0 && (num(alN) ?? 0) > 0 && (num(eDd) ?? 0) > 0 && (num(t) ?? 0) > 0)} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
+    </Dialog>
     <Dialog open={msgGris != null} onOpenChange={(_, d) => { if (!d.open) setMsgGris(null); }}>
       <DialogSurface data-testid="dlg-gris"><DialogBody><DialogTitle>En zona gris</DialogTitle><DialogContent>{msgGris}</DialogContent>
         <DialogActions><Button appearance="primary" onClick={() => setMsgGris(null)}>Entendido</Button></DialogActions></DialogBody></DialogSurface>

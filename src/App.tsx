@@ -34,6 +34,14 @@ const I1 = bundleIcon(Home24Filled, Home24Regular), I2 = bundleIcon(DataBarVerti
 const SOLO6 = import.meta.env.MODE === 'solo6'; // versión PWA de solo el apartado 6
 
 export default function App() {
+  useEffect(() => { // Mayús + ← / → : apartado anterior / siguiente (no actúa mientras se escribe en una casilla)
+    const h = (e: KeyboardEvent) => {
+      if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      const el = e.target as HTMLElement | null; if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === 'ArrowLeft' ? useNav.getState().atras() : useNav.getState().adelante()) e.preventDefault();
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, []);
   const m = useNav(x => x.module), setM = useNav(x => x.setModule); const [open6, setOpen6] = useState(SOLO6); const [cerr, setCerr] = useState<string[]>([]); useEffect(() => { setCerr(c => (c.includes(m) ? c.filter(z => z !== m) : c)); }, [m]); const [q6, setQ6] = useState(''); const res6 = buscarSecciones(q6);
   useEffect(() => { if (SOLO6 && !m.startsWith('6')) setM('6'); }, [m, setM]);
   // PWA del apartado 6 en móvil: el menú es un panel que se abre con ☰ y se cierra al elegir una ficha.
