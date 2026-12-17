@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TabList, Tab, Card, Field, Input, Dropdown, Option, Button, Title3, Subtitle2, Text, MessageBar, MessageBarBody, Divider } from '@fluentui/react-components';
 import { ColDef } from 'ag-grid-community';
 import { ToolbarButton } from '@fluentui/react-components';
@@ -195,6 +195,13 @@ function Ducts() {
     document.body.style.cursor = 'col-resize'; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   };
   /** Scroll sincronizado: al desplazar la tabla el árbol sigue a la misma fila, y al revés (con un bloqueo corto para evitar rebotes). */
+  /** Alto de la pantalla de Ductos = lo que queda de ventana bajo su posición, para que el árbol y la tabla hagan siempre scroll propio. */
+  const raiz = useRef<HTMLDivElement>(null); const [altoRaiz, setAltoRaiz] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => { const r = raiz.current; if (!r) return; const top = r.getBoundingClientRect().top + window.scrollY; setAltoRaiz(Math.max(300, Math.floor(window.innerHeight - top - 32))); };
+    medir(); const t = setTimeout(medir, 300); window.addEventListener('resize', medir);
+    return () => { clearTimeout(t); window.removeEventListener('resize', medir); };
+  }, []);
   const arbolRef = useRef<HTMLElement | null>(null); const bloqueo = useRef({ por: '', t: 0 });
   const libre = (por: string) => !(bloqueo.current.por === por && Date.now() - bloqueo.current.t < 160);
   const marcarScroll = (por: string) => { bloqueo.current = { por, t: Date.now() }; };
@@ -217,7 +224,7 @@ function Ducts() {
   }, [apiS]);
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   return (
-    <div className="hvac-fino" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
+    <div ref={raiz} className="hvac-fino" style={{ height: altoRaiz ?? '100%', overflowY: 'auto', overflowX: 'hidden' }}>
     <style>{`.hvac-fino ::-webkit-scrollbar{width:7px;height:7px}.hvac-fino ::-webkit-scrollbar-thumb{background:#6b7280;border-radius:4px}.hvac-fino ::-webkit-scrollbar-track{background:#e5e7eb}.hvac-fino ::-webkit-scrollbar-corner{background:transparent}@supports not selector(::-webkit-scrollbar){.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#6b7280 #e5e7eb}}`}</style>
     <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
