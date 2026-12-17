@@ -102,6 +102,19 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (r.terminal || r.termCuello) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); }
     st.setSelected(C, n.uid); return null;
   };
+  /** Ruta automática: encadena continuaciones (una por tramo recto de la ruta) desde el final del tramo; cada cambio de sentido es un codo de 90°. */
+  const ruta = (uid: string, legs: { v: [number, number, number]; len: number }[]): string | null => {
+    let r = filas().find(x => x.uid === uid); if (!r) return 'No existe el tramo'; if (filas().some(x => x.continuaDe === uid)) return 'El final ya tiene continuación'; if (!legs.length) return 'Ruta vacía';
+    const st = useStore.getState(); let prev = r.uid, v0 = layout3d(filas()).get(uid)?.v ?? [1, 0, 0];
+    for (const l of legs) {
+      const base = filas().find(x => x.uid === prev)!, antes = new Set(filas().map(x => x.uid)); continuacion(base); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la ruta';
+      const recto = Math.abs(l.v[0] - v0[0]) + Math.abs(l.v[1] - v0[1]) + Math.abs(l.v[2] - v0[2]) < 1e-6;
+      st.update(C, n.uid, { ...parcheSentido(l.v), longitud: l.len, elemento: recto ? 'Ruta automática' : 'Ruta automática (codo 90°)', fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
+      if (prev === uid && (r.terminal || r.termCuello)) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); r = filas().find(x => x.uid === uid)!; }
+      prev = n.uid; v0 = l.v;
+    }
+    st.setSelected(C, prev); return null;
+  };
   /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia el sentido de proa/popa/babor/estribor/arriba/abajo que se elija. */
   const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
@@ -134,5 +147,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, derivar, brida, punto, quitaPunto };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, derivar, brida, punto, quitaPunto };
 }

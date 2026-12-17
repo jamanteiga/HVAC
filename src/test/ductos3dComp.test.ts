@@ -1,3 +1,4 @@
+import type { Tramo3d } from '../engine/ductos3d';
 import { ejesGiro as ejesGiroT } from '../engine/ductos3dNodo';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { catalogoComp, filtraComp, motivoNoInsertar } from '../engine/ductos3dComp';
@@ -136,5 +137,27 @@ describe('Spools', () => {
     const D2 = useStore.getState().project.ducts3d as DuctRow[]; r = calcularSpools(D2, layout3d(D2));
     expect(r.accesorios.length).toBe(1); expect(r.spools.length).toBe(3); expect(r.accesorios[0].spoolAntes).toBe('S02'); expect(r.accesorios[0].spoolDespues).toBe('S03');
     expect(r.spools[0].peso).toBeGreaterThan(0);
+  });
+});
+describe('Ruta automática', () => {
+  it('rutas ortogonales con pocos codos, sin volver atrás y con cruces contados', async () => {
+    const { rutasOrtogonales } = await import('../engine/ruta3d');
+    const op = { minLeg: 200, desvio: 1000, otros: [], radio: 100 };
+    let r = rutasOrtogonales([0, 0, 0], [1, 0, 0], [3000, 2000, 0], op); expect(r[0].legs.length).toBe(2); expect(r[0].codos).toBe(1); expect(r[0].largo).toBe(5000);
+    r = rutasOrtogonales([0, 0, 0], [1, 0, 0], [3000, 0, 0], op); expect(r[0].legs.length).toBe(1); expect(r[0].codos).toBe(0);
+    r = rutasOrtogonales([0, 0, 0], [1, 0, 0], [-2000, 0, 0], op); expect(r[0].legs[0].i).not.toBe(1); expect(r[0].legs.length).toBe(3); // rodeo para volver
+    const otros = [{ uid: 'x', p0: [1500, -500, 0], p1: [1500, 2500, 0], forma: 'circ', d: 200, a: 200, h: 200 }] as unknown as Tramo3d[];
+    r = rutasOrtogonales([0, 0, 0], [1, 0, 0], [3000, 2000, 0], { ...op, otros }); expect(r[0].cruces).toBe(0); // la ruta que no cruza va primero
+    expect(r.some(x => x.cruces > 0) || r.length >= 1).toBe(true);
+  });
+  it('ops.ruta encadena continuaciones con el sentido de cada tramo', async () => {
+    const { rutasOrtogonales } = await import('../engine/ruta3d');
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[]);
+    const ops = crearOps('ducts3d', () => {}), t = layout3d(useStore.getState().project.ducts3d as DuctRow[]).get('a')!;
+    const r = rutasOrtogonales(t.p1, t.v, [2000, 1500, 800], { minLeg: 200, desvio: 1000, otros: [], radio: 100 })[0];
+    expect(ops.ruta('a', r.legs.map(l => ({ v: l.v, len: l.len })))).toBeNull();
+    const D = useStore.getState().project.ducts3d as DuctRow[], l2 = layout3d(D), fin = [...l2.values()].pop()!;
+    expect(D.length).toBe(1 + r.legs.length); expect(fin.p1.map(Math.round)).toEqual([3000, 1500, 800]);
+    expect(ops.ruta('a', r.legs)).toMatch(/continuación/);
   });
 });

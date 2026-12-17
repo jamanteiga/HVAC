@@ -45,6 +45,7 @@ export function opcionesNodo(D: DuctRow[], lay: Map<string, Tramo3d>, uid: strin
   const add = (grupo: GrupoNodo, id: string, nombre: string, motivo: string | null, detalle?: string) => out.push({ id, grupo, nombre, motivo: motCerr ?? motivo, detalle });
   add('Seguir', 'cont', 'Continuación recta', sinLibre);
   add('Seguir', 'codo', 'Codo…', sinLibre, '15° – 90° y sentido');
+  add('Seguir', 'ruta', 'Ruta automática a un punto…', sinLibre, 'recorrido ortogonal con codos de 90°');
   add('Seguir', 'trans', circ ? 'Transición circular → rectangular…' : 'Transición rectangular → circular…', sinLibre);
   add('Derivar', 'ramal', 'Ramal', null);
   add('Derivar', 'te', 'Te (bifurcación)', sinLibre ?? (ramales ? 'Ya tiene ramales en este final' : null), 'continuación + 2 ramales');
@@ -81,7 +82,7 @@ export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: st
   const ring = (titulo: string, items: Omit<SecRueda, 'ang' | 'w'>[]): NivelRueda => ({ titulo, sec: items.map((it, i) => ({ ...it, ...reparte(items.length)[i] })) });
   const angulos = ring('Ángulo del codo', [15, 30, 45, 60, 90].map(a => ({ id: `codo${a}`, label: `${a}°`, motivo: op('codo').motivo, hijos: orientaciones(v, `Codo de ${a}° hacia…`, h => ({ id: 'codo', ang: a, hacia: h }), op('codo').motivo) })));
   const der = (id: 'd45' | 'd90' | 'dcono', label: string): Omit<SecRueda, 'ang' | 'w'> => ({ id, label, sub: op(id).detalle, motivo: op(id).motivo, hijos: orientaciones(v, `${label} hacia…`, h => ({ id, hacia: h }), op(id).motivo) });
-  const seguir = ring('Seguir', [hoja('cont', 'Continuación'), { id: 'codo', label: 'Codo', sub: '15°–90°', motivo: op('codo').motivo, hijos: angulos }, hoja('trans', 'Transición', corto(op('trans').nombre).replace('Transición ', ''))]);
+  const seguir = ring('Seguir', [hoja('cont', 'Continuación'), hoja('ruta', 'Ruta auto', 'a un punto'), { id: 'codo', label: 'Codo', sub: '15°–90°', motivo: op('codo').motivo, hijos: angulos }, hoja('trans', 'Transición', corto(op('trans').nombre).replace('Transición ', ''))]);
   const derivar = ring('Derivar', [hoja('ramal', 'Ramal'), hoja('te', 'Te', 'bifurcación'), hoja('cruz', 'Cruz', 'trifurcación'), der('d45', 'Deriv. 45°'), der('d90', 'Deriv. 90°'), der('dcono', 'Deriv. cónica')]);
   const equipar = ring('Equipar', [hoja('comp', 'Componentes', op('comp').detalle), hoja('brida', 'Brida', 'marca en el nodo'), hoja('pen', 'Penetración', 'tapa · sonda'), ...recientes.slice(0, 2).map(r => ({ id: `rec-${r.clave}`, label: r.nombre.length > 20 ? r.nombre.slice(0, 19) + '…' : r.nombre, sub: 'reciente', motivo: r.motivo, accion: { id: 'rec', clave: r.clave } }))]);
   const grupo = (id: string, nivel: NivelRueda): Omit<SecRueda, 'ang' | 'w'> => ({ id, label: nivel.titulo, motivo: nivel.sec.every(s => s.motivo) ? (nivel.sec.find(s => s.motivo)?.motivo ?? 'Sin opciones aquí') : null, hijos: nivel });

@@ -16,6 +16,8 @@ import { TIPOS } from '../engine/compat';
 import { FichasDialog } from './FichasDialog';
 import type { CompItem } from '../engine/ductos3dComp';
 import { calcularSpools } from '../engine/spools3d';
+import { rutasOrtogonales } from '../engine/ruta3d';
+import type { Tramo3d } from '../engine/ductos3d';
 import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
 import type { AccionRueda } from '../engine/ductos3dNodo';
 import { RuedaNodo } from './RuedaNodo';
@@ -165,7 +167,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** apartado que se abre ya desplegado en el selector de componentes */ ini?: string; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv' | 'ruta'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** apartado que se abre ya desplegado en el selector de componentes */ ini?: string; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [rueda, setRueda] = useState<{ uid: string; x: number; y: number } | null>(null), [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
@@ -193,7 +195,7 @@ export function Editor3d() {
   const accionNodo = (r: DuctRow, id: string) => {
     if (id === 'ramal') ops.ramal(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
     else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
-    else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' }); else if (id === 'brida') setDlg({ uid: r.uid, k: 'comp', ini: 'bridas' }); else if (id === 'pen') setDlg({ uid: r.uid, k: 'comp', ini: 'penetraciones' });
+    else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'ruta') setDlg({ uid: r.uid, k: 'ruta' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' }); else if (id === 'brida') setDlg({ uid: r.uid, k: 'comp', ini: 'bridas' }); else if (id === 'pen') setDlg({ uid: r.uid, k: 'comp', ini: 'penetraciones' });
   };
   const accionRueda = (r: DuctRow, a: AccionRueda) => {
     if (a.id === 'rec') { const it = catalogoComp(r).find(i => i.clave === a.clave); if (it) insertarComp(r.uid, it); }
@@ -554,6 +556,7 @@ export function Editor3d() {
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
       if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} angIni={dlg.d} onClose={cerrar}
         onOk={(a, h) => { const m = dlg.k === 'codo' ? opsSil.codo(r.uid, a, h) : opsSil.derivar(r.uid, tp!, h); avisar(m ?? (dlg.k === 'codo' ? `Codo de ${a}° añadido` : 'Derivación añadida')); cerrar(); }} />; }
+      if (dlg.k === 'ruta') return <RutaDialog key={r.uid} r={r} D={D} lay={lay} onClose={cerrar} onOk={legs => { const m = opsSil.ruta(r.uid, legs); avisar(m ?? `Ruta añadida (${legs.length} tramos)`); cerrar(); }} />;
       if (dlg.k === 'trans') { const circ = r.forma !== 'Rectangular' && r.forma !== 'Oval'; return <TransDialog codigo={r.codigo ?? ''} deCirc={circ} onClose={cerrar} onOk={dim => { const it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: circ ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: 400, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false }; const m = opsSil.insertarComp(r.uid, it, dim.d ? { forma: 'Circular', fDiam: dim.d, eDiam: dim.d, fAncho: null, fAlto: null } : { forma: 'Rectangular', fAncho: dim.a, fAlto: dim.h, eAncho: dim.a, eAlto: dim.h, fDiam: null, eDiam: null }); avisar(m ?? 'Transición añadida'); cerrar(); }} />; }
       if (dlg.k === 'comp') { const tipo = tipoBaseDeFila(r), tl = lay.get(r.uid); return <FichasDialog key={`${r.uid}|${dlg.ini ?? ''}`} r={r} tipo={tipo} dn={diamDeFila(r)} cat={catalogoComp(r)} long={tl?.long ?? r.longitud ?? 0} esRaiz={!r.padre && !r.continuaDe} tipoNombre={TIPOS.find(x => x.id === tipo)?.nombre ?? ''} iniTop={dlg.ini} motivoItem={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar}
         onItem={i => insertarComp(r.uid, i)} onBrida={(sub, fin) => { const m = opsSil.brida(r.uid, sub, fin); if (!m) avisar(sub ? 'Brida puesta' : 'Brida quitada'); return m; }} onPunto={p => { const m = opsSil.punto(r.uid, p); if (!m) avisar(`${p.nombre} añadido a ${Math.round(p.d)} mm del inicio`); return m; }} onQuitaPunto={id => opsSil.quitaPunto(r.uid, id)}
@@ -590,6 +593,30 @@ function GiroDialog({ titulo, v, angulos, angFijo, angIni, onOk, onClose }: { ti
     </div></div>;
 }
 /** Transición entre circular y rectangular: medidas de salida. */
+/** Ruta automática: destino (relativo al final del tramo o un nodo existente), alternativas ortogonales con codos de 90° y cruces con otros tramos. */
+function RutaDialog({ r, D, lay, onOk, onClose }: { r: DuctRow; D: DuctRow[]; lay: Map<string, Tramo3d>; onOk: (legs: { v: [number, number, number]; len: number }[]) => void; onClose: () => void }) {
+  const t = lay.get(r.uid)!, d0 = t.forma === 'circ' ? t.d : Math.min(t.a, t.h);
+  const [dp, setDp] = useState('0'), [db, setDb] = useState('0'), [da, setDa] = useState('0'), [des, setDes] = useState('1000'), [min, setMin] = useState(String(Math.max(300, Math.round(d0)))), [sel, setSel] = useState(0), [nodo, setNodo] = useState('');
+  const n = (s: string) => { const x = num(s); return Number.isFinite(x) ? x : 0; };
+  const nodos = useMemo(() => [...lay.values()].filter(x => x.uid !== r.uid).flatMap(x => { const c = D.find(y => y.uid === x.uid)?.codigo ?? ''; return [{ k: `${x.uid}|1`, nombre: `Final de ${c}`, p: x.p1 }, { k: `${x.uid}|0`, nombre: `Inicio de ${c}`, p: x.p0 }]; }), [lay, D, r.uid]);
+  const elegir = (k: string) => { setNodo(k); const o = nodos.find(x => x.k === k); if (o) { setDp(String(Math.round(o.p[0] - t.p1[0]))); setDb(String(Math.round(o.p[1] - t.p1[1]))); setDa(String(Math.round(o.p[2] - t.p1[2]))); setSel(0); } };
+  const rutas = useMemo(() => rutasOrtogonales(t.p1 as [number, number, number], t.v as [number, number, number], [n(dp), n(db), n(da)], { minLeg: n(min), desvio: n(des) > 0 ? n(des) : 1000, otros: [...lay.values()].filter(x => x.uid !== r.uid && Math.hypot(x.p0[0] - t.p1[0], x.p0[1] - t.p1[1], x.p0[2] - t.p1[2]) > 1 && Math.hypot(x.p1[0] - t.p1[0], x.p1[1] - t.p1[1], x.p1[2] - t.p1[2]) > 1), radio: d0 / 2 }), [dp, db, da, des, min, lay, r.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inp: React.CSSProperties = { width: 80, padding: '3px 6px', fontSize: 13 }, ruta = rutas[Math.min(sel, rutas.length - 1)];
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-ruta3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 8, padding: '14px 16px', width: 520, boxShadow: '0 8px 30px rgba(0,0,0,.4)', fontSize: 13 }}>
+      <div style={{ fontWeight: 700, marginBottom: 8 }}>Ruta automática desde el final del tramo {r.codigo} · va hacia {textoSentido(t.v)}</div>
+      <div style={{ marginBottom: 6 }}>Ir al nodo: <select data-testid="ruta-nodo" value={nodo} onChange={e => elegir(e.target.value)} style={{ fontSize: 13, maxWidth: 260 }}><option value="">(escribir el desplazamiento)</option>{nodos.map(o => <option key={o.k} value={o.k}>{o.nombre}</option>)}</select></div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>Desplazamiento (mm):
+        <label>Proa(+)/Popa(−) <input data-testid="ruta-dx" style={inp} value={dp} onChange={e => { setDp(e.target.value); setNodo(''); setSel(0); }} /></label>
+        <label>Babor(+)/Estribor(−) <input data-testid="ruta-dy" style={inp} value={db} onChange={e => { setDb(e.target.value); setNodo(''); setSel(0); }} /></label>
+        <label>Arriba(+)/Abajo(−) <input data-testid="ruta-dz" style={inp} value={da} onChange={e => { setDa(e.target.value); setNodo(''); setSel(0); }} /></label></div>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}><label>Tramo mínimo <input data-testid="ruta-min" style={{ ...inp, width: 64 }} value={min} onChange={e => setMin(e.target.value)} /></label><label title="Longitud del rodeo cuando hay que volver hacia atrás o evitar un cruce">Desvío <input data-testid="ruta-des" style={{ ...inp, width: 64 }} value={des} onChange={e => setDes(e.target.value)} /></label></div>
+      <div style={{ fontWeight: 700, marginBottom: 2 }}>Alternativas</div>
+      {rutas.length === 0 ? <div style={{ color: '#b45309' }}>Sin ruta: indica un destino distinto del final del tramo (o reduce el tramo mínimo).</div> : rutas.map((x, i) => <label key={i} data-testid={`ruta-alt-${i}`} style={{ display: 'block', padding: '3px 6px', borderRadius: 4, background: i === sel ? '#dbeafe' : undefined, cursor: 'pointer' }}><input type="radio" checked={i === sel} onChange={() => setSel(i)} /> <b>{['Recomendada', 'Alternativa 2', 'Alternativa 3'][i]}</b> · {x.codos} codo{x.codos === 1 ? '' : 's'} · {(x.largo / 1000).toFixed(2)} m · {x.cruces ? <span style={{ color: '#b91c1c' }}>cruza {x.cruces} tramo{x.cruces === 1 ? '' : 's'}</span> : 'sin cruces'}<div style={{ fontSize: 12, color: '#555', marginLeft: 22 }}>{x.texto}</div></label>)}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}><Button onClick={onClose}>Cancelar</Button><Button appearance="primary" data-testid="ruta-ok" disabled={!ruta} onClick={() => ruta && onOk(ruta.legs.map(l => ({ v: l.v, len: l.len })))}>Crear ruta</Button></div>
+    </div></div>;
+}
+
 function TransDialog({ codigo, deCirc, onOk, onClose }: { codigo: string; deCirc: boolean; onOk: (d: { d?: number; a?: number; h?: number }) => void; onClose: () => void }) {
   const [d, setD] = useState('200'), [a, setA] = useState('400'), [h, setH] = useState('300'), ok = deCirc ? Number(a) > 0 && Number(h) > 0 : Number(d) > 0, inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
   const acepta = () => { if (ok) onOk(deCirc ? { a: Number(a), h: Number(h) } : { d: Number(d) }); };
