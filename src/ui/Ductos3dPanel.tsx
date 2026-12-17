@@ -11,10 +11,10 @@ const rotulo = (t: string, color: string, px = 64) => {
 };
 
 /** Panel 3D de la red de conductos. Z hacia arriba; proa = +X, estribor = +Y. Triada de ejes en la esquina inferior izquierda (X rojo, Y verde, Z azul). */
-export function Ductos3dPanel({ tramos, etiquetas, seleccionado, onSelect, ajustar }: { tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; onSelect: (uid: string) => void; ajustar: number }) {
+export function Ductos3dPanel({ tramos, etiquetas, seleccionado, onSelect, ajustar, onContext }: { tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; onSelect: (uid: string) => void; ajustar: number; /** botón derecho sobre un tramo (sin arrastrar): uid y posición en pantalla */ onContext?: (uid: string, x: number, y: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const st = useRef<{ fit: () => void; dibujar: (t: Tramo3d[], e: Map<string, string>, s: string | null) => void } | null>(null);
-  const cb = useRef(onSelect); cb.current = onSelect;
+  const cb = useRef(onSelect); cb.current = onSelect; const cx = useRef(onContext); cx.current = onContext;
 
   useEffect(() => {
     const el = host.current!; const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.autoClear = false;
@@ -64,9 +64,15 @@ export function Ductos3dPanel({ tramos, etiquetas, seleccionado, onSelect, ajust
       ctl.target.copy(c); cam.position.copy(c).add(dir.multiplyScalar(d)); cam.near = d / 500; cam.far = d * 50; cam.updateProjectionMatrix(); ctl.update(); pintar();
     };
     st.current = { fit, dibujar };
-    let down: [number, number] | null = null;
-    renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    // Solo para pruebas de verificación (Playwright): posición en pantalla del centro de un tramo
+    (window as unknown as { __d3Pos?: (u: string) => [number, number] | null }).__d3Pos = u => { const m = mallas.find(x => x.userData.uid === u); if (!m) return null; const v = m.position.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
+    let down: [number, number] | null = null, movido = false;
+    const pick = (e: MouseEvent) => { const b = renderer.domElement.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), cam); return rc.intersectObjects(mallas, false)[0]; };
+    renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; movido = false; });
+    // Botón derecho: menú del tramo (si el botón derecho se usó para desplazar la vista, no se abre)
+    renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (movido) return; const hit = pick(e); if (hit && cx.current) { cb.current(hit.object.userData.uid); cx.current(hit.object.userData.uid, e.clientX, e.clientY); } });
     renderer.domElement.addEventListener('pointerup', e => {
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) movido = true;
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; down = null;
       const b = renderer.domElement.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), cam);
       const hit = rc.intersectObjects(mallas, false)[0]; if (hit) cb.current(hit.object.userData.uid);

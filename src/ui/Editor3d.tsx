@@ -4,7 +4,9 @@ import { useStore } from '../store';
 import { Ductos3dPanel } from './Ductos3dPanel';
 import { crearOps } from './opsDuctos';
 import { DIRS, layout3d, dirPorDefecto } from '../engine/ductos3d';
-import { esCirc } from '../engine/ducts';
+import { esCirc, descendientes, moverRama } from '../engine/ducts';
+import type { ModoMover } from '../engine/ducts';
+import { DuctDialog } from './DuctDialog';
 import type { DuctRow, Dir3 } from '../engine/types';
 
 const C = 'ducts3d' as const, VACIO: DuctRow[] = [];
@@ -12,7 +14,7 @@ const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 
 const num = (t: string) => { const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 
 /** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
-export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar }: { r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
+export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo }: { titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
   const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
   const n0 = (t: string) => { const n = num(t); return Number.isFinite(n) ? n : 0; };
   const ok = () => onOk({ dir, longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}) });
@@ -20,7 +22,7 @@ export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar }: {
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
     onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
     <div style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 430, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>{principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal'} {r.codigo}</Subtitle2>
+      <Subtitle2>{titulo ?? (principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal')} {r.codigo}</Subtitle2>
       {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
       <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
@@ -52,18 +54,30 @@ export function Editor3d() {
   const tramos = useMemo(() => [...layout3d(D).values()], [D]), etq = useMemo(() => new Map(D.map(r => [r.uid, r.codigo ?? ''])), [D]);
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const set = (patch: Partial<DuctRow>) => { if (sel) update(C, sel.uid, patch); };
-  const cambiarForma = (forma: NonNullable<DuctRow['forma']>) => {
-    if (!sel) return; const circ = forma === 'Circular' || forma === 'Circular-espiro', patch: Partial<DuctRow> = { forma };
+  const cambiarForma = (forma: NonNullable<DuctRow['forma']>, fila: DuctRow | undefined = sel) => {
+    if (!fila) return; const sel = fila, set = (p: Partial<DuctRow>) => update(C, fila.uid, p); const circ = forma === 'Circular' || forma === 'Circular-espiro', patch: Partial<DuctRow> = { forma };
     if (circ && sel.fDiam == null) patch.fDiam = (sel.eDiam ?? Math.max(sel.fAncho ?? 0, sel.fAlto ?? 0, sel.eAncho ?? 0, sel.eAlto ?? 0)) || 200;
     if (!circ && sel.fAncho == null && sel.fAlto == null) { patch.fAncho = sel.eAncho ?? sel.fDiam ?? sel.eDiam ?? 200; patch.fAlto = sel.eAlto ?? sel.fDiam ?? sel.eDiam ?? 200; }
     set(patch);
   };
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
   const btn = (id: string, txt: string, tip: string, fn: (b: DuctRow) => void) => <Button size="small" data-testid={`ed3-${id}`} disabled={!sel} title={tip} onClick={() => sel && fn(sel)}>{txt}</Button>;
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' } | null>(null);
+  const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
+  const eliminar = (r: DuctRow) => {
+    const ds = descendientes(D, r.uid);
+    if (!window.confirm(`Se eliminará el tramo ${r.codigo ?? ''} ${r.linea ?? ''}${ds.length ? ` y sus ${ds.length} ramales/continuaciones dependientes` : ''}. ¿Continuar?`)) return;
+    const st = useStore.getState(); [...ds, r.uid].forEach(u => st.remove(C, u)); st.setSelected(C, null);
+  };
+  /** Continuación con otro tipo de conducto: crea la continuación y le pone el tipo elegido (con medidas por defecto si no las tiene). */
+  const contConTipo = (b: DuctRow, forma: NonNullable<DuctRow['forma']>) => {
+    const antes = new Set((useStore.getState().project[C] ?? VACIO).map(r => r.uid)); ops.continuacion(b);
+    const n = (useStore.getState().project[C] ?? VACIO).find(r => !antes.has(r.uid)); if (n) cambiarForma(forma, n);
+  };
   const r0 = cola.length ? D.find(x => x.uid === cola[0]) : undefined;
   if (cola.length && !r0) queueMicrotask(() => setCola(c => c.slice(1)));
   return <div style={{ display: 'flex', height: '100%', minHeight: 0, gap: 8 }}>
-    <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} onSelect={u => setSelected(C, u)} ajustar={ajuste} /></div>
+    <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} onSelect={u => setSelected(C, u)} ajustar={ajuste} onContext={(uid, x, y) => setMenu({ uid, x, y })} /></div>
     <div data-testid="ed3-panel" style={{ width: 270, flexShrink: 0, overflow: 'auto', borderLeft: '1px solid #ccc', paddingLeft: 8 }}>
       <Button size="small" data-testid="v3d-encajar" onClick={() => setAjuste(n => n + 1)} title="Encuadra toda la red">Encajar</Button>
       <div style={{ margin: '8px 0 4px', fontWeight: 700, fontSize: 13 }}>Crear desde el tramo seleccionado</div>
@@ -91,10 +105,54 @@ export function Editor3d() {
         <Text size={100} style={{ color: '#666', display: 'block', marginTop: 8 }}>Los cambios se aplican a la tabla de Ductos 3D al instante.</Text>
       </>}
     </div>
+    {menu && filaMenu && (() => {
+      const item = (t: string, f: () => void, extra?: React.CSSProperties) => <div key={t} data-testid={`m3-${t}`} onClick={() => { setMenu(null); f(); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', ...extra }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
+      const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />;
+      const x = Math.min(menu.x, window.innerWidth - 270), y = Math.min(menu.y, window.innerHeight - 330);
+      return <div data-testid="menu3d" onClick={() => setMenu(null)} onContextMenu={e => { e.preventDefault(); setMenu(null); }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
+        <div style={{ position: 'fixed', left: x, top: y, background: 'var(--surface, #fff)', color: 'inherit', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
+          <div style={{ padding: '4px 14px', fontWeight: 700, color: '#555' }}>Tramo {filaMenu.codigo} {filaMenu.linea}</div>{sep}
+          {item('Añadir rama', () => ops.ramal(filaMenu))}
+          {item('Continuación', () => ops.continuacion(filaMenu))}
+          <div onMouseEnter={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ position: 'relative' }}>
+            <div data-testid="m3-cont-tipo" onClick={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Continuación con otro tipo <span>▸</span></div>
+            {menu.sub && <div style={{ marginLeft: 8, borderLeft: '2px solid #1565c0' }}>{FORMAS.map(f => item(`→ ${f}`, () => contConTipo(filaMenu, f), { padding: '5px 14px' }))}</div>}
+          </div>
+          {item('Bifurcación', () => ops.bifurcar(filaMenu))}
+          {item('Trifurcación', () => ops.trifurcar(filaMenu))}{sep}
+          {item('Editar…', () => setDlg({ uid: filaMenu.uid, k: 'editar' }))}
+          {item('Modificar sentido y longitud…', () => setDlg({ uid: filaMenu.uid, k: 'sentido' }))}
+          {item('Mover…', () => setDlg({ uid: filaMenu.uid, k: 'mover' }))}
+          {item('Eliminar', () => eliminar(filaMenu), { color: '#c62828' })}
+        </div>
+      </div>;
+    })()}
+    {dlg && (() => {
+      const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
+      if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
+      if (dlg.k === 'sentido') { const prin = !r.padre && !r.continuaDe; return <DialogoDir3d key={r.uid} titulo="Modificar sentido y longitud ·" r={r} principal={prin} dirIni={r.dir ?? '+X'} xyzIni={[r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0]} onOk={p => { update(C, r.uid, p); cerrar(); }} onSaltar={cerrar} />; }
+      return <MoverDialog r={r} todos={D} onClose={cerrar} onMover={(dest, modo) => { const res = moverRama(useStore.getState().project[C] ?? VACIO, r.uid, dest, modo); if (res) { useStore.getState().replaceRows(C, res.rows); useStore.getState().setSelected(C, r.uid); } cerrar(); }} />;
+    })()}
     {r0 && (() => {
       const base = D.find(x => x.uid === (r0.continuaDe || r0.padre)), prin = !r0.padre && !r0.continuaDe, ult = [...D].reverse().find(x => x.uid !== r0.uid && !x.padre && !x.continuaDe);
       return <DialogoDir3d key={r0.uid} r={r0} principal={prin} dirIni={r0.dir ?? dirPorDefecto(base, !!r0.continuaDe)} xyzIni={[r0.x0 ?? ult?.x0 ?? 0, r0.y0 ?? ult?.y0 ?? 0, r0.z0 ?? ult?.z0 ?? 0]}
         onOk={patch => { update(C, r0.uid, patch); setCola(c => c.slice(1)); }} onSaltar={() => { update(C, r0.uid, { dir: r0.dir ?? dirPorDefecto(base, !!r0.continuaDe) }); setCola(c => c.slice(1)); }} />;
     })()}
+  </div>;
+}
+
+/** Mover el tramo (con todo lo que cuelga de él) a otro punto del árbol; el 3D lo recoloca solo, porque un tramo nace donde acaba su padre. */
+function MoverDialog({ r, todos, onMover, onClose }: { r: DuctRow; todos: DuctRow[]; onMover: (destino: string | null, modo: ModoMover) => void; onClose: () => void }) {
+  const prohibidos = new Set([r.uid, ...descendientes(todos, r.uid)]), cand = todos.filter(x => !prohibidos.has(x.uid));
+  const [dest, setDest] = useState(cand[0]?.uid ?? ''), [modo, setModo] = useState<ModoMover>(cand.length ? 'dentro' : 'principal');
+  const MODOS: [ModoMover, string][] = [['dentro', 'Como ramal de…'], ['continuacion', 'Como continuación de…'], ['antes', 'Justo antes de…'], ['despues', 'Justo después de…'], ['principal', 'Como línea principal']];
+  return <div data-testid="dlg-mover3d" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 400, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <Subtitle2>Mover tramo {r.codigo} {r.linea}</Subtitle2>
+      <div style={{ display: 'grid', gap: 4, margin: '10px 0' }}>{MODOS.map(([m, t]) => <label key={m} style={{ fontSize: 13 }}><input type="radio" name="mv3" data-testid={`mv3-${m}`} checked={modo === m} disabled={m !== 'principal' && !cand.length} onChange={() => setModo(m)} /> {t}</label>)}</div>
+      {modo !== 'principal' && <label style={{ fontSize: 13 }}>Tramo destino <select data-testid="mv3-dest" value={dest} onChange={e => setDest(e.target.value)} style={{ fontSize: 13 }}>{cand.map(x => <option key={x.uid} value={x.uid}>{x.codigo} {x.linea}</option>)}</select></label>}
+      <Text size={200} style={{ display: 'block', marginTop: 8, color: '#666' }}>Se mueve con todos sus ramales y continuaciones; los códigos solo se renombran si hace falta.</Text>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}><Button onClick={onClose}>Cancelar</Button><Button appearance="primary" data-testid="mv3-ok" onClick={() => onMover(modo === 'principal' ? null : dest, modo)}>Mover</Button></div>
+    </div>
   </div>;
 }
