@@ -40,7 +40,7 @@ interface Nodo { r: DuctRow; x0: number; x1: number; row: number; est: Estado; t
 export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; calc: Map<string, DuctCalc>; onClose: () => void }) {
   const [zoom, setZoom] = useState(1);
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1400, vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [pos, setPos] = useState({ x: Math.round(vw * 0.1), y: Math.round(vh * 0.1) }); // se abre al 80 % del área, centrada
   const panel = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null);
   /** Mover la ventana arrastrando su barra superior. */
   const arrastrar = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -92,7 +92,7 @@ export function EsquemaConductos({ ducts, calc, onClose }: { ducts: DuctRow[]; c
   const n = (e: Estado) => nodos.filter(x => x.est === e).length;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1200, pointerEvents: 'none' }}>
-      <div ref={panel} data-testid="esquema-ventana" style={{ pointerEvents: 'auto', position: 'absolute', left: pos.x, top: pos.y, background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, width: '100vw', height: '100vh', minWidth: 360, minHeight: 240, maxWidth: `calc(100vw - ${pos.x}px)`, maxHeight: `calc(100vh - ${pos.y}px)`, resize: 'both', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 30px rgba(0,0,0,.45)', border: '1px solid rgba(128,128,128,.5)' }}>
+      <div ref={panel} data-testid="esquema-ventana" style={{ pointerEvents: 'auto', position: 'absolute', left: pos.x, top: pos.y, background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, width: '80vw', height: '80vh', minWidth: 360, minHeight: 240, maxWidth: `calc(100vw - ${pos.x}px)`, maxHeight: `calc(100vh - ${pos.y}px)`, resize: 'both', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 30px rgba(0,0,0,.45)', border: '1px solid rgba(128,128,128,.5)' }}>
         <div data-testid="esquema-barra" onPointerDown={arrastrar} title="Arrastra esta barra para mover la ventana; el borde inferior derecho la redimensiona" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderBottom: '1px solid rgba(128,128,128,.3)', flexWrap: 'wrap', cursor: 'move', userSelect: 'none', touchAction: 'none' }}>
           <Subtitle2>Vista árbol</Subtitle2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><b style={{ width: 22, height: 5, borderRadius: 3, background: COLOR.ok, display: 'inline-block' }} /><Text size={200}>Cumple ({n('ok')})</Text></span>
