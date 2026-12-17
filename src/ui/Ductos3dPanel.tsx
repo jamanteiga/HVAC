@@ -110,7 +110,7 @@ export function Ductos3dPanel(props: Props3d) {
         rejMenor = mk(menor, 0xe1e6ea); mk(mayor, 0xb0bec5); mk(eje, 0x78909c);
       }
       // Colores por categoría
-      const cp = P.colorPor ?? 'ninguno', clave = (t: Tramo3d) => (cp === 'diam' ? `Ø${Math.round(tam(t))}` : cp === 'linea' ? (t.linea || '(sin línea)') : cp === 'espesor' ? `e=${t.pared} mm` : cp === 'aire' ? t.aire : cp === 'spool' ? (props.spoolDe?.get(t.uid) ?? 'Accesorio') : '');
+      const cp = P.colorPor ?? 'ninguno', clave = (t: Tramo3d) => (cp === 'diam' ? `Ø${Math.round(tam(t))}` : cp === 'linea' ? (t.linea || '(sin línea)') : cp === 'espesor' ? `e=${t.pared} mm` : cp === 'aire' ? t.aire : cp === 'spool' ? (P.spoolDe?.get(t.uid) ?? 'Accesorio') : '');
       const cats = cp === 'diam' || cp === 'linea' || cp === 'espesor' || cp === 'spool' ? [...new Set(tr.map(clave))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) : [], colCat = new Map(cats.map((c, i) => [c, PALETA[i % PALETA.length]]));
       setLey(cats.map(c => [c, hex(colCat.get(c)!)]));
       const pasa = (t: Tramo3d) => (!f?.linea || t.linea === f.linea) && (!f?.aire || t.aire === f.aire);

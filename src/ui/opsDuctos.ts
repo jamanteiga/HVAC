@@ -4,6 +4,9 @@ import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
+import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
+import { tipoBaseDeFila } from '../engine/componentesLinea';
+import { BRIDAS } from './fichas3d';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -115,6 +118,26 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     }
     st.setSelected(C, prev); return null;
   };
+  /** Spoolear: inserta bridas reales donde un spool supera la longitud o el peso máximos (parte el tramo con «partir» y pone la brida del tipo de ducto). Devuelve el nº de cortes o el motivo. */
+  const spoolear = (lim: LimitesSpool): { n: number } | string => {
+    const D0 = filas(), lay0 = layout3d(D0), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
+    const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
+    for (const r of D0) {
+      const parts = [r.uid]; for (let k = 2; res.lay2.has(`${r.uid}#${k}`); k++) parts.push(`${r.uid}#${k}`);
+      if (parts.length > 1) { let acc = 0; const ds: number[] = []; for (let k = 0; k < parts.length - 1; k++) { acc += res.lay2.get(parts[k])!.long; ds.push(Math.round(acc)); } cortes.push({ uid: r.uid, ds }); }
+      if (res.lay2.get(r.uid)?.brIni === 'corte' && !lay0.get(r.uid)?.brIni) inis.push(r.uid);
+    }
+    const subDe = (r: DuctRow) => { const tp = tipoBaseDeFila(r), e = Object.entries(BRIDAS).find(([, v]) => v.tipos.includes(tp)); return e ? e[0] : (r.forma === 'Rectangular' || r.forma === 'Oval' ? 'brRect1' : 'brCirc1'); };
+    const st = useStore.getState(); let n = 0;
+    for (const c of cortes) for (const d of [...c.ds].sort((a, b) => b - a)) {
+      const r = filas().find(x => x.uid === c.uid)!, sub = subDe(r), antes = new Set(filas().map(x => x.uid)), m = partir(c.uid, d); if (m) return `No se pudo cortar ${r.codigo} a ${d} mm: ${m}`;
+      const nuevo = filas().find(x => !antes.has(x.uid))!, pts = r.puntos ?? [];
+      st.update(C, nuevo.uid, { bridaFin: r.bridaFin, puntos: pts.filter(q => q.d > d).map(q => ({ ...q, d: q.d - d })) });
+      st.update(C, c.uid, { bridaFin: sub, puntos: pts.filter(q => q.d <= d) }); n++;
+    }
+    for (const u of inis) { const r = filas().find(x => x.uid === u); if (r) { st.update(C, u, { bridaIni: subDe(r) }); n++; } }
+    return { n };
+  };
   /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia el sentido de proa/popa/babor/estribor/arriba/abajo que se elija. */
   const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
@@ -147,5 +170,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, derivar, brida, punto, quitaPunto };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, brida, punto, quitaPunto };
 }

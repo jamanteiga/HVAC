@@ -171,3 +171,15 @@ describe('Spools con límites', () => {
     expect(calcularSpoolsLim(D, lay, { maxL: 0, maxP: 0 }).spools.length).toBe(1);
   });
 });
+describe('Spoolear automático', () => {
+  it('inserta bridas reales y deja la red dentro de los límites', async () => {
+    const { calcularSpoolsLim } = await import('../engine/spools3d');
+    const D = [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 4000, x0: 0, y0: 0, z0: 0, puntos: [{ id: 'p', cat: 'tapa', sub: 'tapaRapida', nombre: 'T', d: 3300 }] as never }), fila({ uid: 'b', id: 2, codigo: '1A', continuaDe: 'a', dir: '+Y', longitud: 1000 }), fila({ uid: 'c', id: 3, codigo: '2', padre: 'a', dir: '+Z', longitud: 800 })] as DuctRow[];
+    useStore.getState().replaceRows('ducts3d', D); const ops = crearOps('ducts3d', () => {}), lim = { maxL: 1500, maxP: 80 };
+    const r = ops.spoolear(lim); expect(typeof r).toBe('object'); const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R);
+    expect(R.length).toBeGreaterThan(3); expect(R.filter(x => x.bridaFin).length).toBeGreaterThan(1);
+    const f = calcularSpoolsLim(R, lay, lim); expect(f.cortes).toBe(0); f.spools.forEach(s => expect(s.largo).toBeLessThanOrEqual(1500));
+    expect([...lay.values()].reduce((s, t) => s + t.long, 0)).toBe(5800); expect(R.flatMap(x => x.puntos ?? []).length).toBe(1);
+    expect(ops.spoolear(lim)).toBe('Ningún spool supera los límites');
+  });
+});
