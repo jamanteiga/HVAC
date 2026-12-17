@@ -37,7 +37,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number }[]; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number }[]; /** eje del ancho de la sección (unitario, perpendicular al sentido): se arrastra de un tramo al siguiente al girar */ ex?: [number, number, number]; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -54,18 +54,34 @@ export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'espiro' | 'd' | '
  * donde acaba su padre / su tramo de origen. Sentido propio (dir); la continuación hereda el de su tramo si no tiene.
  * Protegido contra ciclos y referencias rotas.
  */
+/** Eje del ancho por defecto: horizontal (u × Z); en tramos verticales, a lo largo de X. */
+export function ejeAnchoBase(u: readonly number[]): [number, number, number] {
+  if (Math.abs(u[2]) > 0.9) return [1, 0, 0]; const x = u[1] * 1 - 0, y = 0 - u[0] * 1, l = Math.hypot(x, y) || 1; return [x / l, y / l, 0];
+}
+/** Lleva el eje del ancho de un tramo (sentido u0) al siguiente (sentido u1) girándolo con el mismo giro que el codo, de modo que la sección sea continua. */
+export function ejeAnchoSigue(ex: readonly number[], u0: readonly number[], u1: readonly number[]): [number, number, number] {
+  const c = u0[0] * u1[0] + u0[1] * u1[1] + u0[2] * u1[2]; let e: [number, number, number] = [ex[0], ex[1], ex[2]];
+  if (c < 1 - 1e-9 && c > -1 + 1e-9) {
+    let kx = u0[1] * u1[2] - u0[2] * u1[1], ky = u0[2] * u1[0] - u0[0] * u1[2], kz = u0[0] * u1[1] - u0[1] * u1[0]; const l = Math.hypot(kx, ky, kz); kx /= l; ky /= l; kz /= l;
+    const th = Math.acos(c), cs = Math.cos(th), sn = Math.sin(th), kd = kx * e[0] + ky * e[1] + kz * e[2], cx = ky * e[2] - kz * e[1], cy = kz * e[0] - kx * e[2], cz = kx * e[1] - ky * e[0];
+    e = [e[0] * cs + cx * sn + kx * kd * (1 - cs), e[1] * cs + cy * sn + ky * kd * (1 - cs), e[2] * cs + cz * sn + kz * kd * (1 - cs)];
+  }
+  const d = e[0] * u1[0] + e[1] * u1[1] + e[2] * u1[2]; e = [e[0] - d * u1[0], e[1] - d * u1[1], e[2] - d * u1[2]]; const n = Math.hypot(...e);
+  return n < 1e-6 ? ejeAnchoBase(u1) : [e[0] / n, e[1] / n, e[2] / n];
+}
 export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
   const por = new Map(rows.map(r => [r.uid, r])); const out = new Map<string, Tramo3d>(); const en = new Set<string>();
   const calc = (r: DuctRow): Tramo3d => {
     const hecho = out.get(r.uid); if (hecho) return hecho;
     const origen = r.continuaDe && por.has(r.continuaDe) ? por.get(r.continuaDe)! : r.padre && por.has(r.padre) ? por.get(r.padre)! : null;
-    let p0: [number, number, number], dir: Dir3 = r.dir ?? '+X', heredaV: [number, number, number] | null = null;
+    let p0: [number, number, number], dir: Dir3 = r.dir ?? '+X', heredaV: [number, number, number] | null = null, exO: [number, number, number] | null = null, vO: [number, number, number] | null = null;
     if (origen && !en.has(origen.uid)) {
-      en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; if (!r.dir && !r.dirV && r.continuaDe) { dir = o.dir; if (o.libre) heredaV = o.v; }
+      en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; exO = o.ex ?? null; vO = o.v; if (!r.dir && !r.dirV && r.continuaDe) { dir = o.dir; if (o.libre) heredaV = o.v; }
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
     const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind, brIni: r.bridaIni, brFin: r.bridaFin, pts: r.puntos?.map(q => ({ id: q.id, cat: q.cat, d: q.d })) };
+    t.ex = exO && vO ? ejeAnchoSigue(exO, vO, t.v) : ejeAnchoBase(t.v);
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;

@@ -1,6 +1,7 @@
 // Geometrías, materiales y utilidades de dibujo del visor 3D de conductos (con cachés para poder dibujar miles de tramos).
 import * as THREE from 'three';
 import type { Tramo3d } from '../engine/ductos3d';
+import { ejeAnchoBase } from '../engine/ductos3d';
 import type { Codo, Reductor } from '../engine/ductos3dPiezas';
 
 export type FormaT = Tramo3d['forma'];
@@ -34,13 +35,13 @@ export function geoAristas(g: THREE.BufferGeometry, ang = 30): THREE.BufferGeome
 
 /** Codo: arco de radio R con la sección del tramo de entrada (barrido del perfil hueco). */
 export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
-  const k = `c|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
+  const k = `c|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
   for (let i = 0; i <= N; i++) { const f = c.theta * i / N; pts.push(C.clone().addScaledVector(n, -c.R * Math.cos(f)).addScaledVector(u, c.R * Math.sin(f))); }
   // el eje X del perfil va según la normal del arco: si esa normal es la del alto del tramo, se intercambian ancho y alto
-  const vert = Math.abs(u.z) > 0.9, ejeX = vert ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 0, 1)).normalize();
+  const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray())));
   const ancho = Math.abs(n.dot(ejeX)) > 0.7, sh = perfilHueco(A.forma, ancho ? w : h, ancho ? h : w, A.pared);
   g = new THREE.ExtrudeGeometry(sh, { steps: N * 2, bevelEnabled: false, curveSegments: seg, extrudePath: new THREE.CatmullRomCurve3(pts, false, 'centripetal') }); g.userData.c = 1; cache.set(k, g); return g;
 }

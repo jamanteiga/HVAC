@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje } from '../engine/ductos3d';
+import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
 import { PALETA } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -117,8 +117,8 @@ export function Ductos3dPanel(props: Props3d) {
       for (const t of tr) {
         const ok = pasa(t); if (!ok && f?.modo === 'ocultar') continue;
         const a = new THREE.Vector3(...t.p0), b = new THREE.Vector3(...t.p1), v = b.clone().sub(a), L = v.length(); if (L < 1e-6) continue; const u = v.clone().normalize();
-        // Base del tramo: Z = sentido, X = ancho (horizontal; en tramos verticales, a lo largo de X), Y = alto
-        const vert = Math.abs(u.z) > 0.9, ejeX = vert ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 0, 1)).normalize();
+        // Base del tramo: Z = sentido, X = ancho (se arrastra de tramo a tramo al girar; en una línea nueva, horizontal o, si es vertical, a lo largo de X), Y = alto
+        const vert = Math.abs(u.z) > 0.9, ejeX = new THREE.Vector3(...(t.ex ?? ejeAnchoBase(u.toArray())));
         const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ejeX, new THREE.Vector3().crossVectors(u, ejeX), u)), { w: dw, h: dh } = dimsT(t);
         const trm = pz?.trim.get(t.uid) ?? [0, 0], Lr = L - trm[0] - trm[1], cen = a.clone().add(u.clone().multiplyScalar(trm[0] + Lr / 2)), mid = a.clone().add(b).multiplyScalar(0.5), simb = mv === 'simbolico';
         const geo = simb ? geoSimbolo() : geoTuboUnit(t.forma, dw, dh, t.pared, seg);
@@ -157,7 +157,7 @@ export function Ductos3dPanel(props: Props3d) {
         }
         if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }
         if (!ok) continue;
-        const sz = tam(t), semi = (t.forma === 'circ' ? t.d : t.h) / 2, semiA = (t.forma === 'circ' ? t.d : t.a) / 2;
+        const sz = tam(t), exv = t.ex ?? ejeAnchoBase(t.v), semi = (t.forma === 'circ' ? t.d : Math.abs(exv[2]) > 0.7 ? t.a : t.h) / 2, semiA = (t.forma === 'circ' ? t.d : Math.abs(exv[0]) > 0.7 ? t.a : t.h) / 2;
         // Flecha del sentido del aire, junto al conducto, del color de su clase
         const ai = infoAire(t.aire), wv = u.clone().multiplyScalar(t.flujo), La = Math.min(L * 0.9, Math.max(300, Math.min(900, L * 0.3))) * 0.5, rs = Math.min(28, Math.max(8, sz * 0.035)) * 0.5, hl = Math.min(La * 0.4, rs * 6);
         const off = vert ? new THREE.Vector3(1, 0, 0).multiplyScalar(semiA + rs * 4) : new THREE.Vector3(0, 0, semi + rs * 4);

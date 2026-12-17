@@ -183,3 +183,14 @@ describe('Spoolear automático', () => {
     expect(ops.spoolear(lim)).toBe('Ningún spool supera los límites');
   });
 });
+describe('Eje del ancho de la sección', () => {
+  it('un codo de ducto rectangular conserva el ancho al subir y al volver a horizontal', () => {
+    const rect = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 400, fAlto: 200, ...o }) as DuctRow;
+    const D = [rect({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 }), rect({ uid: 'b', id: 2, codigo: '1A', continuaDe: 'a', dir: '+Z', longitud: 1000 }), rect({ uid: 'c', id: 3, codigo: '1B', continuaDe: 'b', dir: '+Y', longitud: 1000 }), rect({ uid: 'd', id: 4, codigo: '2', padre: 'a', dir: '+Z', longitud: 500 })];
+    const L = layout3d(D), r = (v: number[]) => v.map(x => Math.round(Math.abs(x)));
+    expect(r(L.get('a')!.ex!)).toEqual([0, 1, 0]); expect(r(L.get('b')!.ex!)).toEqual([0, 1, 0]); // sube: el ancho sigue a lo largo de Y
+    expect(r(L.get('c')!.ex!)).toEqual([0, 0, 1]); // vuelve a horizontal: el ancho gira con el codo (queda vertical)
+    expect(L.get('d')!.ex!.every(Number.isFinite)).toBe(true);
+    for (const t of L.values()) expect(Math.abs(t.ex![0] * t.v[0] + t.ex![1] * t.v[1] + t.ex![2] * t.v[2])).toBeLessThan(1e-9);
+  });
+});
