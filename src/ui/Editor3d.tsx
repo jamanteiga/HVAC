@@ -15,7 +15,7 @@ import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { TIPOS } from '../engine/compat';
 import { FichasDialog } from './FichasDialog';
 import type { CompItem } from '../engine/ductos3dComp';
-import { calcularSpools } from '../engine/spools3d';
+import { calcularSpoolsLim } from '../engine/spools3d';
 import { rutasOrtogonales } from '../engine/ruta3d';
 import type { Tramo3d } from '../engine/ductos3d';
 import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
@@ -124,7 +124,9 @@ export function Editor3d() {
   const [ajuste, setAjuste] = useState(0), [cola, setCola] = useState<string[]>([]);
   const ops = useMemo(() => crearOps(C, uid => setCola(c => [...c, uid])), []);
   const lay = useMemo(() => layout3d(D), [D]), tramos = useMemo(() => [...lay.values()], [lay]), avisos = useMemo(() => validar(D, lay), [D, lay]), avisosSet = useMemo(() => new Set(avisos.map(a => a.uid)), [avisos]);
-  const spl = useMemo(() => calcularSpools(D, lay), [D, lay]);
+  const [limSp, setLimSp] = useState<{ maxL: string; maxP: string }>(() => { try { return { maxL: '1500', maxP: '80', ...JSON.parse(localStorage.getItem('hvac.d3.spoolLim') || '{}') }; } catch { return { maxL: '1500', maxP: '80' }; } });
+  const guardaLim = (l: { maxL: string; maxP: string }) => { setLimSp(l); try { localStorage.setItem('hvac.d3.spoolLim', JSON.stringify(l)); } catch { /* sin almacenamiento */ } };
+  const spl = useMemo(() => calcularSpoolsLim(D, lay, { maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }), [D, lay, limSp]);
   const flechasMal = useMemo(() => new Set(avisos.filter(a => a.tipo === 'flecha').map(a => a.uid)), [avisos]);
   // Rótulo: nomenclatura, caudal entre paréntesis (sin unidades; por defecto m³/h), clase de aire y (!) si la flecha es incongruente
   const etq = useMemo(() => new Map(D.map(r => [r.uid, `${r.linea || r.codigo || ''}${r.eCaudal != null ? ` (${fmtQ(r.eCaudal)})` : ''} ${flechasMal.has(r.uid) ? '(!)' : ''}`.trim()])), [D, flechasMal]);
@@ -422,14 +424,18 @@ export function Editor3d() {
       <label style={fila}><input type="checkbox" data-testid="ed3-grabar" checked={grabar} onChange={e => setGrabar(e.target.checked)} /><span>Grabar vídeo (webm) y descargarlo al terminar</span></label>
     </Flotante>}
     {win.spools && <Flotante id="ed3-spools" titulo={`Spools (${spl.spools.length}) · accesorios (${spl.accesorios.length})`} x={window.innerWidth - 470} y={120} ancho={430} onClose={() => setWin(w => ({ ...w, spools: false }))}>
-      <div style={{ fontSize: 12, color: '#555', marginBottom: 6 }}>Un spool termina en cada brida y en cada componente en línea (damper, válvula, junta, acoplamiento…).</div>
+      <div style={{ fontSize: 12, color: '#555', marginBottom: 6 }}>Un spool termina en cada brida y en cada componente en línea (damper, válvula, junta, acoplamiento…) y, además, donde supera la longitud o el peso máximos (corte con brida, solo en el cálculo).</div>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 6, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
+        <label title="Longitud desarrollada máxima entre caras de brida; 0 = sin límite">Long. máx. <input data-testid="spl-maxl" style={{ width: 56, fontSize: 12, padding: '2px 4px' }} value={limSp.maxL} onChange={e => guardaLim({ ...limSp, maxL: e.target.value })} /> mm</label>
+        <label title="Peso máximo de chapa (sin aislante ni accesorios); 0 = sin límite">Peso máx. <input data-testid="spl-maxp" style={{ width: 48, fontSize: 12, padding: '2px 4px' }} value={limSp.maxP} onChange={e => guardaLim({ ...limSp, maxP: e.target.value })} /> kg</label>
+        <span data-testid="spl-cortes" style={{ color: spl.cortes ? '#b45309' : '#555' }}>{spl.cortes ? `${spl.cortes} corte${spl.cortes === 1 ? '' : 's'} con brida por los límites` : 'Sin cortes por límites'}</span></div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
         <Button size="small" data-testid="spl-color" appearance={colorPor === 'spool' ? 'primary' : 'secondary'} onClick={() => setColorPor(c => (c === 'spool' ? 'ninguno' : 'spool'))}>Color por spool</Button>
-        <Button size="small" data-testid="spl-pdf" disabled={!spl.spools.length} onClick={async () => { const { exportarSpoolsPdf } = await import('../io/exportaSpools'); exportarSpoolsPdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), D, lay, res: spl }); }}>Isométrico PDF</Button>
-        <Button size="small" data-testid="spl-dxf" disabled={!spl.spools.length} onClick={async () => { const { dxfSpools } = await import('../io/exportaSpools'); const b = new Blob([dxfSpools(D, lay, spl)], { type: 'application/dxf' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `spools_${new Date().toISOString().slice(0, 10)}.dxf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }}>Isométrico DXF</Button>
+        <Button size="small" data-testid="spl-pdf" disabled={!spl.spools.length} onClick={async () => { const { exportarSpoolsPdf } = await import('../io/exportaSpools'); exportarSpoolsPdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), D: spl.D2, lay: spl.lay2, res: spl }); }}>Isométrico PDF</Button>
+        <Button size="small" data-testid="spl-dxf" disabled={!spl.spools.length} onClick={async () => { const { dxfSpools } = await import('../io/exportaSpools'); const b = new Blob([dxfSpools(spl.D2, spl.lay2, spl)], { type: 'application/dxf' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `spools_${new Date().toISOString().slice(0, 10)}.dxf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }}>Isométrico DXF</Button>
       </div>
       <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}><thead><tr style={{ textAlign: 'left' }}><th>Spool</th><th>Línea</th><th>Medidas</th><th>Long.</th><th>kg</th></tr></thead><tbody>
-        {spl.spools.map(s => <tr key={s.id} data-testid={`spl-${s.id}`} style={{ cursor: 'pointer', background: s.uids.includes(selUid ?? '') ? '#dbeafe' : undefined }} title="Clic: selecciona el primer tramo del spool" onClick={() => { setSelected(C, s.uids[0]); }}><td><b>{s.id}</b></td><td>{s.linea}</td><td>{s.medidas}</td><td>{s.largo}</td><td>{s.peso}</td></tr>)}</tbody></table>
+        {spl.spools.map(s => <tr key={s.id} data-testid={`spl-${s.id}`} style={{ cursor: 'pointer', background: s.uids.some(u => u.split('#')[0] === selUid) ? '#dbeafe' : undefined }} title="Clic: selecciona el primer tramo del spool" onClick={() => { setSelected(C, s.uids[0].split('#')[0]); }}><td><b>{s.id}</b></td><td>{s.linea}</td><td>{s.medidas}</td><td>{s.largo}</td><td>{s.peso}</td></tr>)}</tbody></table>
       {spl.accesorios.length > 0 && <><div style={{ fontWeight: 700, margin: '8px 0 2px', fontSize: 12 }}>Accesorios</div>
         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}><tbody>{spl.accesorios.map(a => <tr key={a.uid} style={{ cursor: 'pointer' }} onClick={() => setSelected(C, a.uid)}><td>{a.codigo}</td><td>{a.nombre}</td><td>{a.spoolAntes ?? '—'} → {a.spoolDespues ?? '—'}</td></tr>)}</tbody></table></>}
     </Flotante>}

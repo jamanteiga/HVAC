@@ -59,3 +59,49 @@ export function calcularSpools(D: DuctRow[], lay: Map<string, Tramo3d>): Resulta
   });
   return { spools, accesorios, spoolDe };
 }
+
+export interface LimitesSpool { /** longitud máxima desarrollada entre caras de brida (mm); 0 = sin límite */ maxL: number; /** peso máximo de chapa (kg); 0 = sin límite */ maxP: number }
+export interface ResultadoLim extends ResultadoSpools { /** red con los tramos partidos en los cortes automáticos (uid `x#2`, `x#3`…), para dibujar y exportar */ D2: DuctRow[]; lay2: Map<string, Tramo3d>; cortes: number }
+const MINP = 150;
+
+/** Calcula los spools y, si un spool supera la longitud o el peso máximos, lo parte con bridas de corte (solo en el cálculo, sin tocar el modelo). */
+export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: LimitesSpool | null): ResultadoLim {
+  const base = calcularSpools(D, lay), maxL = lim && lim.maxL > 0 ? lim.maxL : Infinity, maxP = lim && lim.maxP > 0 ? lim.maxP : Infinity;
+  if (!isFinite(maxL) && !isFinite(maxP)) return { ...base, D2: D, lay2: lay, cortes: 0 };
+  const porUid = new Map(D.map(r => [r.uid, r])), origenDe = (r: DuctRow) => r.continuaDe || r.padre || null;
+  const cortes = new Map<string, number[]>(), cortaIni = new Set<string>();
+  for (const sp of base.spools) {
+    const set = new Set(sp.uids), hijos = (u: string) => D.filter(x => set.has(x.uid) && origenDe(x) === u).map(x => x.uid), raiz = sp.uids.find(u => { const o = origenDe(porUid.get(u)!); return !o || !set.has(o); }) ?? sp.uids[0];
+    type Pz = { len: number; kg: number };
+    const visita = (u: string, cur: Pz) => {
+      const t = lay.get(u)!, w = t.long > 0 ? pesoChapa(t) / t.long : 0; let pos = 0, c = cur;
+      for (let guard = 0; pos < t.long - 0.5 && guard < 200; guard++) {
+        const resto = t.long - pos, room = Math.min(maxL - c.len, w > 0 ? (maxP - c.kg) / w : Infinity);
+        if (room >= resto - 0.5) { c.len += resto; c.kg += resto * w; pos = t.long; break; }
+        if (room >= MINP || c.len === 0) { const r = Math.max(room, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: 0, kg: 0 }; }
+        else { if (pos === 0) cortaIni.add(u); else (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(pos)); c = { len: 0, kg: 0 }; }
+      }
+      const fin = c; for (const h of hijos(u)) visita(h, fin);
+    };
+    visita(raiz, { len: 0, kg: 0 });
+  }
+  if (!cortes.size && !cortaIni.size) return { ...base, D2: D, lay2: lay, cortes: 0 };
+  // Red virtual: cada tramo cortado se convierte en una cadena de partes unidas por brida
+  const ultima = new Map<string, string>(), D2: DuctRow[] = [], lay2 = new Map<string, Tramo3d>(); let n = 0;
+  for (const r of D) {
+    const t = lay.get(r.uid); if (!t) { D2.push(r); continue; }
+    const cs = [...new Set(cortes.get(r.uid) ?? [])].sort((a, b) => a - b).filter(x => x > 0 && x < t.long), ini = cortaIni.has(r.uid);
+    if (!cs.length && !ini) { D2.push(r); lay2.set(r.uid, t); continue; }
+    const lim2 = [0, ...cs, t.long], dir: [number, number, number] = [(t.p1[0] - t.p0[0]) / (t.long || 1), (t.p1[1] - t.p0[1]) / (t.long || 1), (t.p1[2] - t.p0[2]) / (t.long || 1)];
+    let prev = ''; n += cs.length + (ini ? 1 : 0);
+    for (let k = 0; k < lim2.length - 1; k++) {
+      const a = lim2[k], b = lim2[k + 1], uid = k === 0 ? r.uid : `${r.uid}#${k + 1}`, p = (d: number): [number, number, number] => [t.p0[0] + dir[0] * d, t.p0[1] + dir[1] * d, t.p0[2] + dir[2] * d];
+      const row = k === 0 ? r : ({ ...r, uid, continuaDe: prev, padre: r.padre ?? null, codigo: `${r.codigo}.${k + 1}` } as DuctRow);
+      D2.push(row); lay2.set(uid, { ...t, uid, p0: p(a), p1: p(b), long: b - a, brIni: k === 0 ? (t.brIni ?? (ini ? 'corte' : undefined)) : 'corte', brFin: k === lim2.length - 2 ? t.brFin : 'corte', pts: (t.pts ?? []).filter(q => q.d >= a && q.d <= b).map(q => ({ ...q, d: q.d - a })) });
+      prev = uid;
+    }
+    ultima.set(r.uid, prev);
+  }
+  for (let i = 0; i < D2.length; i++) { const r = D2[i], o = r.continuaDe && !r.uid.includes('#') ? ultima.get(r.continuaDe) : undefined, o2 = r.padre && !r.uid.includes('#') ? ultima.get(r.padre) : undefined; if (o || o2) D2[i] = { ...r, ...(o ? { continuaDe: o } : {}), ...(o2 ? { padre: o2 } : {}) }; }
+  return { ...calcularSpools(D2, lay2), D2, lay2, cortes: n };
+}
