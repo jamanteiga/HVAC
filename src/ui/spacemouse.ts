@@ -1,9 +1,9 @@
 // Ratón 3D (3Dconnexion SpaceMouse y compatibles) mediante WebHID (Chrome y Edge). Entrega los 6 ejes normalizados (≈ −1…1) y los botones.
-interface HidDev { opened: boolean; productName: string; vendorId: number; open: () => Promise<void>; close: () => Promise<void>; addEventListener: (t: string, f: (e: never) => void) => void; removeEventListener: (t: string, f: (e: never) => void) => void }
-interface HidApi { requestDevice: (o: { filters: { vendorId: number }[] }) => Promise<HidDev[]>; getDevices: () => Promise<HidDev[]> }
+interface HidDev { collections?: { usagePage: number; usage: number }[]; opened: boolean; productName: string; vendorId: number; open: () => Promise<void>; close: () => Promise<void>; addEventListener: (t: string, f: (e: never) => void) => void; removeEventListener: (t: string, f: (e: never) => void) => void }
+interface HidApi { requestDevice: (o: { filters: { vendorId?: number; usagePage?: number; usage?: number }[] }) => Promise<HidDev[]>; getDevices: () => Promise<HidDev[]> }
 const hid = () => (navigator as unknown as { hid?: HidApi }).hid;
-const FILTROS = [{ vendorId: 0x256f }, { vendorId: 0x046d }]; // 3Dconnexion y Logitech (modelos antiguos)
-const esSM = (d: HidDev) => d.vendorId === 0x256f || (d.vendorId === 0x046d && /space|3dconnexion/i.test(d.productName));
+const FILTROS = [{ vendorId: 0x256f }, { vendorId: 0x046d }, { usagePage: 0x01, usage: 0x08 }]; // 3Dconnexion, Logitech (antiguos) y cualquier «controlador multieje» HID
+const esSM = (d: HidDev) => d.vendorId === 0x256f || !!d.collections?.some(c => c.usagePage === 0x01 && c.usage === 0x08) || (d.vendorId === 0x046d && /space|3dconnexion/i.test(d.productName));
 export const hayWebHID = () => !!hid();
 export interface Conexion { nombre: string; cerrar: () => void }
 
@@ -30,4 +30,11 @@ export async function conectar(onEje: (v: number[]) => void, onBoton: (m: number
 /** Reconecta sin preguntar si el navegador ya tiene permiso concedido */
 export async function autoconectar(onEje: (v: number[]) => void, onBoton: (m: number) => void, onCierre: () => void): Promise<Conexion | null> {
   const h = hid(); if (!h) return null; const d = (await h.getDevices()).find(esSM); if (!d) return null; try { return await abre(d, onEje, onBoton, onCierre); } catch { return null; }
+}
+
+/** Avisa cuando se enchufa un ratón 3D que el navegador ya conoce, para conectarlo sin que el usuario haga nada. Devuelve la función que lo desactiva. */
+export function alEnchufar(f: () => void): () => void {
+  const h = hid() as unknown as { addEventListener?: (t: string, f: (e: never) => void) => void; removeEventListener?: (t: string, f: (e: never) => void) => void } | undefined;
+  const g = () => f(); h?.addEventListener?.('connect', g as never); window.addEventListener('focus', g);
+  return () => { h?.removeEventListener?.('connect', g as never); window.removeEventListener('focus', g); };
 }

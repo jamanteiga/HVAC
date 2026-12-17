@@ -7,7 +7,7 @@ import { Ico3d } from './iconos3d';
 import { Ductos3dPanel, FONDO0 } from './Ductos3dPanel';
 import type { Api3d, ColorPor, ModoVis, FiltroSel, Fondo3d } from './Ductos3dPanel';
 import { PRESETS } from './geo3d';
-import { conectar, autoconectar, hayWebHID } from './spacemouse';
+import { conectar, autoconectar, alEnchufar, hayWebHID } from './spacemouse';
 import type { Conexion } from './spacemouse';
 import type { Preset } from './geo3d';
 import { ClipBar3d } from './ClipBar3d';
@@ -291,7 +291,11 @@ export function Editor3d() {
   const [raton, setRaton] = useState<string | null>(null), [ratonMsg, setRatonMsg] = useState(''), [sensRaton, setSensRaton] = useState(1), sensRef = useRef(1), conRef = useRef<Conexion | null>(null); sensRef.current = sensRaton;
   const enlaza = (c: Conexion | null) => { conRef.current = c; setRaton(c?.nombre ?? null); };
   const cbRaton = () => [(v: number[]) => apiRef.current?.espacio(v, sensRef.current), (m: number) => { if (m & 1) setAjuste(n => n + 1); else if (m & 2) apiRef.current?.vista('iso'); }, () => enlaza(null)] as const;
-  useEffect(() => { let vivo = true; void autoconectar(...cbRaton()).then(c => { if (c && vivo) enlaza(c); else c?.cerrar(); }); return () => { vivo = false; conRef.current?.cerrar(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let vivo = true, ocupado = false; const intenta = () => { if (ocupado || conRef.current) return; ocupado = true; void autoconectar(...cbRaton()).then(c => { if (c && vivo && !conRef.current) enlaza(c); else c?.cerrar(); }).finally(() => { ocupado = false; }); };
+    intenta(); const off = alEnchufar(intenta); // al abrir, al enchufarlo y al volver a la ventana
+    return () => { vivo = false; off(); conRef.current?.cerrar(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const conectaRaton = async () => { setRatonMsg(''); try { conRef.current?.cerrar(); enlaza(await conectar(...cbRaton())); } catch (e) { setRatonMsg((e as Error).message || 'No se pudo abrir el dispositivo (cierra el controlador 3DxWare o ábrelo en modo exclusivo).'); } };
   // Notas de revisión ancladas a los tramos (se guardan en la propia fila, así que viajan con el proyecto y con el historial)
   const [notaSel, setNotaSel] = useState<string | null>(null), [fNotas, setFNotas] = useState<'todas' | 'abiertas' | 'resueltas'>('todas');
