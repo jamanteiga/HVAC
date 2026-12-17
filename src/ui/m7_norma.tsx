@@ -240,7 +240,7 @@ export function NormaRefuerzos() {
     const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     if (eDd !== ed) setEd(eDd);
     P.forEach(q => { q.A[1](A); q.D[1](Hh); marca(`A${q.i + 1}`); marca(`h${q.i + 1}`); });
-    window.setTimeout(() => marcaDerivados(antes), 600); setDd(false);
+    window.setTimeout(() => marcaDerivados(antes), 600); setDd(false); setRearmar(true);
   };
   const adaptar = () => {
     const antes = instantanea();
@@ -284,10 +284,12 @@ export function NormaRefuerzos() {
   }
   const malK = P.filter(q => q.malD || q.malA).map(q => `${q.i}:${q.Dn}:${q.Av}:${q.m.Dmax}`).join('|'), [visto, setVisto] = React.useState(''), [armado, setArmado] = React.useState('');
   // La ventana solo se abre al salir de una caja de texto (blur), no en cada cifra que se teclea.
-  const avisoD = malK !== '' && malK === armado && malK !== visto;
+  const [rearmar, setRearmar] = React.useState(false);
+  React.useEffect(() => { if (rearmar && !dd) { setArmado(malK); setRearmar(false); } }, [rearmar, dd, malK]); // tras cerrar «Dimensiones ducto» se revisa la penetración
+  const avisoD = malK !== '' && malK === armado && malK !== visto && !dd;
   const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
   return (
-    <div onBlur={e => { if (e.target instanceof HTMLInputElement) setArmado(malK); }}>
+    <div onBlur={e => { if (e.target instanceof HTMLInputElement && !e.target.closest('[role=dialog]')) setArmado(malK); }}>
     <Estilo />
     {latentes.length > 0 && <style>{`@keyframes pnLat{0%,100%{box-shadow:0 0 0 0 rgba(255,160,0,.95);background:#ffe082}50%{box-shadow:0 0 0 7px rgba(255,160,0,0);background:#fff8e1}}@keyframes pnLatS{0%,100%{opacity:1}50%{opacity:.35}}${latentes.map(k => `input[data-foco="${k}"]{animation:pnLat 1.4s ease-in-out infinite;color:#000!important}[data-fig="${k}"]{animation:pnLatS 1.4s ease-in-out infinite}`).join('')}`}</style>}
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
