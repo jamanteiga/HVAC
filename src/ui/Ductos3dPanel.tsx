@@ -76,6 +76,7 @@ export function Ductos3dPanel(props: Props3d) {
     const medir = () => { w = Math.max(50, el.clientWidth); h = Math.max(50, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
     const pintar = () => {
       if (rejMenor) { const dist = cam.position.distanceTo(ctl.target), pxmm = h / (2 * dist * Math.tan(cam.fov * Math.PI / 360)); rejMenor.visible = (pr.current.malla ?? 0) * pxmm >= 5; } // la malla fina solo se ve si las líneas quedan separadas
+      { const dd = cam.position.distanceTo(ctl.target); manijas.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0065))); } // el punto de inserción mantiene un tamaño pequeño y constante en pantalla
       renderer.clippingPlanes = (pr.current.planos ?? []).map(q => new THREE.Plane(new THREE.Vector3(q[0], q[1], q[2]), q[3]));
       renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam); renderer.clippingPlanes = [];
       const T = Math.round(Math.min(150, h * 0.34)); renderer.setViewport(6, 6, T, T); renderer.setScissor(6, 6, T, T); renderer.setScissorTest(true); renderer.clearDepth();
@@ -136,7 +137,7 @@ export function Ductos3dPanel(props: Props3d) {
       }
       // Manija de extremo (arrastrar para alargar o acortar) del tramo seleccionado
       const ts = tr.find(t => t.uid === sel);
-      if (ts && P.modo !== 'medir' && pasa(ts)) { const m = new THREE.Mesh(new THREE.SphereGeometry(Math.max(40, tam(ts) * 0.12), 16, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false })); m.position.set(...ts.p1); m.renderOrder = 10; m.userData.manija = ts.uid; grupo.add(m); manijas.push(m); }
+      if (ts && P.modo !== 'medir' && pasa(ts)) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false })); m.position.set(...ts.p1); m.renderOrder = 10; m.userData.manija = ts.uid; grupo.add(m); manijas.push(m); }
       pintar();
     };
     const dirV = (dir: THREE.Vector3, rad = 0) => { void rad; return dir; };
