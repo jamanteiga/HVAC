@@ -614,3 +614,13 @@ describe('Ductos 3D · nomenclatura, espesor y aire', () => {
     expect(u.forma).toBe('oval'); expect(u.flujo).toBe(1);
   });
 });
+
+describe('Ductos 3D · avisos y espejo', () => {
+  it('detecta un cruce y distancia entre segmentos', async () => {
+    const { distSegmentos, validar, layout3d, espejoDir } = await import('../engine/ductos3d');
+    expect(distSegmentos([0, 0, 0], [10, 0, 0], [5, 3, -5], [5, 3, 5])).toBeCloseTo(3);
+    const D = [{ uid: 'a', codigo: '1', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0, forma: 'Circular', fDiam: 300 }, { uid: 'b', codigo: '2', dir: '+Z', longitud: 2000, x0: 1000, y0: 0, z0: -1000, forma: 'Circular', fDiam: 300 }] as never[];
+    const av = validar(D, layout3d(D)); expect(av.some(x => x.tipo === 'cruce')).toBe(true);
+    expect(espejoDir('+Y')).toBe('-Y'); expect(espejoDir('+X')).toBe('+X');
+  });
+});

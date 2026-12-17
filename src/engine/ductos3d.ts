@@ -65,3 +65,46 @@ export function dirPorDefecto(base: DuctRow | undefined, continuacion: boolean):
   if (!base) return '+X'; const d = base.dir ?? '+X'; if (continuacion) return d;
   return d === '+Y' || d === '-Y' ? '+X' : '-Y';
 }
+
+// ───────── Utilidades del visor 3D: avisos, colores y espejo ─────────
+export interface Aviso3d { uid: string; tipo: 'cruce' | 'seccion' | 'medidas' | 'longitud'; texto: string }
+type V3 = [number, number, number];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** Distancia mínima entre dos segmentos (Ericson, Real-Time Collision Detection). */
+export function distSegmentos(p1: V3, q1: V3, p2: V3, q2: V3): number {
+  const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r), cl = (x: number) => Math.max(0, Math.min(1, x));
+  let s: number, t: number;
+  if (a < 1e-9 && e < 1e-9) { s = t = 0; } else if (a < 1e-9) { s = 0; t = cl(f / e); } else {
+    const c = dot(d1, r);
+    if (e < 1e-9) { t = 0; s = cl(-c / a); } else {
+      const b = dot(d1, d2), den = a * e - b * b; s = den > 1e-9 ? cl((b * f - c * e) / den) : 0; t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = cl(-c / a); } else if (t > 1) { t = 1; s = cl((b - c) / a); }
+    }
+  }
+  const c1: V3 = [p1[0] + d1[0] * s, p1[1] + d1[1] * s, p1[2] + d1[2] * s], c2: V3 = [p2[0] + d2[0] * t, p2[1] + d2[1] * t, p2[2] + d2[2] * t], d = sub(c1, c2);
+  return Math.sqrt(dot(d, d));
+}
+const radio = (t: Tramo3d) => Math.max(t.forma === 'circ' ? t.d : t.a, t.forma === 'circ' ? t.d : t.h) / 2;
+const areaT = (t: Tramo3d) => (t.forma === 'circ' ? Math.PI * t.d * t.d / 4 : t.a * t.h);
+/** Avisos de la red: cruces entre conductos, cambios de sección sin transición, medidas por defecto y longitudes dudosas. */
+export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
+  const out: Aviso3d[] = [], T = D.map(r => lay.get(r.uid)).filter((t): t is Tramo3d => !!t), cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
+  const cerca = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1;
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+    const A = T[i], B = T[j]; if (cerca(A.p0, B.p0) || cerca(A.p0, B.p1) || cerca(A.p1, B.p0) || cerca(A.p1, B.p1)) continue; // comparten un nudo: es una unión, no un cruce
+    if (distSegmentos(A.p0, A.p1, B.p0, B.p1) < radio(A) + radio(B) - 1e-6) { out.push({ uid: A.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(B.uid)}` }); out.push({ uid: B.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(A.uid)}` }); }
+  }
+  for (const r of D) {
+    const t = lay.get(r.uid); if (!t) continue;
+    if (!(r.longitud && r.longitud > 0)) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud nula o sin definir' });
+    else if (r.longitud < radio(t) * 2) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud menor que su propia sección' });
+    const rect = r.forma === 'Rectangular' || r.forma === 'Oval', hay = rect ? (r.fAncho ?? r.eAncho) != null && (r.fAlto ?? r.eAlto) != null : (r.fDiam ?? r.eDiam) != null;
+    if (!hay) out.push({ uid: r.uid, tipo: 'medidas', texto: 'Sin medidas: se dibuja con 200 mm por defecto' });
+    if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
+    else if (r.padre) { const p = lay.get(r.padre); if (p && areaT(t) > areaT(p) * 1.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Ramal mayor que su tramo de origen ${cod(r.padre)}` }); }
+  }
+  return out;
+}
+/** Paleta de categorías (colores legibles sobre fondo blanco). */
+export const PALETA = [0x1f77b4, 0xff7f0e, 0x2ca02c, 0xd62728, 0x9467bd, 0x8c564b, 0xe377c2, 0x7f7f7f, 0xbcbd22, 0x17becf];
+export const espejoDir = (d: Dir3): Dir3 => (d === '+Y' ? '-Y' : d === '-Y' ? '+Y' : d);
