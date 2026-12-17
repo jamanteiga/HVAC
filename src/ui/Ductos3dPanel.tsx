@@ -124,7 +124,7 @@ export function Ductos3dPanel(props: Props3d) {
     const limpiar = (g: THREE.Group) => { while (g.children.length) { const o = g.children.pop()! as THREE.Mesh; if (!o.geometry?.userData?.c) o.geometry?.dispose?.(); } };
     const parp: { m: THREE.Material; base: number; i: number }[] = []; let faseP = 0; const timerP = window.setInterval(() => { if (!parp.length) return; faseP ^= 1; for (const q of parp) { const on = ((faseP + q.i) & 1) === 0, m = q.m as THREE.MeshStandardMaterial; m.color.setHex(on ? 0xe53935 : q.base); if (m.emissive) m.emissive.setHex(on ? 0x6b0f0f : 0x000000); } pintar(); }, 550);
     const notasMk: THREE.Sprite[] = []; let hovMesh: THREE.Mesh[] = []; const hovMats = new WeakMap<THREE.Material, THREE.Material>();
-    const hoverDe = (m: THREE.Material) => { let r = hovMats.get(m); if (!r) { r = m.clone(); (r as THREE.MeshStandardMaterial).emissive?.setHex(0x3b4a5a); (r as THREE.MeshBasicMaterial).color?.offsetHSL(0, 0, -0.12); hovMats.set(m, r); } return r; };
+    let hovT = 0; const hoverDe = (m: THREE.Material) => { let r = hovMats.get(m); if (!r) { r = m.clone(); (r as THREE.MeshStandardMaterial).emissive?.setHex(0x3b4a5a); (r as THREE.MeshBasicMaterial).color?.offsetHSL(0, 0, -0.12); hovMats.set(m, r); } return r; };
     const dibujar = () => {
       const P = pr.current, tr = P.tramos, et = P.etiquetas, sel = P.seleccionado, paso = P.malla ?? 1000, multi = P.seleccionados, opc = P.opac ?? 1, f = P.filtro;
       limpiar(grupo); limpiar(rejilla); parp.length = 0; aplicaFondo(scene, P.fondo, () => pintar()); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; puntos.length = 0; nodoH = null; notasMk.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
@@ -435,6 +435,7 @@ export function Ductos3dPanel(props: Props3d) {
     }, true);
     let hovUid = '';
     renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); if (hovMesh.length) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); hovMesh = []; pintar(); } });
+    renderer.domElement.addEventListener('pointerleave', () => { window.clearTimeout(hovT); hovUid = ''; setHov(null); });
     renderer.domElement.addEventListener('pointermove', e => {
       if (!arr) {
         if (pr.current.modo === 'partir' && !e.buttons) { const h = pickT(e); limpiar(ghost); if (h) { const t = tramosAct.find(x => x.uid === h.object.userData.uid)!, d = distSnap(t, h.point), a = new THREE.Vector3(...t.p0); punto(ghost, a.add(new THREE.Vector3(...t.v).multiplyScalar(d)), 0xdc2626, 55); setTip(`Partir a ${Math.round(d)} mm del inicio (${Math.round(t.long - d)} mm hasta el final)`); } else setTip(null); pintar(); }
@@ -445,7 +446,9 @@ export function Ductos3dPanel(props: Props3d) {
         const hit = pick(e), u = (hit ? uidDe(hit.object) : '') ?? '', b = renderer.domElement.getBoundingClientRect();
         const nuevos = hit && hit.object.userData.mat0 ? mallas.filter(m => m.userData.uid === u) : [];
         if (nuevos.length !== hovMesh.length || nuevos.some((m, i) => m !== hovMesh[i])) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); nuevos.forEach(m => { m.material = hoverDe(m.userData.mat0); }); hovMesh = nuevos; pintar(); }
-        if (u) { hovUid = u; setHov({ uid: u, x: e.clientX - b.left, y: e.clientY - b.top }); } else if (hovUid) { hovUid = ''; setHov(null); }
+        // el cuadro de características sale a los 2 s con el ratón quieto sobre el tramo; cualquier movimiento lo oculta
+        window.clearTimeout(hovT); if (hovUid) setHov(null); hovUid = u;
+        if (u) { const hx = e.clientX - b.left, hy = e.clientY - b.top; hovT = window.setTimeout(() => setHov({ uid: u, x: hx, y: hy }), 2000); }
         return;
       }
       if (hov !== null) setHov(null);
@@ -515,7 +518,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearTimeout(hovT); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
