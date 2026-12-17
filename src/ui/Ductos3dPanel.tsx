@@ -43,7 +43,7 @@ export interface InfoDibujo { uid: string | null; p: [number, number, number]; d
 export interface Props3d {
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
   onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void;
-  colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void;
+  colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void; /** líneas del tooltip que se muestra al dejar el puntero sobre un tramo */ info?: (uid: string) => string[];
   cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto'; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
 }
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
@@ -55,7 +55,7 @@ export function Ductos3dPanel(props: Props3d) {
   const host = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null);
   const st = useRef<{ fit: () => void; dibujar: () => void } | null>(null);
   const pr = useRef(props); pr.current = props;
-  const [ley, setLey] = useState<[string, string][]>([]), [tip, setTip] = useState<string | null>(null);
+  const [ley, setLey] = useState<[string, string][]>([]), [tip, setTip] = useState<string | null>(null), [hov, setHov] = useState<{ uid: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const el = host.current!; const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.autoClear = false;
@@ -175,8 +175,16 @@ export function Ductos3dPanel(props: Props3d) {
       if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long }; ctl.enabled = false; e.stopPropagation(); return; }
       if (pr.current.modo === 'dibujo') { const hit = pick(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; e.stopPropagation(); } }
     }, true);
+    let hovUid = '';
+    renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); });
     renderer.domElement.addEventListener('pointermove', e => {
-      if (!arr) return;
+      if (!arr) {
+        if (e.buttons) { if (hovUid) { hovUid = ''; setHov(null); } return; }
+        const hit = pick(e), u = (hit?.object.userData.uid as string | undefined) ?? '', b = renderer.domElement.getBoundingClientRect();
+        if (u) { hovUid = u; setHov({ uid: u, x: e.clientX - b.left, y: e.clientY - b.top }); } else if (hovUid) { hovUid = ''; setHov(null); }
+        return;
+      }
+      if (hov !== null) setHov(null);
       const r = rayo(e);
       if (arr.k === 'ext') {
         const o = r.origin, d = r.direction, rr = arr.p0.clone().sub(o), bb = arr.u.dot(d), c = arr.u.dot(rr), f = d.dot(rr), den = 1 - bb * bb; if (den < 1e-6) return;
@@ -226,6 +234,7 @@ export function Ductos3dPanel(props: Props3d) {
   useEffect(() => { if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal'); }, [modo]);
   return <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 120, overflow: 'hidden' }}>
     <div ref={host} data-testid="ductos3d-canvas" style={{ width: '100%', height: '100%', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 4, overflow: 'hidden', cursor: modo === 'normal' ? undefined : 'crosshair' }} />
+    {hov && props.info && <div data-testid="tooltip3d" style={{ position: 'absolute', left: Math.min(hov.x + 14, Math.max(0, (host.current?.clientWidth ?? 600) - 250)), top: hov.y + 16, background: 'rgba(30,30,30,.93)', color: '#fff', fontSize: 12, lineHeight: 1.45, padding: '6px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre', zIndex: 5, boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{props.info(hov.uid).join('\n')}</div>}
     <div ref={ov} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
     {tip && <div data-testid="tip3d" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(0,0,0,.78)', color: '#fff', fontSize: 12, padding: '4px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{tip}</div>}
     <div data-testid="leyenda-aire" style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>

@@ -84,7 +84,7 @@ export function Editor3d() {
   const lay = useMemo(() => layout3d(D), [D]), tramos = useMemo(() => [...lay.values()], [lay]), avisos = useMemo(() => validar(D, lay), [D, lay]), avisosSet = useMemo(() => new Set(avisos.map(a => a.uid)), [avisos]);
   const flechasMal = useMemo(() => new Set(avisos.filter(a => a.tipo === 'flecha').map(a => a.uid)), [avisos]);
   // Rótulo: nomenclatura, caudal entre paréntesis (sin unidades; por defecto m³/h), clase de aire y (!) si la flecha es incongruente
-  const etq = useMemo(() => new Map(D.map(r => [r.uid, `${r.linea || r.codigo || ''}${r.eCaudal != null ? ` (${fmtQ(r.eCaudal)})` : ''} ${infoAire(r.aire).abr}${flechasMal.has(r.uid) ? ' (!)' : ''}`.trim()])), [D, flechasMal]);
+  const etq = useMemo(() => new Map(D.map(r => [r.uid, `${r.linea || r.codigo || ''}${r.eCaudal != null ? ` (${fmtQ(r.eCaudal)})` : ''} ${flechasMal.has(r.uid) ? '(!)' : ''}`.trim()])), [D, flechasMal]);
   const [malla, setMalla] = useState('25'), [verMalla, setVerMalla] = useState(true), paso = verMalla ? Math.max(0, Number(malla.replace(',', '.')) || 0) : 0;
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
@@ -168,6 +168,16 @@ export function Editor3d() {
       return [<div key={r.uid} data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} style={{ paddingLeft: 4 + n * 12, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : undefined, borderRadius: 3 }} title={av ? 'Tiene avisos' : undefined}>{r.continuaDe ? '↳ ' : n ? '· ' : ''}{r.codigo} {r.linea} <span style={{ opacity: 0.65 }}>{infoAire(r.aire).abr}</span></div>, ...(hijos.get(r.uid) ?? []).flatMap(h => fl(h, n + 1, vis))]; };
     const vis = new Set<string>(); return raices.flatMap(r => fl(r, 0, vis)); })();
   const nom = sel ? nomenclatura(sel.linea) : null;
+  /** Tooltip del tramo bajo el puntero: toda su información, con coordenadas de inicio y final y longitud */
+  const info = (uid: string): string[] => {
+    const r = D.find(x => x.uid === uid), t = lay.get(uid); if (!r || !t) return [];
+    const n = nomenclatura(r.linea), f = (p: number[]) => p.map(v => Math.round(v * 10) / 10).join(', '), dim = t.forma === 'circ' ? `Ø${t.d}` : `${t.a} x ${t.h}`;
+    const dirTxt = DIRS.find(x => x.d === t.dir)?.nombre ?? t.dir, ai = infoAire(r.aire);
+    return [`Tramo ${r.codigo ?? ''}${r.linea ? ` · ${r.linea}` : ''}`, `${principalDe(r)} · ${r.forma ?? 'Circular'} ${dim} mm · e=${t.pared} mm`, `Aire: ${ai.nombre}${r.aireInv ? ' (flecha invertida)' : ''}${n.servicio ? ` · ${nombreServicio(n.servicio)}` : ''}`,
+      `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
+      ...avisos.filter(a => a.uid === uid).map(a => `⚠ ${a.texto}`)];
+  };
+  const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
   return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 4, background: 'Canvas', color: 'CanvasText', colorScheme: 'light dark', font: '12px system-ui, "Segoe UI", sans-serif' }}>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
       {cr('ramal', 'Ramal (R)', 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramal(b))}
@@ -202,7 +212,7 @@ export function Editor3d() {
       {arbol && <div data-testid="ed3-arbol" style={{ width: 190, flexShrink: 0, overflow: 'auto', borderRight: '1px solid GrayText', paddingRight: 4 }}><div style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 4px' }}>Árbol de la red</div>{arb}<Text size={100} style={{ opacity: 0.7, display: 'block', marginTop: 6 }}>Ctrl+clic: selección múltiple</Text></div>}
       <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })}
         colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
-        flechasMal={flechasMal} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
+        flechasMal={flechasMal} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
     {win.edit && <Flotante id="ed3-win" titulo={sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''}` : 'Editar tramo'} x={window.innerWidth - 350} y={110} ancho={330} onClose={() => setWin(w => ({ ...w, edit: false }))}
