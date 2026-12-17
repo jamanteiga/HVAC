@@ -70,8 +70,8 @@ function Flotante({ id, titulo, x, y, ancho = 320, onClose, children, extra }: {
 const fila: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }, lab: React.CSSProperties = { width: 104, flexShrink: 0 };
 
 /** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
-export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo, vIni }: { /** sentido libre de partida: se conserva si no se cambia el sentido */ vIni?: [number, number, number] | null; titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
-  const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
+export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo, vIni, vPadre }: { /** sentido del tramo del que cuelga el ramal: sus dos sentidos (en su misma línea) no se ofrecen */ vPadre?: readonly number[] | null; /** sentido libre de partida: se conserva si no se cambia el sentido */ vIni?: [number, number, number] | null; titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
+  const [dir, setDir] = useState<Dir3>(() => { const ok = vPadre ? ejesGiro(vPadre).map(e => e.d) : null; return !ok || ok.includes(dirIni) ? dirIni : ok[0] ?? dirIni; }); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
   const n0 = (t: string) => { const n = num(t); return Number.isFinite(n) ? n : 0; };
   // Tipo de conducto y medidas (solo en una línea principal nueva); el espirotubo se elige de su lista de diámetros, con su espesor
   const [forma, setForma] = useState<NonNullable<DuctRow['forma']>>(r.forma ?? 'Circular'), [dm, setDm] = useState(String(r.fDiam ?? 200)), [an, setAn] = useState(String(r.fAncho ?? 300)), [al, setAl] = useState(String(r.fAlto ?? 200)), [esp, setEsp] = useState(String(r.espesor3d ?? 1));
@@ -94,7 +94,7 @@ export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, tit
           {!espiroF && <label style={{ fontSize: 13 }} title="Espesor de chapa">e <input data-testid="d3-esp" style={{ ...inp, width: 56 }} value={esp} onChange={e => setEsp(e.target.value)} /> mm</label>}
         </div></div>}
       <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => <Button key={x.d} data-testid={`d3-dir-${x.d}`} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>)}</div></div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => { const off = !!vPadre && !ejesGiro(vPadre).some(e => e.d === x.d); return <Button key={x.d} data-testid={`d3-dir-${x.d}`} disabled={off} title={off ? 'Va en la misma línea del tramo del que sale' : undefined} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>; })}</div></div>
       <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onSaltar}>Más tarde</Button><Button appearance="primary" data-testid="d3-ok" onClick={ok}>Aceptar</Button></div>
     </div>
@@ -554,7 +554,7 @@ export function Editor3d() {
     {r0 && (() => {
       const base = D.find(x => x.uid === (r0.continuaDe || r0.padre)), prin = !r0.padre && !r0.continuaDe, ult = [...D].reverse().find(x => x.uid !== r0.uid && !x.padre && !x.continuaDe);
       const vb = r0.continuaDe && !r0.dir && base && lay.get(base.uid)?.libre ? lay.get(base.uid)!.v : null;
-      return <DialogoDir3d key={r0.uid} r={r0} principal={prin} vIni={vb} dirIni={r0.dir ?? dirPorDefecto(base, !!r0.continuaDe)} xyzIni={[r0.x0 ?? ult?.x0 ?? 0, r0.y0 ?? ult?.y0 ?? 0, r0.z0 ?? ult?.z0 ?? 0]}
+      return <DialogoDir3d key={r0.uid} r={r0} principal={prin} vIni={vb} vPadre={r0.padre && !r0.continuaDe && base ? lay.get(base.uid)?.v : null} dirIni={r0.dir ?? dirPorDefecto(base, !!r0.continuaDe)} xyzIni={[r0.x0 ?? ult?.x0 ?? 0, r0.y0 ?? ult?.y0 ?? 0, r0.z0 ?? ult?.z0 ?? 0]}
         onOk={patch => { update(C, r0.uid, patch); setCola(c => c.slice(1)); }} onSaltar={() => { update(C, r0.uid, { dir: r0.dir ?? dirPorDefecto(base, !!r0.continuaDe), ...(vb ? { dirV: vb } : {}) }); setCola(c => c.slice(1)); }} />;
     })()}
   </div>;

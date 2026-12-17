@@ -1,3 +1,4 @@
+import { ejesGiro as ejesGiroT } from '../engine/ductos3dNodo';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { catalogoComp, filtraComp, motivoNoInsertar } from '../engine/ductos3dComp';
 import { crearOps } from '../ui/opsDuctos';
@@ -47,7 +48,7 @@ describe('Ductos 3D · avisos con componentes', () => {
 describe('Ductos 3D · menú inteligente del nodo', () => {
   it('giro hacia proa/popa/babor/estribor/arriba/abajo, solo los ejes que valen', async () => {
     const { giraHacia, ejesGiro, textoGiro } = await import('../engine/ductos3dNodo');
-    expect(ejesGiro([1, 0, 0]).map(e => e.d).sort()).toEqual(['+Y', '+Z', '-Y', '-Z']);     // un tramo a proa no puede girar hacia proa/popa
+    expect(ejesGiroT([1, 0, 0]).map(e => e.d).sort()).toEqual(['+Y', '+Z', '-Y', '-Z']);     // un tramo a proa no puede girar hacia proa/popa
     expect(ejesGiro([0, 0, 1]).map(e => e.d).sort()).toEqual(['+X', '+Y', '-X', '-Y']);     // uno vertical, solo horizontales
     const a = giraHacia([1, 0, 0], 90, '+Y')!, b = giraHacia([1, 0, 0], 90, '-Y')!, c = giraHacia([1, 0, 0], 45, '+Z')!;
     expect(a[1]).toBeCloseTo(1); expect(b[1]).toBeCloseTo(-1); expect(c[0]).toBeCloseTo(Math.SQRT1_2); expect(c[2]).toBeCloseTo(Math.SQRT1_2);
@@ -120,4 +121,7 @@ describe('Ductos 3D · fichas del apartado Componentes en el nodo', () => {
     const g = get().find(x => x.comp)!; expect(g.longitud).toBe(450); expect(g.comp).toMatchObject({ kind: 'generico', sub: 'koolair', orient: true });
     const lay = layout3d(get()); expect(lay.get('a')!.brFin).toBeUndefined(); expect(lay.get(g.uid)!.comp).toBe('generico');
   });
+});
+it('ejesGiro excluye los dos sentidos de la línea del tramo (selector de ramal)', () => {
+  expect(ejesGiroT([1, 0, 0]).map(e => e.d).sort()).toEqual(['+Y', '+Z', '-Y', '-Z']);
 });
