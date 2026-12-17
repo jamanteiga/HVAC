@@ -120,7 +120,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Spoolear: inserta bridas reales donde un spool supera la longitud o el peso máximos (parte el tramo con «partir» y pone la brida del tipo de ducto). Devuelve el nº de cortes o el motivo. */
   const spoolear = (lim: LimitesSpool): { n: number } | string => {
-    const D0 = filas(), lay0 = layout3d(D0), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
+    const D0 = filas().filter(r => !r.inactivo), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
     const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
     for (const r of D0) {
       const parts = [r.uid]; for (let k = 2; res.lay2.has(`${r.uid}#${k}`); k++) parts.push(`${r.uid}#${k}`);
