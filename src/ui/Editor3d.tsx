@@ -3,6 +3,8 @@ import { useStore } from '../store';
 import { Ductos3dPanel } from './Ductos3dPanel';
 import type { Api3d, ColorPor, ModoVis, FiltroSel } from './Ductos3dPanel';
 import { PRESETS } from './geo3d';
+import { conectar, autoconectar, hayWebHID } from './spacemouse';
+import type { Conexion } from './spacemouse';
 import type { Preset } from './geo3d';
 import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
@@ -102,7 +104,7 @@ export function Editor3d() {
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
-  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(false), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
   const [gizmo, setGizmo] = useState(false), [dm, setDm] = useState(['0', '0', '0']), [anchoHD, setAnchoHD] = useState('3840'), [animando, setAnimando] = useState(false), [grabar, setGrabar] = useState(false), [hv, setHv] = useState(0);
@@ -171,6 +173,12 @@ export function Editor3d() {
   // Órdenes del visor y sus atajos (personalizables; se guardan en este navegador)
   const [atajos, setAtajos] = useState<Record<string, string>>(() => { try { return { ...ATAJOS0, ...JSON.parse(localStorage.getItem('hvac.d3.atajos') || '{}') }; } catch { return { ...ATAJOS0 }; } });
   const guardaAtajos = (a: Record<string, string>) => { setAtajos(a); try { localStorage.setItem('hvac.d3.atajos', JSON.stringify(a)); } catch { /* sin almacenamiento */ } };
+  // Ratón 3D (SpaceMouse): giro, desplazamiento y zoom; botón izquierdo = Encajar, derecho = isométrica
+  const [raton, setRaton] = useState<string | null>(null), [ratonMsg, setRatonMsg] = useState(''), [sensRaton, setSensRaton] = useState(1), sensRef = useRef(1), conRef = useRef<Conexion | null>(null); sensRef.current = sensRaton;
+  const enlaza = (c: Conexion | null) => { conRef.current = c; setRaton(c?.nombre ?? null); };
+  const cbRaton = () => [(v: number[]) => apiRef.current?.espacio(v, sensRef.current), (m: number) => { if (m & 1) setAjuste(n => n + 1); else if (m & 2) apiRef.current?.vista('iso'); }, () => enlaza(null)] as const;
+  useEffect(() => { let vivo = true; void autoconectar(...cbRaton()).then(c => { if (c && vivo) enlaza(c); else c?.cerrar(); }); return () => { vivo = false; conRef.current?.cerrar(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const conectaRaton = async () => { setRatonMsg(''); try { conRef.current?.cerrar(); enlaza(await conectar(...cbRaton())); } catch (e) { setRatonMsg((e as Error).message || 'No se pudo abrir el dispositivo (cierra el controlador 3DxWare o ábrelo en modo exclusivo).'); } };
   const ke = (id: string) => nombreTecla(atajos[id] ?? '');
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
     cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); } },
@@ -249,6 +257,7 @@ export function Editor3d() {
       {tb('avisos', `Avisos (${avisos.length})`, 'Lista de avisos de la red', () => setWin(w => ({ ...w, avisos: !w.avisos })), win.avisos)}
       {tb('mover', `Mover (${ke('mover')})`, 'Manipulador para mover la línea principal del tramo seleccionado, con valores numéricos y giros de 90°', () => { setGizmo(g => !g); setWin(w => ({ ...w, mover: !gizmo })); }, gizmo, !sel)}
       {tb('captura', 'Captura / Animar', 'Captura de alta resolución y animación de cámara (órbita o recorrido), con vídeo opcional', () => setWin(w => ({ ...w, captura: !w.captura })), win.captura)}
+      {tb('raton3d', `Ratón 3D${raton ? ' ●' : ''}`, 'Conectar un ratón 3D (SpaceMouse) y ajustar su sensibilidad', () => setWin(w => ({ ...w, raton: !w.raton })), win.raton)}
       {tb('atajos', 'Atajos…', 'Personalizar los atajos de teclado del visor', () => setWin(w => ({ ...w, atajos: !w.atajos })), win.atajos)}
       {tb('historial', 'Historial', 'Lista de cambios: salta a cualquier paso anterior', () => setWin(w => ({ ...w, historial: !w.historial })), win.historial)}
       {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
@@ -332,6 +341,13 @@ export function Editor3d() {
         {j === 0 ? 'Estado inicial' : `Paso ${j}: ${resumen(todo[j - 1], rows)}`}{j === cur ? '  ◀ actual' : ''}</div>)}</div>
       <Text size={100} style={{ display: 'block', opacity: 0.7, marginTop: 4 }}>Pulsa un paso para volver a ese estado (los posteriores se pueden rehacer).</Text>
     </Flotante>; })()}
+    {win.raton && <Flotante id="ed3-raton" titulo="Ratón 3D (SpaceMouse)" x={Math.max(10, window.innerWidth / 2 - 170)} y={120} ancho={340} onClose={() => setWin(w => ({ ...w, raton: false }))}>
+      <Text size={200} style={{ display: 'block', marginBottom: 4 }}>{raton ? `Conectado: ${raton}` : hayWebHID() ? 'Sin conectar.' : 'Este navegador no admite WebHID: usa Chrome o Edge.'}</Text>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}><Button size="small" data-testid="ed3-raton-conectar" onClick={() => void conectaRaton()} disabled={!hayWebHID()}>{raton ? 'Reconectar' : 'Conectar…'}</Button>{raton && <Button size="small" onClick={() => { conRef.current?.cerrar(); enlaza(null); }}>Desconectar</Button>}</div>
+      {ratonMsg && <div style={{ color: '#d32f2f', fontSize: 12, marginBottom: 4 }}>{ratonMsg}</div>}
+      <label style={fila}><span style={lab}>Sensibilidad</span><input data-testid="ed3-raton-sens" type="range" min={0.3} max={3} step={0.1} value={sensRaton} onChange={e => setSensRaton(Number(e.target.value))} style={{ width: 130 }} /><span>{sensRaton.toFixed(1)}×</span></label>
+      <Text size={100} style={{ display: 'block', opacity: 0.75 }}>Girar la cápsula: órbita · empujar o tirar: desplazar · adelante/atrás: zoom · botón izquierdo: Encajar · botón derecho: vista isométrica. Si el controlador 3DxWare bloquea el dispositivo, ciérralo y vuelve a conectar.</Text>
+    </Flotante>}
     {win.atajos && <Flotante id="ed3-atajos" titulo="Atajos de teclado" x={Math.max(10, window.innerWidth / 2 - 220)} y={110} ancho={440} onClose={() => { setCaptura(null); setWin(w => ({ ...w, atajos: false })); }}
       extra={<Button size="small" data-testid="ed3-atajos-reset" onClick={() => guardaAtajos({ ...ATAJOS0 })}>Restablecer todos</Button>}>
       <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Pulsa el atajo de una orden y luego la nueva combinación (Esc cancela, Supr lo deja sin atajo).</Text>

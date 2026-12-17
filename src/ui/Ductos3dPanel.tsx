@@ -31,6 +31,7 @@ export interface Api3d {
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
   /** animación de cámara; con grabar se graba un vídeo webm */ anima: (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => void; hayHistorial: () => [boolean, boolean];
+  /** ratón 3D: 6 ejes (tx, ty, tz, rx, ry, rz) en −1…1 y sensibilidad */ espacio: (v: number[], sens: number) => void;
 }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
@@ -195,7 +196,7 @@ export function Ductos3dPanel(props: Props3d) {
     const irA = (dir: THREE.Vector3) => { const d = cam.position.distanceTo(ctl.target); mover(ctl.target.clone(), ctl.target.clone().add(dir.clone().normalize().multiplyScalar(d))); };
     const bbTodo = () => { const bb = new THREE.Box3(); mallas.forEach(m => bb.expandByObject(m)); return bb; };
     const fit = () => { const dir = cam.position.clone().sub(ctl.target).normalize(); if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(-0.5, -0.7, 0.5).normalize(); encuadrar(bbTodo(), dir); guardaVista(); };
-    let normalAlt = false;
+    let normalAlt = false, sp = [0, 0, 0, 0, 0, 0], spSens = 1, spAnim = 0;
     // ── Animación continua: órbita y recorrido (con grabación de vídeo opcional) ──
     let animC = 0, rec: MediaRecorder | null = null, trozos: BlobPart[] = [];
     const pararAnima = () => { if (animC) { cancelAnimationFrame(animC); animC = 0; } ctl.enabled = true; if (rec && rec.state !== 'inactive') rec.stop(); else pr.current.onAnimaFin?.(null); };
@@ -244,10 +245,26 @@ export function Ductos3dPanel(props: Props3d) {
         hd = false; w = w0; h = h0; renderer.setPixelRatio(pr0); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pintar(); return url;
       },
       anima,
+      espacio: (v, sens) => {
+        sp = v.map(x => (Math.abs(x) < 0.04 ? 0 : x)); spSens = sens; if (spAnim || sp.every(x => x === 0)) return; paraAnim(); let ult = performance.now(); spAnim = 1;
+        const paso = () => {
+          const ahora = performance.now(), dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora;
+          if (sp.every(x => x === 0)) { spAnim = 0; guardaVista(); return; }
+          const off = cam.position.clone().sub(ctl.target), dist = off.length(), k = spSens, Z = new THREE.Vector3(0, 0, 1);
+          // giro: torsión (rz) → acimut alrededor de Z; inclinación adelante/atrás (rx) → elevación
+          const az = -sp[5] * 1.6 * k * dt - sp[4] * 1.6 * k * dt; if (az) off.applyAxisAngle(Z, az);
+          const el = sp[3] * 1.6 * k * dt; if (el) { const ax = new THREE.Vector3().crossVectors(Z, off).normalize(), pol = Math.acos(Math.max(-1, Math.min(1, off.clone().normalize().z))), np = Math.max(0.03, Math.min(Math.PI - 0.03, pol - el)); off.applyAxisAngle(ax, pol - np); }
+          // traslación: derecha/izquierda y arriba/abajo desplazan; adelante/atrás acerca o aleja
+          cam.updateMatrixWorld(); const dr = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), mv = dr.multiplyScalar(sp[0]).add(up.multiplyScalar(-sp[2])).multiplyScalar(dist * 0.9 * k * dt);
+          ctl.target.add(mv); off.multiplyScalar(Math.max(0.2, 1 + sp[1] * 1.2 * k * dt)); cam.position.copy(ctl.target).add(off); cam.lookAt(ctl.target); ajustaPlanos(off.length()); ctl.update(); pintar(); spAnim = requestAnimationFrame(paso);
+        };
+        spAnim = requestAnimationFrame(paso);
+      },
     };
     if (pr.current.apiRef) pr.current.apiRef.current = apiObj;
     // Solo para pruebas de verificación (Playwright): posición en pantalla del centro de un tramo y del extremo
     const w2 = window as unknown as { __d3Pos?: (u: string, fin?: boolean) => [number, number] | null };
+    (w2 as unknown as { __d3Api?: Api3d }).__d3Api = apiObj;
     w2.__d3Pos = (u, fin) => { const m = mallas.find(x => x.userData.uid === u); if (!m) return null; const p = fin ? new THREE.Vector3(...tramosAct.find(t => t.uid === u)!.p1) : m.position.clone(), v = p.project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     (w2 as unknown as { __d3Fl?: (u: string) => [number, number] | null }).__d3Fl = u => { const m = [...flechas].reverse().find(x => x.userData.flecha === u); if (!m) return null; const v = m.position.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     // ── Interacción ──
@@ -340,7 +357,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { ro.disconnect(); paraAnim(); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
