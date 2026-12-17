@@ -624,3 +624,14 @@ describe('Ductos 3D · avisos y espejo', () => {
     expect(espejoDir('+Y')).toBe('-Y'); expect(espejoDir('+X')).toBe('+X');
   });
 });
+
+describe('Ductos 3D · recorte', () => {
+  it('plano XY oculta por arriba y manual -x oculta el lado negativo', async () => {
+    const { planosRecorte, CLIP0 } = await import('../engine/clip3d');
+    const mn = [0, 0, 0], mx = [100, 100, 100], p = planosRecorte({ ...CLIP0, pos: 0.5 }, mn, mx)[0]; // se conserva z <= 50
+    expect(p[0] * 0 + p[2] * 40 + p[3]).toBeGreaterThan(0); expect(p[2] * 60 + p[3]).toBeLessThan(0);
+    const m = planosRecorte({ ...CLIP0, mode: 'manual', dir: '-x', mpos: 0.5 }, mn, mx)[0]; // oculta x < ~50
+    expect(m[0] * 10 + m[3]).toBeLessThan(0); expect(m[0] * 90 + m[3]).toBeGreaterThan(0);
+    expect(planosRecorte({ ...CLIP0, mode: 'slab', step: 20 }, mn, mx)).toHaveLength(2);
+  });
+});

@@ -67,7 +67,7 @@ export function dirPorDefecto(base: DuctRow | undefined, continuacion: boolean):
 }
 
 // ───────── Utilidades del visor 3D: avisos, colores y espejo ─────────
-export interface Aviso3d { uid: string; tipo: 'cruce' | 'seccion' | 'medidas' | 'longitud'; texto: string }
+export interface Aviso3d { uid: string; tipo: 'cruce' | 'seccion' | 'medidas' | 'longitud' | 'flecha'; texto: string }
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Distancia mínima entre dos segmentos (Ericson, Real-Time Collision Detection). */
@@ -100,6 +100,9 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
     else if (r.longitud < radio(t) * 2) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud menor que su propia sección' });
     const rect = r.forma === 'Rectangular' || r.forma === 'Oval', hay = rect ? (r.fAncho ?? r.eAncho) != null && (r.fAlto ?? r.eAlto) != null : (r.fDiam ?? r.eDiam) != null;
     if (!hay) out.push({ uid: r.uid, tipo: 'medidas', texto: 'Sin medidas: se dibuja con 200 mm por defecto' });
+    const par = r.continuaDe || r.padre, pt = par ? lay.get(par) : undefined;
+    if (pt && pt.flujo !== t.flujo) out.push({ uid: r.uid, tipo: 'flecha', texto: `Flecha incongruente con ${cod(par!)}: el aire va en sentido contrario al de su tramo de origen` });
+    else if (pt && pt.aire !== t.aire) out.push({ uid: r.uid, tipo: 'flecha', texto: `Tipo de aire distinto al de su tramo de origen ${cod(par!)}` });
     if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
     else if (r.padre) { const p = lay.get(r.padre); if (p && areaT(t) > areaT(p) * 1.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Ramal mayor que su tramo de origen ${cod(r.padre)}` }); }
   }
