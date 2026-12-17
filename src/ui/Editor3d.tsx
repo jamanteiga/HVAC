@@ -10,7 +10,10 @@ import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
 import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama, vectorAE, aeDeVector, comoEje, ejeCercano } from '../engine/ductos3d';
 import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
-import { catalogoComp, filtraComp, motivoNoInsertar, FAMILIAS_COMP, etiquetaComp } from '../engine/ductos3dComp';
+import { catalogoComp, motivoNoInsertar, diamDeFila } from '../engine/ductos3dComp';
+import { tipoBaseDeFila } from '../engine/componentesLinea';
+import { TIPOS } from '../engine/compat';
+import { FichasDialog } from './FichasDialog';
 import type { CompItem } from '../engine/ductos3dComp';
 import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
 import type { AccionRueda } from '../engine/ductos3dNodo';
@@ -160,7 +163,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** apartado que se abre ya desplegado en el selector de componentes */ ini?: string; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [rueda, setRueda] = useState<{ uid: string; x: number; y: number } | null>(null), [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
@@ -188,7 +191,7 @@ export function Editor3d() {
   const accionNodo = (r: DuctRow, id: string) => {
     if (id === 'ramal') ops.ramal(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
     else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
-    else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' });
+    else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' }); else if (id === 'brida') setDlg({ uid: r.uid, k: 'comp', ini: 'bridas' }); else if (id === 'pen') setDlg({ uid: r.uid, k: 'comp', ini: 'penetraciones' });
   };
   const accionRueda = (r: DuctRow, a: AccionRueda) => {
     if (a.id === 'rec') { const it = catalogoComp(r).find(i => i.clave === a.clave); if (it) insertarComp(r.uid, it); }
@@ -291,7 +294,7 @@ export function Editor3d() {
     const n = nomenclatura(r.linea), f = (p: number[]) => p.map(v => Math.round(v * 10) / 10).join(', '), dim = t.forma === 'circ' ? `Ø${t.d}` : `${t.a} x ${t.h}`;
     const ae = aeDeVector(t.v), dirTxt = t.libre ? `Libre · acimut ${Math.round(ae.az * 10) / 10}° · elevación ${Math.round(ae.el * 10) / 10}°` : DIRS.find(x => x.d === t.dir)?.nombre ?? t.dir, ai = infoAire(r.aire);
     return [`Tramo ${r.codigo ?? ''}${r.linea ? ` · ${r.linea}` : ''}`, `${principalDe(r)} · ${r.forma ?? 'Circular'} ${dim} mm · e=${t.pared} mm`, `Aire: ${ai.nombre}${r.aireInv ? ' (flecha invertida)' : ''}${n.servicio ? ` · ${nombreServicio(n.servicio)}` : ''}`,
-      ...(r.deriv ? [`Derivación ${r.deriv === 'cono' ? 'cónica' : r.deriv + '°'}`] : []), ...(r.comp ? [`Componente: ${r.comp.nombre}${r.comp.copic ? ` · COPIC ${r.comp.copic}` : ''}${r.comp.masa != null ? ` · ${r.comp.masa} kg` : ''}`] : []), `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
+      ...(r.bridaIni ? [`Brida en el inicio: ${r.bridaIni}`] : []), ...(r.bridaFin ? [`Brida en el final: ${r.bridaFin}`] : []), ...(r.puntos ?? []).map(q => `${q.nombre} a ${Math.round(q.d)} mm del inicio${q.e1 ? ` (e1 ${q.e1} mm)` : ''}`), ...(r.deriv ? [`Derivación ${r.deriv === 'cono' ? 'cónica' : r.deriv + '°'}`] : []), ...(r.comp ? [`Componente: ${r.comp.nombre}${r.comp.copic ? ` · COPIC ${r.comp.copic}` : ''}${r.comp.masa != null ? ` · ${r.comp.masa} kg` : ''}`] : []), `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
       ...avisos.filter(a => a.uid === uid).map(a => `⚠ ${a.texto}`)];
   };
   const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
@@ -534,10 +537,12 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
-      if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} onClose={cerrar}
+      if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} angIni={dlg.d} onClose={cerrar}
         onOk={(a, h) => { const m = dlg.k === 'codo' ? opsSil.codo(r.uid, a, h) : opsSil.derivar(r.uid, tp!, h); avisar(m ?? (dlg.k === 'codo' ? `Codo de ${a}° añadido` : 'Derivación añadida')); cerrar(); }} />; }
       if (dlg.k === 'trans') { const circ = r.forma !== 'Rectangular' && r.forma !== 'Oval'; return <TransDialog codigo={r.codigo ?? ''} deCirc={circ} onClose={cerrar} onOk={dim => { const it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: circ ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: 400, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false }; const m = opsSil.insertarComp(r.uid, it, dim.d ? { forma: 'Circular', fDiam: dim.d, eDiam: dim.d, fAncho: null, fAlto: null } : { forma: 'Rectangular', fAncho: dim.a, fAlto: dim.h, eAncho: dim.a, eAlto: dim.h, fDiam: null, eDiam: null }); avisar(m ?? 'Transición añadida'); cerrar(); }} />; }
-      if (dlg.k === 'comp') return <CompDialog key={r.uid} r={r} items={catalogoComp(r)} motivo={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar} onOk={i => { const m = insertarComp(r.uid, i); if (!m) cerrar(); return m; }} />;
+      if (dlg.k === 'comp') { const tipo = tipoBaseDeFila(r), tl = lay.get(r.uid); return <FichasDialog key={`${r.uid}|${dlg.ini ?? ''}`} r={r} tipo={tipo} dn={diamDeFila(r)} cat={catalogoComp(r)} long={tl?.long ?? r.longitud ?? 0} esRaiz={!r.padre && !r.continuaDe} tipoNombre={TIPOS.find(x => x.id === tipo)?.nombre ?? ''} iniTop={dlg.ini} motivoItem={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar}
+        onItem={i => insertarComp(r.uid, i)} onBrida={(sub, fin) => { const m = opsSil.brida(r.uid, sub, fin); if (!m) avisar(sub ? 'Brida puesta' : 'Brida quitada'); return m; }} onPunto={p => { const m = opsSil.punto(r.uid, p); if (!m) avisar(`${p.nombre} añadido a ${Math.round(p.d)} mm del inicio`); return m; }} onQuitaPunto={id => opsSil.quitaPunto(r.uid, id)}
+        onAccion={(id, ang) => { cerrar(); if (id === 'cont') ops.continuacion(r); else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo', d: ang }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' }); }} />; }
       if (dlg.k === 'partir') {
         const cont = D.find(x => x.continuaDe === r.uid), izq = r.continuaDe ? planUnir(D, lay, r.uid) : 'No hay elemento recto a la izquierda', der = cont ? planUnir(D, lay, cont.uid) : 'No hay elemento recto a la derecha';
         return <PartirDialog key={`${r.uid}|${dlg.d ?? ''}`} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} dIni={dlg.d} codigo={r.codigo ?? ''} izq={typeof izq === 'string' ? izq : null} der={typeof der === 'string' ? der : null} onClose={cerrar}
@@ -556,8 +561,8 @@ export function Editor3d() {
 }
 
 /** Giro respecto al tramo de partida (codo o derivación): solo las orientaciones de proa, popa, babor, estribor, arriba y abajo que valen desde su sentido. */
-function GiroDialog({ titulo, v, angulos, angFijo, onOk, onClose }: { titulo: string; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3) => void; onClose: () => void }) {
-  const ejes = useMemo(() => ejesGiro(v), [v]), [ang, setAng] = useState(angulos ? 90 : angFijo), [h, setH] = useState<Dir3>(() => (ejes.find(e => e.d === '-Y') ?? ejes[0]).d), a = angulos ? ang : angFijo;
+function GiroDialog({ titulo, v, angulos, angFijo, angIni, onOk, onClose }: { titulo: string; angIni?: number; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3) => void; onClose: () => void }) {
+  const ejes = useMemo(() => ejesGiro(v), [v]), [ang, setAng] = useState(angulos ? (angIni && [15, 30, 45, 60, 90].includes(angIni) ? angIni : 90) : angFijo), [h, setH] = useState<Dir3>(() => (ejes.find(e => e.d === '-Y') ?? ejes[0]).d), a = angulos ? ang : angFijo;
   const chip = (on: boolean): React.CSSProperties => ({ padding: '4px 12px', borderRadius: 14, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 13 });
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(a, h); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 420, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
@@ -580,33 +585,6 @@ function TransDialog({ codigo, deCirc, onOk, onClose }: { codigo: string; deCirc
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="trans-ok" appearance="primary" disabled={!ok} onClick={acepta}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div></div>;
 }
-/** Buscador de componentes del apartado Componentes para ponerlos al final de un tramo: familias, búsqueda por texto y solo lo que existe para su tipo de ducto y Ø. */
-function CompDialog({ r, items, motivo, onOk, onClose }: { r: DuctRow; items: CompItem[]; motivo: (i: CompItem) => string | null; onOk: (i: CompItem) => string | null; onClose: () => void }) {
-  const [q, setQ] = useState(''), [fam, setFam] = useState<string | null>(null), [k, setK] = useState(0), [err, setErr] = useState('');
-  const rec = recC(), lista = useMemo(() => filtraComp(items, q, fam).sort((a, b) => { const ra = rec.indexOf(a.clave), rb = rec.indexOf(b.clave); return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb); }), [items, q, fam]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sel = lista[Math.min(k, lista.length - 1)] ?? null, noPuede = sel ? motivo(sel) : null, acepta = (i: CompItem | null) => { if (!i) return; const m = motivo(i) ?? onOk(i); if (m) setErr(m); };
-  const fams = FAMILIAS_COMP.filter(f => items.some(i => i.familia === f.nombre)), chip = (on: boolean): React.CSSProperties => ({ padding: '2px 10px', borderRadius: 12, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 12 });
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-comp3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'ArrowDown') { e.preventDefault(); setK(Math.min(k + 1, lista.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setK(Math.max(0, k - 1)); } else if (e.key === 'Enter') { e.preventDefault(); acepta(sel); } }}>
-    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 560, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <div style={{ fontWeight: 700, marginBottom: 2 }}>Componente al final del tramo {r.codigo}</div>
-      <div style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>{r.forma ?? 'Circular'} · {items.length ? `solo lo que existe para este tipo de ducto y Ø${diamTxt(r)}` : 'sin componentes de ficha para este tipo de ducto o medida (se necesita un Ø de la serie)'}</div>
-      <input data-testid="comp-q" autoFocus placeholder="Buscar: damper, junta, tapón, reducción Ø160…" value={q} onChange={e => { setQ(e.target.value); setK(0); setErr(''); }} style={{ width: '100%', boxSizing: 'border-box', padding: '5px 8px', fontSize: 13 }} />
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
-        <span data-testid="comp-fam-todas" onMouseDown={e => e.preventDefault()} style={chip(fam === null)} onClick={() => { setFam(null); setK(0); }}>Todas</span>
-        {fams.map(f => <span key={f.id} data-testid={`comp-fam-${f.id}`} onMouseDown={e => e.preventDefault()} style={chip(fam === f.nombre)} onClick={() => { setFam(f.nombre); setK(0); }}>{f.nombre}</span>)}
-      </div>
-      <div data-testid="comp-lista" style={{ maxHeight: 230, overflow: 'auto', border: '1px solid #bbb', borderRadius: 4 }}>
-        {lista.length === 0 && <div style={{ padding: 10, color: '#777', fontSize: 13 }}>Nada coincide.</div>}
-        {lista.map((i, n) => <div key={i.clave} data-testid={`comp-item-${i.clave}`} onClick={() => setK(n)} onDoubleClick={() => acepta(i)} style={{ padding: '5px 10px', cursor: 'pointer', fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 8, background: n === Math.min(k, lista.length - 1) ? 'rgba(13,148,136,.22)' : undefined, opacity: motivo(i) ? 0.5 : 1 }}>
-          <span>{rec.includes(i.clave) ? '★ ' : ''}{i.nombre}</span><span style={{ color: '#777', fontSize: 12 }}>{i.detalle}</span></div>)}
-      </div>
-      {sel && <div data-testid="comp-detalle" style={{ fontSize: 12, margin: '8px 0 0', color: '#444' }}>{etiquetaComp({ kind: sel.kind, nombre: sel.nombre, ficha: sel.ficha }, sel.largo)}{sel.dSal != null ? ` · sale a Ø${sel.dSal}` : ''}{sel.copic ? ` · COPIC ${sel.copic}` : ''}{sel.masa != null ? ` · ${sel.masa} kg` : ''}{sel.avisos.map(a => <div key={a} style={{ color: '#b45309' }}>⚠ {a}</div>)}</div>}
-      {(err || noPuede) && <div data-testid="comp-err" style={{ color: '#c62828', fontSize: 12, marginTop: 6 }}>{err || noPuede}</div>}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 12 }}><Button data-testid="comp-ok" appearance="primary" disabled={!sel || !!noPuede} onClick={() => acepta(sel)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
-    </div>
-  </div>;
-}
-const diamTxt = (r: DuctRow) => String(r.fDiam ?? r.eDiam ?? '');
 
 /** Ventana «Dividir este elemento recto»: acción (dividir o unir), deslizador y distancias a ambos lados; por defecto, el punto medio. */
 function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto, onClose }: { long: number; dIni?: number; codigo: string; /** motivo por el que no se puede unir por la izquierda / derecha (null = se puede) */ izq: string | null; der: string | null; onDividir: (d: number) => void; onUnir: (lado: 'izq' | 'der') => void; onPunto: () => void; onClose: () => void }) {

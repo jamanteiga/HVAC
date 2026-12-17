@@ -141,6 +141,18 @@ export function Ductos3dPanel(props: Props3d) {
             else if (t.comp === 'acoplamiento') put(circ ? new THREE.CylinderGeometry(rad + 14, rad + 14, Lr * 0.8, 28, 1, true) : new THREE.BoxGeometry(dw + 28, dh + 28, Lr * 0.8), [0, 0, 0], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
             else if (t.comp === 'tapon') put(circ ? new THREE.CircleGeometry(rad + 10, 28) : new THREE.PlaneGeometry(dw + 20, dh + 20), [0, 0, Lr / 2 + 1]);
           }
+          if (!simb && (t.brIni || t.brFin || t.pts?.length) && (!lod || esSel)) {
+            // Bridas en los extremos y penetraciones / tapas / sondas a su distancia del inicio
+            const circ = t.forma === 'circ', rad = Math.max(dw, dh) / 2, mk = (col2: number, op2 = 1) => getMat(`pf|${col2}|${op2}|${ok}`, () => new THREE.MeshStandardMaterial({ color: col2, metalness: 0.3, roughness: 0.55, transparent: !ok || op2 < 1, opacity: ok ? op2 : 0.12, side: THREE.DoubleSide, depthWrite: op2 >= 1 }));
+            const at = (d: number, lp: [number, number, number], g: THREE.BufferGeometry, m: THREE.Material, eu?: THREE.Euler) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); if (eu) me.quaternion.multiply(new THREE.Quaternion().setFromEuler(eu)); me.position.copy(a).add(u.clone().multiplyScalar(d)).add(new THREE.Vector3(...lp).applyQuaternion(q)); grupo.add(me); };
+            const brida = (d: number) => at(d, [0, 0, 0], circ ? new THREE.CylinderGeometry(rad + 30, rad + 30, 14, 32) : new THREE.BoxGeometry(dw + 60, dh + 60, 14), mk(0x334155), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+            if (t.brIni) brida(8); if (t.brFin) brida(L - 8);
+            for (const p of t.pts ?? []) {
+              if (p.cat === 'pen') { const sz = Math.max(dw, dh) + 500; at(p.d, [0, 0, 0], new THREE.BoxGeometry(sz, sz, 6), mk(0x92400e, 0.45)); at(p.d, [0, 0, 0], circ ? new THREE.CylinderGeometry(rad + 18, rad + 18, 60, 28, 1, true) : new THREE.BoxGeometry(dw + 36, dh + 36, 60), mk(0x92400e), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
+              else if (p.cat === 'tapa') at(p.d, [0, dh / 2 + 16, 0], new THREE.BoxGeometry(Math.min(260, dw * 0.8 + 80), 32, 160), mk(0x2563eb));
+              else at(p.d, [0, dh / 2 + 75, 0], new THREE.CylinderGeometry(7, 7, 150, 10), mk(0x16a34a));
+            }
+          }
           if (P.aislante && mv !== 'alambrico' && !simb && ok) { const ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 80, dh + 80, 40, seg), getMat('aisl', () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); }
         }
         if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }

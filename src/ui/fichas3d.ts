@@ -1,0 +1,67 @@
+import { SECCIONES } from './seccionesM6';
+import { compatFicha, TIPOS } from '../engine/compat';
+import type { TipoId } from '../engine/compat';
+import type { CompItem } from '../engine/ductos3dComp';
+
+/** Apartados de «Componentes» que son documentación (notas, series, búsquedas, montajes, materiales) y no una pieza que se coloque. */
+const EXCLUIDAS = new Set(['notasGen', 'seriesDN', 'busquedaDN', 'montajeLinea', 'corteTramos', 'conjunto', 'conjMontaje', 'montaje3d', 'soportes', 'sopTipos', 'sopReglas', 'dmpMontaje', 'vmMat', 'jfMat', 'jnMat', 'matNoCom', 'portada']);
+export type AccionNodo = 'cont' | 'codo' | 'd45' | 'd90' | 'dcono' | 'trans';
+/** Cómo se coloca una ficha en el nodo. */
+export type Colocacion =
+  | { t: 'linea'; patrones: string[] }                // pieza en línea con la longitud de su ficha (catálogo por tipo de ducto y Ø)
+  | { t: 'generica'; largo: number }                  // pieza en línea cuya ficha no da longitud: orientativa y editable
+  | { t: 'brida' }                                    // marca en el nodo
+  | { t: 'punto'; cat: 'pen' | 'tapa' | 'sonda' }      // a una distancia del inicio del tramo
+  | { t: 'accion'; id: AccionNodo; ang?: number };    // se coloca con la operación del nodo (codo, derivación, transición, continuación)
+
+const LINEA: Record<string, string[]> = {
+  dmpReg: ['damper:reg'], dmpEst: ['damper:est'], dmpAnti: ['damper:anti'], dmpRegAis: ['damper:regAis'], dmpEstAis: ['damper:estAis'], dmpAntiAis: ['damper:antiAis'],
+  vmValvula: ['valvula'], jnFlex: ['junta'], jnMacho: ['junta'], jnHembra: ['junta'], jfCirc: ['juntaFlex'], jfRect: ['juntaFlex'], jfEstCirc: ['juntaFlex'], jfEstRect: ['juntaFlex'],
+  acoplamiento: ['acop', 'acop:hembra'], acopHembra: ['acop:hembra'], taponM: ['tapon:macho'], taponH: ['tapon:hembra'], redHH: ['red:hh:*'], reducciones: ['red:nwt:*'],
+};
+const CODOS: Record<string, number> = { cAis15: 15, cAis30: 30, cAis45: 45, cAis60: 60, cAis90: 90, ce3: 60, ce4: 90, cSold45: 45, cSold90: 90 };
+export const BRIDAS: Record<string, { tipos: TipoId[]; corto: string }> = {
+  brCirc1: { tipos: ['espiro', 'espiroAis'], corto: 'circular tipo 1' }, brCirc2: { tipos: ['estanco'], corto: 'circular tipo 2' }, brCirc4: { tipos: ['espiro', 'espiroAis'], corto: 'circular tipo 4' },
+  brRect1: { tipos: ['rect'], corto: 'rectangular tipo 1' }, brRect2: { tipos: ['rectEst'], corto: 'rectangular tipo 2' }, brRect3: { tipos: ['rect', 'rectEst'], corto: 'rectangular tipo 3' },
+  brRect4: { tipos: ['rect'], corto: 'rectangular tipo 4' }, brRect6: { tipos: ['rect', 'rectEst'], corto: 'rectangular tipo 6' },
+};
+const PUNTO_TOP: Record<string, 'pen' | 'tapa' | 'sonda'> = { penetraciones: 'pen', penCF: 'pen', pasamuros: 'pen', tapas: 'tapa', sondas: 'sonda' };
+const LARGO_ORIENT = 300;
+
+export interface NodoFicha { sub: string; titulo: string; num: string; top: string; hijos: NodoFicha[]; col: Colocacion | null }
+export function colocacionDe(sub: string, top: string): Colocacion | null {
+  if (EXCLUIDAS.has(sub)) return null;
+  if (BRIDAS[sub]) return { t: 'brida' };
+  if (LINEA[sub]) return { t: 'linea', patrones: LINEA[sub] };
+  if (PUNTO_TOP[top]) return { t: 'punto', cat: PUNTO_TOP[top] };
+  if (top === 'codos') return { t: 'accion', id: 'codo', ang: CODOS[sub] };
+  if (top === 'derivaciones') return { t: 'accion', id: sub === 'deriv45' ? 'd45' : sub === 'derivCon' ? 'dcono' : 'd90' };
+  if (top === 'transiciones') return { t: 'accion', id: 'trans' };
+  if (top === 'conductos') return { t: 'accion', id: 'cont' };
+  return { t: 'generica', largo: LARGO_ORIENT };
+}
+/** Árbol del apartado «Componentes» (el del menú), sin las páginas de documentación. */
+export function arbolFichas(): NodoFicha[] {
+  const tops: NodoFicha[] = [];
+  for (const x of SECCIONES) {
+    if (x.nivel === 0) { if (!EXCLUIDAS.has(x.sub) || x.conHijos) tops.push({ sub: x.sub, titulo: x.titulo, num: x.num, top: x.sub, hijos: [], col: x.conHijos ? null : colocacionDe(x.sub, x.sub) }); }
+    else { const t = tops[tops.length - 1]; if (t && !EXCLUIDAS.has(x.sub)) t.hijos.push({ sub: x.sub, titulo: x.titulo, num: x.num, top: t.sub, hijos: [], col: colocacionDe(x.sub, t.sub) }); }
+  }
+  return tops.filter(t => t.hijos.length || t.col);
+}
+const casa = (c: string, p: string) => (p.endsWith(':*') ? c.startsWith(p.slice(0, -1)) : c === p);
+/** Piezas del catálogo (por tipo de ducto y Ø) que corresponden a una ficha en línea. */
+export const itemsDeFicha = (col: Extract<Colocacion, { t: 'linea' }>, cat: CompItem[]) => cat.filter(i => col.patrones.some(p => casa(i.clave, p)));
+export interface EstadoFicha { ok: boolean; motivo: string | null; aviso: string | null }
+/** ¿Se puede colocar esta ficha en el tramo (tipo de ducto y Ø)? Usa la matriz de compatibilidad del apartado «Componentes». */
+export function estadoFicha(n: NodoFicha, tipo: TipoId, dn: number | null, cat: CompItem[]): EstadoFicha {
+  const col = n.col; if (!col) return { ok: false, motivo: null, aviso: null };
+  const nombreTipo = TIPOS.find(t => t.id === tipo)?.nombre.toLowerCase() ?? '';
+  if (col.t === 'brida') return BRIDAS[n.sub].tipos.includes(tipo) ? { ok: true, motivo: null, aviso: null } : { ok: false, motivo: `Esta brida no es para ${nombreTipo}`, aviso: null };
+  if (col.t === 'linea') return itemsDeFicha(col, cat).length ? { ok: true, motivo: null, aviso: null } : { ok: false, motivo: `No existe para ${nombreTipo}${dn ? ` o Ø${dn}` : ''}`, aviso: null };
+  const c = compatFicha(n.top, tipo, dn); if (!c) return { ok: true, motivo: null, aviso: null };
+  if (c.estado === 'no' || c.estado === 'sinDN') return { ok: false, motivo: c.texto, aviso: null };
+  return { ok: true, motivo: null, aviso: c.estado === 'parcial' ? `Cobertura parcial: ${c.texto}` : null };
+}
+/** Pieza genérica en línea para una ficha cuya longitud no sale de la ficha. */
+export const itemGenerico = (n: NodoFicha, largo: number): CompItem => ({ clave: `gen:${n.sub}`, kind: 'generico', familia: n.top, nombre: n.titulo, detalle: 'longitud orientativa', largo, dSal: null, ficha: n.top, copic: '', masa: null, avisos: [], cierra: false });

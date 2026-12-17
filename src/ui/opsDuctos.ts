@@ -1,6 +1,6 @@
 import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
-import type { DuctRow, Dir3 } from '../engine/types';
+import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
@@ -87,7 +87,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const lay = layout3d(D), t = lay.get(uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
     const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza';
     const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, st = useStore.getState(), d = it.dSal ?? fDiam ?? eDiam ?? null;
-    st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa }, ...extra });
+    st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa, sub: it.clave.startsWith('gen:') ? it.clave.slice(4) : undefined, orient: it.kind === 'generico' ? true : undefined }, ...extra });
     if (terminal || termCuello) st.update(C, uid, { terminal: undefined, termCuello: undefined });
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
     st.setSelected(C, n.uid); return null;
@@ -110,6 +110,18 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
     useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
   };
+  /** Brida en el final (o en el inicio, solo de una línea principal) del tramo; sub = null la quita. */
+  const brida = (uid: string, sub: string | null, fin = true): string | null => {
+    const r = filas().find(x => x.uid === uid); if (!r) return 'No existe el tramo'; if (!fin && (r.padre || r.continuaDe)) return 'Solo una línea principal tiene brida en el inicio';
+    useStore.getState().update(C, uid, fin ? { bridaFin: sub ?? undefined } : { bridaIni: sub ?? undefined }); return null;
+  };
+  /** Añade una penetración, tapa o sonda a d mm del inicio del tramo. */
+  const punto = (uid: string, p: Omit<PuntoFicha, 'id'>): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    if (!(p.d >= 0 && p.d <= t.long)) return `La distancia debe estar entre 0 y ${Math.round(t.long)} mm`;
+    useStore.getState().update(C, uid, { puntos: [...(r.puntos ?? []), { ...p, id: `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}` }] }); return null;
+  };
+  const quitaPunto = (uid: string, id: string) => { const r = filas().find(x => x.uid === uid); if (r) useStore.getState().update(C, uid, { puntos: (r.puntos ?? []).filter(q => q.id !== id) }); };
   /** Une el tramo con su continuación (o con su origen, si es continuación). Devuelve el motivo si no se puede. */
   const unir = (uid: string): string | null => {
     const D = filas(), lay = layout3d(D), pl = planUnir(D, lay, uid); if (typeof pl === 'string') return pl;
@@ -122,5 +134,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, derivar };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, derivar, brida, punto, quitaPunto };
 }

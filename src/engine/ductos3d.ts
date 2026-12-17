@@ -37,7 +37,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number }[]; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -65,7 +65,7 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
-    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind };
+    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind, brIni: r.bridaIni, brFin: r.bridaFin, pts: r.puntos?.map(q => ({ id: q.id, cat: q.cat, d: q.d })) };
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;

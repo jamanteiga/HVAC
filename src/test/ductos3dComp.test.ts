@@ -91,8 +91,33 @@ describe('Ductos 3D · rueda de inserción', () => {
     expect(ori.sec.find(s => s.label === 'Estribor')!.ang).toBe(0); expect(ori.sec.find(s => s.label === 'Proa')!.ang).toBe(90); expect(ori.sec.find(s => s.label === 'Babor')!.ang).toBe(180);
     expect(ori.sec.find(s => s.label === 'Proa')!.motivo).toMatch(/misma línea/); expect(ori.sec.find(s => s.label === 'Babor')!.motivo).toBeNull();
     expect(ori.sec.find(s => s.label === 'Arriba')!.accion).toEqual({ id: 'codo', ang: 45, hacia: '+Z' });
-    expect(raiz.sec[2].hijos!.sec.map(s => s.id)).toEqual(['comp', 'rec-valvula']);
+    expect(raiz.sec[2].hijos!.sec.map(s => s.id)).toEqual(['comp', 'brida', 'pen', 'rec-valvula']);
     const rect = [fila({ uid: 'a', id: 1, forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[], l2 = layout3d(rect);
     const r2 = arbolRueda(opcionesNodo(rect, l2, 'a'), [], l2.get('a')!.v); expect(r2.sec[1].hijos!.sec.filter(s => s.motivo).map(s => s.id)).toEqual(['d45', 'd90', 'dcono']);
+  });
+});
+describe('Ductos 3D · fichas del apartado Componentes en el nodo', () => {
+  it('el árbol deja fuera la documentación y asigna cada ficha a su colocación', async () => {
+    const { arbolFichas, colocacionDe, estadoFicha, itemsDeFicha } = await import('../ui/fichas3d');
+    const A = arbolFichas(), subs = new Set(A.flatMap(t => [t.sub, ...t.hijos.map(h => h.sub)]));
+    for (const x of ['notasGen', 'seriesDN', 'busquedaDN', 'montajeLinea', 'montaje3d', 'soportes']) expect(subs.has(x)).toBe(false);
+    for (const x of ['dmpReg', 'brCirc1', 'pT2', 'cAis45', 'deriv45', 'transCirc', 'taponM', 'vmValvula', 'tapaRapida']) expect(subs.has(x)).toBe(true);
+    expect(colocacionDe('brCirc1', 'bridas')).toEqual({ t: 'brida' }); expect(colocacionDe('pT2', 'penetraciones')).toEqual({ t: 'punto', cat: 'pen' }); expect(colocacionDe('tapaRapida', 'tapas')).toEqual({ t: 'punto', cat: 'tapa' });
+    expect(colocacionDe('cAis45', 'codos')).toEqual({ t: 'accion', id: 'codo', ang: 45 }); expect(colocacionDe('deriv45', 'derivaciones')).toEqual({ t: 'accion', id: 'd45' }); expect(colocacionDe('koolair', 'terminales')).toEqual({ t: 'generica', largo: 300 });
+    const n = (sub: string) => A.flatMap(t => [t, ...t.hijos]).find(x => x.sub === sub)!, cat = catalogoComp(fila({ uid: 'a' }));
+    expect(estadoFicha(n('brCirc1'), 'espiro', 200, cat).ok).toBe(true); expect(estadoFicha(n('brCirc2'), 'espiro', 200, cat).motivo).toMatch(/no es para/); expect(estadoFicha(n('brRect1'), 'espiro', 200, cat).ok).toBe(false);
+    expect(estadoFicha(n('dmpReg'), 'espiro', 200, cat).ok).toBe(true); expect(estadoFicha(n('dmpRegAis'), 'espiro', 200, cat).ok).toBe(false);
+    const col = colocacionDe('redHH', 'reduccionesP') as { t: 'linea'; patrones: string[] }; expect(itemsDeFicha(col, catalogoComp(fila({ uid: 'a', forma: 'Circular-espiro' }))).length).toBe(0);
+  });
+  it('brida, puntos y pieza genérica se guardan en el tramo', async () => {
+    const { arbolFichas, itemGenerico } = await import('../ui/fichas3d');
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0 })] as DuctRow[]);
+    const ops = crearOps('ducts3d', () => {}), get = () => (useStore.getState().project.ducts3d as DuctRow[]);
+    expect(ops.brida('a', 'brCirc1', true)).toBeNull(); expect(ops.brida('a', 'brCirc1', false)).toBeNull(); expect(get()[0].bridaFin).toBe('brCirc1');
+    expect(ops.punto('a', { cat: 'pen', sub: 'pT2', nombre: 'Penetración tipo 2', d: 1000, e1: 8 })).toBeNull(); expect(ops.punto('a', { cat: 'tapa', sub: 'x', nombre: 'Tapa', d: 5000 })).toMatch(/entre 0 y 2000/);
+    const id = get()[0].puntos![0].id; ops.quitaPunto('a', id); expect(get()[0].puntos).toEqual([]); ops.brida('a', null, true); expect(get()[0].bridaFin).toBeUndefined();
+    const koo = arbolFichas().flatMap(t => [t, ...t.hijos]).find(x => x.sub === 'koolair')!; expect(ops.insertarComp('a', itemGenerico(koo, 450))).toBeNull();
+    const g = get().find(x => x.comp)!; expect(g.longitud).toBe(450); expect(g.comp).toMatchObject({ kind: 'generico', sub: 'koolair', orient: true });
+    const lay = layout3d(get()); expect(lay.get('a')!.brFin).toBeUndefined(); expect(lay.get(g.uid)!.comp).toBe('generico');
   });
 });

@@ -9,13 +9,13 @@ import { tipoBaseDeFila } from './componentesLinea';
  * Reutiliza la matriz de compatibilidad y la validación de «Montaje de una línea completa».
  */
 export interface CompItem {
-  clave: string; kind: KindEl; familia: string; nombre: string; detalle: string;
+  clave: string; kind: KindEl | 'generico'; familia: string; nombre: string; detalle: string;
   /** longitud de la pieza en la línea (mm) */ largo: number;
   /** Ø de salida si la pieza cambia de diámetro (reducciones) */ dSal: number | null;
   ficha: string; copic: string; masa: number | null; avisos: string[]; cierra: boolean;
 }
 /** Dato que se guarda en la fila: lo justo para dibujarla, listarla y volver a su ficha. */
-export interface CompFila { kind: KindEl; nombre: string; ficha: string; copic?: string; masa?: number | null }
+export interface CompFila { kind: KindEl | 'generico'; nombre: string; ficha: string; copic?: string; masa?: number | null }
 
 export const FAMILIAS_COMP: { id: string; nombre: string; kinds: KindEl[] }[] = [
   { id: 'dampers', nombre: 'Dampers', kinds: ['damper'] }, { id: 'valvulas', nombre: 'Válvulas de mariposa', kinds: ['valvula'] },

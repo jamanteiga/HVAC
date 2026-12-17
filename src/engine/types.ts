@@ -66,12 +66,16 @@ export interface DuctRow {
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire
   /** Ductos 3D: notas de revisión ancladas al tramo (t = posición 0…1 entre su inicio y su final) */ notas?: { id: string; t: number; texto: string; estado: 'abierta' | 'resuelta'; fecha: string }[];
   espesor3d?: number;                           // Ductos 3D: espesor de chapa (mm) para dibujar el conducto hueco; en espiro lo da el diámetro
+  bridaIni?: string; bridaFin?: string;        // Ductos 3D: brida en el inicio (solo línea principal) y en el final del tramo (id de la ficha: brCirc1, brRect2…)
+  puntos?: PuntoFicha[];                       // Ductos 3D: penetraciones, tapas de acceso y sondas a una distancia del inicio del tramo
   deriv?: '45' | '90' | 'cono';                // Ductos 3D: el ramal sale con una derivación comercial (45°, 90° o cónica)
-  comp?: { kind: string; nombre: string; ficha: string; copic?: string; masa?: number | null }; // Ductos 3D: la fila es un componente del apartado Componentes (damper, válvula, junta, reducción, tapón…) con la longitud de su ficha
+  comp?: { kind: string; nombre: string; ficha: string; copic?: string; masa?: number | null; /** apartado de la ficha (dmpReg, jnFlex…) */ sub?: string; /** la longitud no sale de la ficha: es orientativa y editable */ orient?: boolean }; // Ductos 3D: la fila es un componente del apartado Componentes (damper, válvula, junta, reducción, tapón…) con la longitud de su ficha
   dirV?: [number, number, number] | null;       // Ductos 3D: sentido libre (vector unitario); si existe, manda sobre `dir`, que guarda el eje más cercano
   dir?: Dir3;                                   // Ductos 3D: sentido del tramo desde su origen (proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z)
   x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }
+/** Penetración, tapa de acceso o sonda situada a `d` mm del inicio del tramo; e1 = espesor de la estructura que atraviesa (penetraciones). */
+export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; sub: string; nombre: string; d: number; e1?: number | null }
 export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural';
 export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 

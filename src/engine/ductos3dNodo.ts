@@ -52,6 +52,8 @@ export function opcionesNodo(D: DuctRow[], lay: Map<string, Tramo3d>, uid: strin
   add('Derivar', 'd45', 'Derivación a 45°', soloCirc ?? espiro, 'espirotubo, ramal a 45°');
   add('Derivar', 'd90', 'Derivación a 90°', soloCirc ?? espiro, 'ramal a 90°');
   add('Derivar', 'dcono', 'Derivación cónica', soloCirc ?? espiro, 'ramal a 90° con cono');
+  add('Equipar', 'brida', 'Brida…', null, 'marca en el nodo');
+  add('Equipar', 'pen', 'Penetración / tapa / sonda…', null, 'a una distancia del inicio');
   add('Equipar', 'comp', 'Componentes…', cat.length ? null : 'No hay componentes de ficha para este tipo de ducto o Ø', `${disp.length} disponibles`);
   return out;
 }
@@ -81,7 +83,7 @@ export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: st
   const der = (id: 'd45' | 'd90' | 'dcono', label: string): Omit<SecRueda, 'ang' | 'w'> => ({ id, label, sub: op(id).detalle, motivo: op(id).motivo, hijos: orientaciones(v, `${label} hacia…`, h => ({ id, hacia: h }), op(id).motivo) });
   const seguir = ring('Seguir', [hoja('cont', 'Continuación'), { id: 'codo', label: 'Codo', sub: '15°–90°', motivo: op('codo').motivo, hijos: angulos }, hoja('trans', 'Transición', corto(op('trans').nombre).replace('Transición ', ''))]);
   const derivar = ring('Derivar', [hoja('ramal', 'Ramal'), hoja('te', 'Te', 'bifurcación'), hoja('cruz', 'Cruz', 'trifurcación'), der('d45', 'Deriv. 45°'), der('d90', 'Deriv. 90°'), der('dcono', 'Deriv. cónica')]);
-  const equipar = ring('Equipar', [hoja('comp', 'Componentes', op('comp').detalle), ...recientes.slice(0, 3).map(r => ({ id: `rec-${r.clave}`, label: r.nombre.length > 20 ? r.nombre.slice(0, 19) + '…' : r.nombre, sub: 'reciente', motivo: r.motivo, accion: { id: 'rec', clave: r.clave } }))]);
+  const equipar = ring('Equipar', [hoja('comp', 'Componentes', op('comp').detalle), hoja('brida', 'Brida', 'marca en el nodo'), hoja('pen', 'Penetración', 'tapa · sonda'), ...recientes.slice(0, 2).map(r => ({ id: `rec-${r.clave}`, label: r.nombre.length > 20 ? r.nombre.slice(0, 19) + '…' : r.nombre, sub: 'reciente', motivo: r.motivo, accion: { id: 'rec', clave: r.clave } }))]);
   const grupo = (id: string, nivel: NivelRueda): Omit<SecRueda, 'ang' | 'w'> => ({ id, label: nivel.titulo, motivo: nivel.sec.every(s => s.motivo) ? (nivel.sec.find(s => s.motivo)?.motivo ?? 'Sin opciones aquí') : null, hijos: nivel });
   return ring('Insertar aquí', [grupo('g-seguir', seguir), grupo('g-derivar', derivar), grupo('g-equipar', equipar)]);
 }
