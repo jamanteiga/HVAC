@@ -5,6 +5,7 @@ import { useNav } from '../nav';
 import { COMPONENTES, TIPOS, KINDS, disponibles, validarLinea, bomLinea, dimTxt, tipoEfectivo, parseDim, type TipoId, type KindEl, type ElLinea } from '../engine/compat';
 import { escenaLinea } from '../engine/escena3d_b';
 import { SECCIONES } from './seccionesM6';
+import { numVista } from './numVista';
 import { AsistenteConjunto } from './AsistenteConjunto';
 import { C, Fila3D, cell, fmt } from './m6common';
 import { exportBomExcel } from '../io/exportLazy';
@@ -17,7 +18,7 @@ const inp: React.CSSProperties = { padding: '3px 6px', border: '1px solid #999',
 function IrFicha({ sub }: { sub: string }) {
   const ir = useNav(x => x.setModule), f = ficha(sub);
   if (!f) return null;
-  return <Button size="small" appearance="subtle" onClick={() => ir(f.num)} title="Abre la ficha en el módulo 6">{`Ficha ${f.num}`}</Button>;
+  return <Button size="small" appearance="subtle" onClick={() => ir(f.num)} title="Abre la ficha en el módulo 7">{`Ficha ${numVista(f.num)}`}</Button>;
 }
 
 /** Búsqueda inversa: qué componentes existen (o faltan) para un tipo de ducto y un ØDN. */

@@ -4,6 +4,7 @@ import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface
 import { useStore } from '../store';
 import { clavesDeFicha } from '../calcState';
 import { getAutor } from '../io/edicion';
+import { numVista } from './numVista';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const limpia = (s: string, vacio: string) => (s.trim().replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || vacio);
@@ -47,7 +48,7 @@ export function CasoJson({ sub, num, titulo }: { sub: string; num: string; titul
         const j = JSON.parse(await f.text()); if (j?.tipo !== 'HVAC-caso' || typeof j.entradas !== 'object') throw new Error('No es un caso HVAC.');
         const { huella, ...cuerpo } = j; const ok = huella === await hash(estable(cuerpo));
         const otra = j.ficha?.sub !== sub;
-        if (!window.confirm(`${otra ? `Este caso es de la ficha ${j.ficha?.num} · ${j.ficha?.titulo}, no de la actual.\n` : ''}${ok ? '' : 'ATENCIÓN: el archivo ha sido modificado después de guardarse.\n'}Bloque: ${j.bloque || '—'} · Línea: ${j.linea || '—'} · Comp.: ${j.componente || '—'} · Plancha: ${j.plancha || '—'} · ${String(j.fecha).slice(0, 16).replace('T', ' ')}\n\n¿Cargar estos datos sustituyendo los de la ficha?`)) return;
+        if (!window.confirm(`${otra ? `Este caso es de la ficha ${numVista(j.ficha?.num ?? '')} · ${j.ficha?.titulo}, no de la actual.\n` : ''}${ok ? '' : 'ATENCIÓN: el archivo ha sido modificado después de guardarse.\n'}Bloque: ${j.bloque || '—'} · Línea: ${j.linea || '—'} · Comp.: ${j.componente || '—'} · Plancha: ${j.plancha || '—'} · ${String(j.fecha).slice(0, 16).replace('T', ' ')}\n\n¿Cargar estos datos sustituyendo los de la ficha?`)) return;
         useStore.setState(s => ({ project: { ...s.project, calc: { ...s.project.calc, ...j.entradas }, updatedAt: Date.now() } }));
       } catch (e: any) { window.alert(e?.message || 'No se pudo leer el caso.'); }
     };

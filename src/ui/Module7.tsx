@@ -1,5 +1,6 @@
 import React from 'react';
 import { CasoJson } from './CasoJson';
+import { numVista } from './numVista';
 import { fijarFicha } from '../calcState';
 import { FigEstr } from './m7_figestr';
 import { Card, Input, Text, Title3 } from '@fluentui/react-components';
@@ -47,7 +48,7 @@ function Portada7({ ir }: { ir: (n: string) => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} />
-      <Card style={{ flexShrink: 0 }}><Title3>7 · Penetración estructural</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen, en las fichas o en el menú de la izquierda).</Text></Card>
+      <Card style={{ flexShrink: 0 }}><Title3>8 · Penetración estructural</Title3><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen, en las fichas o en el menú de la izquierda).</Text></Card>
       <div data-testid="portada7" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12 }}>
         {M7_SUBS.map(([n, ti]) => (
           <Card key={n} role="button" tabIndex={0} data-testid={`portada-${n}`} onClick={() => ir(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') ir(n); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
@@ -56,7 +57,7 @@ function Portada7({ ir }: { ir: (n: string) => void }) {
                 ? <div style={{ width: '100%', pointerEvents: 'none' }}><FigEstr cfg="pasos" e="10" pasos={[{ a: 120, b: 120, r: 0, circ: true, na: 'D', nb: 'D' }, { a: 200, b: 200, r: 0, circ: true, na: 'D', nb: 'D' }]} d={90} dTxt="d ≥ dp" proy={false} mal={false} prop={null} latente={false} hayRestaurar={false} onAdaptar={() => {}} onRestaurar={() => {}} /></div>
                 : <img loading="lazy" decoding="async" src={`./img/${PORTADA[n][0]}.png`} alt={ti} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />}
             </div>
-            <Text weight="semibold" size={400}>{`${n} · ${ti}`}</Text>
+            <Text weight="semibold" size={400}>{`${numVista(n)} · ${ti}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{PORTADA[n][1]}</Text>
           </Card>
         ))}
@@ -73,18 +74,18 @@ export function Module7({ sub = '7.1' }: { sub?: string }) {
   fijarFicha(s);
   const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
   return (
-    <TituloCtx.Provider value={`${s} · ${tit}`}>
+    <TituloCtx.Provider value={`${numVista(s)} · ${tit}`}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
         <Buscador ir={ir} />
         <Card style={{ flexShrink: 0 }}>
           <nav aria-label="Ruta" data-testid="migas7" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
-            <button type="button" style={enlace} title="Ir a la portada del 7" onClick={() => ir('7')}>7 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
-            <Title3 aria-current="page">{s} · {tit}</Title3>
+            <button type="button" style={enlace} title="Ir a la portada del 7" onClick={() => ir('7')}>8 · Penetración estructural</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span>
+            <Title3 aria-current="page">{numVista(s)} · {tit}</Title3>
             <span className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><CasoJson sub={s} num={s} titulo={tit} /></span>
           </nav>
           <div className="no-print" data-testid="apartados7" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
             <Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Apartados:</Text>
-            {M7_SUBS.map(([n, ti]) => <button key={n} type="button" data-testid={`ap7-${n}`} title={ti} aria-current={n === s ? 'page' : undefined} onClick={() => ir(n)} style={chip(n === s)}>{`${n} · ${ti.length > 38 ? ti.slice(0, 36) + '…' : ti}`}</button>)}
+            {M7_SUBS.map(([n, ti]) => <button key={n} type="button" data-testid={`ap7-${n}`} title={ti} aria-current={n === s ? 'page' : undefined} onClick={() => ir(n)} style={chip(n === s)}>{`${numVista(n)} · ${ti.length > 38 ? ti.slice(0, 36) + '…' : ti}`}</button>)}
           </div>
           <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: resultado. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>
         </Card>

@@ -12,6 +12,7 @@ import { plenumMBB, TERM_ILKNF, TERM_ILRNU, TERM_ESNU } from '../engine/componen
 import { CasoJson } from './CasoJson';
 import { fijarFicha } from '../calcState';
 import { SECCIONES, buscarSecciones, type SubM6 } from './seccionesM6';
+import { numVista } from './numVista';
 import { UnaPagina, C, CODOS_DET, T, TituloCtx, cell, cellT, field, fmt, pn } from './m6common';
 export { SECCIONES };
 export type { SubM6 };
@@ -265,7 +266,7 @@ function SeriesDN({ ir }: { ir?: (num: string) => void }) {
       <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
         <thead><tr><th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, minWidth: 280 }}>Componente (clic: abrir ficha)</th>{cols.map(c => <th key={c} style={th}>{c}</th>)}</tr></thead>
         <tbody>{SERIES_DN.map(x => { const sec = SECCIONES.find(y => y.sub === x.sub)!; return (
-          <tr key={x.sub}><td style={{ ...cellT, position: 'sticky', left: 0, cursor: 'pointer', fontWeight: 600 }} onClick={() => ir?.(sec.num)}>{`${sec.num} · ${x.nom}`}</td>{cols.map(c => <td key={c} style={{ ...cellT, textAlign: 'center', padding: '2px 4px', background: x.dn.includes(c) ? C.out : '#fff' }}>{x.dn.includes(c) ? '●' : ''}</td>)}</tr>); })}</tbody>
+          <tr key={x.sub}><td style={{ ...cellT, position: 'sticky', left: 0, cursor: 'pointer', fontWeight: 600 }} onClick={() => ir?.(sec.num)}>{`${numVista(sec.num)} · ${x.nom}`}</td>{cols.map(c => <td key={c} style={{ ...cellT, textAlign: 'center', padding: '2px 4px', background: x.dn.includes(c) ? C.out : '#fff' }}>{x.dn.includes(c) ? '●' : ''}</td>)}</tr>); })}</tbody>
       </table>
       <div style={{ padding: 8, fontSize: 13, color: '#333', background: '#fff' }}>Las series se leen de las mismas tablas que usan las fichas. Las diferencias (p. ej. 90 y 150 en el ducto estanco, 150 y 175 en los codos soldables, 355 y 400 en el acero) proceden de las hojas del plano, no de la aplicación. Un diámetro sin punto en una fila no existe en la tabla de ese componente.</div>
     </Card>
@@ -292,7 +293,7 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
               {(RENDER3D[x.sub] || IMG_PORTADA[x.sub] || IMG_HIJO[x.sub]) ? <img loading="lazy" decoding="async" src={RENDER3D[x.sub] ? `./img/t3d/${RENDER3D[x.sub]}.png` : `./img/t/${IMG_PORTADA[x.sub] ?? IMG_HIJO[x.sub]}.png`} alt={x.titulo} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <Text size={600} weight="bold" style={{ color: '#555' }}>{x.sub === 'conjunto' ? 'Σ kg' : x.sub === 'seriesDN' ? 'Ø DN' : '41A · 41B'}</Text>}
               </Giro3D>
             </div>
-            <Text weight="semibold" size={400}>{`${x.num} · ${x.titulo}`}</Text>
+            <Text weight="semibold" size={400}>{`${numVista(x.num)} · ${x.titulo}`}</Text>
             <Text size={200} style={{ color: 'var(--subtle)' }}>{n ? `${n} subapartado${n > 1 ? 's' : ''}` : 'Ficha de cálculo'}</Text>
           </Card>
         );
@@ -340,7 +341,7 @@ function Buscador({ ir }: { ir?: (num: string) => void }) {
           </div>}
           {res.length === 0 && !(med && med.res.length) ? <div style={{ padding: 8, color: '#666' }}>Sin resultados.</div> : res.map(x => (
             <div key={x.num} role="button" data-testid={`bus-${x.num}`} onClick={() => ver(x.num)} style={{ padding: '6px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', paddingLeft: 10 + x.nivel * 14 }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#e8f1fb')} onMouseLeave={e => (e.currentTarget.style.background = '')}><b>{x.num}</b> · {x.titulo}</div>
+              onMouseEnter={e => (e.currentTarget.style.background = '#e8f1fb')} onMouseLeave={e => (e.currentTarget.style.background = '')}><b>{numVista(x.num)}</b> · {x.titulo}</div>
           ))}
         </div>
       )}
@@ -352,12 +353,12 @@ function Buscador({ ir }: { ir?: (num: string) => void }) {
 function Migas({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const me = SECCIONES.find(x => x.sub === sub)!;
   const cadena: { num: string; texto: string }[] = [{ num: '6', texto: '6 · Componentes' }];
-  if (me.padre) { const pa = SECCIONES.find(x => x.num === me.padre)!; cadena.push({ num: pa.num, texto: `${pa.num} · ${pa.titulo}` }); }
+  if (me.padre) { const pa = SECCIONES.find(x => x.num === me.padre)!; cadena.push({ num: pa.num, texto: `${numVista(pa.num)} · ${pa.titulo}` }); }
   const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
   return (
     <nav aria-label="Ruta" data-testid="migas6" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', minWidth: 0 }}>
       {cadena.map(c => <React.Fragment key={c.num}><button type="button" style={enlace} title="Ir a este nivel" onClick={() => ir?.(c.num)}>{c.texto}</button><span aria-hidden style={{ color: 'var(--subtle)', fontSize: 18 }}>›</span></React.Fragment>)}
-      <Title3 aria-current="page">{`${me.num} · ${me.titulo}`}</Title3>
+      <Title3 aria-current="page">{`${numVista(me.num)} · ${me.titulo}`}</Title3>
     </nav>
   );
 }
@@ -377,7 +378,7 @@ function ImprimirVarias({ onImprimir }: { onImprimir: (subs: SubM6[]) => void })
           <b>Imprimir varias fichas</b>
           <Input size="small" placeholder="Filtrar por número o título…" value={f} onChange={(_, d) => setF(d.value)} data-testid="imprimir-filtro" />
           <div style={{ overflow: 'auto', border: '1px solid #ccc', borderRadius: 4, flex: 1 }}>
-            {lista.map(x => <label key={x.sub} style={{ display: 'block', padding: '3px 8px', paddingLeft: 8 + x.nivel * 14, fontSize: 13, cursor: 'pointer' }}><input type="checkbox" checked={sel.has(x.sub)} onChange={() => alt(x.sub)} /> <b>{x.num}</b> · {x.titulo}</label>)}
+            {lista.map(x => <label key={x.sub} style={{ display: 'block', padding: '3px 8px', paddingLeft: 8 + x.nivel * 14, fontSize: 13, cursor: 'pointer' }}><input type="checkbox" checked={sel.has(x.sub)} onChange={() => alt(x.sub)} /> <b>{numVista(x.num)}</b> · {x.titulo}</label>)}
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Text size={200}>{`${sel.size} ficha(s) seleccionada(s). Por defecto, tus favoritos.`}</Text>
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}><Button size="small" onClick={() => setAbierto(false)}>Cancelar</Button><Button size="small" appearance="primary" disabled={!sel.size} data-testid="imprimir-varias-ok" onClick={() => { setAbierto(false); onImprimir(SECCIONES.filter(x => sel.has(x.sub)).map(x => x.sub)); }}>Preparar impresión</Button></span></div>
@@ -414,7 +415,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Migas sub={sub} ir={ir} />
-        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><CasoJson sub={sub} num={SECCIONES.find(x => x.sub === sub)?.num ?? ''} titulo={SECCIONES.find(x => x.sub === sub)?.titulo ?? ''} /><HerramientasFicha sub={sub} titulo={tituloPag} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 6)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
+        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><CasoJson sub={sub} num={SECCIONES.find(x => x.sub === sub)?.num ?? ''} titulo={SECCIONES.find(x => x.sub === sub)?.titulo ?? ''} /><HerramientasFicha sub={sub} titulo={tituloPag} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 7)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         {(() => { const rel = subsRelacionados(sub).map(x => SECCIONES.find(y => y.sub === x)).filter(Boolean) as typeof SECCIONES; return rel.length > 0 && <div className="no-print" data-testid="se-usa-con" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}><Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Se usa con:</Text>{rel.map(r => <button key={r.sub} type="button" data-testid={`rel-${r.sub}`} title={r.titulo} onClick={() => ir?.(r.num)} style={{ border: '1px solid #9bb', background: '#f4f8fb', color: '#0b4a7a', borderRadius: 12, padding: '1px 10px', font: 'inherit', fontSize: 12, cursor: 'pointer' }}>{`${r.num} · ${r.titulo.length > 38 ? r.titulo.slice(0, 36) + '…' : r.titulo}`}</button>)}</div>; })()}
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}

@@ -9,10 +9,12 @@ import { useNav } from './nav';
 const Module0 = lazyRetry(() => import('./ui/Module0').then(m => ({ default: m.Module0 })));
 const Module1 = lazyRetry(() => import('./ui/Module1').then(m => ({ default: m.Module1 })));
 const Module2 = lazyRetry(() => import('./ui/Module2').then(m => ({ default: m.Module2 })));
+const Module3d = lazyRetry(() => import('./ui/Module3d').then(m => ({ default: m.Module3d })));
 const Module3 = lazyRetry(() => import('./ui/Module3').then(m => ({ default: m.Module3 })));
 const Module4 = lazyRetry(() => import('./ui/Module4').then(m => ({ default: m.Module4 })));
 const Module5 = lazyRetry(() => import('./ui/Module5').then(m => ({ default: m.Module5 })));
 import { SECCIONES, buscarSecciones } from './ui/seccionesM6';
+import { numVista } from './ui/numVista';
 import { lazyRetry } from './ui/lazyRetry';
 const Module6 = lazyRetry(() => import('./ui/Module6').then(m => ({ default: m.Module6 })));
 import { M7_SUBS } from './ui/m7subs';
@@ -71,17 +73,18 @@ export default function App() {
             {!SOLO6 && <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>}
             {!SOLO6 && <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>}
             {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>}
-            {!SOLO6 && <Tab value="3" icon={<I3 />}>3 · Reportes</Tab>}
-            {!SOLO6 && <Tab value="4" icon={<I4 />}>4 · Proyectos</Tab>}
-            {!SOLO6 && <Tab value="5" icon={<I5 />}>5 · Dimensionado rápido</Tab>}
-            <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>6 · Componentes {open6 ? '▾' : '▸'}</Tab>
-            {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${x.num} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
-            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${x.num} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
-            {!SOLO6 && <Tab value="7" icon={<I6 />} style={m.startsWith('7') ? { fontWeight: 700, justifyContent: 'flex-start', textAlign: 'left' } : { justifyContent: 'flex-start', textAlign: 'left' }}>7 · Penetración estructural {m.startsWith('7') ? '▾' : '▸'}</Tab>}
-            {!SOLO6 && m.startsWith('7') && M7_SUBS.map(([k, n]) => <Tab key={k} value={k} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${k} · ${n}`}</Tab>)}
-            {!SOLO6 && <Tab value="8" icon={<I6 />}>8 · Pesos de conductos</Tab>}
-            {!SOLO6 && <Tab value="9" icon={<I6 />}>9 · Cálculos especiales</Tab>}
-            {!SOLO6 && <Tab value="10" icon={<I3 />}>10 · Red de conductos (beta)</Tab>}
+            {!SOLO6 && <Tab value="D3" icon={<I2 />}>3 · Ductos 3d</Tab>}
+            {!SOLO6 && <Tab value="3" icon={<I3 />}>4 · Reportes</Tab>}
+            {!SOLO6 && <Tab value="4" icon={<I4 />}>5 · Proyectos</Tab>}
+            {!SOLO6 && <Tab value="5" icon={<I5 />}>6 · Dimensionado rápido</Tab>}
+            <Tab value="6" icon={<I6 />} style={m.startsWith('6') ? { fontWeight: 700 } : undefined}>7 · Componentes {open6 ? '▾' : '▸'}</Tab>
+            {open6 && q6.trim() && (res6.length ? res6.map(x => <Tab key={'b' + x.sub} value={x.num} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${numVista(x.num)} · ${x.titulo}`}</Tab>) : <Text size={200} style={{ color: 'var(--subtle)', marginLeft: 20 }}>Sin resultados</Text>)}
+            {!q6.trim() && SECCIONES.map(x => open6 && (!x.padre || ((m === x.padre || m.startsWith(x.padre + '.')) && !cerr.includes(x.padre))) && <Tab key={x.sub} value={x.num} style={{ marginLeft: 20 + 28 * x.nivel, justifyContent: 'flex-start', textAlign: 'left', fontSize: x.nivel ? 13 : undefined }}>{`${numVista(x.num)} · ${x.titulo}`}{x.conHijos ? ((m === x.num || m.startsWith(x.num + '.')) && !cerr.includes(x.num) ? ' ▾' : ' ▸') : ''}</Tab>)}
+            {!SOLO6 && <Tab value="7" icon={<I6 />} style={m.startsWith('7') ? { fontWeight: 700, justifyContent: 'flex-start', textAlign: 'left' } : { justifyContent: 'flex-start', textAlign: 'left' }}>8 · Penetración estructural {m.startsWith('7') ? '▾' : '▸'}</Tab>}
+            {!SOLO6 && m.startsWith('7') && M7_SUBS.map(([k, n]) => <Tab key={k} value={k} style={{ marginLeft: 20, justifyContent: 'flex-start', textAlign: 'left', fontSize: 13 }}>{`${numVista(k)} · ${n}`}</Tab>)}
+            {!SOLO6 && <Tab value="8" icon={<I6 />}>9 · Pesos de conductos</Tab>}
+            {!SOLO6 && <Tab value="9" icon={<I6 />}>10 · Cálculos especiales</Tab>}
+            {!SOLO6 && <Tab value="10" icon={<I3 />}>11 · Red de conductos (beta)</Tab>}
           </TabList>
           <div style={{ marginTop: 'auto', padding: '0 8px' }}>
             <Text size={200} style={{ color: 'var(--subtle)' }}>Visualización</Text>
@@ -108,7 +111,7 @@ export default function App() {
               </>}
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m.startsWith('7') && <Module7 sub={m} />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}{m === '10' && <Module10 />}</Suspense></div>
+          <div style={{ flex: 1, minHeight: 0 }}><Suspense fallback={<div style={{ padding: 16, color: 'var(--subtle)' }}>Cargando…</div>}>{m === '0' && <Module0 />}{m === '1' && <Module1 />}{m === '2' && <Module2 />}{m === 'D3' && <Module3d />}{m === '3' && <Module3 />}{m === '4' && <Module4 />}{m === '5' && <Module5 />}{m.startsWith('6') && <Module6 sub={m === '6' ? 'portada' : (SECCIONES.find(x => x.num === m)?.sub ?? 'bridas')} ir={n => { setOpen6(true); setM(n); }} />}{m.startsWith('7') && <Module7 sub={m} />}{m === '8' && <Module8 />}{m === '9' && <Module9 />}{m === '10' && <Module10 />}</Suspense></div>
         </main>
       </div>
     </FluentProvider>

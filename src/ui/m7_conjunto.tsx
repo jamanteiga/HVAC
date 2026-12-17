@@ -3,6 +3,7 @@ import { Button } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import { useNav } from '../nav';
 import { SECCIONES } from './seccionesM6';
+import { numVista } from './numVista';
 import { C, Fila3D, Row, selJ, cellT, field } from './m6common';
 import { escenaConjuntoEstanco } from '../engine/escena3d_b';
 import { ESPIRO_DIAMETROS, PEN_E1 } from '../engine/components';
@@ -59,10 +60,10 @@ export function ConjuntoEstanco({ pens, t, ed, L, H }: { pens: PenConj[]; t: num
     <tr><td colSpan={3} style={{ ...cellT, fontSize: 13 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <Button appearance="primary" data-testid="btn-informe-conj" disabled={ok.length === 0} onClick={informe} title="Abre un informe imprimible con las medidas de la penetración, la brida estanca, la contrabrida y la junta">Informe del conjunto</Button>
-        {pens.length > 1 && <label style={{ fontSize: 13 }}>Penetración para 6.14.3: <select value={String(sp + 1)} onChange={e => setSelPen(e.target.value)} style={selJ}>{pens.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>}
-        <Button data-testid="btn-a-6143" onClick={() => { setLink('1'); enviar(); }} title="Rellena C y D de 6.14.3 con A y h de la penetración considerada (C = A − 2t, D = h − 2t; el anillo exterior queda A × h)">Adaptar 6.14.3 a esta penetración</Button>
-        <Button data-testid="btn-ir-6143" appearance="subtle" onClick={() => ir(SECCIONES.find(x => x.sub === 'pT2')?.num ?? '6.14.3')}>Abrir 6.14.3</Button>
-        {link === '1' && <span style={{ fontSize: 12 }}>Enlace con 6.14.3 activo: C y D se adaptan al cambiar A, h o t.</span>}
+        {pens.length > 1 && <label style={{ fontSize: 13 }}>Penetración para 7.14.3: <select value={String(sp + 1)} onChange={e => setSelPen(e.target.value)} style={selJ}>{pens.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>}
+        <Button data-testid="btn-a-6143" onClick={() => { setLink('1'); enviar(); }} title="Rellena C y D de 7.14.3 con A y h de la penetración considerada (C = A − 2t, D = h − 2t; el anillo exterior queda A × h)">Adaptar 7.14.3 a esta penetración</Button>
+        <Button data-testid="btn-ir-6143" appearance="subtle" onClick={() => ir(SECCIONES.find(x => x.sub === 'pT2')?.num ?? '6.14.3')}>Abrir 7.14.3</Button>
+        {link === '1' && <span style={{ fontSize: 12 }}>Enlace con 7.14.3 activo: C y D se adaptan al cambiar A, h o t.</span>}
       </div>
     </td></tr>
   </>;

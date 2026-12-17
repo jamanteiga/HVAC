@@ -11,6 +11,7 @@ import { incumplimientos } from '../engine/incumplimientos';
 import { fichasDeLinea } from '../engine/terminales';
 import { notasConducto } from '../engine/components';
 import { SECCIONES } from '../ui/seccionesM6';
+import { numVista } from '../ui/numVista';
 import { ESTADOS_LINEA } from '../engine/types';
 
 const fname = (p: Project, ext: string) => `HVAC_${(p.design.codigo || p.design.nombre || 'proyecto').replace(/[^\w-]+/g, '_')}.${ext}`;
@@ -136,7 +137,7 @@ function pdfSistema(p: Project, sis: string) {
   y = tabla(y + 6, ['Ref.', 'Nº línea', 'Medidas', 'Fichas aplicables (apartado del módulo 6)', 'Observaciones'],
     ducts.map(r => {
       const circ = r.forma ? r.forma.startsWith('Circular') : (r.fDiam ?? 0) > 0, nc = notasConducto(circ ? { d: r.fDiam } : { a: r.fAlto, b: r.fAncho });
-      const fichas = fichasDeLinea(r).map(sb => SECCIONES.find(x => x.sub === sb)).filter(Boolean).map(x => `${x!.num} ${x!.titulo.replace(/ \(.*/, '')}`).join('; ');
+      const fichas = fichasDeLinea(r).map(sb => SECCIONES.find(x => x.sub === sb)).filter(Boolean).map(x => `${numVista(x!.num)} ${x!.titulo.replace(/ \(.*/, '')}`).join('; ');
       return [r.codigo ?? '', r.linea ?? '', circ ? (r.fDiam ? `Ø${r.fDiam}` : '') : r.fAlto && r.fAncho ? `${r.fAlto}×${r.fAncho}` : '', fichas, nc?.acero ? `Sección ${nc.area.toFixed(3)} m² > 0,075 m²: acero (nota 3e)` : ''];
     }));
   const n = doc.getNumberOfPages();

@@ -6,6 +6,7 @@ import { Button } from '@fluentui/react-components';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { SECCIONES } from './seccionesM6';
+import { numVista } from './numVista';
 import { TIPOS } from '../engine/compat';
 import { escenaBridaUnion } from '../engine/escena3d';
 import { useTipoTrab } from './AvisoCompat';
@@ -23,7 +24,7 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
   const ff = parseNum(f) ?? F_MIN, si = est === 'si';
   const circ = forma === 'circular', rect = forma === 'rectangular';
   const ok = cc != null && cc > 0 && (circ || (dd != null && dd > 0));
-  const hoja = rect && si && radio ? `Brida rectangular tipo 3 con radio de curvatura interior (ducto estanco-estanco) · ${SECCIONES.find(x => x.sub === 'brRect3')?.num ?? '6.2.6'}` : circ ? (si ? 'Brida circular tipo 2 (ducto estanco-estanco) · hoja 6A' : 'Brida circular tipo 1 (ducto no estanco) · hoja 6A') : rect ? (si ? 'Brida rectangular tipo 2 (ducto estanco-estanco) · hoja 7A' : 'Brida rectangular tipo 1 (unión no estanco-estanco) · hoja 7A') : null;
+  const hoja = rect && si && radio ? `Brida rectangular tipo 3 con radio de curvatura interior (ducto estanco-estanco) · ${numVista(SECCIONES.find(x => x.sub === 'brRect3')?.num ?? '6.2.6')}` : circ ? (si ? 'Brida circular tipo 2 (ducto estanco-estanco) · hoja 6A' : 'Brida circular tipo 1 (ducto no estanco) · hoja 6A') : rect ? (si ? 'Brida rectangular tipo 2 (ducto estanco-estanco) · hoja 7A' : 'Brida rectangular tipo 1 (unión no estanco-estanco) · hoja 7A') : null;
   const bc = ok && circ ? (si ? bridaCircularTipo2({ dDucto: cc!, f: ff }) : bridaCircularNoEstanca({ dDucto: cc!, espiro: false, f: ff })) : null;
   const br = ok && rect ? (si && radio ? (i: any) => bridaRectangularRadio({ ...i, rExt: 14 }) : si ? bridaRectangularTipo2 : bridaRectangularTipo1)({ alto: dd!, ancho: cc!, f1: ff, f2: ff }) : null;
   const d1 = bc ? ('D1' in bc ? bc.D1 : bc.Di) : null;
@@ -58,7 +59,7 @@ export function FilasBrida({ pre, tipo, cExt, dExt, est0 = 'no', pedirDucto = fa
     {br && <Row label="B × C · D × E (brida) · M × N (centros de taladros) · nº de taladros" color={C.out} unit="mm" bold>{`${fmt(br.B, 0)}×${fmt(br.C, 0)} · ${fmt(br.D, 0)}×${fmt(br.E, 0)} · ${fmt(br.M, 0)}×${fmt(br.N, 0)} · ${br.n}`}</Row>}
     {br && <Row label="Espesor · material de la brida" color={C.out} unit="" bold>{`${fmt(br.espesor, 0)} mm · ${br.material}`}</Row>}
     {aviso && <tr data-testid="aviso-brida"><td colSpan={3} style={{ background: '#fff3cd', color: '#6b4e00', fontWeight: 600, padding: '6px 8px' }}>{aviso.txt}{' '}{aviso.cambio && <Button size="small" data-testid="brida-cambiar" onClick={() => setEst(estT ? 'si' : 'no')}>{estT ? 'Usar brida estanca' : 'Usar brida no estanca'}</Button>}</td></tr>}
-    {subBr && <Row label={`Ficha completa de la brida (con 3D, plano y peso) · ${SECCIONES.find(x => x.sub === subBr)?.num ?? ''}`} color={C.out} unit="" bold><Button size="small" appearance="primary" data-testid="brida-abrir" onClick={abrirFicha} title={ok ? 'Abre la ficha con las medidas de esta unión' : 'Abre la ficha (introduce antes las dimensiones para llevarlas)'}>Abrir la ficha de la brida</Button></Row>}
+    {subBr && <Row label={`Ficha completa de la brida (con 3D, plano y peso) · ${numVista(SECCIONES.find(x => x.sub === subBr)?.num ?? '')}`} color={C.out} unit="" bold><Button size="small" appearance="primary" data-testid="brida-abrir" onClick={abrirFicha} title={ok ? 'Abre la ficha con las medidas de esta unión' : 'Abre la ficha (introduce antes las dimensiones para llevarlas)'}>Abrir la ficha de la brida</Button></Row>}
     {hoja && !ok && <Row label="" color={C.mid} unit="">Introduce las dimensiones del ducto para calcular la brida.</Row>}
   </>);
 }

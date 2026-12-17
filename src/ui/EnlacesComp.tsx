@@ -2,6 +2,7 @@ import { Button, Text, Dropdown, Option, Input } from '@fluentui/react-component
 import { useStore } from '../store';
 import { catalogoTerminales, concordancia, cuelloDe, fichasDeLinea } from '../engine/terminales';
 import { SECCIONES } from './seccionesM6';
+import { numVista } from './numVista';
 import type { SubM6 } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { useNav } from '../nav';
@@ -66,9 +67,9 @@ function TerminalFinal({ r }: { r: DuctRow }) {
         {con.areaRel != null && con.estado === 'transicion' && <Text size={200} style={{ display: 'block', color: 'var(--subtle)' }}>Sección del cuello / sección del tramo = {con.areaRel.toFixed(2)}{con.areaRel < 0.5 || con.areaRel > 2 ? ' (cambio fuerte: conviene una transición larga)' : ''}.</Text>}
         <div style={{ display: 'flex', gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
           {con.aplicarD != null && <Button size="small" appearance="primary" data-testid="aplicar-d" onClick={() => update('ducts', r.uid, { fDiam: con.aplicarD })}>{`Aplicar Ø${con.aplicarD} al tramo`}</Button>}
-          {sec && con.estado === 'transicion' && <Button size="small" onClick={() => ir(sec.num)}>{`Ver ${sec.num} ${sec.titulo}`}</Button>}
+          {sec && con.estado === 'transicion' && <Button size="small" onClick={() => ir(sec.num)}>{`Ver ${numVista(sec.num)} ${sec.titulo}`}</Button>}
           {con.estado === 'prioridad' && <Button size="small" onClick={() => ir(SECCIONES.find(x => x.sub === 'reducciones')!.num)}>Si prefieres mantener el Ø: reducción</Button>}
-          {ficha && <Button size="small" appearance="subtle" onClick={() => ir(ficha.num)}>{`Ficha ${ficha.num}`}</Button>}
+          {ficha && <Button size="small" appearance="subtle" onClick={() => ir(ficha.num)}>{`Ficha ${numVista(ficha.num)}`}</Button>}
         </div>
       </div>}
     </div>
@@ -88,7 +89,7 @@ export function EnlacesComp({ r }: { r: DuctRow }) {
     <div style={{ margin: '4px 0 8px' }} data-testid="enlaces-comp">
       <Text size={200} style={{ color: 'var(--subtle)' }}>Componentes para {r.codigo || 'la línea'}{dim ? ` (${dim})` : ''}:</Text>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
-        {items.map(x => <Button key={x.sub} size="small" appearance="subtle" onClick={() => ir(x.num)} title="Abre la ficha en el módulo 6">{`${x.num} ${x.titulo.replace(/ \(.*/, '')}`}</Button>)}
+        {items.map(x => <Button key={x.sub} size="small" appearance="subtle" onClick={() => ir(x.num)} title="Abre la ficha en el módulo 7">{`${numVista(x.num)} ${x.titulo.replace(/ \(.*/, '')}`}</Button>)}
       </div>
       {avisosElemento(r.elemento ?? '', r.forma, circ ? d : null, r.forma === 'Circular-espiro').map((a, i) => (
         <div key={i} data-testid="aviso-compat-tramo" style={{ color: '#b45309', fontSize: 12, marginTop: 3 }}>⚠ {a.mensaje} <Button size="small" appearance="subtle" onClick={() => ir(a.ficha)}>{`Ficha ${a.ficha}`}</Button></div>
