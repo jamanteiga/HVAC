@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 type V = [number, number, number];
-const S = 66, E = S * 0.2, M = S * 0.6, X0 = (i: number) => (i < 0 ? 0 : i === 0 ? E : E + M), LW = (i: number) => (i === 0 ? M : E);
+const FONDO: Record<string, string> = { PROA: 'linear-gradient(#dfe7f1,#c9d5e4)', POPA: 'linear-gradient(#dfe7f1,#c9d5e4)', BABOR: 'linear-gradient(#e3eaf3,#d0dbe8)', ESTRIBOR: 'linear-gradient(#e9eff6,#d7e1ed)', ARRIBA: 'linear-gradient(#f3f6fa,#e4ebf3)', ABAJO: 'linear-gradient(#cdd8e6,#bccbdc)' };
+const S = 70, E = S * 0.2, M = S * 0.6, X0 = (i: number) => (i < 0 ? 0 : i === 0 ? E : E + M), LW = (i: number) => (i === 0 ? M : E);
 /** css local → mundo (Z arriba): wx = cx, wy = −cz, wz = −cy */
 const aMundo = (c: V): V => [c[0], -c[2], -c[1]];
 interface Cara { nombre: string; css: string; n: V; xa: V; ya: V }
@@ -19,13 +20,12 @@ export function ViewCube({ onVista, reg }: { onVista: (dir: V) => void; reg: (fn
   const cubo = useRef<HTMLDivElement>(null), [h, setH] = useState('');
   useEffect(() => { reg(m => { if (cubo.current) cubo.current.style.transform = `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`; }); }, [reg]);
   return <div data-testid="viewcube" style={{ position: 'absolute', left: 10, top: 10, width: S * 1.9, height: S * 1.9, perspective: 420, pointerEvents: 'none', userSelect: 'none' }}>
-    <div data-testid="vc-home" title="Inicio: vista isométrica" onClick={() => onVista([-1, -1, 0.75])} style={{ position: 'absolute', left: 0, top: 0, width: 22, height: 22, pointerEvents: 'auto', cursor: 'pointer', fontSize: 15, lineHeight: '22px', textAlign: 'center', border: '1px solid #8d97a1', borderRadius: 4, background: '#eef1f4', color: '#2b3640' }}>⌂</div>
     <div ref={cubo} style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, transformStyle: 'preserve-3d' }}>
-      {CARAS.map(c => <div key={c.nombre} style={{ position: 'absolute', left: -S / 2, top: -S / 2, width: S, height: S, transform: c.css, transformStyle: 'preserve-3d' }}>
+      {CARAS.map(c => <div key={c.nombre} style={{ position: 'absolute', left: -S / 2, top: -S / 2, width: S, height: S, transform: c.css, transformStyle: 'preserve-3d', boxSizing: 'border-box', border: '1px solid #9fb2c8', background: FONDO[c.nombre], backfaceVisibility: 'hidden' }}>
         {[-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => {
           const d = aMundo([c.n[0] + i * c.xa[0] + j * c.ya[0], c.n[1] + i * c.xa[1] + j * c.ya[1], c.n[2] + i * c.xa[2] + j * c.ya[2]]), k = `${c.nombre}${i}${j}`, centro = i === 0 && j === 0, on = h === k;
           return <div key={k} data-testid={`vc-${d.join(',')}`} title={centro ? c.nombre : 'Vista desde esta esquina o arista'} onClick={() => onVista(d)} onPointerEnter={() => setH(k)} onPointerLeave={() => setH('')}
-            style={{ position: 'absolute', left: X0(i), top: X0(j), width: LW(i), height: LW(j), boxSizing: 'border-box', pointerEvents: 'auto', cursor: 'pointer', border: '1px solid #8d97a1', background: on ? '#6fb1ee' : centro ? 'linear-gradient(#f4f6f8,#dfe4e9)' : '#c3cad2', color: '#2b3640', font: '700 8px sans-serif', letterSpacing: 0.3, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', whiteSpace: 'nowrap' }}>
+            style={{ position: 'absolute', left: X0(i), top: X0(j), width: LW(i), height: LW(j), boxSizing: 'border-box', pointerEvents: 'auto', cursor: 'pointer', background: on ? 'rgba(86,160,235,.55)' : 'transparent', color: '#6b7b8e', font: 'italic 600 8px sans-serif', letterSpacing: 0.4, display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' }}>
             {centro && <span style={{ pointerEvents: 'none' }}>{c.nombre}</span>}</div>;
         }))}
       </div>)}
