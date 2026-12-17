@@ -62,7 +62,10 @@ export interface DuctRow {
   comentario?: string;
   hist?: CambioLinea[];         // trazabilidad: fecha, autor, campo, valor anterior y nuevo
   termCuello?: { a?: number | null; b?: number | null; d?: number | null }; // cuello del terminal si es «manual» (mm)
+  dir?: Dir3;                                   // Ductos 3D: sentido del tramo desde su origen (proa +X, popa −X, estribor +Y, babor −Y, arriba +Z, abajo −Z)
+  x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }
+export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 
 export interface GrilleRow {
   uid: string;

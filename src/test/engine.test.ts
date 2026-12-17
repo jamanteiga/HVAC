@@ -584,3 +584,17 @@ describe('moverRama', () => {
   });
   it('impide mover dentro de la propia rama', () => { expect(moverRama(base, 'a', 'c', 'dentro')).toBeNull(); });
 });
+import { layout3d, perfil3d } from '../engine/ductos3d';
+describe('ductos 3D', () => {
+  const r = (uid: string, o: any = {}) => ({ uid, padre: null, ...o }) as any;
+  it('encadena origen y sentido', () => {
+    const m = layout3d([r('a', { x0: 100, y0: 0, z0: 50, dir: '+X', longitud: 1000 }), r('b', { padre: 'a', dir: '+Z', longitud: 500 }), r('c', { padre: 'a', continuaDe: 'a', longitud: 200 })]);
+    expect(m.get('a')!.p1).toEqual([1100, 0, 50]); expect(m.get('b')!.p0).toEqual([1100, 0, 50]); expect(m.get('b')!.p1).toEqual([1100, 0, 550]);
+    expect(m.get('c')!.dir).toBe('+X'); expect(m.get('c')!.p1).toEqual([1300, 0, 50]);
+  });
+  it('rectangular si la fila lo es y circular si no', () => {
+    expect(perfil3d(r('x', { forma: 'Rectangular', fAlto: 300, fAncho: 400 }))).toMatchObject({ forma: 'rect', a: 400, h: 300 });
+    expect(perfil3d(r('x', { forma: 'Circular', fDiam: 250 }))).toMatchObject({ forma: 'circ', d: 250 });
+  });
+  it('no se cuelga con ciclos', () => { expect(layout3d([r('a', { padre: 'b' }), r('b', { padre: 'a' })]).size).toBe(2); });
+});

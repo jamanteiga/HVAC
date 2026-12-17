@@ -73,7 +73,7 @@ export default function App() {
             {!SOLO6 && <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>}
             {!SOLO6 && <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>}
             {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>}
-            {!SOLO6 && <Tab value="D3" icon={<I2 />}>3 · Ductos 3d</Tab>}
+            {!SOLO6 && <Tab value="D3" icon={<I2 />}>3 · Ductos 3D</Tab>}
             {!SOLO6 && <Tab value="3" icon={<I3 />}>4 · Reportes</Tab>}
             {!SOLO6 && <Tab value="4" icon={<I4 />}>5 · Proyectos</Tab>}
             {!SOLO6 && <Tab value="5" icon={<I5 />}>6 · Dimensionado rápido</Tab>}
