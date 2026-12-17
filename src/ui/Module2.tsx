@@ -15,9 +15,6 @@ import { avisosComponentes, lineaDesdeDuctos } from '../engine/componentesLinea'
 import { SECCIONES } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
-import { Ductos3dPanel } from './Ductos3dPanel';
-import { layout3d, DIRS, dirPorDefecto, nombreDir } from '../engine/ductos3d';
-import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
 import { ESPIRO_DIAMETROS } from '../engine/components';
@@ -60,7 +57,7 @@ const ANCHOS: Record<string, number> = { id: 36, bloque: 56, sistema: 56, Nivel:
 const MIN_ANCHO: Record<string, number> = { id: 26, bloque: 28, sistema: 28, Nivel: 24, codigo: 28, linea: 120, forma: 36, dhDiagrama: 40, velTeorica: 40, eCaudal: 40, fAlto: 32, fAncho: 32, fDiam: 32, estado: 44, comentario: 44, Terminal: 44, 'V calculada en ducto (m/s)': 40, 'ØDh calculado (mm)': 42 };
 
 /* ---------------- Conductos ---------------- */
-export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
+function Ducts() {
   const { project: p, selected, setSelected, update, add, remove, replaceRows, setProject, patchMany } = useStore();
   const [filtro, setFiltro] = useState<FiltroDuctos>(FILTRO_VACIO); const [multi, setMulti] = useState<string[]>([]); const [lote, setLote] = useState(false); const [comp, setComp] = useState(false); const [redim, setRedim] = useState(false); const [apiS, setApiS] = useState<any>(null);
   const conAviso = useMemo(() => new Set(incumplimientos(p).filter(i => i.modulo === 'ductos').map(i => i.uid)), [p]);
@@ -87,21 +84,14 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(x.data._c.state === 'high' && x.data._c.dhOk === true ? COLORS.blue : stateColor(x.data._c.state)), headerTooltip: 'Verde: cumple · Rojo: no cumple · Azul: de acuerdo a Cliente (velocidad alta pero ØDh del diagrama cumplido)' }),
     calcCol('ØDh calculado (mm)', x => x._c.dEq, { d: 1, width: 125, cellRenderer: IndicadorDh, cellStyle: x => paint(x.data._c.dhOk == null ? undefined : x.data._c.dhOk ? COLORS.green : COLORS.red), headerTooltip: 'Rectangular: 1,3·(A·B)^0,625/(A+B)^0,25; circular: su diámetro. Verde si ≥ Ø del diagrama, rojo si es menor' }),
-    ...(modo3d ? [
-      selCol('dir', 'Sentido 3D', DIRS.map(x => x.d), 90), numCol('longitud', 'Longitud (mm)', { d: 0, width: 100 }),
-      numCol('x0', 'X0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (proa +X). Al cambiarlo se mueve toda la línea' }),
-      numCol('y0', 'Y0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (babor +Y)' }),
-      numCol('z0', 'Z0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (arriba +Z)' }),
-    ] as ColDef[] : []),
-  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), [modo3d]);
+  ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), []);
   const sel = p.ducts.find(r => r.uid === selected.ducts);
   /** Crea una fila (vía store) y le aplica un patch; la fila nueva es la que antes no existía. */
   const [foco, setFoco] = useState<string | null>(null);
   useEffect(() => { if (foco) { const el = document.getElementById('ln-' + foco) as HTMLInputElement | null; if (el) { el.focus(); el.select(); setFoco(null); } } }, [foco, p.ducts]);
-  const [cola3d, setCola3d] = useState<string[]>([]); const [ajuste3d, setAjuste3d] = useState(0); const [frac3d, setFrac3d] = useState(0.45);
   const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
     const antes = new Set(useStore.getState().project.ducts.map(r => r.uid)); add('ducts', at);
-    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); if (modo3d) setCola3d(c => [...c, nueva.uid]); else setFoco(nueva.uid); }
+    const nueva = useStore.getState().project.ducts.find(r => !antes.has(r.uid)); if (nueva) { update('ducts', nueva.uid, patch); setSelected('ducts', nueva.uid); setFoco(nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo } : {});
   // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.
@@ -238,12 +228,9 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     };
     g.addEventListener('bodyScroll', h); return () => { try { g.removeEventListener('bodyScroll', h); } catch { /* */ } };
   }, [apiS]);
-  const tramos3d = useMemo(() => (modo3d ? [...layout3d(p.ducts).values()] : []), [modo3d, p.ducts]);
-  const etq3d = useMemo(() => new Map(p.ducts.map(r => [r.uid, r.codigo ?? ''])), [p.ducts]);
-  const alto3d = modo3d && altoRaiz ? Math.round(altoRaiz * frac3d) : 0; const alto2 = altoRaiz != null ? altoRaiz - (alto3d ? alto3d + 6 : 0) : null;
   const flecha: React.CSSProperties = { cursor: 'pointer', padding: '3px 6px', borderRadius: 4, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-  return (<>
-    <div ref={raiz} className="hvac-fino" style={{ height: alto2 ?? '100%', overflowY: 'auto', overflowX: 'hidden' }}>
+  return (
+    <div ref={raiz} className="hvac-fino" style={{ height: altoRaiz ?? '100%', overflowY: 'auto', overflowX: 'hidden' }}>
     <style>{`.hvac-arbol{display:block !important}.hvac-arbol>*{flex-shrink:0 !important}.hvac-fino ::-webkit-scrollbar{width:7px;height:7px}.hvac-fino ::-webkit-scrollbar-thumb{background:#6b7280;border-radius:4px}.hvac-fino ::-webkit-scrollbar-track{background:#e5e7eb}.hvac-fino ::-webkit-scrollbar-corner{background:transparent}@supports not selector(::-webkit-scrollbar){.hvac-fino,.hvac-fino *{scrollbar-width:thin;scrollbar-color:#6b7280 #e5e7eb}}`}</style>
     <div style={{ display: 'flex', gap: 0, height: '100%', alignItems: 'flex-start' }}>
       <AvisosImport r={imp} onClose={() => setImp(null)} />
@@ -297,7 +284,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
           onChange={cambiar}
           sinBotonesFila onAdd={() => principal()} onInsert={insertar} onRemove={quitar} menu={[{ label: 'Añadir línea principal', onClick: () => principal() }, { label: 'Insertar encima', onClick: id => insertar(id, 'above') }, { label: 'Insertar debajo', onClick: id => insertar(id, 'below') }, { label: 'Editar', onClick: uid => setDlg({ uid, modo: 'editar' }) }, { label: 'Modificar', onClick: uid => setDlg({ uid, modo: 'modificar' }) }, { label: 'Borrar', onClick: quitar }]}
           extra={<><ToolbarButton disabled={!sel} onClick={duplicar} title="Duplica la línea seleccionada con todo su subárbol (ramales y continuaciones); la copia es un hermano más, con referencias y nombres nuevos">Duplicar rama</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => { if (!sel) return; const l = lineaDesdeDuctos(p.ducts, sel.uid); if (!l) return; useStore.setState(st => ({ project: { ...st.project, calc: { ...st.project.calc, 'm6.lin.tipo': l.base, 'm6.lin.els': l.els }, updatedAt: Date.now() } })); const n = SECCIONES.find(x => x.sub === 'montajeLinea')?.num; if (n) useNav.getState().setModule(n); }} title="Crea en «Montaje de línea» (apartado 7) la secuencia de tramos de la línea seleccionada y sus antecesores, con reducciones y terminal; después añade bridas, juntas o dampers">Montaje de línea</ToolbarButton><ToolbarButton disabled={!sel} onClick={() => setComp(true)} title="Abre la ficha de codo, reducción o junta que corresponde a la sección de la línea seleccionada, con las medidas cargadas">Componentes…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setRedim(true)} title="Propone secciones para que la velocidad no supere la teórica">Redimensionar…</ToolbarButton><ToolbarButton disabled={!p.ducts.length} onClick={() => setLote(true)} title="Cambia estado, bloque, sistema, tipo o terminal de varias líneas a la vez (selecciona con las casillas, Ctrl o Mayús)">{multi.length > 1 ? `Lote (${multi.length})…` : 'Lote (visibles)…'}</ToolbarButton><ToolbarButton icon={<Save24Regular />} onClick={async () => { try { const n = await saveSesionConductos(p); if (n) setMsg(`Sesión guardada en «${n}»`); } catch (e: any) { setMsg(e.message); } }}>Guardar sesión</ToolbarButton>
-            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r && await revisarImportacion(r, useStore.getState().project)) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton>{!modo3d && <ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton>}<ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado · líneas: ${p.ducts.length} · velocidad alta: ${dc.filter(c => c.state === 'high').length} · ØDh menor que el del diagrama: ${dc.filter(c => c.dhOk === false).length}${avisosAspecto.length ? ` · relación de aspecto > 3,5:1: ${avisosAspecto.length}` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
+            <ToolbarButton icon={<FolderOpen24Regular />} onClick={async () => { try { const r = await openFromFile(); if (r && await revisarImportacion(r, useStore.getState().project)) { setProject(r.project); useSave.getState().markFile(r.project); setMsg(`Sesión abierta: «${r.name}»`); } } catch (e: any) { setMsg(e.message); } }}>Abrir sesión</ToolbarButton><ToolbarButton icon={<Flowchart24Regular />} disabled={!p.ducts.length} onClick={() => setEsq(true)}>Vista árbol</ToolbarButton><ToolbarButton icon={<ArrowSync24Regular />} disabled={!p.ducts.length} onClick={() => { setProject({ ...useStore.getState().project, ducts: useStore.getState().project.ducts.map(r => ({ ...r })) }); gridApi.current?.refreshCells({ force: true }); const dc = p.ducts.map(r => calcDuct(r, d)); setMsg(`Recalculado · líneas: ${p.ducts.length} · velocidad alta: ${dc.filter(c => c.state === 'high').length} · ØDh menor que el del diagrama: ${dc.filter(c => c.dhOk === false).length}${avisosAspecto.length ? ` · relación de aspecto > 3,5:1: ${avisosAspecto.length}` : ""}`); }}>Recalcular todo</ToolbarButton><ToolbarButton icon={<ArrowDownload24Regular />} disabled={!p.ducts.length} onClick={() => exportDuctosExcel(p)}>Exportar a Excel</ToolbarButton></>}
           message={msg || `filas: ${rows.length - ocultas.size}${ocultas.size ? ` · ocultas por nodos contraídos: ${ocultas.size}` : ''} · ID renumerado automáticamente`}
           onImport={async f => { try { const wb = await readWorkbook(f); const r = importDuctosExportados(wb) ?? importDucts(wb); if (!p.ducts.length || confirm(tr(`Se reemplazarán las ${p.ducts.length} filas actuales por ${r.rows.length} importadas. ¿Continuar?`))) { replaceRows('ducts', r.rows); setImp(r); setMsg(`Importadas ${r.rows.length} filas de «${r.sheet}»${r.omitidas?.length ? ` · ${r.omitidas.length} omitidas` : ''}`); } } catch (e: any) { setMsg(e.message); } }} />
         </div>
@@ -323,41 +310,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
         onSave={patch => { const cambia = (patch.padre ?? null) !== (r.padre ?? null); const { padre, ...resto } = patch; update('ducts', r.uid, resto); if (cambia) mover(r.uid, padre ?? null, padre ? 'dentro' : 'principal'); setDlg(null); }} />; })()}
     </div>
     </div>
-    {modo3d && alto3d > 0 && <div data-testid="panel-3d" style={{ height: alto3d, marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, flexWrap: 'wrap' }}>
-        <b>Vista 3D</b><span style={{ color: 'var(--subtle)' }}>proa +X · babor +Y · arriba +Z (mm)</span>
-        <Button size="small" onClick={() => setAjuste3d(n => n + 1)} title="Encuadra toda la red">Encajar</Button>
-        <Button size="small" onClick={() => setFrac3d(f => (f < 0.6 ? 0.8 : 0.45))} title="Ampliar o reducir el panel 3D">{frac3d < 0.6 ? 'Ampliar' : 'Reducir'}</Button>
-        {sel && <span>Seleccionado: <b>{sel.codigo}</b> {sel.linea} · {nombreDir(sel.dir ?? '+X')}</span>}
-        {sel && <select aria-label="Sentido del tramo seleccionado" value={sel.dir ?? '+X'} onChange={e => update('ducts', sel.uid, { dir: e.target.value as Dir3 })} style={{ fontSize: 12 }}>{DIRS.map(x => <option key={x.d} value={x.d}>{x.nombre}</option>)}</select>}
-      </div>
-      <div style={{ flex: 1, minHeight: 0 }}><Ductos3dPanel tramos={tramos3d} etiquetas={etq3d} seleccionado={selected.ducts ?? null} onSelect={u => setSelected('ducts', u)} ajustar={ajuste3d} /></div>
-    </div>}
-    {modo3d && cola3d.length > 0 && (() => { const r = p.ducts.find(x => x.uid === cola3d[0]); if (!r) { queueMicrotask(() => setCola3d(c => c.slice(1))); return null; }
-      const base = p.ducts.find(x => x.uid === (r.continuaDe || r.padre)); const principal = !r.padre && !r.continuaDe; const ult = [...p.ducts].reverse().find(x => x.uid !== r.uid && !x.padre && !x.continuaDe);
-      return <DialogoDir3d key={r.uid} r={r} principal={principal} dirIni={r.dir ?? dirPorDefecto(base, !!r.continuaDe)} xyzIni={[r.x0 ?? ult?.x0 ?? 0, r.y0 ?? ult?.y0 ?? 0, r.z0 ?? ult?.z0 ?? 0]}
-        onOk={patch => { update('ducts', r.uid, patch); setCola3d(c => c.slice(1)); }} onSaltar={() => { update('ducts', r.uid, { dir: r.dir ?? dirPorDefecto(base, !!r.continuaDe) }); setCola3d(c => c.slice(1)); }} />; })()}
-  </>);
-}
-
-/** Pregunta el sentido (y, si es principal, el punto de origen XYZ) al crear un nodo en Ductos 3D. */
-function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar }: { r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
-  const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
-  const num = (t: string) => { const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? n : 0; };
-  const ok = () => onOk({ dir, longitud: num(lon) > 0 ? num(lon) : 1000, ...(principal ? { x0: num(xyz[0]), y0: num(xyz[1]), z0: num(xyz[2]) } : {}) });
-  const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1150, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
-    onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
-    <div style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 430, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>{principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal'} {r.codigo}</Subtitle2>
-      {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
-        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
-      <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => <Button key={x.d} data-testid={`d3-dir-${x.d}`} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>)}</div></div>
-      <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onSaltar}>Más tarde</Button><Button appearance="primary" data-testid="d3-ok" onClick={ok}>Aceptar</Button></div>
-    </div>
-  </div>;
+  );
 }
 
 /** Panel con lo que la importación no ha entendido (filas omitidas y avisos), en vez de ignorarlo en silencio. */
@@ -551,15 +504,15 @@ const BORDE_ARBOL = { rojo: '#dc2626', azul: '#2f7fd8', verde: '#16a34a' } as co
 const MAX_FILAS_AUTO = 60;
 /** Hasta este nº de filas la tabla se ajusta a su contenido; con más, ocupa el alto disponible y hace scroll propio (cabecera y filtros fijos). */
 const FILAS_COMPACTAS = 12;
-export function Module2({ modo3d = false }: { modo3d?: boolean } = {}) {
-  const tabG = useNav(x => x.tab2), setTabG = useNav(x => x.setTab2); const [tabL, setTabL] = useState('ducts'); const tab = modo3d ? tabL : tabG, setTab = modo3d ? setTabL : setTabG;
+export function Module2() {
+  const tab = useNav(x => x.tab2), setTab = useNav(x => x.setTab2);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
       <TabList selectedValue={tab} onTabSelect={(_, d) => setTab(d.value as string)}>
         <Tab value="ducts">Conductos</Tab><Tab value="grilles">Rejillas exteriores</Tab><Tab value="losses">Pérdidas de carga</Tab><Tab value="sizing">Dimensionado</Tab><Tab value="tables">Accesorios y materiales</Tab>
       </TabList>
       <div style={{ flex: 1, minHeight: 0 }}>
-        {tab === 'ducts' && <Ducts modo3d={modo3d} />}{tab === 'grilles' && <Grilles />}{tab === 'losses' && <Losses />}{tab === 'sizing' && <Sizing />}{tab === 'tables' && <Tables />}
+        {tab === 'ducts' && <Ducts />}{tab === 'grilles' && <Grilles />}{tab === 'losses' && <Losses />}{tab === 'sizing' && <Sizing />}{tab === 'tables' && <Tables />}
       </div>
     </div>
   );
