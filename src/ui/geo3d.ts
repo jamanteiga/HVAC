@@ -51,12 +51,12 @@ export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
 }
 /** Reducción: transición hueca entre las secciones de A y B. */
 export function geoReductor(r: Reductor, seg: number): THREE.BufferGeometry {
-  const A = r.A, B = r.B, a = dimsT(A), b = dimsT(B), k = `r|${A.forma}|${a.w}|${a.h}|${A.pared}|${B.forma}|${b.w}|${b.h}|${B.pared}|${seg}`; let g = cache.get(k);
+  const A = r.A, B = r.B, a = dimsT(A), b = dimsT(B), ox = r.offL?.[0] ?? 0, oy = r.offL?.[1] ?? 0, k = `r|${ox.toFixed(1)}|${oy.toFixed(1)}|${A.forma}|${a.w}|${a.h}|${A.pared}|${B.forma}|${b.w}|${b.h}|${B.pared}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const N = Math.max(24, seg * 2), anillo = (forma: FormaT, w: number, h: number) => { const p = new THREE.Path(); trazar(p, forma, w, h); return p.getSpacedPoints(N).slice(0, N); };
   const pos: number[] = [], idx: number[] = [], L = Math.hypot(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]);
   const capas = [[anillo(A.forma, a.w, a.h), anillo(B.forma, b.w, b.h), 0], [anillo(A.forma, a.w - 2 * A.pared, a.h - 2 * A.pared), anillo(B.forma, b.w - 2 * B.pared, b.h - 2 * B.pared), 1]] as [THREE.Vector2[], THREE.Vector2[], number][];
-  for (const [p0, p1] of capas) { const base = pos.length / 3; for (const q of p0) pos.push(q.x, q.y, 0); for (const q of p1) pos.push(q.x, q.y, L); for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(base + i, base + j, base + N + i, base + j, base + N + j, base + N + i); } }
+  for (const [p0, p1] of capas) { const base = pos.length / 3; for (const q of p0) pos.push(q.x, q.y, 0); for (const q of p1) pos.push(q.x + ox, q.y + oy, L); for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(base + i, base + j, base + N + i, base + j, base + N + j, base + N + i); } }
   g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.c = 1; cache.set(k, g); return g;
 }
 

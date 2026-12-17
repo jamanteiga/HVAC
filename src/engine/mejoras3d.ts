@@ -44,6 +44,12 @@ export function codosReducidos(lay: Map<string, Tramo3d>): { uid: string; R: num
 export function alabesDe(c: Codo): { radios: number[]; W: number; H: number } {
   const t = c.A; if (t.forma === 'circ') return { radios: [], W: 0, H: 0 };
   const ex = t.ex ?? ejeAnchoBase(c.uA), enPlano = Math.abs(c.n[0] * ex[0] + c.n[1] * ex[1] + c.n[2] * ex[2]) > 0.7, W = enPlano ? t.a : t.h, H = enPlano ? t.h : t.a;
+  const ov = c.B.alabes; if (ov) {
+    const Ri = c.R - W / 2, Ro = c.R + W / 2, n = Math.max(0, Math.round(ov.n));
+    if (!n) return { radios: [], W, H };
+    const pos = ov.pos && ov.pos.length === n ? ov.pos : Array.from({ length: n }, (_, k) => Math.log(Math.pow(Ro / Math.max(Ri, 1), (k + 1) / (n + 1))) / Math.log(Ro / Math.max(Ri, 1)));
+    return { radios: pos.map(f => Math.round((Ri + Math.min(1, Math.max(0, f)) * (Ro - Ri)) * 10) / 10), W, H };
+  }
   const r = codoRectangular({ A: Math.min(W, H), B: Math.max(W, H), X: Math.round(c.theta * 180 / Math.PI), R: c.R, plano: W <= H ? 'A' : 'B', thk: t.pared, nAlabes: null });
   return { radios: r.radios, W, H };
 }

@@ -76,3 +76,10 @@ export function penetracion2De(t: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'esp
   const ring: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'espiro'> = circ ? { forma: 'circ', d: r.cExt, a: r.cExt, h: r.cExt, espiro: false } : { forma: 'rect', d: 0, a: r.cExt, h: r.dExt, espiro: false };
   return { tipo, cExt: r.cExt, dExt: r.dExt, L: r.L, e: r.e ?? e1v, e1: e1v, lado: r.lado ?? 0, E: r.E, F: r.F, R: r.R, D3: r.D3, estanca: true, brida: bridaDeSub(ring, circ ? 'brCirc2' : 'brRect2'), aviso: r.cMenorD ? 'C < D: en un anillo rectangular el ancho debe ser ≥ alto (gira el ducto 90°)' : undefined };
 }
+
+/** Tornillería de una unión embridada: un juego (tornillo, tuerca y 2 arandelas) por taladro. Tornillo = métrica por el Ø del taladro (Ø7 → M6, Ø12 → M10);
+ *  longitud = 2 espesores de brida + junta + tuerca (8) + 2 de rosca libre, redondeada a 5 mm. */
+export function tornilleriaDe(b: BridaGeo, junta = 3): { m: string; largo: number; n: number } {
+  const m = b.dTal <= 7 ? 6 : b.dTal <= 9 ? 8 : b.dTal <= 12 ? 10 : 12, tuerca = m <= 6 ? 5 : m <= 8 ? 6.5 : m <= 10 ? 8 : 10;
+  return { m: `M${m}`, largo: Math.ceil((2 * b.t + junta + tuerca + 2) / 5) * 5, n: b.n };
+}

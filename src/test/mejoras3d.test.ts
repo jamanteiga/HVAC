@@ -43,4 +43,15 @@ describe('pantalón', () => {
     const D = [rect({ uid: 'a', id: 1, codigo: 'A', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0, fAncho: 800 }), rect({ uid: 'b', id: 2, codigo: 'B', padre: 'a', dirV: [0.866, 0.5, 0], dir: '+X', longitud: 2000, fAncho: 400, derivTipo: 'pantalon' }), rect({ uid: 'c', id: 3, codigo: 'C', padre: 'a', dirV: [0.866, -0.5, 0], dir: '+X', longitud: 2000, fAncho: 400, derivTipo: 'pantalon' })];
     const p = piezas3d([...layout3d(D).values()]); expect(p.pantalones.length).toBe(2); expect(p.pantalones[0].w0).toBe(400); expect(p.trim.get('b')![0]).toBeGreaterThan(100);
   });
+  it('reducción excéntrica, álabes a mano y tornillería', () => {
+    const base = [rect({ uid: 'a', id: 1, codigo: 'A', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 }), rect({ uid: 'b', id: 2, codigo: 'B', dir: '+X', continuaDe: 'a', fAncho: 400, fAlto: 200, longitud: 2000 })];
+    expect(layout3d(base).get('b')!.p0[2]).toBeCloseTo(0, 6);
+    const ab = layout3d([base[0], { ...base[1], reducExc: 'abajo' }]).get('b')!; expect(ab.p0[2]).toBeCloseTo(-100, 6); // pared inferior a ras
+    const ar = layout3d([base[0], { ...base[1], reducExc: 'arriba' }]).get('b')!; expect(ar.p0[2]).toBeCloseTo(100, 6);
+    const bb = layout3d([base[0], { ...base[1], reducExc: 'babor' }]).get('b')!; expect(bb.p0[1]).toBeCloseTo(100, 6);
+    const pz = piezas3d([...layout3d([base[0], { ...base[1], reducExc: 'abajo' }]).values()]); expect(pz.reductores[0].offL).toBeTruthy();
+    const Dc = [rect({ uid: 'a', id: 1, codigo: 'A', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 }), rect({ uid: 'b', id: 2, codigo: 'B', dir: '+Y', continuaDe: 'a', longitud: 2000, alabes: { n: 3, pos: [0.2, 0.5, 0.8] } })];
+    const c = piezas3d([...layout3d(Dc).values()]).codos[0], al = alabesDe(c); expect(al.radios.length).toBe(3); expect(al.radios[0]).toBeLessThan(al.radios[1]);
+    expect(alabesDe(piezas3d([...layout3d([Dc[0], { ...Dc[1], alabes: { n: 0 } }]).values()]).codos[0]).radios.length).toBe(0);
+  });
 });

@@ -5,6 +5,7 @@ import { JUNTA_MM } from '../engine/spools3d';
 import { distSeg } from '../engine/ruta3d';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { BRIDAS } from './fichas3d';
+import { unionesBridadas, tornilleriaDe } from '../engine/bridas3d';
 
 type V3 = [number, number, number];
 const enlace = (r: DuctRow) => r.continuaDe || r.padre || null;
@@ -12,7 +13,7 @@ const medidasDe = (t: Tramo3d) => (t.forma === 'circ' ? `Ø${t.d}${t.espiro ? ' 
 
 // ───────── 1. Lista de materiales por spool ─────────
 export interface BomSpool { id: string; linea: string; medidas: string; tramos: number; largo: number; peso: number; bridas: Record<string, number>; juntas: number; codos: number; derivaciones: number; componentes: Record<string, number>; aislM2: number }
-export interface Bom { spools: BomSpool[]; tubo: { medidas: string; metros: number; kg: number }[]; bridas: Record<string, number>; juntas: number; componentes: Record<string, number>; codos: number; derivaciones: number; aislM2: number }
+export interface Bom { /** tornillos, tuercas y arandelas de todas las uniones embridadas (el nº de taladros sale de la brida) */ tornilleria: Record<string, number>; spools: BomSpool[]; tubo: { medidas: string; metros: number; kg: number }[]; bridas: Record<string, number>; juntas: number; componentes: Record<string, number>; codos: number; derivaciones: number; aislM2: number }
 
 /** Despiece de materiales de cada spool y total de la red. La tornillería no se cuenta: la app no tiene tabla de taladros por brida. */
 export function bomSpools(D: DuctRow[], lay: Map<string, Tramo3d>, res: ResultadoLim): Bom {
@@ -32,7 +33,8 @@ export function bomSpools(D: DuctRow[], lay: Map<string, Tramo3d>, res: Resultad
   const tubo = new Map<string, { metros: number; kg: number }>();
   for (const t of lay.values()) { if (t.comp) continue; const k = medidasDe(t), a = tubo.get(k) ?? { metros: 0, kg: 0 }; a.metros += t.long / 1000; const per = t.forma === 'circ' ? Math.PI * t.d : 2 * (t.a + t.h); a.kg += per * t.pared * t.long * 7850 * 1e-9; tubo.set(k, a); }
   const suma = (f: (s: BomSpool) => Record<string, number>) => { const o: Record<string, number> = {}; for (const s of spools) for (const [k, v] of Object.entries(f(s))) o[k] = (o[k] ?? 0) + v; return o; };
-  return { spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: suma(s => s.componentes), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };
+  const tor: Record<string, number> = {}; for (const u of unionesBridadas(D, lay)) { const q = tornilleriaDe(u.caraA, JUNTA_MM), k = `${q.m}×${q.largo}`; tor[`Tornillo ${k} DIN 933`] = (tor[`Tornillo ${k} DIN 933`] ?? 0) + q.n; tor[`Tuerca ${q.m} DIN 934`] = (tor[`Tuerca ${q.m} DIN 934`] ?? 0) + q.n; tor[`Arandela ${q.m} DIN 125`] = (tor[`Arandela ${q.m} DIN 125`] ?? 0) + 2 * q.n; }
+  return { tornilleria: tor, spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: suma(s => s.componentes), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };
 }
 const txt = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${v}× ${k}`).join('; ');
 export const bomFilas = (b: Bom) => b.spools.map(s => [s.id, s.linea, s.medidas, s.tramos, s.largo, s.peso, txt(s.bridas), s.juntas, s.codos, s.derivaciones, txt(s.componentes), s.aislM2]);
@@ -47,7 +49,7 @@ export async function bomExcel(b: Bom): Promise<Blob> {
   w2.addRow(['Junta', `${JUNTA_MM} mm, una entre cada par de bridas`, b.juntas, 'ud']);
   Object.entries(b.componentes).forEach(([k, v]) => w2.addRow(['Componente', k, v, 'ud']));
   w2.addRow(['Codos', '', b.codos, 'ud']); w2.addRow(['Derivaciones', '', b.derivaciones, 'ud']); w2.addRow(['Aislamiento', 'superficie exterior', b.aislM2, 'm²']);
-  w2.addRow([]); w2.addRow(['Nota', 'La tornillería no está incluida (la app no tiene tabla de taladros por brida).']); w2.columns.forEach(c => { c.width = 32; });
+  Object.entries(b.tornilleria).forEach(([k, v]) => w2.addRow(['Tornillería', k, v, 'ud'])); w2.addRow([]); w2.addRow(['Nota', 'Tornillería: un juego por taladro de cada unión (tornillo, tuerca y 2 arandelas); métrica por el Ø del taladro y longitud = 2 espesores de brida + junta + tuerca + 2 mm.']); w2.columns.forEach(c => { c.width = 32; });
   const buf = await wb.xlsx.writeBuffer(); return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 

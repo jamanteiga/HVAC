@@ -66,6 +66,8 @@ export interface DuctRow {
   aisMm?: number;               // Ductos 3D: espesor de aislamiento (mm) fijado a mano o por RITE
   spoolAuto?: boolean;          // Ductos 3D: la brida del final la insertó el spooleado automático
   spoolAutoIni?: boolean;       // ídem para la brida del inicio
+  reducExc?: 'arriba' | 'abajo' | 'babor' | 'estribor'; // Ductos 3D: cambio de sección excéntrico: la pared de ese lado queda alineada (sin valor: concéntrico)
+  alabes?: { n: number; pos?: number[] }; // Ductos 3D: álabes del codo de entrada a mano (n = 0: ninguno; pos = posiciones 0…1 entre la pared interior y la exterior)
   codoTipo?: 'arco' | 'recto' | 'dosRadios'; // Ductos 3D: codo de entrada: arco simple, con tramos rectos o de ancho variable (dos radios)
   derivTipo?: 'cruce' | 'zapato' | 'tRadio' | 'pantalon';  // Ductos 3D: pieza de la derivación de un ramal rectangular
   radioK?: number;              // Ductos 3D: radio del codo de entrada en múltiplos del ancho (rect./oval) o del Ø (circular); por defecto 1

@@ -445,7 +445,8 @@ export function Editor3d() {
       <div style={{ fontSize: 12, marginBottom: 4 }}>Tubo: {bom.tubo.map(t => `${t.medidas} ${t.metros} m (${t.kg} kg)`).join(' · ') || '—'}</div>
       <div style={{ fontSize: 12, marginBottom: 4 }}>Bridas: {Object.entries(bom.bridas).map(([k, v]) => `${v}× ${k}`).join(' · ') || '—'} · Juntas: {bom.juntas} · Codos: {bom.codos} · Derivaciones: {bom.derivaciones} · Aislamiento: {bom.aislM2} m²</div>
       <div style={{ maxHeight: 300, overflow: 'auto' }}><table style={{ width: '100%', fontSize: 11.5, borderCollapse: 'collapse' }}><thead><tr>{BOM_CAB.map(c => <th key={c} style={{ textAlign: 'left', borderBottom: '1px solid #888', padding: '1px 4px' }}>{c}</th>)}</tr></thead><tbody>{bomFilas(bom).map((f, i) => <tr key={i}>{f.map((c, j) => <td key={j} style={{ padding: '1px 4px', borderBottom: '1px solid #ddd' }}>{String(c)}</td>)}</tr>)}</tbody></table></div>
-      <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4 }}>La tornillería no se cuenta: la app no tiene tabla de taladros por brida.</div></Flotante>}
+      <div style={{ fontSize: 12, marginTop: 4 }} data-testid="bom-tornilleria">Tornillería: {Object.entries(bom.tornilleria).map(([k, v]) => `${v}× ${k}`).join(' · ') || '—'}</div>
+      <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4 }}>Tornillería: un juego por taladro de cada unión (tornillo, tuerca y 2 arandelas); métrica por el Ø del taladro y longitud = 2 espesores de brida + junta + tuerca + 2 mm.</div></Flotante>}
     {win.revision && <Flotante id="ed3-revision" titulo="Revisión del modelo" x={window.innerWidth - 480} y={110} ancho={450} onClose={() => { setWin(w => ({ ...w, revision: false })); setMarcCol(new Set()); }}>
       <div style={{ fontWeight: 700 }}>Colisiones y holguras ({colis.length})</div>
       <label style={fila}>Holgura mínima <input data-testid="rev-holg" style={{ width: 60, padding: '2px 4px' }} value={holg} onChange={e => setHolg(e.target.value)} /> mm</label>

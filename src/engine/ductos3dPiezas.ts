@@ -4,7 +4,7 @@ import { ejeAnchoBase, type Tramo3d } from './ductos3d';
 
 type V3 = [number, number, number];
 export interface Codo { uid: string; /** inicio del arco */ a: V3; /** dirección de entrada */ uA: V3; /** hacia el centro del arco */ n: V3; R: number; theta: number; A: Tramo3d; B: Tramo3d; /** el radio pedido no cabe y se ha reducido */ reducido?: boolean; /** tipo de codo y longitud de los tramos rectos propios de la pieza */ tipo?: 'arco' | 'recto' | 'dosRadios'; recto?: number }
-export interface Reductor { uid: string; p0: V3; p1: V3; A: Tramo3d; B: Tramo3d }
+export interface Reductor { uid: string; p0: V3; p1: V3; A: Tramo3d; B: Tramo3d; /** desplazamiento del centro de la sección final respecto al eje, en la base local de la pieza (x, y) */ offL?: [number, number] }
 /** Pieza de derivación rectangular (T con radio o zapato) que une el ramal con la pared del conducto principal. */
 export interface Deriv { uid: string; p0: V3; dir: V3; /** eje del conducto principal (sentido del aire) */ fa: V3; L: number; wb: number; hb: number; /** radio de garganta */ r: number; tipo: 'zapato' | 'tRadio'; B: Tramo3d }
 /** Pantalón (Y): cada salida arranca con la mitad de la sección del tramo y se desplaza lateralmente hasta su propio eje. */
@@ -27,7 +27,8 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
       const B = cs[0], uB = dirV(B), c = Math.max(-1, Math.min(1, dot(uA, uB))), th = Math.acos(c);
       if (th < 0.02) { // misma dirección: reducción si cambia la sección
         if (compat(A, B) && dif(A, B) > 0.02 * Math.max(1, tam(A))) {
-          const Lr = Math.max(120, Math.min(dif(A, B) * 3, 0.4 * Math.min(A.long, B.long))); trim.get(B.uid)![0] += Lr; reductores.push({ uid: B.uid, p0: A.p1, p1: add(A.p1, uB, Lr), A, B });
+          const Lr = Math.max(120, Math.min(dif(A, B) * 3, 0.4 * Math.min(A.long, B.long))); trim.get(B.uid)![0] += Lr; const of: V3 = [B.p0[0] - A.p1[0], B.p0[1] - A.p1[1], B.p0[2] - A.p1[2]], vv = Math.abs(uB[2]) > 0.9, eX: V3 = vv ? [1, 0, 0] : (() => { const c: V3 = [uB[1], -uB[0], 0], l = Math.hypot(...c) || 1; return [c[0] / l, c[1] / l, 0]; })(), eY: V3 = [uB[1] * eX[2] - uB[2] * eX[1], uB[2] * eX[0] - uB[0] * eX[2], uB[0] * eX[1] - uB[1] * eX[0]];
+          reductores.push({ uid: B.uid, p0: A.p1, p1: add(A.p1, uB, Lr), A, B, offL: Math.hypot(...of) > 0.5 ? [dot(of, eX), dot(of, eY)] : undefined });
         }
       } else if (th < Math.PI - 0.05) { // codo
         let R = Math.max(100, (A.forma === 'circ' ? tam(A) : A.a) * (B.radK ?? 1)); const tipo = B.codoTipo ?? 'arco', Ls = tipo === 'recto' ? Math.max(100, 0.5 * (A.forma === 'circ' ? A.d : A.a)) : 0, R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 30 - Ls; if (R * tg > disp) R = disp / tg;
