@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DIC } from './i18n/dic';
-import { PT } from './i18n/dic_pt';
-import { KO } from './i18n/dic_ko';
+import { DIC as DIC0 } from './i18n/dic';
+import { VISOR } from './i18n/dic_visor';
+import { PT as PT0 } from './i18n/dic_pt';
+import { KO as KO0 } from './i18n/dic_ko';
+const DIC = [...DIC0, ...VISOR.map(r => [r[0], r[1], r[2]])], PT: Record<string, string> = { ...PT0, ...Object.fromEntries(VISOR.map(r => [r[0], r[3]])) }, KO: Record<string, string> = { ...KO0, ...Object.fromEntries(VISOR.map(r => [r[0], r[4]])) };
 import { LANGS, tr } from './i18n';
 import { CUSTOM0, applyPalette, paletaEfectiva } from './theme';
 

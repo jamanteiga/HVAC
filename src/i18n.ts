@@ -1,7 +1,11 @@
 import { create } from 'zustand';
-import { DIC } from './i18n/dic';
-import { PT } from './i18n/dic_pt';
-import { KO } from './i18n/dic_ko';
+import { DIC as DIC0 } from './i18n/dic';
+import { VISOR } from './i18n/dic_visor';
+import { PT as PT0 } from './i18n/dic_pt';
+import { KO as KO0 } from './i18n/dic_ko';
+const DIC: [string, string, string][] = [...DIC0, ...VISOR.map(r => [r[0], r[1], r[2]] as [string, string, string])];
+const PT: Record<string, string> = { ...PT0, ...Object.fromEntries(VISOR.map(r => [r[0], r[3]])) };
+const KO: Record<string, string> = { ...KO0, ...Object.fromEntries(VISOR.map(r => [r[0], r[4]])) };
 
 /** Idiomas de la interfaz. El texto original de la aplicación está en español y es la clave del diccionario. */
 export type Lang = 'es' | 'gl' | 'en' | 'pt' | 'ko';
