@@ -167,7 +167,7 @@ describe('Spools con límites', () => {
     const { calcularSpoolsLim } = await import('../engine/spools3d');
     const D = [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 4000, x0: 0, y0: 0, z0: 0 }), fila({ uid: 'b', id: 2, codigo: '1A', continuaDe: 'a', dir: '+Y', longitud: 1000 })] as DuctRow[], lay = layout3d(D);
     let r = calcularSpoolsLim(D, lay, { maxL: 1500, maxP: 0 }); expect(r.spools.length).toBe(4); r.spools.forEach(s => expect(s.largo).toBeLessThanOrEqual(1500));
-    expect(Math.round(r.spools.reduce((a, s) => a + s.largo, 0))).toBe(5000); expect(r.D2.find(x => x.uid === 'b')!.continuaDe).toMatch(/^a#/);
+    expect(Math.abs(r.spools.reduce((a, s) => a + s.largo, 0) - (5000 - 1.5 * r.spools.reduce((a, s) => a + s.nBridas, 0)))).toBeLessThanOrEqual(r.spools.length); expect(r.nJuntas).toBe(3); expect(r.D2.find(x => x.uid === 'b')!.continuaDe).toMatch(/^a#/);
     r = calcularSpoolsLim(D, lay, { maxL: 0, maxP: 5 }); r.spools.forEach(s => expect(s.peso).toBeLessThanOrEqual(5.05)); expect(r.spools.length).toBeGreaterThan(1);
     expect(calcularSpoolsLim(D, lay, { maxL: 0, maxP: 0 }).spools.length).toBe(1);
   });

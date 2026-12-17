@@ -11,8 +11,10 @@ export interface Spool3d {
   /** extremos libres del spool (posición mm) */ extremos: [number, number, number][];
 }
 export interface Accesorio3d { uid: string; codigo: string; nombre: string; kind: string; largo: number; spoolAntes: string | null; spoolDespues: string | null }
-export interface ResultadoSpools { spools: Spool3d[]; accesorios: Accesorio3d[]; spoolDe: Map<string, string> }
+export interface ResultadoSpools { spools: Spool3d[]; accesorios: Accesorio3d[]; spoolDe: Map<string, string>; /** uniones embridadas (una junta de JUNTA_MM entre cada par de bridas) */ nJuntas: number }
 
+/** Espesor de la junta que va entre cada par de bridas (mm). Cada cara de brida «pierde» la mitad en la longitud del spool entre caras. */
+export const JUNTA_MM = 3;
 const RHO = 7850;
 /** Peso de chapa de un tramo (kg): perímetro × espesor × longitud × ρ. */
 export function pesoChapa(t: Tramo3d): number {
@@ -39,6 +41,7 @@ export function calcularSpools(D: DuctRow[], lay: Map<string, Tramo3d>): Resulta
   for (const r of nuevos) { const g = raiz(r.uid); if (!num.has(g)) num.set(g, num.size + 1); (grupos.get(g) ?? grupos.set(g, []).get(g)!).push(r.uid); }
   const idDe = (g: string) => `S${String(num.get(g)).padStart(2, '0')}`;
   const spoolDe = new Map<string, string>(); for (const [g, us] of grupos) for (const u of us) spoolDe.set(u, idDe(g));
+  let nJuntas = 0; for (const r of nuevos) { const o = origenDe(r); if (!o || !padre.has(o)) continue; if (lay.get(o)!.brFin || lay.get(r.uid)!.brIni) nJuntas++; }
   const spools: Spool3d[] = [];
   for (const [g, us] of grupos) {
     const ts = us.map(u => lay.get(u)!), t0 = ts[0], set = new Set(us);
@@ -51,13 +54,13 @@ export function calcularSpools(D: DuctRow[], lay: Map<string, Tramo3d>): Resulta
       if (!o || !set.has(o)) ext.push(t.p0);
       if (!D.some(x => origenDe(x) === t.uid && set.has(x.uid))) ext.push(t.p1);
     }
-    spools.push({ id: idDe(g), uids: us, linea: t0.linea, medidas, largo: Math.round(ts.reduce((s, t) => s + t.long, 0)), peso: Math.round(ts.reduce((s, t) => s + pesoChapa(t), 0) * 10) / 10, nBridas, nRamales, nPuntos, extremos: ext });
+    spools.push({ id: idDe(g), uids: us, linea: t0.linea, medidas, largo: Math.round(ts.reduce((s, t) => s + t.long, 0) - nBridas * JUNTA_MM / 2), peso: Math.round(ts.reduce((s, t) => s + pesoChapa(t), 0) * 10) / 10, nBridas, nRamales, nPuntos, extremos: ext });
   }
   const accesorios: Accesorio3d[] = D.filter(r => lay.has(r.uid) && esComp(r.uid)).map(r => {
     const t = lay.get(r.uid)!, o = origenDe(r), hijo = D.find(x => origenDe(x) === r.uid && !esComp(x.uid));
     return { uid: r.uid, codigo: r.codigo ?? '', nombre: r.comp?.nombre ?? t.comp ?? '', kind: t.comp ?? '', largo: Math.round(t.long), spoolAntes: o ? spoolDe.get(o) ?? null : null, spoolDespues: hijo ? spoolDe.get(hijo.uid) ?? null : null };
   });
-  return { spools, accesorios, spoolDe };
+  return { spools, accesorios, spoolDe, nJuntas };
 }
 
 export interface LimitesSpool { /** longitud máxima desarrollada entre caras de brida (mm); 0 = sin límite */ maxL: number; /** peso máximo de chapa (kg); 0 = sin límite */ maxP: number }
@@ -78,8 +81,8 @@ export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: 
       for (let guard = 0; pos < t.long - 0.5 && guard < 200; guard++) {
         const resto = t.long - pos, room = Math.min(maxL - c.len, w > 0 ? (maxP - c.kg) / w : Infinity);
         if (room >= resto - 0.5) { c.len += resto; c.kg += resto * w; pos = t.long; break; }
-        if (room >= MINP || c.len === 0) { const r = Math.max(room, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: 0, kg: 0 }; }
-        else { if (pos === 0) cortaIni.add(u); else (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(pos)); c = { len: 0, kg: 0 }; }
+        if (room >= MINP || c.len === 0) { const r = Math.max(room - JUNTA_MM / 2, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; }
+        else { if (pos === 0) cortaIni.add(u); else (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(pos)); c = { len: -JUNTA_MM / 2, kg: 0 }; }
       }
       const fin = c; for (const h of hijos(u)) visita(h, fin);
     };

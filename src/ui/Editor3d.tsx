@@ -19,7 +19,7 @@ import { TIPOS } from '../engine/compat';
 import { FichasDialog } from './FichasDialog';
 import type { CompItem } from '../engine/ductos3dComp';
 import { calcDuct } from '../engine/ducts';
-import { calcularSpoolsLim } from '../engine/spools3d';
+import { calcularSpoolsLim, JUNTA_MM } from '../engine/spools3d';
 import { rutasOrtogonales } from '../engine/ruta3d';
 import type { Tramo3d } from '../engine/ductos3d';
 import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
@@ -147,6 +147,13 @@ export function Editor3d() {
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
   const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
+  const [prog, setProg] = useState<number | null>(null);
+  /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
+  const spooleaConBarra = async () => {
+    const g = opsSil.spoolearGen({ maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); setProg(0);
+    try { let r = g.next(); while (!r.done) { setProg(r.value); await new Promise(res => setTimeout(res, 30)); r = g.next(); } setProg(100); await new Promise(res => setTimeout(res, 250)); const m = r.value; avisar(typeof m === 'string' ? m : `Spoolear: ${m.n} bridas insertadas`); }
+    finally { setProg(null); }
+  };
   const [busca, setBusca] = useState(''), [explosion, setExplosion] = useState(0);
   const [fondo, setFondo] = useState<Fondo3d>(() => { try { return JSON.parse(localStorage.getItem('hvac.fondo3d') || '') as Fondo3d; } catch { return FONDO0; } }); useEffect(() => { try { localStorage.setItem('hvac.fondo3d', JSON.stringify(fondo)); } catch { /* imagen demasiado grande */ } }, [fondo]);
   const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(true), [parpadeo, setParpadeo] = useState(true), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
@@ -389,6 +396,11 @@ export function Editor3d() {
         <button data-testid="ed3-elim-tramo" onClick={() => elimTramo(r)} style={{ padding: '6px 8px', textAlign: 'left', color: '#c62828' }}><b>Eliminar tramo</b><br /><span style={{ fontSize: 11 }}>{ds.length ? `Este tramo y sus ${ds.length} dependientes.` : 'Este tramo.'}</span></button>
         <button onClick={() => setElim(null)} style={{ padding: '4px 8px' }}>Cancelar</button>
       </div></Flotante>; })()}
+    {prog !== null && <div data-testid="ed3-prog" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.25)', zIndex: 1400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 8, padding: '14px 18px', width: 340, boxShadow: '0 8px 30px rgba(0,0,0,.4)', fontSize: 13 }}>
+        <div style={{ fontWeight: 700, marginBottom: 8 }}>Spooleando… insertando bridas y juntas</div>
+        <div style={{ height: 14, background: '#d9dee7', borderRadius: 7, overflow: 'hidden' }}><div data-testid="ed3-prog-barra" style={{ width: `${prog}%`, height: '100%', background: 'linear-gradient(90deg,#1f3a8a,#6aa6dc)', transition: 'width .12s' }} /></div>
+        <div data-testid="ed3-prog-pct" style={{ textAlign: 'right', marginTop: 4 }}>{prog} %</div></div></div>}
     {win.buscar && (() => { const q = busca.trim().toLowerCase(), lst = [...ORDENES, ...EXTRA].filter(([id, n]) => ordenes[id] && (!q || n.toLowerCase().includes(q) || id.includes(q))).slice(0, 12), lanza = (id: string) => { setWin(w => ({ ...w, buscar: false })); const o = ordenes[id]; if (o && (!o.sel || sel)) o.f(); else avisar('Esa orden necesita un tramo seleccionado'); };
       return <Flotante id="ed3-buscar" titulo="Buscar orden (Ctrl+K · barra espaciadora)" x={Math.max(10, window.innerWidth / 2 - 190)} y={90} ancho={380} onClose={() => setWin(w => ({ ...w, buscar: false }))}>
         <input autoFocus data-testid="ed3-buscar-in" value={busca} placeholder="Escribe una orden…" onChange={e => setBusca(e.target.value)} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter' && lst[0]) lanza(lst[0][0]); else if (e.key === 'Escape') setWin(w => ({ ...w, buscar: false })); }} style={{ width: '100%', padding: '4px 6px', fontSize: 13, boxSizing: 'border-box' }} />
@@ -473,10 +485,11 @@ export function Editor3d() {
       <div style={{ display: 'flex', gap: 10, marginBottom: 6, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
         <label title="Longitud desarrollada máxima entre caras de brida; 0 = sin límite">Long. máx. <input data-testid="spl-maxl" style={{ width: 56, fontSize: 12, padding: '2px 4px' }} value={limSp.maxL} onChange={e => guardaLim({ ...limSp, maxL: e.target.value })} /> mm</label>
         <label title="Peso máximo de chapa (sin aislante ni accesorios); 0 = sin límite">Peso máx. <input data-testid="spl-maxp" style={{ width: 48, fontSize: 12, padding: '2px 4px' }} value={limSp.maxP} onChange={e => guardaLim({ ...limSp, maxP: e.target.value })} /> kg</label>
-        <span data-testid="spl-cortes" style={{ color: spl.cortes ? '#b45309' : '#555' }}>{spl.cortes ? `${spl.cortes} corte${spl.cortes === 1 ? '' : 's'} con brida por los límites` : 'Sin cortes por límites'}</span></div>
+        <span data-testid="spl-cortes" style={{ color: spl.cortes ? '#b45309' : '#555' }}>{spl.cortes ? `${spl.cortes} corte${spl.cortes === 1 ? '' : 's'} con brida por los límites` : 'Sin cortes por límites'}</span>
+        <div data-testid="spl-juntas" style={{ fontSize: 12, color: '#555' }}>{spl.nJuntas} junta{spl.nJuntas === 1 ? '' : 's'} de {JUNTA_MM} mm (una entre cada par de bridas) · la longitud del spool se mide entre caras de brida, descontando {JUNTA_MM / 2} mm por brida</div></div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
         <Button size="small" data-testid="spl-color" appearance={colorPor === 'spool' ? 'primary' : 'secondary'} onClick={() => setColorPor(c => (c === 'spool' ? 'ninguno' : 'spool'))}>Color por spool</Button>
-        <Button size="small" data-testid="spl-auto" appearance="primary" disabled={!spl.cortes} title="Inserta en el modelo las bridas de corte que el cálculo propone (un solo paso en el historial)" onClick={() => { if (!window.confirm(`Se insertarán ${spl.cortes} brida${spl.cortes === 1 ? '' : 's'} (partiendo los tramos) para respetar ${limSp.maxL} mm y ${limSp.maxP} kg por spool. ¿Continuar?`)) return; const m = opsSil.spoolear({ maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); avisar(typeof m === 'string' ? m : `Spoolear: ${m.n} bridas insertadas`); }}>Spoolear (insertar bridas)</Button>
+        <Button size="small" data-testid="spl-auto" appearance="primary" disabled={!spl.cortes} title="Inserta en el modelo las bridas de corte que el cálculo propone (un solo paso en el historial)" onClick={() => { if (!window.confirm(`Se insertarán ${spl.cortes} brida${spl.cortes === 1 ? '' : 's'} (partiendo los tramos) para respetar ${limSp.maxL} mm y ${limSp.maxP} kg por spool. ¿Continuar?`)) return; void spooleaConBarra(); }}>Spoolear (insertar bridas)</Button>
         <Button size="small" data-testid="spl-pdf" disabled={!spl.spools.length} onClick={async () => { const { exportarSpoolsPdf } = await import('../io/exportaSpools'); exportarSpoolsPdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), D: spl.D2, lay: spl.lay2, res: spl }); }}>Isométrico PDF</Button>
         <Button size="small" data-testid="spl-dxf" disabled={!spl.spools.length} onClick={async () => { const { dxfSpools } = await import('../io/exportaSpools'); const b = new Blob([dxfSpools(spl.D2, spl.lay2, spl)], { type: 'application/dxf' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `spools_${new Date().toISOString().slice(0, 10)}.dxf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }}>Isométrico DXF</Button>
       </div>

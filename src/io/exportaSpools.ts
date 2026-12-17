@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { DuctRow } from '../engine/types';
 import type { Tramo3d } from '../engine/ductos3d';
-import type { ResultadoSpools } from '../engine/spools3d';
+import { type ResultadoSpools, JUNTA_MM } from '../engine/spools3d';
 
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 /** Proyección isométrica (x: proa, y: babor, z: arriba) → plano (u hacia la derecha, v hacia arriba), en mm. */
@@ -49,10 +49,10 @@ export function exportarSpoolsPdf(v: SpoolsPdf) {
   cab('Isométrico de spools · general'); dibuja(doc, segs, mg, 20, W - 2 * mg, H - 30, false, true);
   doc.setFontSize(7); doc.text('Isométrico sin escala de ángulos reales · cotas en mm · trazo discontinuo = accesorio en línea · marca transversal = brida · P/T/S = penetración/tapa/sonda', mg, H - 5);
   doc.addPage(); cab('Lista de spools y accesorios');
-  autoTable(doc, { startY: 20, head: [['Spool', 'Línea', 'Medidas', 'Tramos', 'Long. total (mm)', 'Peso chapa (kg)', 'Bridas', 'Ramales', 'Penetr./tapas/sondas']], body: v.res.spools.map(s => [s.id, s.linea, s.medidas, String(s.uids.length), String(s.largo), String(s.peso), String(s.nBridas), String(s.nRamales), String(s.nPuntos)]), theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, headStyles: { fillColor: [60, 60, 60] },
+  autoTable(doc, { startY: 20, head: [['Spool', 'Línea', 'Medidas', 'Tramos', 'Long. entre caras (mm)', 'Peso chapa (kg)', 'Bridas', 'Ramales', 'Penetr./tapas/sondas']], body: v.res.spools.map(s => [s.id, s.linea, s.medidas, String(s.uids.length), String(s.largo), String(s.peso), String(s.nBridas), String(s.nRamales), String(s.nPuntos)]), theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, headStyles: { fillColor: [60, 60, 60] },
     foot: [['Total', '', '', String(v.res.spools.reduce((a, s) => a + s.uids.length, 0)), String(v.res.spools.reduce((a, s) => a + s.largo, 0)), String(Math.round(v.res.spools.reduce((a, s) => a + s.peso, 0) * 10) / 10), '', '', '']], footStyles: { fillColor: [230, 230, 230], textColor: 0 } });
   if (v.res.accesorios.length) autoTable(doc, { startY: ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 20) + 8, head: [['Cód.', 'Accesorio', 'Largo (mm)', 'Entre spool', 'y spool']], body: v.res.accesorios.map(a => [a.codigo, a.nombre, String(a.largo), a.spoolAntes ?? '—', a.spoolDespues ?? '—']), theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, headStyles: { fillColor: [60, 60, 60] } });
-  doc.setFontSize(7); doc.text('Peso de chapa de acero (densidad 7850 kg/m3) sin aislante ni accesorios.', mg, H - 5);
+  doc.setFontSize(7); doc.text(`Peso de chapa de acero (densidad 7850 kg/m3) sin aislante ni accesorios. ${v.res.nJuntas} junta(s) de ${JUNTA_MM} mm entre bridas; longitud medida entre caras de brida.`, mg, H - 5);
   for (const s of v.res.spools) {
     doc.addPage(); const mios = segs.filter(x => x.spool === s.id); cab(`Spool ${s.id} · ${s.linea} · ${s.medidas} · ${s.largo} mm · ${s.peso} kg`);
     dibuja(doc, mios, mg, 20, W - 2 * mg, 120, true, false);
