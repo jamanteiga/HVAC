@@ -3,7 +3,7 @@ import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '..
 import type { DuctRow, Dir3 } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
-import { giraV, parcheSentido, type Sentido } from '../engine/ductos3dNodo';
+import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -93,20 +93,22 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     st.setSelected(C, n.uid); return null;
   };
   /** Codo: continuación que gira `ang` grados hacia `sentido` (la geometría ya dibuja el codo). Devuelve el motivo si no se puede. */
-  const codo = (uid: string, ang: number, sentido: Sentido): string | null => {
+  const codo = (uid: string, ang: number, hacia: Dir3): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
     if (D.some(x => x.continuaDe === uid)) return 'El final ya tiene continuación';
+    const nv = giraHacia(t.v, ang, hacia); if (!nv) return 'Ese sentido va en la misma línea del tramo';
     const antes = new Set(D.map(x => x.uid)); continuacion(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear el codo';
-    const st = useStore.getState(); st.update(C, n.uid, { ...parcheSentido(giraV(t.v, ang, sentido)), elemento: `Codo ${ang}°` });
+    const st = useStore.getState(); st.update(C, n.uid, { ...parcheSentido(nv), elemento: `Codo ${ang}°`, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
     if (r.terminal || r.termCuello) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); }
     st.setSelected(C, n.uid); return null;
   };
-  /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia estribor por defecto. */
-  const derivar = (uid: string, tipo: '45' | '90' | 'cono', sentido: Sentido = 'der'): string | null => {
+  /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia el sentido de proa/popa/babor/estribor/arriba/abajo que se elija. */
+  const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    const nv = giraHacia(t.v, tipo === '45' ? 45 : 90, hacia); if (!nv) return 'Ese sentido va en la misma línea del tramo';
     const antes = new Set(D.map(x => x.uid)); ramal(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la derivación';
     const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
-    useStore.getState().update(C, n.uid, { ...parcheSentido(giraV(t.v, tipo === '45' ? 45 : 90, sentido)), deriv: tipo, elemento: nombre }); return null;
+    useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
   };
   /** Une el tramo con su continuación (o con su origen, si es continuación). Devuelve el motivo si no se puede. */
   const unir = (uid: string): string | null => {

@@ -12,8 +12,7 @@ import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDe
 import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
 import { catalogoComp, filtraComp, motivoNoInsertar, FAMILIAS_COMP, etiquetaComp } from '../engine/ductos3dComp';
 import type { CompItem } from '../engine/ductos3dComp';
-import { opcionesNodo, SENTIDOS } from '../engine/ductos3dNodo';
-import type { Sentido } from '../engine/ductos3dNodo';
+import { opcionesNodo, ejesGiro, textoGiro, textoSentido } from '../engine/ductos3dNodo';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -159,7 +158,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp' | 'codo' | 'trans' | 'deriv'; /** tipo de derivación */ t?: '45' | '90' | 'cono'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
@@ -185,9 +184,8 @@ export function Editor3d() {
   const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
   const insertarComp = (uid: string, it: CompItem) => { const m = opsSil.insertarComp(uid, it); if (m) avisar(m); else { guardaRec(it.clave); avisar(`${it.nombre} añadido al final del tramo (L ${Math.round(it.largo)} mm)`); } return m; };
   const accionNodo = (r: DuctRow, id: string) => {
-    const ver = (m: string | null, ok: string) => avisar(m ?? ok);
     if (id === 'ramal') ops.ramal(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
-    else if (id === 'd45' || id === 'd90' || id === 'dcono') { const tp = id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono'; ver(opsSil.derivar(r.uid, tp), `Derivación ${tp === 'cono' ? 'cónica' : tp + '°'} añadida`); }
+    else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
     else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' });
   };
   const unir = (uid: string) => { const m = opsSil.unir(uid); avisar(m ?? 'Tramos unidos'); };
@@ -492,7 +490,7 @@ export function Editor3d() {
       return <div data-testid="menunodo3d" onClick={cerrar} onContextMenu={e => { e.preventDefault(); cerrar(); }} onKeyDown={e => { if (e.key === 'Escape') cerrar(); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
         <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #0d9488', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 250 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#0d6b62' }}>{ini ? `Inicio de la línea ${r.codigo}` : `Final del tramo ${r.codigo}${hijos.length ? ` · inicio de ${hijos.map(h => h.codigo).join(', ')}` : ''}`}</div>
-          <div style={{ padding: '0 14px 4px', color: '#666', fontSize: 11 }}>X {f(nodoSel.p[0])} · Y {f(nodoSel.p[1])} · Z {f(nodoSel.p[2])}</div>
+          <div style={{ padding: '0 14px 4px', color: '#666', fontSize: 11 }}>X {f(nodoSel.p[0])} · Y {f(nodoSel.p[1])} · Z {f(nodoSel.p[2])}{!ini && lay.get(r.uid) ? ` · va hacia ${textoSentido(lay.get(r.uid)!.v)}` : ''}</div>
           <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '2px 0 4px' }} />
           {ini ? <>{item('principal', 'Nueva línea principal desde este punto', () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(q => q.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(q => !antes.has(q.uid)); if (n) { useStore.getState().update(C, n.uid, { x0: nodoSel.p[0], y0: nodoSel.p[1], z0: nodoSel.p[2] }); setSelected(C, n.uid); setCola(c => [...c, n.uid]); } })}
             <div style={{ padding: '4px 14px', color: '#777', fontSize: 11, maxWidth: 260, whiteSpace: 'normal' }}>Del inicio de una línea principal no sale ningún ramal: los ramales y continuaciones nacen del final de un tramo.</div></>
@@ -522,7 +520,8 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
-      if (dlg.k === 'codo') return <CodoDialog codigo={r.codigo ?? ''} onClose={cerrar} onOk={(a, sn) => { const m = opsSil.codo(r.uid, a, sn); avisar(m ?? `Codo de ${a}° añadido`); cerrar(); }} />;
+      if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} onClose={cerrar}
+        onOk={(a, h) => { const m = dlg.k === 'codo' ? opsSil.codo(r.uid, a, h) : opsSil.derivar(r.uid, tp!, h); avisar(m ?? (dlg.k === 'codo' ? `Codo de ${a}° añadido` : 'Derivación añadida')); cerrar(); }} />; }
       if (dlg.k === 'trans') { const circ = r.forma !== 'Rectangular' && r.forma !== 'Oval'; return <TransDialog codigo={r.codigo ?? ''} deCirc={circ} onClose={cerrar} onOk={dim => { const it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: circ ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: 400, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false }; const m = opsSil.insertarComp(r.uid, it, dim.d ? { forma: 'Circular', fDiam: dim.d, eDiam: dim.d, fAncho: null, fAlto: null } : { forma: 'Rectangular', fAncho: dim.a, fAlto: dim.h, eAncho: dim.a, eAlto: dim.h, fDiam: null, eDiam: null }); avisar(m ?? 'Transición añadida'); cerrar(); }} />; }
       if (dlg.k === 'comp') return <CompDialog key={r.uid} r={r} items={catalogoComp(r)} motivo={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar} onOk={i => { const m = insertarComp(r.uid, i); if (!m) cerrar(); return m; }} />;
       if (dlg.k === 'partir') {
@@ -542,15 +541,18 @@ export function Editor3d() {
   </div>;
 }
 
-/** Codo: ángulo y sentido del giro respecto al tramo de partida. */
-function CodoDialog({ codigo, onOk, onClose }: { codigo: string; onOk: (ang: number, s: Sentido) => void; onClose: () => void }) {
-  const [ang, setAng] = useState(90), [sn, setSn] = useState<Sentido>('izq'), chip = (on: boolean): React.CSSProperties => ({ padding: '4px 12px', borderRadius: 14, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 13 });
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(ang, sn); }}>
-    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 380, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <div style={{ fontWeight: 700, marginBottom: 8 }}>Codo al final del tramo {codigo}</div>
-      <div style={{ fontSize: 12, color: '#666' }}>Ángulo</div><div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>{[15, 30, 45, 60, 90].map(a => <span key={a} data-testid={`codo-ang-${a}`} style={chip(ang === a)} onClick={() => setAng(a)}>{a}°</span>)}</div>
-      <div style={{ fontSize: 12, color: '#666' }}>Gira hacia (mirando en el sentido del aire)</div><div style={{ display: 'flex', gap: 6, margin: '4px 0 12px' }}>{SENTIDOS.map(x => <span key={x.id} data-testid={`codo-sen-${x.id}`} style={chip(sn === x.id)} onClick={() => setSn(x.id)}>{x.nombre}</span>)}</div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="codo-ok" appearance="primary" onClick={() => onOk(ang, sn)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
+/** Giro respecto al tramo de partida (codo o derivación): solo las orientaciones de proa, popa, babor, estribor, arriba y abajo que valen desde su sentido. */
+function GiroDialog({ titulo, v, angulos, angFijo, onOk, onClose }: { titulo: string; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3) => void; onClose: () => void }) {
+  const ejes = useMemo(() => ejesGiro(v), [v]), [ang, setAng] = useState(angulos ? 90 : angFijo), [h, setH] = useState<Dir3>(() => (ejes.find(e => e.d === '-Y') ?? ejes[0]).d), a = angulos ? ang : angFijo;
+  const chip = (on: boolean): React.CSSProperties => ({ padding: '4px 12px', borderRadius: 14, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 13 });
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(a, h); }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 420, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <div style={{ fontWeight: 700, marginBottom: 2 }}>{titulo}</div>
+      <div data-testid="giro-parte" style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>El tramo va hacia {textoSentido(v)}</div>
+      {angulos && <><div style={{ fontSize: 12, color: '#666' }}>Ángulo</div><div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>{angulos.map(x => <span key={x} data-testid={`giro-ang-${x}`} style={chip(ang === x)} onClick={() => setAng(x)}>{x}°</span>)}</div></>}
+      <div style={{ fontSize: 12, color: '#666' }}>Sale / gira hacia</div><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 10px' }}>{ejes.map(e => <span key={e.d} data-testid={`giro-hacia-${e.d}`} style={chip(h === e.d)} onClick={() => setH(e.d)}>{e.nombre}</span>)}</div>
+      <div data-testid="giro-res" style={{ fontSize: 12, margin: '0 0 12px' }}>Resultado: {textoGiro(v, a, h)}</div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="giro-ok" appearance="primary" onClick={() => onOk(a, h)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div></div>;
 }
 /** Transición entre circular y rectangular: medidas de salida. */

@@ -45,11 +45,13 @@ describe('Ductos 3D · avisos con componentes', () => {
   });
 });
 describe('Ductos 3D · menú inteligente del nodo', () => {
-  it('giro de codo: izquierda de +X es babor y arriba es +Z', async () => {
-    const { giraV } = await import('../engine/ductos3dNodo');
-    const a = giraV([1, 0, 0], 90, 'izq'), b = giraV([1, 0, 0], 90, 'der'), c = giraV([1, 0, 0], 45, 'arriba');
+  it('giro hacia proa/popa/babor/estribor/arriba/abajo, solo los ejes que valen', async () => {
+    const { giraHacia, ejesGiro, textoGiro } = await import('../engine/ductos3dNodo');
+    expect(ejesGiro([1, 0, 0]).map(e => e.d).sort()).toEqual(['+Y', '+Z', '-Y', '-Z']);     // un tramo a proa no puede girar hacia proa/popa
+    expect(ejesGiro([0, 0, 1]).map(e => e.d).sort()).toEqual(['+X', '+Y', '-X', '-Y']);     // uno vertical, solo horizontales
+    const a = giraHacia([1, 0, 0], 90, '+Y')!, b = giraHacia([1, 0, 0], 90, '-Y')!, c = giraHacia([1, 0, 0], 45, '+Z')!;
     expect(a[1]).toBeCloseTo(1); expect(b[1]).toBeCloseTo(-1); expect(c[0]).toBeCloseTo(Math.SQRT1_2); expect(c[2]).toBeCloseTo(Math.SQRT1_2);
-    const v = giraV([0, 0, 1], 90, 'izq'); expect(Math.abs(v[2])).toBeLessThan(1e-9);   // tramo vertical: gira a un eje horizontal
+    expect(giraHacia([1, 0, 0], 45, '+X')).toBeNull(); expect(textoGiro([1, 0, 0], 45, '+Y')).toBe('45° desde Proa hacia Babor');
   });
   it('las opciones dependen del elemento', async () => {
     const { opcionesNodo } = await import('../engine/ductos3dNodo');
@@ -65,10 +67,17 @@ describe('Ductos 3D · menú inteligente del nodo', () => {
   it('codo y derivación crean la geometría', () => {
     useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[]);
     const ops = crearOps('ducts3d', () => {});
-    expect(ops.codo('a', 45, 'izq')).toBeNull(); expect(ops.derivar('a', '45')).toBeNull();
+    expect(ops.codo('a', 45, '+Y')).toBeNull(); expect(ops.derivar('a', '45', '-Y')).toBeNull();
     const D = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(D), c = D.find(x => x.continuaDe === 'a')!, d = D.find(x => x.deriv)!;
     expect(lay.get(c.uid)!.v[1]).toBeCloseTo(Math.SQRT1_2); expect(lay.get(c.uid)!.libre).toBe(true);
     expect(lay.get(d.uid)!.v[1]).toBeCloseTo(-Math.SQRT1_2); expect(d.padre).toBe('a'); expect(d.deriv).toBe('45');
-    expect(ops.codo('a', 90, 'izq')).toMatch(/continuación/);
+    expect(ops.codo('a', 90, '+Y')).toMatch(/continuación/);
+  });
+});
+describe('Ductos 3D · codo y derivación conservan las medidas', () => {
+  it('copian el Ø del tramo de partida', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0, fDiam: 250 })] as DuctRow[]);
+    const ops = crearOps('ducts3d', () => {}); ops.codo('a', 90, '+Z'); ops.derivar('a', '90', '+Y');
+    const D = useStore.getState().project.ducts3d as DuctRow[]; expect(D.filter(x => x.uid !== 'a').map(x => x.fDiam)).toEqual([250, 250]);
   });
 });
