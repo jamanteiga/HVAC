@@ -76,7 +76,7 @@ export interface DuctRow {
 }
 /** Penetración, tapa de acceso o sonda situada a `d` mm del inicio del tramo; e1 = espesor de la estructura que atraviesa (penetraciones). */
 export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; sub: string; nombre: string; d: number; e1?: number | null }
-export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural';
+export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural' | 'nbq';
 export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 
 export interface GrilleRow {

@@ -23,11 +23,12 @@ export const nombreDir = (d: Dir3 | undefined) => DIRS.find(x => x.d === d)?.nom
 
 /** Clases de conducto según el aire. `haciaFin`: el aire va del origen del tramo a su final (impulsión y ventilación natural); el resto (retorno, extracción, desenfumaje) va hacia el origen, es decir, hacia el equipo. */
 export const AIRES: { id: TipoAire; nombre: string; abr: string; color: number; haciaFin: boolean }[] = [
-  { id: 'impulsion', nombre: 'Impulsión', abr: 'IMP', color: 0x1565c0, haciaFin: true },
-  { id: 'recirculacion', nombre: 'Recirculación', abr: 'REC', color: 0x2e7d32, haciaFin: false },
-  { id: 'exhaustacion', nombre: 'Exhaustación', abr: 'EXH', color: 0xe65100, haciaFin: false },
-  { id: 'desenfumaje', nombre: 'Desenfumaje (smoke duct)', abr: 'DES', color: 0x111111, haciaFin: false },
-  { id: 'natural', nombre: 'Ventilación natural', abr: 'NAT', color: 0x00897b, haciaFin: true },
+  { id: 'impulsion', nombre: 'Impulsión', abr: 'IMP', color: 0x2e7d32, haciaFin: true },
+  { id: 'recirculacion', nombre: 'Recirculación', abr: 'REC', color: 0x1565c0, haciaFin: false },
+  { id: 'exhaustacion', nombre: 'Exhaustación', abr: 'EXH', color: 0xc62828, haciaFin: false },
+  { id: 'desenfumaje', nombre: 'Desenfumaje (smoke duct)', abr: 'DES', color: 0xef6c00, haciaFin: false },
+  { id: 'natural', nombre: 'Ventilación natural', abr: 'NAT', color: 0x00bcd4, haciaFin: true },
+  { id: 'nbq', nombre: 'Protección NBQ', abr: 'NBQ', color: 0x111111, haciaFin: true },
 ];
 export const infoAire = (t: TipoAire | undefined) => AIRES.find(x => x.id === t) ?? AIRES[0];
 /** Nomenclatura de línea: 100VENT5616 → Ø hidráulico 100 (diagrama), servicio VENT (ventilación) y nº de línea 5616; ACON = aire acondicionado. */
