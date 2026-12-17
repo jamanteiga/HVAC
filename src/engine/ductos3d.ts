@@ -1,9 +1,9 @@
 import type { DuctRow, Dir3 } from './types';
 
-/** Sentidos de la nave: proa +X, popa −X, estribor +Y, babor −Y, arriba +Z, abajo −Z. */
+/** Sentidos de la nave: proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z. */
 export const DIRS: { d: Dir3; nombre: string; v: [number, number, number] }[] = [
   { d: '+X', nombre: 'Proa (+X)', v: [1, 0, 0] }, { d: '-X', nombre: 'Popa (−X)', v: [-1, 0, 0] },
-  { d: '+Y', nombre: 'Estribor (+Y)', v: [0, 1, 0] }, { d: '-Y', nombre: 'Babor (−Y)', v: [0, -1, 0] },
+  { d: '+Y', nombre: 'Babor (+Y)', v: [0, 1, 0] }, { d: '-Y', nombre: 'Estribor (−Y)', v: [0, -1, 0] },
   { d: '+Z', nombre: 'Arriba (+Z)', v: [0, 0, 1] }, { d: '-Z', nombre: 'Abajo (−Z)', v: [0, 0, -1] },
 ];
 export const vecDir = (d: Dir3 | undefined): [number, number, number] => DIRS.find(x => x.d === d)?.v ?? [1, 0, 0];
@@ -44,5 +44,5 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
 /** Sentido por defecto de un tramo nuevo: la continuación sigue al tramo; un ramal sale en perpendicular (estribor, o proa si el padre ya va por Y). */
 export function dirPorDefecto(base: DuctRow | undefined, continuacion: boolean): Dir3 {
   if (!base) return '+X'; const d = base.dir ?? '+X'; if (continuacion) return d;
-  return d === '+Y' || d === '-Y' ? '+X' : '+Y';
+  return d === '+Y' || d === '-Y' ? '+X' : '-Y';
 }

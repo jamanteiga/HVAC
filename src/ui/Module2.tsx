@@ -90,7 +90,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     ...(modo3d ? [
       selCol('dir', 'Sentido 3D', DIRS.map(x => x.d), 90), numCol('longitud', 'Longitud (mm)', { d: 0, width: 100 }),
       numCol('x0', 'X0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (proa +X). Al cambiarlo se mueve toda la línea' }),
-      numCol('y0', 'Y0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (estribor +Y)' }),
+      numCol('y0', 'Y0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (babor +Y)' }),
       numCol('z0', 'Z0 (mm)', { d: 0, width: 85, editable: (x: any) => !x.data?.padre && !x.data?.continuaDe, headerTooltip: 'Origen de la línea principal (arriba +Z)' }),
     ] as ColDef[] : []),
   ] as ColDef[]).map((c: ColDef) => ({ ...c, ...(ANCHOS[(c.field ?? c.headerName) as string] ? { width: ANCHOS[(c.field ?? c.headerName) as string] } : {}), ...(MIN_ANCHO[(c.field ?? c.headerName) as string] ? { minWidth: MIN_ANCHO[(c.field ?? c.headerName) as string] } : {}), ...(c.field === 'linea' ? { suppressSizeToFit: true } : {}), type: undefined, headerClass: [...[c.headerClass ?? []].flat(), 'ag-center-header'], cellStyle: (x: any) => ({ ...(typeof c.cellStyle === 'function' ? (c.cellStyle as any)(x) : c.cellStyle), textAlign: 'center', justifyContent: 'center', ...(typeof c.editable === 'function' && !(c.editable as any)(x) ? { background: 'rgba(128,128,128,.18)' } : {}) }) } as ColDef)), [modo3d]);
@@ -325,7 +325,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     </div>
     {modo3d && alto3d > 0 && <div data-testid="panel-3d" style={{ height: alto3d, marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, flexWrap: 'wrap' }}>
-        <b>Vista 3D</b><span style={{ color: 'var(--subtle)' }}>proa +X · estribor +Y · arriba +Z (mm)</span>
+        <b>Vista 3D</b><span style={{ color: 'var(--subtle)' }}>proa +X · babor +Y · arriba +Z (mm)</span>
         <Button size="small" onClick={() => setAjuste3d(n => n + 1)} title="Encuadra toda la red">Encajar</Button>
         <Button size="small" onClick={() => setFrac3d(f => (f < 0.6 ? 0.8 : 0.45))} title="Ampliar o reducir el panel 3D">{frac3d < 0.6 ? 'Ampliar' : 'Reducir'}</Button>
         {sel && <span>Seleccionado: <b>{sel.codigo}</b> {sel.linea} · {nombreDir(sel.dir ?? '+X')}</span>}
