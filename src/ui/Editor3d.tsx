@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { Ductos3dPanel } from './Ductos3dPanel';
-import type { Api3d, ColorPor } from './Ductos3dPanel';
+import type { Api3d, ColorPor, ModoVis, FiltroSel } from './Ductos3dPanel';
+import { PRESETS } from './geo3d';
+import type { Preset } from './geo3d';
 import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
-import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar } from '../engine/ductos3d';
+import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama } from '../engine/ductos3d';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -89,8 +91,12 @@ export function Editor3d() {
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(false);
-  const [win, setWin] = useState({ edit: false, vista: false, avisos: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
+  const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(false), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
+  const [gizmo, setGizmo] = useState(false), [dm, setDm] = useState(['0', '0', '0']), [anchoHD, setAnchoHD] = useState('3840'), [animando, setAnimando] = useState(false), [grabar, setGrabar] = useState(false), [hv, setHv] = useState(0);
+  const raiz = sel ? raizDe(D, sel.uid) : undefined, gizmoProp = useMemo(() => (gizmo && raiz ? { uid: raiz.uid, p: [raiz.x0 ?? 0, raiz.y0 ?? 0, raiz.z0 ?? 0] as [number, number, number] } : null), [gizmo, raiz?.uid, raiz?.x0, raiz?.y0, raiz?.z0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const descarga = async (url: string, nombre: string) => { if (url.startsWith('data:')) url = URL.createObjectURL(await (await fetch(url)).blob()); const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
   const lineas = useMemo(() => [...new Set(D.map(r => r.linea || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), [D]);
   const ext = useMemo(() => { const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (const t of tramos) for (const p of [t.p0, t.p1]) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[k]); mx[k] = Math.max(mx[k], p[k]); } return tramos.length ? { mn: mn.map(v => v - 150), mx: mx.map(v => v + 150) } : { mn: [0, 0, 0], mx: [1000, 1000, 1000] }; }, [tramos]);
   const planos = useMemo(() => planosRecorte(clip, ext.mn, ext.mx), [clip, ext]);
@@ -101,10 +107,14 @@ export function Editor3d() {
   useEffect(() => useStore.subscribe(st => {
     const rows = st.project[C] ?? VACIO, h = hist.current; if (rows === h.ult) return;
     if (!h.skip) { const now = Date.now(); if (now - h.t > 400 || !h.u.length) { h.u.push(h.ult); if (h.u.length > 100) h.u.shift(); } h.r.length = 0; h.t = now; }
-    h.skip = false; h.ult = rows;
+    h.skip = false; h.ult = rows; setHv(n => n + 1);
   }), []);
   const deshacer = () => { const h = hist.current; if (!h.u.length) return; const prev = h.u.pop()!; h.r.push(h.ult); h.skip = true; useStore.getState().replaceRows(C, prev); h.skip = false; h.t = 0; };
   const rehacer = () => { const h = hist.current; if (!h.r.length) return; const nx = h.r.pop()!; h.u.push(h.ult); h.skip = true; useStore.getState().replaceRows(C, nx); h.skip = false; h.t = 0; };
+  /** Pasos del historial: [anteriores…, actual, …rehacer]; se salta a cualquiera de ellos */
+  const pasos = () => { const h = hist.current; return [...h.u, h.ult, ...[...h.r].reverse()]; };
+  const irPaso = (j: number) => { const h = hist.current, todo = pasos(); if (j < 0 || j >= todo.length || j === h.u.length) return; h.u = todo.slice(0, j); h.r = todo.slice(j + 1).reverse(); h.skip = true; useStore.getState().replaceRows(C, todo[j]); h.skip = false; h.t = 0; };
+  const resumen = (a: DuctRow[], b: DuctRow[]) => { const ma = new Map(a.map(r => [r.uid, r])); let nuevos = 0, camb = 0; for (const r of b) { const o = ma.get(r.uid); if (!o) nuevos++; else if (o !== r) camb++; } const quit = a.filter(r => !b.some(x => x.uid === r.uid)).length; return [nuevos && `+${nuevos} tramo${nuevos > 1 ? 's' : ''}`, quit && `−${quit} tramo${quit > 1 ? 's' : ''}`, camb && `${camb} modificado${camb > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'sin cambios'; };
   // Tramos a los que se aplican los cambios de tipo, medidas, espesor y aire: la selección múltiple y, si se quiere, todo lo que cuelga de ellos
   const objetivos = useMemo(() => { const base = multi.size > 1 ? [...multi].filter(u => D.some(r => r.uid === u)) : sel ? [sel.uid] : [], o = new Set(base); if (prop) base.forEach(u => descendientes(D, u).forEach(x => o.add(x))); return [...o]; }, [multi, sel, prop, D]);
   const setT = (patch: Partial<DuctRow>, solo?: (r: DuctRow) => boolean) => { const q: Record<string, Record<string, unknown>> = {}; for (const u of objetivos) { const r = D.find(x => x.uid === u); if (r && (!solo || solo(r))) q[u] = patch; } if (Object.keys(q).length) useStore.getState().patchMany(C, q); };
@@ -155,6 +165,7 @@ export function Editor3d() {
     if (k === 'escape') { setModo('normal'); setMenu(null); setMulti(new Set()); }
     else if (k === 'd') setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')); else if (k === 'm') setModo(m => (m === 'medir' ? 'normal' : 'medir'));
     else if (k === 'p') nuevaPrincipal();
+    else if (k === 'n') apiRef.current?.normalA(); else if (k === 'g') setGizmo(g => !g);
     else if (k === 'f') apiRef.current?.zoomSel(); else if (k === '1') apiRef.current?.vista('planta'); else if (k === '2') apiRef.current?.vista('alzado'); else if (k === '3') apiRef.current?.vista('perfil'); else if (k === '4') apiRef.current?.vista('iso');
     else if (!sel) return;
     else if (k === 'r') ops.ramal(sel); else if (k === 'c') ops.continuacion(sel); else if (k === 'b') ops.bifurcar(sel); else if (k === 't') ops.trifurcar(sel); else if (k === 'e') repetir(sel); else if (k === 'i') invertir(sel.uid);
@@ -198,6 +209,7 @@ export function Editor3d() {
       {tb('encajar', 'Encajar', 'Encuadra toda la red en la pantalla', () => setAjuste(n => n + 1))}
       {tb('planta', 'Planta (1)', 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', 'Alzado (2)', 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', 'Perfil (3)', 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', 'Iso (4)', 'Vista isométrica', () => apiRef.current?.vista('iso'))}
       {tb('zoomsel', 'Zoom selección (F)', 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
+      {tb('normal', 'Normal a (N)', 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
       {tb('dibujo', 'Dibujar (D)', 'Arrastra desde un tramo para crear un ramal con sentido y longitud. Shift: plano vertical', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
       {tb('medir', 'Medir (M)', 'Mide la distancia entre dos puntos', () => setModo(m => (m === 'medir' ? 'normal' : 'medir')), modo === 'medir')}
       {tb('cotas', 'Cotas', 'Muestra la longitud de cada tramo, editable', () => setCotas(c => !c), cotas)}
@@ -205,6 +217,9 @@ export function Editor3d() {
       {tb('vista', 'Vista…', 'Malla, color, filtros y transparencia', () => setWin(w => ({ ...w, vista: !w.vista })), win.vista)}
       {tb('avisos', `Avisos (${avisos.length})`, 'Lista de avisos de la red', () => setWin(w => ({ ...w, avisos: !w.avisos })), win.avisos)}
       {tb('arbol', 'Árbol', 'Muestra u oculta el árbol de la red', () => setArbol(a => !a), arbol)}
+      {tb('mover', 'Mover (G)', 'Manipulador para mover la línea principal del tramo seleccionado, con valores numéricos y giros de 90°', () => { setGizmo(g => !g); setWin(w => ({ ...w, mover: !gizmo })); }, gizmo, !sel)}
+      {tb('captura', 'Captura / Animar', 'Captura de alta resolución y animación de cámara (órbita o recorrido), con vídeo opcional', () => setWin(w => ({ ...w, captura: !w.captura })), win.captura)}
+      {tb('historial', 'Historial', 'Lista de cambios: salta a cualquier paso anterior', () => setWin(w => ({ ...w, historial: !w.historial })), win.historial)}
       {tb('undo', '↶ Deshacer', 'Ctrl+Z', deshacer)}{tb('redo', '↷ Rehacer', 'Ctrl+Y', rehacer)}
       {tb('pdf', 'PDF 3D', 'Exporta la vista actual con leyenda y la tabla de tramos', pdf)}
     </div>
@@ -212,7 +227,8 @@ export function Editor3d() {
       {arbol && <div data-testid="ed3-arbol" style={{ width: 190, flexShrink: 0, overflow: 'auto', borderRight: '1px solid GrayText', paddingRight: 4 }}><div style={{ fontWeight: 700, fontSize: 13, margin: '2px 0 4px' }}>Árbol de la red</div>{arb}<Text size={100} style={{ opacity: 0.7, display: 'block', marginTop: 6 }}>Ctrl+clic: selección múltiple</Text></div>}
       <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}><Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })}
         colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
-        flechasMal={flechasMal} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
+        flechasMal={flechasMal} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
+        onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
     {win.edit && <Flotante id="ed3-win" titulo={sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''}` : 'Editar tramo'} x={window.innerWidth - 350} y={110} ancho={330} onClose={() => setWin(w => ({ ...w, edit: false }))}
@@ -249,8 +265,43 @@ export function Editor3d() {
       <label style={fila}><span style={lab}>Solo línea</span><select data-testid="ed3-flinea" value={fLinea} onChange={e => setFLinea(e.target.value)} style={{ fontSize: 12, maxWidth: 150 }}><option value="">(todas)</option>{lineas.map(l => <option key={l} value={l}>{l}</option>)}</select></label>
       <label style={fila}><span style={lab}>Solo aire</span><select data-testid="ed3-faire" value={fAire} onChange={e => setFAire(e.target.value)} style={{ fontSize: 12, maxWidth: 150 }}><option value="">(todos)</option>{AIRES.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
       {(fLinea || fAire) && <label style={fila}><span style={lab}>Resto</span><select data-testid="ed3-fmodo" value={fModo} onChange={e => setFModo(e.target.value as 'atenuar' | 'ocultar')} style={{ fontSize: 12 }}><option value="atenuar">Atenuar</option><option value="ocultar">Ocultar</option></select></label>}
+      <label style={fila}><span style={lab}>Modo de vista</span><select data-testid="ed3-modovis" value={modoVis} onChange={e => setModoVis(e.target.value as ModoVis)} style={{ fontSize: 12 }}>{([['sombreado-aristas', 'Sombreado con aristas'], ['sombreado', 'Sombreado'], ['alambrico', 'Alámbrico'], ['ocultas', 'Líneas ocultas'], ['simbolico', 'Simbólico (cilindros)']] as [ModoVis, string][]).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+      <label style={fila}><span style={lab}>Material</span><select data-testid="ed3-material" value={material} onChange={e => setMaterial(e.target.value as Preset)} style={{ fontSize: 12 }}>{(Object.keys(PRESETS) as Preset[]).map(k => <option key={k} value={k}>{PRESETS[k].nombre}</option>)}</select></label>
+      <label style={fila}><input type="checkbox" data-testid="ed3-aislante" checked={aislante} onChange={e => setAislante(e.target.checked)} /><span>Aislamiento (envolvente translúcida de 40 mm)</span></label>
+      <label style={fila}><input type="checkbox" data-testid="ed3-piezas" checked={piezas} onChange={e => setPiezas(e.target.checked)} /><span>Piezas: codos, reducciones y derivaciones</span></label>
+      <label style={fila}><input type="checkbox" data-testid="ed3-sombras" checked={sombras} onChange={e => setSombras(e.target.checked)} /><span>Sombras</span></label>
+      <label style={fila}><input type="checkbox" data-testid="ed3-ao" checked={ao} onChange={e => setAo(e.target.checked)} /><span>Oclusión ambiental</span></label>
+      <label style={fila}><span style={lab}>Detalle</span><select data-testid="ed3-detalle" value={detalle} onChange={e => setDetalle(e.target.value as 'auto' | 'alto' | 'bajo')} style={{ fontSize: 12 }} title="Auto: con más de 150 tramos se simplifican geometrías y se rotulan solo los seleccionados"><option value="auto">Automático</option><option value="alto">Alto</option><option value="bajo">Bajo (redes grandes)</option></select></label>
+      <label style={fila}><span style={lab}>Seleccionar</span><select data-testid="ed3-filtrosel" value={filtroSel} onChange={e => setFiltroSel(e.target.value as FiltroSel)} style={{ fontSize: 12 }}><option value="todo">Todo</option><option value="tramos">Solo tramos</option><option value="flechas">Solo flechas</option><option value="nodos">Solo nodos</option></select></label>
       <label style={fila}><span style={lab}>Transparencia</span><input data-testid="ed3-opac" type="range" min={0.15} max={1} step={0.05} value={opac} onChange={e => setOpac(Number(e.target.value))} style={{ width: 120 }} title="Baja la opacidad para ver el interior y lo que queda detrás" /></label>
     </Flotante>}
+    {win.mover && <Flotante id="ed3-mover" titulo="Mover / girar rama" x={window.innerWidth - 350} y={150} ancho={310} onClose={() => { setWin(w => ({ ...w, mover: false })); setGizmo(false); }}>
+      {!raiz ? <Text size={200}>Selecciona un tramo.</Text> : <>
+        <Text size={200} style={{ display: 'block', marginBottom: 4 }}>Línea principal {raiz.linea || raiz.codigo} · origen {Math.round(raiz.x0 ?? 0)}, {Math.round(raiz.y0 ?? 0)}, {Math.round(raiz.z0 ?? 0)} mm. Arrastra las flechas del visor (salto de 25 mm) o escribe un desplazamiento.</Text>
+        {(['ΔX (proa +)', 'ΔY (babor +)', 'ΔZ (arriba +)'] as const).map((t, i) => <label key={t} style={fila}><span style={lab}>{t}</span><input data-testid={`ed3-d${'xyz'[i]}`} value={dm[i]} onChange={e => setDm(d => d.map((v, j) => (j === i ? e.target.value : v)))} style={{ width: 90, fontSize: 12 }} /></label>)}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0' }}>
+          <Button size="small" data-testid="ed3-mover-aplica" onClick={() => { const d = dm.map(num); if (d.some(v => !Number.isFinite(v))) return; update(C, raiz.uid, { x0: (raiz.x0 ?? 0) + d[0], y0: (raiz.y0 ?? 0) + d[1], z0: (raiz.z0 ?? 0) + d[2] }); setDm(['0', '0', '0']); }}>Mover</Button>
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, margin: '6px 0 2px' }}>Girar la rama alrededor de su origen</div>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{(['x', 'y', 'z'] as const).flatMap(ej => [90, -90].map(g => <Button key={ej + g} size="small" data-testid={`ed3-giro-${ej}${g > 0 ? '+' : '-'}`} title={`Gira ${g}° alrededor del eje ${ej.toUpperCase()} (cambia el sentido de todos sus tramos)`} onClick={() => useStore.getState().patchMany(C, giroRama(D, raiz.uid, ej, g))}>{g > 0 ? '↻' : '↺'} {ej.toUpperCase()} {Math.abs(g)}°</Button>))}</div>
+      </>}
+    </Flotante>}
+    {win.captura && <Flotante id="ed3-captura" titulo="Captura y animación" x={window.innerWidth - 350} y={180} ancho={310} onClose={() => { apiRef.current?.anima(null); setWin(w => ({ ...w, captura: false })); }}>
+      <label style={fila}><span style={lab}>Ancho (px)</span><select data-testid="ed3-anchohd" value={anchoHD} onChange={e => setAnchoHD(e.target.value)} style={{ fontSize: 12 }}>{['1920', '2560', '3840', '4096'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+      <Button size="small" data-testid="ed3-capturahd" onClick={() => { const u = apiRef.current?.capturaHD(Number(anchoHD)); if (u) descarga(u, `ductos3d_${anchoHD}.png`); }}>Descargar PNG</Button>
+      <div style={{ fontSize: 12, fontWeight: 600, margin: '8px 0 2px' }}>Animación de cámara</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <Button size="small" data-testid="ed3-orbita" appearance={animando ? 'primary' : 'secondary'} onClick={() => { setAnimando(true); apiRef.current?.anima('orbita', grabar); }}>Órbita 360°</Button>
+        <Button size="small" data-testid="ed3-recorrido" onClick={() => { setAnimando(true); apiRef.current?.anima('recorrido', grabar); }} title="La cámara recorre el conducto desde el tramo seleccionado">Recorrido</Button>
+        <Button size="small" data-testid="ed3-parar" onClick={() => apiRef.current?.anima(null)}>Parar</Button>
+      </div>
+      <label style={fila}><input type="checkbox" data-testid="ed3-grabar" checked={grabar} onChange={e => setGrabar(e.target.checked)} /><span>Grabar vídeo (webm) y descargarlo al terminar</span></label>
+    </Flotante>}
+    {win.historial && (() => { void hv; const todo = pasos(), cur = hist.current.u.length; return <Flotante id="ed3-historial" titulo={`Historial (${todo.length - 1} cambios)`} x={window.innerWidth - 400} y={200} ancho={340} onClose={() => setWin(w => ({ ...w, historial: false }))}>
+      <div style={{ maxHeight: 280, overflow: 'auto' }}>{todo.map((rows, j) => <div key={j} data-testid={`ed3-paso-${j}`} onClick={() => irPaso(j)} style={{ padding: '2px 6px', cursor: 'pointer', fontSize: 12, borderRadius: 3, background: j === cur ? 'Highlight' : undefined, color: j === cur ? 'HighlightText' : undefined, opacity: j > cur ? 0.55 : 1 }}>
+        {j === 0 ? 'Estado inicial' : `Paso ${j}: ${resumen(todo[j - 1], rows)}`}{j === cur ? '  ◀ actual' : ''}</div>)}</div>
+      <Text size={100} style={{ display: 'block', opacity: 0.7, marginTop: 4 }}>Pulsa un paso para volver a ese estado (los posteriores se pueden rehacer).</Text>
+    </Flotante>; })()}
     {win.avisos && <Flotante id="ed3-avisos" titulo={`Avisos (${avisos.length})`} x={window.innerWidth - 420} y={130} ancho={380} onClose={() => setWin(w => ({ ...w, avisos: false }))}>
       {avisos.length ? avisos.map((a, i) => <div key={i} data-testid="ed3-aviso" onClick={() => clic(a.uid)} style={{ fontSize: 12, cursor: 'pointer', margin: '3px 0', color: '#d32f2f' }}>{D.find(r => r.uid === a.uid)?.codigo}: {a.texto}</div>) : <Text size={200}>Sin avisos</Text>}
     </Flotante>}

@@ -635,3 +635,20 @@ describe('Ductos 3D · recorte', () => {
     expect(planosRecorte({ ...CLIP0, mode: 'slab', step: 20 }, mn, mx)).toHaveLength(2);
   });
 });
+
+describe('Ductos 3D · piezas y giro', () => {
+  it('codo en un cambio de dirección, recorte de ramal y giro de rama', async () => {
+    const { layout3d, giroRama } = await import('../engine/ductos3d'), { piezas3d } = await import('../engine/ductos3dPiezas');
+    const D = [
+      { uid: 'a', codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0, forma: 'Circular', fDiam: 300 },
+      { uid: 'b', codigo: '1B', dir: '+Y', longitud: 2000, padre: 'a', forma: 'Circular', fDiam: 300 },
+      { uid: 'c', codigo: '1C', dir: '+Y', longitud: 1000, continuaDe: 'b', forma: 'Circular', fDiam: 200 },
+      { uid: 'd', codigo: '1D', dir: '+Z', longitud: 800, padre: 'b', forma: 'Circular', fDiam: 150 },
+    ] as never[];
+    const p = piezas3d([...layout3d(D).values()]);
+    expect(p.codos).toHaveLength(1); expect(p.codos[0].theta).toBeCloseTo(Math.PI / 2);
+    expect(p.trim.get('a')![1]).toBeCloseTo(300); expect(p.trim.get('b')![0]).toBeCloseTo(300);
+    expect(p.reductores.length + p.trim.get('d')![0]).toBeGreaterThan(0);
+    const g = giroRama(D, 'a', 'z', 90); expect(g.a.dir).toBe('+Y'); expect(g.b.dir).toBe('-X'); expect(g.d.dir).toBe('+Z');
+  });
+});

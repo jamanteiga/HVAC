@@ -26,7 +26,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -54,7 +54,7 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const v = vecDir(dir);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
-    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '' };
+    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null };
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;
@@ -111,3 +111,16 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
 /** Paleta de categorías (colores legibles sobre fondo blanco). */
 export const PALETA = [0x1f77b4, 0xff7f0e, 0x2ca02c, 0xd62728, 0x9467bd, 0x8c564b, 0xe377c2, 0x7f7f7f, 0xbcbd22, 0x17becf];
 export const espejoDir = (d: Dir3): Dir3 => (d === '+Y' ? '-Y' : d === '-Y' ? '+Y' : d);
+
+/** Línea principal de la que cuelga un tramo (sube por padre / continuaDe). */
+export function raizDe(D: DuctRow[], uid: string): DuctRow | undefined {
+  let r = D.find(x => x.uid === uid), n = 0; while (r && (r.padre || r.continuaDe) && n++ < 1000) { const up = r.continuaDe || r.padre; const p = D.find(x => x.uid === up); if (!p) break; r = p; } return r;
+}
+/** Giro de la rama completa (línea principal y todo lo que cuelga) alrededor de uno de los ejes del origen de la línea, en múltiplos de 90°. Devuelve el parche {uid: {dir}} de cada tramo. */
+export function giroRama(D: DuctRow[], raiz: string, eje: 'x' | 'y' | 'z', grados: number): Record<string, { dir: Dir3 }> {
+  const lay = layout3d(D), ids = new Set<string>([raiz]); let ch = true; while (ch) { ch = false; for (const r of D) { const up = r.continuaDe || r.padre; if (up && ids.has(up) && !ids.has(r.uid)) { ids.add(r.uid); ch = true; } } }
+  const k = ((Math.round(grados / 90) % 4) + 4) % 4, out: Record<string, { dir: Dir3 }> = {};
+  const rot = (v: [number, number, number]): [number, number, number] => { let [x, y, z] = v; for (let i = 0; i < k; i++) { if (eje === 'z') [x, y] = [-y, x]; else if (eje === 'x') [y, z] = [-z, y]; else [z, x] = [-x, z]; } return [x, y, z]; };
+  for (const u of ids) { const t = lay.get(u); if (!t) continue; const v = DIRS.find(d => d.d === t.dir)!.v, w = rot(v as [number, number, number]), nd = DIRS.find(d => d.v[0] === w[0] && d.v[1] === w[1] && d.v[2] === w[2]); if (nd) out[u] = { dir: nd.d }; }
+  return out;
+}

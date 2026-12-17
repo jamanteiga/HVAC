@@ -1,8 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire } from '../engine/ductos3d';
 import { PALETA } from '../engine/ductos3d';
+import { piezas3d } from '../engine/ductos3dPiezas';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, dimsT, PRESETS } from './geo3d';
+import type { Preset } from './geo3d';
+import { ViewCube } from './ViewCube';
 import type { Tramo3d } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 
@@ -13,30 +23,15 @@ const rotulo = (t: string, color: string, px = 64) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); return sp;
 };
 
-/** Rótulo de línea: texto pequeño y negro intenso, de tamaño constante en pantalla. */
-const etiquetaTexto = (t: string) => {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!; g.font = 'bold 44px sans-serif'; const w = Math.ceil(g.measureText(t).width) + 12; c.width = w; c.height = 60;
-  const g2 = c.getContext('2d')!; g2.font = 'bold 44px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = '#000'; g2.fillText(t, w / 2, 32);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }));
-  const h = 0.016; sp.scale.set(h * w / 60, h, 1); sp.renderOrder = 5; return sp;
-};
-/** Contorno (rectángulo de esquinas redondeadas, círculo u óvalo) para el hueco del conducto. */
-function trazar(p: THREE.Path, forma: Tramo3d['forma'], w: number, h: number) {
-  if (forma === 'circ') { p.absarc(0, 0, w / 2, 0, Math.PI * 2, false); return; }
-  const r = forma === 'oval' ? Math.min(w, h) / 2 : 0, x = -w / 2, y = -h / 2;
-  if (r < 0.01) { p.moveTo(x, y); p.lineTo(x + w, y); p.lineTo(x + w, y + h); p.lineTo(x, y + h); p.lineTo(x, y); return; }
-  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false); p.lineTo(x + w, y + h - r); p.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
-  p.lineTo(x + r, y + h); p.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false); p.lineTo(x, y + r); p.absarc(x + r, y + r, r, Math.PI, 1.5 * Math.PI, false);
+export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas' | 'simbolico';
+export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
+export interface Api3d {
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; captura: () => string | null;
+  /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
+  /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
+  /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
+  /** animación de cámara; con grabar se graba un vídeo webm */ anima: (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => void; hayHistorial: () => [boolean, boolean];
 }
-/** Conducto hueco: chapa de espesor `pared`, abierto por los dos extremos; eje local Z de longitud L (centrado). */
-function geoHueco(t: Tramo3d, L: number): THREE.BufferGeometry {
-  const w = t.forma === 'circ' ? t.d : t.a, h = t.forma === 'circ' ? t.d : t.h, e = Math.max(0.05, Math.min(t.pared, Math.min(w, h) / 4));
-  const sh = new THREE.Shape(); trazar(sh, t.forma, w, h);
-  const ho = new THREE.Path(); trazar(ho, t.forma, w - 2 * e, h - 2 * e); sh.holes.push(ho);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false, curveSegments: 48 }); g.translate(0, 0, -L / 2); return g;
-}
-
-export interface Api3d { vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; captura: () => string | null }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
 export interface InfoDibujo { uid: string | null; p: [number, number, number]; dir: Dir3; long: number }
@@ -44,6 +39,8 @@ export interface Props3d {
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
   onSelect: (uid: string, multi?: boolean) => void; ajustar: number; /** botón derecho sobre un tramo (sin arrastrar) */ onContext?: (uid: string, x: number, y: number) => void;
   colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void; /** líneas del tooltip que se muestra al dejar el puntero sobre un tramo */ info?: (uid: string) => string[];
+  modoVis?: ModoVis; material?: Preset; aislante?: boolean; sombras?: boolean; ao?: boolean; piezas?: boolean; detalle?: 'auto' | 'alto' | 'bajo'; filtroSel?: FiltroSel;
+  /** selección por ventana (izq→der: dentro) o cruce (der→izq: toca); add = Ctrl */ onCaja?: (uids: string[], add: boolean) => void; /** posición del origen de la línea principal para el manipulador de movimiento (null: oculto) */ gizmo?: { uid: string; p: [number, number, number] } | null; onMoverRaiz?: (uid: string, p: [number, number, number]) => void; onAnimaFin?: (blob: Blob | null) => void;
   cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto'; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
 }
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
@@ -53,18 +50,20 @@ const tam = (t: Tramo3d) => Math.max(t.a, t.d, t.h);
 export function Ductos3dPanel(props: Props3d) {
   const { tramos, etiquetas, seleccionado, ajustar, malla = 1000, colorPor = 'ninguno', filtro, opac = 1, planos, cotas = false, modo = 'normal', avisos, seleccionados } = props;
   const host = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null);
-  const st = useRef<{ fit: () => void; dibujar: () => void } | null>(null);
+  const st = useRef<{ fit: () => void; dibujar: () => void; irA: (d: [number, number, number]) => void; setGizmo: (g: Props3d['gizmo']) => void } | null>(null), cubeRef = useRef<((m: number[]) => void) | null>(null), regCubo = useCallback((fn: (m: number[]) => void) => { cubeRef.current = fn; }, []);
   const pr = useRef(props); pr.current = props;
   const [ley, setLey] = useState<[string, string][]>([]), [tip, setTip] = useState<string | null>(null), [hov, setHov] = useState<{ uid: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const el = host.current!; const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.autoClear = false;
     renderer.setClearColor(0xffffff, 1); el.appendChild(renderer.domElement); renderer.domElement.style.display = 'block'; renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
-    renderer.localClippingEnabled = true;
+    renderer.localClippingEnabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(40, 1, 10, 1e7); cam.up.set(0, 0, 1); cam.position.set(-3000, -3000, 2400); // orientación por defecto: +X hacia la derecha, +Y hacia la izquierda, +Z arriba
-    const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = false;
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-1, -2, 3); scene.add(dl);
-    const grupo = new THREE.Group(); scene.add(grupo); const mallas: THREE.Mesh[] = [], manijas: THREE.Mesh[] = [], ghost = new THREE.Group(), medG = new THREE.Group(); scene.add(ghost, medG);
+    const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = false; ctl.zoomToCursor = true; ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+    const pm = new THREE.PMREMGenerator(renderer), envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex; scene.environmentIntensity = 0.55;
+    const m3 = new THREE.Matrix3();
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-1, -2, 3); scene.add(dl, dl.target); const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.25 })); suelo.visible = false; suelo.receiveShadow = true; scene.add(suelo); let composer: EffectComposer | null = null, gtao: GTAOPass | null = null;
+    const grupo = new THREE.Group(); scene.add(grupo); const mallas: THREE.Mesh[] = [], manijas: THREE.Mesh[] = [], nodos: THREE.Mesh[] = [], ghost = new THREE.Group(), medG = new THREE.Group(); scene.add(ghost, medG);
     let cotasEls: { el: HTMLInputElement; pos: THREE.Vector3 }[] = [], tramosAct: Tramo3d[] = [], rejMenor: THREE.LineSegments | null = null; const flechas: THREE.Mesh[] = [];
     // Triada de ejes (escena y cámara aparte, en la esquina inferior izquierda)
     const sc2 = new THREE.Scene(); const cam2 = new THREE.PerspectiveCamera(35, 1, 0.1, 100); cam2.up.set(0, 0, 1);
@@ -72,23 +71,29 @@ export function Ductos3dPanel(props: Props3d) {
       const dir = new THREE.Vector3(...v); sc2.add(new THREE.ArrowHelper(dir, new THREE.Vector3(), 1, c, 0.28, 0.16));
       const s = rotulo('+' + n, '#' + c.toString(16).padStart(6, '0'), 64); s.position.copy(dir.clone().multiplyScalar(1.45)); s.scale.set(0.8, 0.8, 0.8); sc2.add(s);
     });
-    const rc = new THREE.Raycaster(); let w = 1, h = 1;
-    const medir = () => { w = Math.max(50, el.clientWidth); h = Math.max(50, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const rc = new THREE.Raycaster(); let w = 1, h = 1, hd = false;
+    const medir = () => { w = Math.max(50, el.clientWidth); h = Math.max(50, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); composer?.setSize(w, h); };
     const pintar = () => {
       if (rejMenor) { const dist = cam.position.distanceTo(ctl.target), pxmm = h / (2 * dist * Math.tan(cam.fov * Math.PI / 360)); rejMenor.visible = (pr.current.malla ?? 0) * pxmm >= 5; } // la malla fina solo se ve si las líneas quedan separadas
-      { const dd = cam.position.distanceTo(ctl.target); manijas.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0065))); } // el punto de inserción mantiene un tamaño pequeño y constante en pantalla
+      { const dd = cam.position.distanceTo(ctl.target); manijas.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0065))); nodos.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0055))); } // el punto de inserción mantiene un tamaño pequeño y constante en pantalla
       renderer.clippingPlanes = (pr.current.planos ?? []).map(q => new THREE.Plane(new THREE.Vector3(q[0], q[1], q[2]), q[3]));
-      renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam); renderer.clippingPlanes = [];
+      renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear();
+      if (composer && pr.current.ao && !hd) composer.render(); else renderer.render(scene, cam); renderer.clippingPlanes = [];
+      const cubeSet = cubeRef.current; if (cubeSet) { const R = new THREE.Matrix4().extractRotation(cam.matrixWorldInverse).elements; /* css = F·R·W */ const W = [1, 0, 0, 0, 0, -1, 0, -1, 0]; const r3 = [R[0], R[4], R[8], R[1], R[5], R[9], R[2], R[6], R[10]]; const o: number[] = new Array(9).fill(0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) o[i * 3 + j] += r3[i * 3 + k] * W[k * 3 + j]; for (let j = 0; j < 3; j++) o[3 + j] = -o[3 + j]; void m3; cubeSet(o); }
       const T = Math.round(Math.min(150, h * 0.34)); renderer.setViewport(6, 6, T, T); renderer.setScissor(6, 6, T, T); renderer.setScissorTest(true); renderer.clearDepth();
       cam2.position.copy(cam.position).sub(ctl.target).normalize().multiplyScalar(5.6); cam2.quaternion.copy(cam.quaternion); renderer.render(sc2, cam2); renderer.setScissorTest(false);
       for (const c of cotasEls) { const v = c.pos.clone().project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) c.el.style.display = 'none'; else { c.el.style.display = ''; c.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; } }
     };
     ctl.addEventListener('change', pintar);
     const rejilla = new THREE.Group(); scene.add(rejilla);
-    const limpiar = (g: THREE.Group) => { while (g.children.length) { const o = g.children.pop()! as THREE.Mesh; o.geometry?.dispose?.(); } };
+    const limpiar = (g: THREE.Group) => { while (g.children.length) { const o = g.children.pop()! as THREE.Mesh; if (!o.geometry?.userData?.c) o.geometry?.dispose?.(); } };
+    let hovMesh: THREE.Mesh[] = []; const hovMats = new WeakMap<THREE.Material, THREE.Material>();
+    const hoverDe = (m: THREE.Material) => { let r = hovMats.get(m); if (!r) { r = m.clone(); (r as THREE.MeshStandardMaterial).emissive?.setHex(0x3b4a5a); (r as THREE.MeshBasicMaterial).color?.offsetHSL(0, 0, -0.12); hovMats.set(m, r); } return r; };
     const dibujar = () => {
       const P = pr.current, tr = P.tramos, et = P.etiquetas, sel = P.seleccionado, paso = P.malla ?? 1000, multi = P.seleccionados, opc = P.opac ?? 1, f = P.filtro;
-      limpiar(grupo); limpiar(rejilla); mallas.length = 0; manijas.length = 0; flechas.length = 0; rejMenor = null; cotasEls.forEach(c => c.el.remove()); cotasEls = []; tramosAct = tr;
+      limpiar(grupo); limpiar(rejilla); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
+      const lineal = (P.modoVis ?? '') === 'alambrico' || P.modoVis === 'ocultas', pz = (P.piezas ?? true) && P.modoVis !== 'simbolico' ? piezas3d(tr) : null, NT = tr.length, det = P.detalle ?? 'auto', seg = lineal ? 16 : det === 'alto' || (det === 'auto' && NT <= 150) ? 32 : 12, lod = det === 'bajo' || (det === 'auto' && NT > 150), mv = P.modoVis ?? 'sombreado-aristas', pre = PRESETS[P.material ?? 'galv'], matDe = new Map<string, THREE.Material>(), bbS = new THREE.Box3();
+      renderer.shadowMap.enabled = !!P.sombras; dl.castShadow = !!P.sombras; rejMenor = null; cotasEls.forEach(c => c.el.remove()); cotasEls = []; tramosAct = tr;
       // Malla del plano XY (z = 0), con paso editable; cubre la red y el origen
       if (paso > 0) {
         let m = 0; for (const t of tr) for (const p of [t.p0, t.p1]) m = Math.max(m, Math.abs(p[0]), Math.abs(p[1]));
@@ -108,11 +113,19 @@ export function Ductos3dPanel(props: Props3d) {
         const a = new THREE.Vector3(...t.p0), b = new THREE.Vector3(...t.p1), v = b.clone().sub(a), L = v.length(); if (L < 1e-6) continue; const u = v.clone().normalize();
         // Base del tramo: Z = sentido, X = ancho (horizontal; en tramos verticales, a lo largo de X), Y = alto
         const vert = Math.abs(u.z) > 0.9, ejeX = vert ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 0, 1)).normalize();
-        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ejeX, new THREE.Vector3().crossVectors(u, ejeX), u)), geo = geoHueco(t, L);
-        const esSel = t.uid === sel || !!multi?.has(t.uid), col = esSel ? COL.sel : cp === 'aire' ? infoAire(t.aire).color : cp === 'ninguno' ? COL.normal : colCat.get(clave(t)) ?? COL.normal;
-        const transp = !ok || opc < 1, mat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.2, roughness: 0.6, side: THREE.DoubleSide, transparent: transp, opacity: !ok ? 0.1 : opc, depthWrite: !transp });
-        const mesh = new THREE.Mesh(geo, mat), mid = a.clone().add(b).multiplyScalar(0.5); mesh.quaternion.copy(q); mesh.position.copy(mid); mesh.userData.uid = t.uid; grupo.add(mesh); if (ok) mallas.push(mesh);
-        const roja = P.avisos?.has(t.uid); const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })); ln.quaternion.copy(q); ln.position.copy(mid); grupo.add(ln);
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ejeX, new THREE.Vector3().crossVectors(u, ejeX), u)), { w: dw, h: dh } = dimsT(t);
+        const trm = pz?.trim.get(t.uid) ?? [0, 0], Lr = L - trm[0] - trm[1], cen = a.clone().add(u.clone().multiplyScalar(trm[0] + Lr / 2)), mid = a.clone().add(b).multiplyScalar(0.5), simb = mv === 'simbolico';
+        const geo = simb ? geoSimbolo() : geoTuboUnit(t.forma, dw, dh, t.pared, seg);
+        const esSel = t.uid === sel || !!multi?.has(t.uid), neutro = cp === 'ninguno' && !esSel, col = esSel ? COL.sel : cp === 'aire' ? infoAire(t.aire).color : cp === 'ninguno' ? pre.color : colCat.get(clave(t)) ?? COL.normal;
+        const transp = !ok || opc < 1, op = !ok ? 0.1 : opc, roja = P.avisos?.has(t.uid);
+        const mat = getMat(`m|${col}|${transp}|${op}|${mv}|${neutro}|${pre.nombre}|${!!P.sombras}`, () => mv === 'ocultas' ? new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, transparent: transp, opacity: op, depthWrite: !transp }) : new THREE.MeshStandardMaterial({ color: col, metalness: neutro ? pre.metal : 0.2, roughness: neutro ? pre.rough : 0.6, envMapIntensity: neutro ? 1 : 0.5, side: THREE.DoubleSide, transparent: transp, opacity: op, depthWrite: !transp, visible: mv !== 'alambrico', flatShading: simb }));
+        matDe.set(t.uid, mat);
+        if (Lr >= 1) {
+          const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
+          if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
+          if (P.aislante && mv !== 'alambrico' && !simb && ok) { const ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 80, dh + 80, 40, seg), getMat('aisl', () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); }
+        }
+        if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }
         if (!ok) continue;
         const sz = tam(t), semi = (t.forma === 'circ' ? t.d : t.h) / 2, semiA = (t.forma === 'circ' ? t.d : t.a) / 2;
         // Flecha del sentido del aire, junto al conducto, del color de su clase
@@ -122,9 +135,9 @@ export function Ductos3dPanel(props: Props3d) {
         const eje = new THREE.Mesh(new THREE.CylinderGeometry(rs, rs, La - hl, 12), amat); eje.quaternion.copy(q2); eje.position.copy(ini.clone().add(wv.clone().multiplyScalar((La - hl) / 2))); eje.userData.flecha = t.uid; grupo.add(eje); flechas.push(eje);
         const pta = new THREE.Mesh(new THREE.ConeGeometry(rs * 2.6, hl, 16), amat); pta.quaternion.copy(q2); pta.position.copy(ini.clone().add(wv.clone().multiplyScalar(La - hl / 2))); pta.userData.flecha = t.uid; grupo.add(pta); flechas.push(pta);
         const zona = new THREE.Mesh(new THREE.CylinderGeometry(rs * 3, rs * 3, La, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); zona.quaternion.copy(q2); zona.position.copy(ini.clone().add(wv.clone().multiplyScalar(La / 2))); zona.userData.flecha = t.uid; grupo.add(zona); flechas.push(zona); // zona de clic ampliada
-        const e = et.get(t.uid); if (e) { const sp = etiquetaTexto(e); sp.position.copy(mid).add(off).add(new THREE.Vector3(0, 0, vert ? 0 : rs * 2 + 40)).add(vert ? new THREE.Vector3(rs * 3 + 30, 0, 0) : new THREE.Vector3()); grupo.add(sp); }
+        const e = et.get(t.uid); if (e && (!lod || esSel)) { const sp = etiquetaTexto(e); sp.position.copy(mid).add(off).add(new THREE.Vector3(0, 0, vert ? 0 : rs * 2 + 40)).add(vert ? new THREE.Vector3(rs * 3 + 30, 0, 0) : new THREE.Vector3()); grupo.add(sp); }
         // Cota editable: línea de cota paralela al tramo, con marcas en los extremos, y casilla con la longitud
-        if (P.cotas) {
+        if (P.cotas && (!lod || esSel)) {
           const od = vert ? new THREE.Vector3(-(semiA + 160), 0, 0) : new THREE.Vector3(0, 0, -(semi + 160)), c0 = a.clone().add(od), c1 = b.clone().add(od), tk = vert ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, 0, 60), tk2 = vert ? new THREE.Vector3(60, 0, 0) : tk;
           const pts = [c0, c1, c0.clone().sub(tk2), c0.clone().add(tk2), c1.clone().sub(tk2), c1.clone().add(tk2), a, c0, b, c1]; const g = new THREE.BufferGeometry().setFromPoints(pts);
           grupo.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1565c0 })));
@@ -135,24 +148,102 @@ export function Ductos3dPanel(props: Props3d) {
           ov.current?.appendChild(inp); cotasEls.push({ el: inp, pos: c0.clone().add(c1).multiplyScalar(0.5) });
         }
       }
+      // Codos (cambios de dirección) y reducciones (cambios de sección); se seleccionan como el tramo de salida
+      if (pz) {
+        const pieza = (g: THREE.BufferGeometry, uid: string, pos?: THREE.Vector3, q?: THREE.Quaternion) => {
+          const mt = matDe.get(uid); if (!mt) return; const m = new THREE.Mesh(g, mt); if (pos) m.position.copy(pos); if (q) m.quaternion.copy(q); m.userData.uid = uid; m.userData.mat0 = mt; m.castShadow = !!P.sombras; m.receiveShadow = !!P.sombras; grupo.add(m); mallas.push(m); bbS.expandByObject(m);
+          const roja = P.avisos?.has(uid); if (mv !== 'sombreado' && mv !== 'simbolico') { const ln = new THREE.LineSegments(geoAristas(g, lineal ? 5 : 30), getMat(`l|${roja}|true`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937 })) as THREE.LineBasicMaterial); if (pos) ln.position.copy(pos); if (q) ln.quaternion.copy(q); grupo.add(ln); }
+        };
+        if (mv !== 'simbolico') {
+          for (const c of pz.codos) pieza(geoCodo(c, seg), c.uid);
+          for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), vv = Math.abs(uB.z) > 0.9, eX = vv ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(uB, new THREE.Vector3(0, 0, 1)).normalize(); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
+        }
+      }
+      // Sombras: suelo receptor justo bajo la red y luz direccional que la abarca
+      suelo.visible = !!P.sombras && !bbS.isEmpty();
+      if (suelo.visible) {
+        const c = bbS.getCenter(new THREE.Vector3()), R = Math.max(500, bbS.getSize(new THREE.Vector3()).length() * 0.6); suelo.position.set(c.x, c.y, bbS.min.z - 20); suelo.scale.set(R * 3, R * 3, 1);
+        dl.position.copy(c).add(new THREE.Vector3(-0.4, -0.7, 1.2).normalize().multiplyScalar(R * 3)); dl.target.position.copy(c); dl.shadow.mapSize.set(2048, 2048); const sc = dl.shadow.camera; sc.left = -R * 1.3; sc.right = R * 1.3; sc.top = R * 1.3; sc.bottom = -R * 1.3; sc.near = 1; sc.far = R * 8; sc.updateProjectionMatrix(); dl.shadow.bias = -0.0005;
+      } else { dl.position.set(-1, -2, 3); dl.target.position.set(0, 0, 0); }
+      // Oclusión ambiental (GTAO) opcional
+      if (P.ao && !composer) { composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam)); gtao = new GTAOPass(scene, cam, w, h); gtao.output = GTAOPass.OUTPUT.Default; composer.addPass(gtao); composer.addPass(new OutputPass()); composer.setSize(w, h); }
+      if (gtao) gtao.enabled = !!P.ao;
       // Manija de extremo (arrastrar para alargar o acortar) del tramo seleccionado
       const ts = tr.find(t => t.uid === sel);
       if (ts && P.modo !== 'medir' && pasa(ts)) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false })); m.position.set(...ts.p1); m.renderOrder = 10; m.userData.manija = ts.uid; grupo.add(m); manijas.push(m); }
       pintar();
     };
     const dirV = (dir: THREE.Vector3, rad = 0) => { void rad; return dir; };
-    const encuadrar = (bb: THREE.Box3, dir: THREE.Vector3) => {
+    const calc = (bb: THREE.Box3, dir: THREE.Vector3) => {
       if (bb.isEmpty()) bb.set(new THREE.Vector3(-500, -500, -500), new THREE.Vector3(1500, 500, 500));
-      const c = bb.getCenter(new THREE.Vector3()), r = Math.max(400, bb.getSize(new THREE.Vector3()).length() / 2), d = r / Math.sin((cam.fov * Math.PI / 180) / 2) * 0.9;
-      ctl.target.copy(c); cam.position.copy(c).add(dirV(dir.clone().normalize()).multiplyScalar(d)); cam.near = d / 500; cam.far = d * 50; cam.updateProjectionMatrix(); ctl.update(); pintar();
+      const c = bb.getCenter(new THREE.Vector3()), r = Math.max(400, bb.getSize(new THREE.Vector3()).length() / 2), d = r / Math.sin((cam.fov * Math.PI / 180) / 2) * 0.9; return { c, d, dir: dir.clone().normalize() };
     };
+    const ajustaPlanos = (d: number) => { cam.near = d / 500; cam.far = d * 50; cam.updateProjectionMatrix(); };
+    const encuadrar = (bb: THREE.Box3, dir: THREE.Vector3) => { const { c, d, dir: dn } = calc(bb, dir); ctl.target.copy(c); cam.position.copy(c).add(dn.multiplyScalar(d)); ajustaPlanos(d); ctl.update(); pintar(); };
+    // ── Animación de cámara e historial de vistas (Anterior / Siguiente) ──
+    let anim = 0; const hv: { p: THREE.Vector3; t: THREE.Vector3 }[] = []; let hi = -1, enAnim = false;
+    const guardaVista = () => { const p = cam.position.clone(), t = ctl.target.clone(), u = hv[hi]; if (u && u.p.distanceTo(p) < 1e-3 && u.t.distanceTo(t) < 1e-3) return; hv.length = hi + 1; hv.push({ p, t }); if (hv.length > 60) hv.shift(); hi = hv.length - 1; };
+    const paraAnim = () => { if (anim) { cancelAnimationFrame(anim); anim = 0; } enAnim = false; };
+    const mover = (t1: THREE.Vector3, p1: THREE.Vector3, guardar = true, ms = 380) => {
+      paraAnim(); enAnim = true; const t0 = performance.now(), tA = ctl.target.clone(), offA = cam.position.clone().sub(tA), dA = offA.length(), off1 = p1.clone().sub(t1), d1 = off1.length(), vA = offA.clone().normalize(), v1 = off1.clone().normalize();
+      const qq = new THREE.Quaternion().setFromUnitVectors(vA, v1), id = new THREE.Quaternion();
+      const paso = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, q = new THREE.Quaternion().slerpQuaternions(id, qq, e), tg = tA.clone().lerp(t1, e);
+        ctl.target.copy(tg); cam.position.copy(tg).add(vA.clone().applyQuaternion(q).multiplyScalar(dA + (d1 - dA) * e)); ajustaPlanos(Math.max(1, dA + (d1 - dA) * e)); ctl.update(); pintar(); if (k < 1) anim = requestAnimationFrame(paso); else { anim = 0; enAnim = false; if (guardar) guardaVista(); } };
+      paso();
+    };
+    ctl.addEventListener('end', () => { if (!enAnim) guardaVista(); });
+    const irA = (dir: THREE.Vector3) => { const d = cam.position.distanceTo(ctl.target); mover(ctl.target.clone(), ctl.target.clone().add(dir.clone().normalize().multiplyScalar(d))); };
     const bbTodo = () => { const bb = new THREE.Box3(); mallas.forEach(m => bb.expandByObject(m)); return bb; };
-    const fit = () => { const dir = cam.position.clone().sub(ctl.target).normalize(); if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(-0.5, -0.7, 0.5).normalize(); encuadrar(bbTodo(), dir); };
-    st.current = { fit, dibujar };
+    const fit = () => { const dir = cam.position.clone().sub(ctl.target).normalize(); if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(-0.5, -0.7, 0.5).normalize(); encuadrar(bbTodo(), dir); guardaVista(); };
+    let normalAlt = false;
+    // ── Animación continua: órbita y recorrido (con grabación de vídeo opcional) ──
+    let animC = 0, rec: MediaRecorder | null = null, trozos: BlobPart[] = [];
+    const pararAnima = () => { if (animC) { cancelAnimationFrame(animC); animC = 0; } ctl.enabled = true; if (rec && rec.state !== 'inactive') rec.stop(); else pr.current.onAnimaFin?.(null); };
+    const anima = (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => {
+      if (animC) { cancelAnimationFrame(animC); animC = 0; if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } rec = null; } paraAnim(); ctl.enabled = true; if (!modo) { pr.current.onAnimaFin?.(null); return; }
+      if (grabar && typeof MediaRecorder !== 'undefined') { try { const r = new MediaRecorder(renderer.domElement.captureStream(30), { mimeType: 'video/webm' }); trozos = []; r.ondataavailable = ev => { if (ev.data.size) trozos.push(ev.data); }; r.onstop = () => { rec = null; pr.current.onAnimaFin?.(new Blob(trozos, { type: 'video/webm' })); }; r.start(); rec = r; } catch { rec = null; } }
+      ctl.enabled = false; const t0 = performance.now(), off0 = cam.position.clone().sub(ctl.target), tg0 = ctl.target.clone();
+      // trayecto del recorrido: desde el tramo seleccionado (o el primero) siguiendo continuaciones y, si no hay, el primer ramal
+      let ruta: THREE.Vector3[] = [], long = 0;
+      if (modo === 'recorrido') {
+        let t = tramosAct.find(x => x.uid === pr.current.seleccionado) ?? tramosAct[0], n = 0; while (t && n++ < 500) { if (!ruta.length) ruta.push(new THREE.Vector3(...t.p0)); ruta.push(new THREE.Vector3(...t.p1)); const hijos = tramosAct.filter(x => (x.cont || x.padre) === t!.uid); t = hijos.find(x => x.cont === t!.uid) ?? hijos[0]; }
+        if (ruta.length < 2) ruta = [new THREE.Vector3(), new THREE.Vector3(1000, 0, 0)]; for (let i = 1; i < ruta.length; i++) long += ruta[i].distanceTo(ruta[i - 1]);
+      }
+      const dur = modo === 'orbita' ? 12000 : Math.max(6000, long / 1.2), dz = Math.max(400, tam(tramosAct[0] ?? ({ d: 300, a: 300, h: 300 } as Tramo3d)) * 3);
+      const en = (sv: number) => { let acc = 0; for (let i = 1; i < ruta.length; i++) { const l = ruta[i].distanceTo(ruta[i - 1]); if (sv <= acc + l || i === ruta.length - 1) { const k = Math.min(1, Math.max(0, (sv - acc) / (l || 1))); return { p: ruta[i - 1].clone().lerp(ruta[i], k), u: ruta[i].clone().sub(ruta[i - 1]).normalize() }; } acc += l; } return { p: ruta[0].clone(), u: new THREE.Vector3(1, 0, 0) }; };
+      const paso = () => { const k = Math.min(1, (performance.now() - t0) / dur);
+        if (modo === 'orbita') { cam.position.copy(tg0).add(off0.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), k * Math.PI * 2)); ctl.target.copy(tg0); }
+        else { const a = en(k * long), b = en(Math.min(long, k * long + dz * 1.5)); cam.position.copy(a.p).sub(a.u.clone().multiplyScalar(dz)).add(new THREE.Vector3(0, 0, dz * 0.6)); ctl.target.copy(b.p); ajustaPlanos(dz * 4); }
+        cam.lookAt(ctl.target); pintar(); if (k < 1) animC = requestAnimationFrame(paso); else { animC = 0; ctl.enabled = true; ctl.target.copy(tg0); cam.position.copy(tg0).add(off0); ctl.update(); if (rec && rec.state !== 'inactive') rec.stop(); else pr.current.onAnimaFin?.(null); } };
+      paso();
+    };
+    void pararAnima;
+    // Manipulador de movimiento (TransformControls) en el origen de la línea principal seleccionada
+    let tc: TransformControls | null = null; const pivot = new THREE.Object3D(); scene.add(pivot);
+    const setGizmo = (g: Props3d['gizmo']) => {
+      if (tc) { tc.detach(); scene.remove(tc.getHelper()); tc.dispose(); tc = null; }
+      if (!g) { pintar(); return; }
+      pivot.position.set(...g.p); const t = new TransformControls(cam, renderer.domElement); tc = t; t.setMode('translate'); t.setSize(0.8); t.setTranslationSnap(25); t.attach(pivot); scene.add(t.getHelper());
+      t.addEventListener('dragging-changed', ev => { ctl.enabled = !(ev as unknown as { value: boolean }).value; }); t.addEventListener('change', pintar);
+      t.addEventListener('mouseUp', () => { const q = pivot.position, p: [number, number, number] = [Math.round(q.x / 25) * 25, Math.round(q.y / 25) * 25, Math.round(q.z / 25) * 25]; pivot.position.set(...p); pr.current.onMoverRaiz?.(g.uid, p); });
+      pintar();
+    };
+    st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo };
     const apiObj: Api3d = {
-      vista: v => encuadrar(bbTodo(), v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75)),
-      zoomSel: () => { const bb = new THREE.Box3(), S = pr.current.seleccionados, u = pr.current.seleccionado; mallas.forEach(m => { if (m.userData.uid === u || S?.has(m.userData.uid)) bb.expandByObject(m); }); const dir = cam.position.clone().sub(ctl.target).normalize(); if (bb.isEmpty()) return fit(); encuadrar(bb, dir); },
+      vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = calc(bbTodo(), dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
+      zoomSel: () => { const bb = new THREE.Box3(), S = pr.current.seleccionados, u = pr.current.seleccionado; mallas.forEach(m => { if (m.userData.uid === u || S?.has(m.userData.uid)) bb.expandByObject(m); }); const dir = cam.position.clone().sub(ctl.target).normalize(); if (bb.isEmpty()) return fit(); const { c, d, dir: dn } = calc(bb, dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
       captura: () => { pintar(); try { return renderer.domElement.toDataURL('image/png'); } catch { return null; } },
+      irA: d => irA(new THREE.Vector3(...d)),
+      normalA: () => { const t = tramosAct.find(x => x.uid === pr.current.seleccionado); if (!t) return; const u = new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), vert = Math.abs(u.z) > 0.9, n = vert ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 0, 1)).normalize(); if (normalAlt) n.negate(); normalAlt = !normalAlt; irA(n); },
+      anterior: () => { if (hi > 0) { hi--; mover(hv[hi].t.clone(), hv[hi].p.clone(), false); } },
+      siguiente: () => { if (hi < hv.length - 1) { hi++; mover(hv[hi].t.clone(), hv[hi].p.clone(), false); } },
+      hayHistorial: () => [hi > 0, hi < hv.length - 1],
+      capturaHD: ancho => {
+        const W = Math.min(4096, Math.max(400, Math.round(ancho))), H = Math.round(W * h / w), pr0 = renderer.getPixelRatio(), w0 = w, h0 = h; hd = true; renderer.setPixelRatio(1); renderer.setSize(W, H, false); w = W; h = H; cam.aspect = W / H; cam.updateProjectionMatrix(); pintar();
+        let url: string | null = null; try { url = renderer.domElement.toDataURL('image/png'); } catch { url = null; }
+        hd = false; w = w0; h = h0; renderer.setPixelRatio(pr0); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pintar(); return url;
+      },
+      anima,
     };
     if (pr.current.apiRef) pr.current.apiRef.current = apiObj;
     // Solo para pruebas de verificación (Playwright): posición en pantalla del centro de un tramo y del extremo
@@ -161,31 +252,54 @@ export function Ductos3dPanel(props: Props3d) {
     (w2 as unknown as { __d3Fl?: (u: string) => [number, number] | null }).__d3Fl = u => { const m = [...flechas].reverse().find(x => x.userData.flecha === u); if (!m) return null; const v = m.position.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     // ── Interacción ──
     const rayo = (e: MouseEvent) => { const b = renderer.domElement.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), cam); return rc.ray; };
-    const pick = (e: MouseEvent) => { rayo(e); return rc.intersectObjects(mallas, false)[0]; };
+    const pickT = (e: MouseEvent) => { rayo(e); return rc.intersectObjects(mallas, false)[0]; };
+    const uidDe = (o: THREE.Object3D) => (o.userData.uid ?? o.userData.flecha) as string;
+    /** Con el filtro de selección: tramos, flechas, nodos o todo */
+    const pick = (e: MouseEvent) => { rayo(e); const fs = pr.current.filtroSel ?? 'todo'; return rc.intersectObjects(fs === 'nodos' ? nodos : fs === 'flechas' ? flechas : fs === 'tramos' ? mallas : [...mallas, ...flechas], false)[0]; };
+    const cajaEl = document.createElement('div'); Object.assign(cajaEl.style, { position: 'absolute', display: 'none', pointerEvents: 'none', zIndex: '4' }); ov.current?.appendChild(cajaEl);
+    const pasaF = (t: Tramo3d) => { const f = pr.current.filtro; return (!f?.linea || t.linea === f.linea) && (!f?.aire || t.aire === f.aire); };
+    const finCaja = (a: { x0: number; y0: number; x1: number; y1: number }, add: boolean) => {
+      cajaEl.style.display = 'none'; const xa = Math.min(a.x0, a.x1), xb = Math.max(a.x0, a.x1), ya = Math.min(a.y0, a.y1), yb = Math.max(a.y0, a.y1), cruce = a.x1 < a.x0; if (xb - xa < 4 && yb - ya < 4) return;
+      const b = renderer.domElement.getBoundingClientRect(), pj = (p: number[]) => { const v = new THREE.Vector3(...p).project(cam); return { x: (v.x + 1) / 2 * b.width, y: (1 - v.y) / 2 * b.height, z: v.z }; }, dentro = (q: { x: number; y: number }) => q.x >= xa && q.x <= xb && q.y >= ya && q.y <= yb, res: string[] = [];
+      for (const t of tramosAct) {
+        if (!pasaF(t)) continue; const A = pj(t.p0), B = pj(t.p1); if (A.z > 1 || B.z > 1) continue;
+        if (!cruce) { if (dentro(A) && dentro(B)) res.push(t.uid); continue; }
+        let t0 = 0, t1 = 1; const dx = B.x - A.x, dy = B.y - A.y; let ok = true;
+        for (const [pp, qq] of [[-dx, A.x - xa], [dx, xb - A.x], [-dy, A.y - ya], [dy, yb - A.y]] as [number, number][]) { if (pp === 0) { if (qq < 0) ok = false; } else { const r = qq / pp; if (pp < 0) { if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; } } }
+        if (ok) res.push(t.uid);
+      }
+      pr.current.onCaja?.(res, add);
+    };
     let down: [number, number] | null = null, movido = false;
-    let arr: { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number } | null = null;
+    let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number } | null = null;
     let medPts: THREE.Vector3[] = [];
     const lineaG = (g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, color: number, r: number) => {
       const v = b.clone().sub(a), L = v.length(); if (L < 1) return; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), new THREE.MeshBasicMaterial({ color, depthTest: false })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.position.copy(a.clone().add(b).multiplyScalar(0.5)); m.renderOrder = 9; g.add(m);
     };
     const punto = (g: THREE.Group, p: THREE.Vector3, color: number, r: number) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, depthTest: false })); m.position.copy(p); m.renderOrder = 9; g.add(m); };
-    const pasoSnap = () => 50;
+    const pasoSnap = () => { const m = pr.current.malla ?? 0; return m > 0 ? Math.min(m, 100) : 50; };
     renderer.domElement.addEventListener('pointerdown', e => {
       down = [e.clientX, e.clientY]; movido = false; if (e.button !== 0) return;
+      if (tc?.axis) return;
+      if (e.altKey) { const hit = pickT(e); if (hit) mover(hit.point.clone(), cam.position.clone().add(hit.point.clone().sub(ctl.target))); e.stopPropagation(); down = null; return; } // Alt+clic: centra la vista (y el giro) en el punto
+      if (e.shiftKey && pr.current.modo === 'normal') { const b = renderer.domElement.getBoundingClientRect(); arr = { k: 'caja', x0: e.clientX - b.left, y0: e.clientY - b.top, x1: e.clientX - b.left, y1: e.clientY - b.top }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
       const mh = (rayo(e), rc.intersectObjects(manijas, false)[0]);
       if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long }; ctl.enabled = false; e.stopPropagation(); return; }
-      if (pr.current.modo === 'dibujo') { const hit = pick(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; e.stopPropagation(); } }
+      if (pr.current.modo === 'dibujo') { const hit = pickT(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; e.stopPropagation(); } }
     }, true);
     let hovUid = '';
-    renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); });
+    renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); if (hovMesh.length) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); hovMesh = []; pintar(); } });
     renderer.domElement.addEventListener('pointermove', e => {
       if (!arr) {
         if (e.buttons) { if (hovUid) { hovUid = ''; setHov(null); } return; }
-        const hit = pick(e), u = (hit?.object.userData.uid as string | undefined) ?? '', b = renderer.domElement.getBoundingClientRect();
+        const hit = pick(e), u = (hit ? uidDe(hit.object) : '') ?? '', b = renderer.domElement.getBoundingClientRect();
+        const nuevos = hit && hit.object.userData.mat0 ? mallas.filter(m => m.userData.uid === u) : [];
+        if (nuevos.length !== hovMesh.length || nuevos.some((m, i) => m !== hovMesh[i])) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); nuevos.forEach(m => { m.material = hoverDe(m.userData.mat0); }); hovMesh = nuevos; pintar(); }
         if (u) { hovUid = u; setHov({ uid: u, x: e.clientX - b.left, y: e.clientY - b.top }); } else if (hovUid) { hovUid = ''; setHov(null); }
         return;
       }
       if (hov !== null) setHov(null);
+      if (arr.k === 'caja') { const b = renderer.domElement.getBoundingClientRect(); arr.x1 = e.clientX - b.left; arr.y1 = e.clientY - b.top; const cr = arr.x1 < arr.x0; Object.assign(cajaEl.style, { display: 'block', left: Math.min(arr.x0, arr.x1) + 'px', top: Math.min(arr.y0, arr.y1) + 'px', width: Math.abs(arr.x1 - arr.x0) + 'px', height: Math.abs(arr.y1 - arr.y0) + 'px', border: cr ? '1px solid #16a34a' : '1px dashed #1565c0', background: cr ? 'rgba(22,163,74,.12)' : 'rgba(21,101,192,.10)' }); setTip(cr ? 'Selección por cruce: todo lo que toca la ventana' : 'Selección por ventana: solo lo que queda dentro'); return; }
       const r = rayo(e);
       if (arr.k === 'ext') {
         const o = r.origin, d = r.direction, rr = arr.p0.clone().sub(o), bb = arr.u.dot(d), c = arr.u.dot(rr), f = d.dot(rr), den = 1 - bb * bb; if (den < 1e-6) return;
@@ -195,17 +309,22 @@ export function Ductos3dPanel(props: Props3d) {
         const plano = new THREE.Plane(), s = arr.p0;
         if (e.shiftKey) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s);
         const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return; const dl = q.clone().sub(s), ab = [Math.abs(dl.x), Math.abs(dl.y), Math.abs(dl.z)], k = ab.indexOf(Math.max(...ab));
-        const long = Math.round(ab[k] / pasoSnap()) * pasoSnap(), sg = [dl.x, dl.y, dl.z][k] >= 0 ? '+' : '-', dir = (sg + 'XYZ'[k]) as Dir3; limpiar(ghost);
-        if (long >= 50) { const fin = s.clone().add(new THREE.Vector3(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).multiplyScalar(sg === '+' ? long : -long)); lineaG(ghost, s, fin, 0x1565c0, 14); punto(ghost, fin, 0x1565c0, 40); arr.info = { uid: arr.uid, p: [s.x, s.y, s.z], dir, long }; setTip(`Nuevo ramal ${dir} · ${long} mm${e.shiftKey ? '' : '  (Shift: plano vertical)'}`); } else { arr.info = null; setTip('Arrastra para fijar sentido y longitud'); }
+        let long = Math.round(ab[k] / pasoSnap()) * pasoSnap(); const sg = [dl.x, dl.y, dl.z][k] >= 0 ? '+' : '-', dir = (sg + 'XYZ'[k]) as Dir3; limpiar(ghost);
+        // Referencias: alineación con las coordenadas de otros nodos de la red
+        const cand = s.getComponent(k) + (sg === '+' ? 1 : -1) * ab[k], tol = cam.position.distanceTo(ctl.target) * 0.011; let guia: THREE.Vector3 | null = null, mejor = tol;
+        for (const t of tramosAct) for (const pp of [t.p0, t.p1]) { const dd = Math.abs(pp[k] - cand); if (dd < mejor && Math.abs(pp[k] - s.getComponent(k)) >= 50) { mejor = dd; guia = new THREE.Vector3(...pp); } }
+        if (guia) long = Math.round(Math.abs(guia.getComponent(k) - s.getComponent(k)));
+        if (long >= 50) { const fin = s.clone().add(new THREE.Vector3(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).multiplyScalar(sg === '+' ? long : -long)); lineaG(ghost, s, fin, 0x1565c0, 14); punto(ghost, fin, 0x1565c0, 40); if (guia) { lineaG(ghost, guia, fin, 0x16a34a, 5); punto(ghost, guia, 0x16a34a, 30); } arr.info = { uid: arr.uid, p: [s.x, s.y, s.z], dir, long }; setTip(`Nuevo ramal ${dir} · ${long} mm${guia ? ' · alineado con un nodo' : ''}${e.shiftKey ? '' : '  (Shift: plano vertical)'}`); } else { arr.info = null; setTip('Arrastra para fijar sentido y longitud'); }
         pintar();
       }
     });
-    renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (movido) return; const hit = pick(e); if (hit && pr.current.onContext) { pr.current.onSelect(hit.object.userData.uid); pr.current.onContext(hit.object.userData.uid, e.clientX, e.clientY); } });
+    renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (movido) return; const hit = pick(e); if (hit && pr.current.onContext) { pr.current.onSelect(uidDe(hit.object)); pr.current.onContext(uidDe(hit.object), e.clientX, e.clientY); } });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'ext') { if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
+      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'caja') { finCaja(a, e.ctrlKey || e.metaKey); down = null; return; } if (a.k === 'ext') { if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) movido = true;
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; down = null; if (e.button !== 0) return;
-      const hit = pick(e);
+      if (tc?.axis) return;
+      const hit = (pr.current.modo === 'punto' || pr.current.modo === 'medir') ? pickT(e) : pick(e);
       if (pr.current.modo === 'punto' || pr.current.modo === 'medir') {
         if (!hit) return; const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!, cand = [new THREE.Vector3(...t.p0), new THREE.Vector3(...t.p1), new THREE.Vector3(...t.p0).add(new THREE.Vector3(...t.p1)).multiplyScalar(0.5)];
         let p = hit.point.clone(), best = Math.max(150, t.long * 0.2); for (const c of cand) { const dd = c.distanceTo(hit.point); if (dd < best) { best = dd; p = c.clone(); } }
@@ -213,7 +332,7 @@ export function Ductos3dPanel(props: Props3d) {
         if (medPts.length >= 2) medPts = []; medPts.push(p); limpiar(medG); medPts.forEach(q => punto(medG, q, 0xd32f2f, 28));
         if (medPts.length === 2) { const [A, B] = medPts; lineaG(medG, A, B, 0xd32f2f, 8); const d = B.clone().sub(A); setTip(`Distancia ${Math.round(d.length())} mm  ·  ΔX ${Math.round(d.x)}  ΔY ${Math.round(d.y)}  ΔZ ${Math.round(d.z)}`); } else setTip('Medir: elige el segundo punto'); pintar(); return;
       }
-      if (hit) pr.current.onSelect(hit.object.userData.uid, e.ctrlKey || e.metaKey);
+      if (hit) pr.current.onSelect(uidDe(hit.object), e.ctrlKey || e.metaKey);
     });
     renderer.domElement.addEventListener('dblclick', e => {
       if (pr.current.modo !== 'normal') return; rayo(e); const hit = rc.intersectObjects([...flechas, ...mallas], false)[0]; if (!hit) return;
@@ -221,7 +340,7 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
-    return () => { ro.disconnect(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { ro.disconnect(); paraAnim(); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
@@ -230,13 +349,15 @@ export function Ductos3dPanel(props: Props3d) {
     // se reencuadra al añadir/quitar tramos o mover una línea principal (no al seleccionar)
     const f = `${tramos.length}|${tramos.filter(t => t.uid).map(t => t.p0.join(',')).slice(0, 1).join('')}|${tramos.reduce((n, t) => n + t.p1[0] + t.p1[1] + t.p1[2], 0)}`;
     if (tramos.length && f !== firma.current) { firma.current = f; st.current?.fit(); }
-  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal]);
+  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel]);
   useEffect(() => { if (ajustar) st.current?.fit(); }, [ajustar]);
+  useEffect(() => { st.current?.setGizmo(props.gizmo ?? null); }, [props.gizmo?.uid, props.gizmo?.p.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal'); }, [modo]);
   return <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 120, overflow: 'hidden' }}>
     <div ref={host} data-testid="ductos3d-canvas" style={{ width: '100%', height: '100%', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 4, overflow: 'hidden', cursor: modo === 'normal' ? undefined : 'crosshair' }} />
     {hov && props.info && <div data-testid="tooltip3d" style={{ position: 'absolute', left: Math.min(hov.x + 14, Math.max(0, (host.current?.clientWidth ?? 600) - 250)), top: hov.y + 16, background: 'rgba(30,30,30,.93)', color: '#fff', fontSize: 12, lineHeight: 1.45, padding: '6px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre', zIndex: 5, boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{props.info(hov.uid).join('\n')}</div>}
     <div ref={ov} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
+    <ViewCube reg={regCubo} onVista={d => st.current?.irA(d)} />
     {tip && <div data-testid="tip3d" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(0,0,0,.78)', color: '#fff', fontSize: 12, padding: '4px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'nowrap' }}>{tip}</div>}
     <div data-testid="leyenda-aire" style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Sentido del aire</div>

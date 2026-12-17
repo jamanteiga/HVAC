@@ -1,0 +1,72 @@
+// Geometrías, materiales y utilidades de dibujo del visor 3D de conductos (con cachés para poder dibujar miles de tramos).
+import * as THREE from 'three';
+import type { Tramo3d } from '../engine/ductos3d';
+import type { Codo, Reductor } from '../engine/ductos3dPiezas';
+
+export type FormaT = Tramo3d['forma'];
+/** Contorno (círculo, rectángulo u óvalo) para dibujar la sección del conducto. */
+export function trazar(p: THREE.Path, forma: FormaT, w: number, h: number) {
+  if (forma === 'circ') { p.absarc(0, 0, w / 2, 0, Math.PI * 2, false); return; }
+  const r = forma === 'oval' ? Math.min(w, h) / 2 : 0, x = -w / 2, y = -h / 2;
+  if (r < 0.01) { p.moveTo(x, y); p.lineTo(x + w, y); p.lineTo(x + w, y + h); p.lineTo(x, y + h); p.lineTo(x, y); return; }
+  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false); p.lineTo(x + w, y + h - r); p.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  p.lineTo(x + r, y + h); p.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false); p.lineTo(x, y + r); p.absarc(x + r, y + r, r, Math.PI, 1.5 * Math.PI, false);
+}
+export const dimsT = (t: Tramo3d) => ({ w: t.forma === 'circ' ? t.d : t.a, h: t.forma === 'circ' ? t.d : t.h });
+/** Perfil hueco: chapa de espesor e alrededor de la sección w × h. */
+export function perfilHueco(forma: FormaT, w: number, h: number, e: number): THREE.Shape {
+  const ee = Math.max(0.05, Math.min(e, Math.min(w, h) / 4)), sh = new THREE.Shape(); trazar(sh, forma, w, h);
+  const ho = new THREE.Path(); trazar(ho, forma, w - 2 * ee, h - 2 * ee); sh.holes.push(ho); return sh;
+}
+const cache = new Map<string, THREE.BufferGeometry>(), aristasCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+export function limpiarCache() { cache.forEach(g => g.dispose()); cache.clear(); }
+/** Tubo hueco de longitud 1 (eje Z, centrado): se escala en Z para cada tramo. Una sola geometría por tipo de sección. */
+export function geoTuboUnit(forma: FormaT, w: number, h: number, e: number, seg: number): THREE.BufferGeometry {
+  const k = `t|${forma}|${w}|${h}|${e}|${seg}`; let g = cache.get(k);
+  if (!g) { g = new THREE.ExtrudeGeometry(perfilHueco(forma, w, h, e), { depth: 1, bevelEnabled: false, curveSegments: seg }); g.translate(0, 0, -0.5); g.userData.c = 1; cache.set(k, g); }
+  return g;
+}
+/** Cilindro macizo de eje Z y longitud 1 (vista simbólica). */
+export function geoSimbolo(): THREE.BufferGeometry { let g = cache.get('simb'); if (!g) { g = new THREE.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2); g.userData.c = 1; cache.set('simb', g); } return g; }
+const aristasCache5 = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Aristas de la geometría; con ángulo pequeño (5°) salen también las generatrices de los tubos (vistas alámbrica y de líneas ocultas). */
+export function geoAristas(g: THREE.BufferGeometry, ang = 30): THREE.BufferGeometry { const C = ang < 10 ? aristasCache5 : aristasCache; let a = C.get(g); if (!a) { a = new THREE.EdgesGeometry(g, ang); a.userData.c = 1; C.set(g, a); } return a; }
+
+/** Codo: arco de radio R con la sección del tramo de entrada (barrido del perfil hueco). */
+export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
+  const k = `c|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
+  if (g) return g;
+  const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
+  const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
+  for (let i = 0; i <= N; i++) { const f = c.theta * i / N; pts.push(C.clone().addScaledVector(n, -c.R * Math.cos(f)).addScaledVector(u, c.R * Math.sin(f))); }
+  // el eje X del perfil va según la normal del arco: si esa normal es la del alto del tramo, se intercambian ancho y alto
+  const vert = Math.abs(u.z) > 0.9, ejeX = vert ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 0, 1)).normalize();
+  const ancho = Math.abs(n.dot(ejeX)) > 0.7, sh = perfilHueco(A.forma, ancho ? w : h, ancho ? h : w, A.pared);
+  g = new THREE.ExtrudeGeometry(sh, { steps: N * 2, bevelEnabled: false, curveSegments: seg, extrudePath: new THREE.CatmullRomCurve3(pts, false, 'centripetal') }); g.userData.c = 1; cache.set(k, g); return g;
+}
+/** Reducción: transición hueca entre las secciones de A y B. */
+export function geoReductor(r: Reductor, seg: number): THREE.BufferGeometry {
+  const A = r.A, B = r.B, a = dimsT(A), b = dimsT(B), k = `r|${A.forma}|${a.w}|${a.h}|${A.pared}|${B.forma}|${b.w}|${b.h}|${B.pared}|${seg}`; let g = cache.get(k);
+  if (g) return g;
+  const N = Math.max(24, seg * 2), anillo = (forma: FormaT, w: number, h: number) => { const p = new THREE.Path(); trazar(p, forma, w, h); return p.getSpacedPoints(N).slice(0, N); };
+  const pos: number[] = [], idx: number[] = [], L = Math.hypot(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]);
+  const capas = [[anillo(A.forma, a.w, a.h), anillo(B.forma, b.w, b.h), 0], [anillo(A.forma, a.w - 2 * A.pared, a.h - 2 * A.pared), anillo(B.forma, b.w - 2 * B.pared, b.h - 2 * B.pared), 1]] as [THREE.Vector2[], THREE.Vector2[], number][];
+  for (const [p0, p1] of capas) { const base = pos.length / 3; for (const q of p0) pos.push(q.x, q.y, 0); for (const q of p1) pos.push(q.x, q.y, L); for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(base + i, base + j, base + N + i, base + j, base + N + j, base + N + i); } }
+  g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.c = 1; cache.set(k, g); return g;
+}
+
+export type Preset = 'galv' | 'inox' | 'alu' | 'pintado';
+export const PRESETS: Record<Preset, { nombre: string; color: number; metal: number; rough: number }> = {
+  galv: { nombre: 'Acero galvanizado', color: 0xb4bcc4, metal: 0.8, rough: 0.38 },
+  inox: { nombre: 'Acero inoxidable', color: 0xdfe3e6, metal: 0.95, rough: 0.2 },
+  alu: { nombre: 'Aluminio', color: 0xc6cbd0, metal: 0.85, rough: 0.3 },
+  pintado: { nombre: 'Pintado (azul)', color: 0x8fb4d9, metal: 0.2, rough: 0.6 },
+};
+export const rotuloTex = new Map<string, THREE.SpriteMaterial>();
+/** Rótulo de línea: texto pequeño y negro intenso, de tamaño constante en pantalla (material compartido por texto). */
+export function etiquetaTexto(t: string): THREE.Sprite {
+  let m = rotuloTex.get(t);
+  if (!m) { const c = document.createElement('canvas'), g = c.getContext('2d')!; g.font = 'bold 44px sans-serif'; const w = Math.ceil(g.measureText(t).width) + 12; c.width = w; c.height = 60; const g2 = c.getContext('2d')!; g2.font = 'bold 44px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = '#000'; g2.fillText(t, w / 2, 32);
+    m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }); m.userData.w = w; rotuloTex.set(t, m); if (rotuloTex.size > 600) { const k = rotuloTex.keys().next().value!; rotuloTex.get(k)?.map?.dispose(); rotuloTex.get(k)?.dispose(); rotuloTex.delete(k); } }
+  const sp = new THREE.Sprite(m), h = 0.016; sp.scale.set(h * (m.userData.w as number) / 60, h, 1); sp.renderOrder = 5; return sp;
+}
