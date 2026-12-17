@@ -138,6 +138,7 @@ export function Editor3d() {
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
   const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' } | null>(null);
+  const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
   const eliminar = (r: DuctRow) => {
     const ds = descendientes(D, r.uid);
@@ -192,7 +193,7 @@ export function Editor3d() {
   const cr = (id: string, txt: string, tip: string, fn: (b: DuctRow) => void) => tb(id, txt, tip, () => sel && fn(sel), false, !sel);
   const arb = (() => { const hijos = new Map<string, DuctRow[]>(); const raices: DuctRow[] = []; for (const r of D) { const e = r.continuaDe || r.padre; if (e && D.some(x => x.uid === e)) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } else raices.push(r); }
     const fl = (r: DuctRow, n: number, vis: Set<string>): React.ReactNode[] => { if (vis.has(r.uid)) return []; vis.add(r.uid); const on = r.uid === selUid || multi.has(r.uid), av = avisosSet.has(r.uid);
-      return [<div key={r.uid} data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} style={{ paddingLeft: 4 + n * 12, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : undefined, borderRadius: 3 }} title={av ? 'Tiene avisos' : undefined}>{r.continuaDe ? '↳ ' : n ? '· ' : ''}{r.codigo} {r.linea} <span style={{ opacity: 0.65 }}>{infoAire(r.aire).abr}</span></div>, ...(hijos.get(r.uid) ?? []).flatMap(h => fl(h, n + 1, vis))]; };
+      return [<div key={r.uid} data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} style={{ paddingLeft: 4 + n * 12, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : undefined, borderRadius: 3 }} title={av ? 'Tiene avisos' : undefined}>{r.continuaDe ? '↳ ' : n ? '· ' : ''}{r.codigo} {r.linea} <span style={{ opacity: 0.65 }}>{infoAire(r.aire).abr}</span></div>, ...(hijos.get(r.uid) ?? []).flatMap(h => fl(h, n + 1, vis))]; };
     const vis = new Set<string>(); return raices.flatMap(r => fl(r, 0, vis)); })();
   const nom = sel ? nomenclatura(sel.linea) : null;
   /** Tooltip del tramo bajo el puntero: toda su información, con coordenadas de inicio y final y longitud */
@@ -241,7 +242,7 @@ export function Editor3d() {
       {tb('pdf', 'PDF 3D', 'Exporta la vista actual con leyenda y la tabla de tramos', pdf)}
     </div>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 8, top: 8, zIndex: 6, width: 210, maxHeight: 'calc(100% - 140px)', overflow: 'auto', background: 'color-mix(in srgb, Canvas 82%, transparent)', color: 'CanvasText', border: '1px solid rgba(128,128,128,.55)', borderRadius: 6, boxShadow: '0 2px 10px rgba(0,0,0,.25)', padding: '4px 6px', backdropFilter: 'blur(2px)' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: 13, margin: '0 0 4px', borderBottom: '1px solid rgba(128,128,128,.4)' }}><span>▾ Árbol de la red</span><span title="Ocultar el árbol" onClick={() => setArbol(false)} style={{ cursor: 'pointer', fontWeight: 400 }}>✕</span></div>{arb}<Text size={100} style={{ opacity: 0.7, display: 'block', marginTop: 6 }}>Ctrl+clic: selección múltiple</Text></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })}
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 150, zIndex: 6, minWidth: 150, maxWidth: 240, maxHeight: 'calc(100% - 320px)', overflow: 'auto', pointerEvents: 'none', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff' }}><div style={{ fontWeight: 700, fontSize: 13, margin: '0 0 2px', pointerEvents: 'auto', width: 'fit-content' }}>▾ Árbol de la red</div><div style={{ pointerEvents: 'auto', color: '#000' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
         colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
@@ -353,6 +354,19 @@ export function Editor3d() {
           {item('Ficha completa…', () => setDlg({ uid: filaMenu.uid, k: 'editar' }))}
           {item('Mover…', () => setDlg({ uid: filaMenu.uid, k: 'mover' }))}
           {item('Eliminar', () => eliminar(filaMenu), { color: '#c62828' })}
+        </div>
+      </div>;
+    })()}
+    {menuV && (() => {
+      const item = (t: string, f: () => void, dis = false) => <div key={t} data-testid={`mv3-${t}`} onClick={() => { if (dis) return; setMenuV(null); f(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
+      const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />, x = Math.min(menuV.x, window.innerWidth - 250), y = Math.min(menuV.y, window.innerHeight - 300), hayCopia = !!copiado.current && D.some(r => r.uid === copiado.current);
+      return <div data-testid="menuvacio3d" onClick={() => setMenuV(null)} onContextMenu={e => { e.preventDefault(); setMenuV(null); }} onKeyDown={e => { if (e.key === 'Escape') setMenuV(null); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
+        <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 220 }} onClick={e => e.stopPropagation()}>
+          {item(`Nueva línea principal (${ke('principal')})`, nuevaPrincipal)}
+          {item(`Pegar rama (${ke('pegar')})`, pegar, !hayCopia)}{sep}
+          {item(`Encajar (${ke('encajar')})`, () => setAjuste(n => n + 1))}
+          {item(`Planta (${ke('planta')})`, () => apiRef.current?.vista('planta'))}{item(`Alzado (${ke('alzado')})`, () => apiRef.current?.vista('alzado'))}{item(`Perfil (${ke('perfil')})`, () => apiRef.current?.vista('perfil'))}{item(`Isométrica (${ke('iso')})`, () => apiRef.current?.vista('iso'))}{sep}
+          {item(arbol ? 'Ocultar árbol' : 'Mostrar árbol', () => setArbol(a => !a))}
         </div>
       </div>;
     })()}
