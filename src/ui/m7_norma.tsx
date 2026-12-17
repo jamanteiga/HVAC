@@ -181,7 +181,8 @@ export function ProbarB() {
   const R: { t: string; ok: boolean }[] = [];
   if (b != null && D1 != null && Hn > 0 && h > 0) {
     R.push({ t: `b = ${f(b)} mm ${b + 1e-9 >= bMin ? '≥' : '<'} b mín. = 15 % H = ${f(bMin)} mm`, ok: b + 1e-9 >= bMin });
-    R.push({ t: `D₁ = H − (b + h) = ${f(Hn)} − (${f(b)} + ${f(h)}) = ${f(D1)} mm ${D1 > 0 ? '> 0' : '≤ 0 (no cabe)'}`, ok: D1 > 0 });
+    R.push({ t: `D₁ = H − (b + h) = ${f(Hn)} − (${f(b)} + ${f(h)}) = ${f(D1)} mm ${D1 + 1e-9 >= bMin ? '≥' : '<'} b inicial = ${f(bMin)} mm (D₁ no puede ser menor que el b calculado)`, ok: D1 + 1e-9 >= bMin });
+    R.push({ t: `b máx. para que D₁ cumpla = H − h − b inicial = ${f(Hn - h - bMin)} mm`, ok: b <= Hn - h - bMin + 1e-9 });
     if (b1 > 0) R.push({ t: `Pletina b1 = ${f(b1)} mm ${b1 <= Math.min(D1, b) + 1e-9 ? '≤' : '>'} mín(D₁, b) = ${f(Math.min(D1, b))} mm`, ok: b1 <= Math.min(D1, b) + 1e-9 });
   }
   const todoOk = R.length > 0 && R.every(r => r.ok);
