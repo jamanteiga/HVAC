@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion, proponerX, anchoCompatible, colocarEnGris } from './penNorma';
+import { separacionPenetraciones, zonasTocadas, zonasL, zonaPenetracion, refuerzoPrimario, taladro, puertaZonas, unionPlanchas, empotramiento, orificioGrande, mamparoGeneral, alternativasPenetracion, proponerX, anchoCompatible, colocarEnGris, proponerSolucion } from './penNorma';
 
 describe('zonas L/10', () => {
   it('A: rojo/azul/gris/azul/rojo', () => {
@@ -189,5 +189,17 @@ describe('colocarEnGris', () => {
     const r = colocarEnGris([150, 140, 130], tr, [800, 1200, 1600]);
     expect(r.ok).toBe(true);
     if (r.ok) { expect((r.X[1] - r.X[0]) - 145).toBeCloseTo(150, 6); expect((r.X[2] - r.X[1]) - 135).toBeCloseTo(140, 6); }
+  });
+});
+
+describe('proponerSolucion', () => {
+  const tr = zonasL('A', 2394)!;
+  it('no cambia lo que ya cumple', () => {
+    const r = proponerSolucion({ H: 470, L: 2394, tr, pens: [{ A: 364, h: 235, X: 1182 }] })[0];
+    expect(r.cambios).toEqual([]); expect(r.ok).toBe(true); expect(r.b).toBe(70.5); expect(r.D1).toBe(164.5);
+  });
+  it('mueve X fuera de zona roja y recorta h al tope', () => {
+    const r = proponerSolucion({ H: 470, L: 2394, tr, pens: [{ A: 300, h: 300, X: 100 }] })[0];
+    expect(r.zona).not.toBe('roja'); expect(r.h).toBeLessThanOrEqual(235); expect(r.A).toBeLessThanOrEqual(2 * r.h); expect(r.ok).toBe(true);
   });
 });

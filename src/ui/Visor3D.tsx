@@ -334,6 +334,7 @@ export function montarEscenas(items: ItemMontaje[]): Escena {
 export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const vista = useRef<((d: [number, number, number]) => void) | null>(null);
+  const vistaFoco = useRef<((d?: [number, number, number]) => void) | null>(null);
   // Sección (plano de corte) y vista explosionada: se aplican sobre la escena ya construida, sin reconstruirla
   const [corte, setCorte] = useState({ on: false, eje: 'z' as 'x' | 'y' | 'z', pos: 50, inv: false });
   const [expl, setExpl] = useState(0);
@@ -376,7 +377,10 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
     const cv = renderer.domElement; cv.style.touchAction = 'none'; cv.style.webkitUserSelect = 'none'; cv.style.userSelect = 'none'; el.style.touchAction = 'none'; el.style.overscrollBehavior = 'contain';
     const noScroll = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchmove', noScroll, { passive: false }); el.addEventListener('touchstart', noScroll, { passive: false }); (cv.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; (el.style as unknown as Record<string, string>).webkitTouchCallout = 'none'; el.style.userSelect = 'none'; (el.style as unknown as Record<string, string>).webkitUserSelect = 'none'; el.addEventListener('gesturestart', noScroll as EventListener);
     oc.update();
-    vista.current = d => { cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
+    const fc = escena.foco ? grupo.localToWorld(new THREE.Vector3(...escena.foco.c)) : null, rf = escena.foco?.r ?? 0;
+    vistaFoco.current = d => { if (!fc) return; oc.target.copy(fc); cam.position.copy(fc).add(new THREE.Vector3(...(d ?? [1, 0.7, 1.2])).normalize().multiplyScalar(rf / Math.tan((35 / 2) * Math.PI / 180))); cam.lookAt(fc); oc.update(); };
+    if (fc) vistaFoco.current();
+    vista.current = d => { oc.target.copy(c); cam.position.copy(oc.target).add(new THREE.Vector3(...d).normalize().multiplyScalar(tam * 1.5)); cam.lookAt(oc.target); oc.update(); };
     // ---- medir ----
     const capa = new THREE.Group(); scene.add(capa);
     const ray = new THREE.Raycaster(), rojo = 0xd62828, rad = tam * 0.008, snap = tam * 0.025;
@@ -436,6 +440,8 @@ export function Visor3D({ escena, alto = 360 }: { escena: Escena; alto?: number 
   const f = { fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 } as const;
   return <div>
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 6 }}>
+      {escena.foco && <button type="button" data-testid="vista-foco" onClick={() => vistaFoco.current?.()} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #1565c0', borderRadius: 4, background: '#e3f0ff', fontWeight: 600 }}>{escena.foco.nombre ?? 'Detalle'}</button>}
+      {escena.foco && <button type="button" data-testid="vista-foco-alzado" onClick={() => vistaFoco.current?.([0, 0, 1])} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #1565c0', borderRadius: 4, background: '#e3f0ff' }}>Detalle · alzado</button>}
       {VISTAS.map(v => <button key={v.n} type="button" onClick={() => vista.current?.(v.d)} style={{ padding: '2px 10px', fontSize: 12, cursor: 'pointer', border: '1px solid #bbb', borderRadius: 4, background: '#fff' }}>{v.n}</button>)}
     </div>
     <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', paddingBottom: 6, alignItems: 'center' }}>

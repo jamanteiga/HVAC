@@ -154,7 +154,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
     {T}
   </svg>;
   const base = pop ? pop.name.replace(/ \(.*\)$/, '').replace(/\d+$/, '') : '', malP = pop ? malRef.current[pop.name] : undefined;
-  return <div ref={wrap} style={{ position: 'relative' }}>{svg}
+  return <div ref={wrap} data-testid="fig-ref" style={{ position: 'relative' }}>{svg}
     {pop && <div data-testid="pop-cota" role="dialog" style={{ position: 'absolute', left: pop.x, top: pop.y, transform: 'translateX(-50%)', width: 290, zIndex: 30, background: '#fff', color: '#111', border: `2px solid ${malP ? '#d32f2f' : '#1976d2'}`, borderRadius: 8, boxShadow: '0 6px 18px rgba(0,0,0,.25)', padding: '8px 10px', fontSize: 13 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 14 }}>{pop.foco ? `${pop.name} = ${pv || '—'}` : pop.txt}</b><button type="button" aria-label="Cerrar" onClick={() => setPop(null)} style={{ border: 'none', background: 'transparent', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button></div>
       <div style={{ margin: '4px 0' }}>{INFO_COTA[base] ?? 'Cota del dibujo.'}</div>
@@ -261,6 +261,29 @@ export function NormaRefuerzos() {
     window.setTimeout(() => els.forEach(el => el.removeAttribute('data-lat-on')), 20000);
   };
   const [msgGris, setMsgGris] = React.useState<string | null>(null);
+  const [msgPdf, setMsgPdf] = React.useState('');
+  const memoriaPdf = async () => {
+    const { memoria82Pdf } = await import('../io/memoria82'), { useStore } = await import('../store'), d = useStore.getState().project.design as { nombre?: string; codigo?: string }, nowD = new Date();
+    const estT = (e: N.Estado | null) => (e === 'ok' ? '✓ Cumple' : e === 'cond' ? '✓ Con condiciones' : e === 'no' ? '✗ No cumple' : '—');
+    const m = {
+      proyecto: [d.codigo, d.nombre].filter(Boolean).join(' · '), fecha: nowD.toLocaleString('es-ES'), caso: String(caso) + (xts.trim() ? ` (xt = ${xts})` : ''),
+      global: estT(est).replace('✓ ', '').replace('✗ No cumple', 'NO CUMPLE').replace('Cumple', 'Cumple todas las comprobaciones'),
+      datos: [['H · altura del alma', `${H} mm`], ['t · espesor del alma', `${t} mm`], ['L · longitud del refuerzo', `${Ls} mm`], ['s · separación de longitudinales', s ? `${s} mm` : 'sin longitudinales'], ['t1 · espesor de pletina', t1 ? `${t1} mm` : '—'], ['e · espesor del ducto', `${ed} mm`], ['Nº de penetraciones', String(n)]] as [string, string][],
+      pens: P.map(q => ({ n: q.i + 1, X: q.x != null ? f(q.x) : '—', A: f(q.Av), h: f(q.Dn), zona: q.zona ?? '—', b: q.m.bMin != null ? f(q.m.bMin) : '—', D1: q.e != null ? f(q.e) : '—', hMax: q.m.Dmax != null ? f(q.m.Dmax) : '—', est: estT(q.m.est) })),
+      reglas: reglasAll.map(r => ({ txt: r.txt, valor: String(r.valor), lim: String(r.lim), est: r.est === 'ok' ? '✓ ok' : r.est === 'cond' ? '✓ con condiciones' : '✗ no cumple' })),
+      avisos: [...P.filter(q => q.mH).map(q => q.mH as string), ...P.filter(q => q.mA).map(q => q.mA as string)],
+      svg: document.querySelector<SVGSVGElement>('[data-testid="fig-ref"] svg'),
+    };
+    try { const nom = await memoria82Pdf(m); setMsgPdf('PDF guardado: ' + nom); } catch { setMsgPdf('No se pudo generar el PDF'); }
+    window.setTimeout(() => setMsgPdf(''), 4500);
+  };
+  const [propAb, setPropAb] = React.useState(false);
+  const propuesta = React.useMemo(() => propAb && Hn > 0 && L > 0 ? N.proponerSolucion({ H: Hn, L, tr, pens: P.map(q => ({ A: q.Av, h: q.Dn, X: q.x })) }) : [], [propAb, Hn, L, tr, P.map(q => `${q.Av}|${q.Dn}|${q.x}`).join(';')]); // eslint-disable-line
+  const aplicarProp = () => {
+    const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
+    propuesta.forEach(r => { const q = P[r.i], k = r.i + 1, sx = String(Math.round(r.X! * 10) / 10); if (r.X != null && q.x !== r.X) { q.X[1](sx); marca(`X${k}`); } if (r.A !== q.Av) { q.A[1](String(r.A)); marca(`A${k}`); } if (r.h !== q.Dn) { q.D[1](String(r.h)); marca(`h${k}`); } });
+    window.setTimeout(() => marcaDerivados(antes), 600); setPropAb(false); setRearmar(true);
+  };
   const enGris = () => {
     if (caso === 'B' && L > 0 && !tr) { setMsgGris(`Caso B: xt debe estar entre 0 y L (${Ls}), o déjalo vacío si no hay elemento transversal.`); return; }
     if (!tr || !(L > 0) || P.some(q => !(q.Av > 0))) { setMsgGris('Faltan datos: indica L, el caso del refuerzo y la longitud A de cada penetración.'); return; }
@@ -326,7 +349,7 @@ export function NormaRefuerzos() {
   // La ventana solo se abre al salir de una caja de texto (blur), no en cada cifra que se teclea.
   const [rearmar, setRearmar] = React.useState(false);
   React.useEffect(() => { if (rearmar && !dd) { setArmado(malK); setRearmar(false); } }, [rearmar, dd, malK]); // tras cerrar «Dimensiones ducto» se revisa la penetración
-  const avisoD = malK !== '' && malK === armado && malK !== visto && !dd;
+  const avisoD = malK !== '' && malK === armado && malK !== visto && !dd && !propAb;
   const sf = (v: number | null, pre = '') => (v != null ? pre + f(v) : undefined);
   return (
     <div onBlur={e => { if (e.target instanceof HTMLInputElement && !e.target.closest('[role=dialog]')) setArmado(malK); }}>
@@ -342,6 +365,8 @@ export function NormaRefuerzos() {
         </div>)}
       </div>; })()}<div style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
         <Button data-testid="btn-dims-ducto" onClick={() => { setEDd(ed); setDd(true); }} title="Calcula A y h del anillo de cada penetración a partir del ancho y el alto nominales del ducto rectangular">Dimensiones ducto</Button>
+        <Button data-testid="btn-memoria" onClick={memoriaPdf} title="Descarga un PDF con los datos, las reglas aplicadas, el resultado y la figura">Memoria de cálculo (PDF)</Button>{msgPdf && <span style={{ fontSize: 12 }}>{msgPdf}</span>}
+        <Button data-testid="btn-proponer" onClick={() => setPropAb(true)} title="Calcula h, A, X y b que cumplen la norma, lo más cercanos a tus valores">Proponer solución</Button>
         <Button data-testid="btn-gris" onClick={enGris} title="Recoloca las penetraciones (X1, X2, X3…) dentro de la zona gris, si caben">En zona gris</Button>
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
@@ -425,6 +450,20 @@ export function NormaRefuerzos() {
     <Dialog open={msgGris != null} onOpenChange={(_, d) => { if (!d.open) setMsgGris(null); }}>
       <DialogSurface data-testid="dlg-gris"><DialogBody><DialogTitle>En zona gris</DialogTitle><DialogContent>{msgGris}</DialogContent>
         <DialogActions><Button appearance="primary" onClick={() => setMsgGris(null)}>Entendido</Button></DialogActions></DialogBody></DialogSurface>
+    </Dialog>
+    <Dialog open={propAb} onOpenChange={(_, d) => setPropAb(d.open)}>
+      <DialogSurface><DialogBody><DialogTitle>Proponer solución</DialogTitle>
+        <DialogContent style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {!(Hn > 0 && L > 0) ? <div>Indica H y L para poder proponer.</div> : <>
+            <div style={{ fontSize: 12, color: '#555' }}>Se parte de tus valores y solo se cambia lo necesario: X fuera de zona roja y con la separación dp, h ≤ H/3 (azul) o H/2 (gris), A ≤ 2·h, b = 15 % H y D₁ = H − (b + h) ≥ b. Si h o A bajan, comprueba que el ducto sigue cabiendo.</div>
+            {propuesta.map(r => <div key={r.i} data-testid={`prop-${r.i}`} style={{ borderLeft: `4px solid ${r.ok ? '#2e7d32' : '#d32f2f'}`, paddingLeft: 8 }}>
+              <b>Penetración {r.i + 1}</b>{r.zona ? ` · zona ${r.zona}` : ''}: X = {f(r.X ?? 0)} · A = {f(r.A)} · h = {f(r.h)} · b = {f(r.b)} · D₁ = {f(r.D1)} mm<br />
+              <span style={{ color: r.ok ? '#2e7d32' : '#d32f2f', fontWeight: 600 }}>{r.ok ? (r.cambios.length ? `Cambios: ${r.cambios.join(' · ')}` : '✓ Ya cumple, sin cambios') : `✗ ${r.motivo}`}</span>
+            </div>)}
+          </>}
+        </DialogContent>
+        <DialogActions><Button onClick={() => setPropAb(false)}>Cancelar</Button><Button appearance="primary" data-testid="prop-aplicar" disabled={!propuesta.length || propuesta.some(r => !r.ok) || propuesta.every(r => !r.cambios.length)} onClick={aplicarProp}>Aplicar</Button></DialogActions>
+      </DialogBody></DialogSurface>
     </Dialog>
     <Dialog open={avisoD} modalType="alert" onOpenChange={(_, d) => { if (!d.open) setVisto(malK); }}>
       <DialogSurface data-testid="dlg-regla-D" style={{ border: '3px solid #d32f2f' }}>

@@ -231,3 +231,30 @@ export function colocarEnGris(A: number[], tr: Tramo[] | null, X0?: (number | nu
   let caben = 0, acum = 0; for (let i = 0; i < n; i++) { acum += A[i] + (i > 0 ? A[i - 1] : 0); if (acum <= mayor) caben = i + 1; else break; }
   return { ok: false, falta: gris.length === 1 ? Math.max(0, Math.round(total - mayor)) : 0, caben };
 }
+
+// ───────────────────────── Propuesta de solución (h, A, X, b) ─────────────────────────
+export interface PropPen { i: number; X0: number | null; A0: number; h0: number; X: number | null; A: number; h: number; zona: Zona | null; b: number; D1: number; cambios: string[]; ok: boolean; motivo?: string }
+/** Para cada penetración propone la combinación más cercana a la actual que cumple: X fuera de zona roja y con la separación dp, h ≤ H/3 (azul) o H/2 (gris),
+ *  A ≤ 2·h (se sube h si cabe en su tope y, si no, se reduce A), b = 15 % H y D₁ = H − (b + h) ≥ b. No toca nada que ya cumpla. */
+export function proponerSolucion(p: { H: number; L: number; tr: Tramo[] | null; pens: { A: number; h: number; X: number | null }[] }): PropPen[] {
+  const { H, L, tr } = p, r1 = (v: number) => Math.round(v * 10) / 10, b = r1(0.15 * H), pens = p.pens.map(q => ({ A: q.A, h: q.h, X: q.X ?? L / 2 }));
+  return pens.map((q0, i) => {
+    const cambios: string[] = [], q = pens[i]; let A = q.A, h = q.h, X = q.X;
+    for (let it = 0; it < 4; it++) {
+      const z = tr && A > 0 ? zonaPenetracion(tr, X, A) : null;
+      if (z === 'roja') { const nx = proponerX(pens.map((o, k) => (k === i ? { A, X } : { A: o.A, X: o.X })), i, L, tr); if (nx != null) X = nx; }
+      const z2 = tr && A > 0 ? zonaPenetracion(tr, X, A) : null, hMax = Math.floor((z2 === 'azul' ? H / 3 : H / 2) + 1e-9);
+      if (h > hMax) h = hMax;
+      if (A > 2 * h + 1e-9) { if (Math.ceil(A / 2 - 1e-9) <= hMax) h = Math.ceil(A / 2 - 1e-9); else A = Math.floor(2 * h + 1e-9); }
+      q.A = A; q.h = h; q.X = X;
+    }
+    const zona = tr && A > 0 ? zonaPenetracion(tr, X, A) : null, D1 = r1(H - b - h);
+    if (Math.abs(X - (p.pens[i].X ?? L / 2)) > 1e-9 && p.pens[i].X != null) cambios.push(`X ${r1(p.pens[i].X!)} → ${r1(X)}`);
+    if (p.pens[i].X == null) cambios.push(`X = ${r1(X)}`);
+    if (Math.abs(A - p.pens[i].A) > 1e-9) cambios.push(`A ${r1(p.pens[i].A)} → ${r1(A)}`);
+    if (Math.abs(h - p.pens[i].h) > 1e-9) cambios.push(`h ${r1(p.pens[i].h)} → ${r1(h)}`);
+    const sep = separacionPenetraciones(pens.map(o => ({ A: o.A, X: o.X }))).some(r => r.est === 'no');
+    const motivo = zona === 'roja' ? 'no hay posición X fuera de zona roja' : sep ? 'no se puede mantener la separación dp con las vecinas' : D1 + 1e-9 < b ? `D₁ = ${D1} < b = ${b}` : !(h > 0 && A > 0) ? 'faltan datos' : undefined;
+    return { i, X0: p.pens[i].X, A0: p.pens[i].A, h0: p.pens[i].h, X, A, h, zona, b, D1, cambios, ok: !motivo, motivo };
+  });
+}

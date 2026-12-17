@@ -412,7 +412,9 @@ export function escenaRefPrimario(p: { H: number; t: number; pens: PenRef[]; tr?
   piezas.push({ k: 'placa', nombre: 'Plancha asociada', forma: rect(260, Lt), t: 10, z: -5, ejeX: true, oy: oyL, color: ACERO });
   piezas.push({ k: 'placa', nombre: 'Ala', forma: rect(150, Lt), t: 12, z: p.H + 6, ejeX: true, oy: oyL, color: ACERO });
   const desc = p.pens.map((q, i) => `${n > 1 ? `${i + 1}: ` : ''}${q.A} × ${q.D} mm a ${q.D1} mm de la plancha asociada${q.b1 && q.t1 ? `, pletina ${Math.round(q.b1 * 10) / 10} × ${q.t1} mm` : ''}`).join('; ');
-  return { rotZ: -Math.PI / 2, piezas, nota: `Alma de H = ${p.H} mm y t = ${p.t} mm (L = ${Math.round(Lt)} mm). Paso ${desc}.${p.tr ? ' Zonas sobre el alma: rojo inviolable, azul avisar a Estructuras, gris libre.' : ''}` };
+  const cy = p.pens.reduce((a, q, i) => a + (xs[i] - xr), 0) / n, cx = p.pens.reduce((a, q) => a + q.D1 + q.D / 2, 0) / n;
+  const ext = Math.max(...p.pens.map((q, i) => Math.abs(xs[i] - xr - cy) + q.A / 2)), rF = Math.max(ext, ...p.pens.map(q => q.D / 2 + 60), 180) * 2.1;
+  return { rotZ: -Math.PI / 2, foco: { c: [cx, cy, 0], r: rF, nombre: 'Detalle penetración' }, piezas, nota: `Alma de H = ${p.H} mm y t = ${p.t} mm (L = ${Math.round(Lt)} mm). Paso ${desc}.${p.tr ? ' Zonas sobre el alma: rojo inviolable, azul avisar a Estructuras, gris libre.' : ''}` };
 }
 /** Ala (plancha de espesor 12) con un alma y un taladro de Ø dia a `canto` del borde y a `alma` del alma. */
 export function escenaTaladro(p: { dia: number; canto: number; alma?: number }): Escena | null {
