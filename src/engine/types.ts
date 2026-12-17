@@ -67,7 +67,7 @@ export interface DuctRow {
   spoolAuto?: boolean;          // Ductos 3D: la brida del final la insertó el spooleado automático
   spoolAutoIni?: boolean;       // ídem para la brida del inicio
   codoTipo?: 'arco' | 'recto' | 'dosRadios'; // Ductos 3D: codo de entrada: arco simple, con tramos rectos o de ancho variable (dos radios)
-  derivTipo?: 'cruce' | 'zapato' | 'tRadio';  // Ductos 3D: pieza de la derivación de un ramal rectangular
+  derivTipo?: 'cruce' | 'zapato' | 'tRadio' | 'pantalon';  // Ductos 3D: pieza de la derivación de un ramal rectangular
   radioK?: number;              // Ductos 3D: radio del codo de entrada en múltiplos del ancho (rect./oval) o del Ø (circular); por defecto 1
   fab?: 'pendiente' | 'cortado' | 'montado'; // Ductos 3D: estado de fabricación del tramo
   inactivo?: boolean;           // Ductos 3D: línea desactivada (no entra en spools; se dibuja atenuada)                            // Ductos 3D: el tramo lleva aislamiento (espirotubo: serie aislada de la tabla 4S-1; resto: 30 mm)

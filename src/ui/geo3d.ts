@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Tramo3d } from '../engine/ductos3d';
 import { ejeAnchoBase } from '../engine/ductos3d';
-import type { Codo, Reductor, Deriv } from '../engine/ductos3dPiezas';
+import type { Codo, Reductor, Deriv, Pantalon } from '../engine/ductos3dPiezas';
 
 export type FormaT = Tramo3d['forma'];
 /** Contorno (círculo, rectángulo u óvalo) para dibujar la sección del conducto. */
@@ -119,6 +119,18 @@ export function geoDeriv(d: Deriv): THREE.BufferGeometry {
     const lo = d.tipo === 'zapato' ? -d.wb / 2 : -d.wb / 2 - e, hi = d.wb / 2 + e;
     for (const [x, y] of [[lo, -d.hb / 2], [hi, -d.hb / 2], [hi, d.hb / 2], [lo, d.hb / 2]]) { const q = c.clone().addScaledVector(fa, x).addScaledVector(ob, y); pos.push(q.x, q.y, q.z); }
     if (i) { const o = 4 * (i - 1), m = 4 * i; for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; idx.push(o + k, o + k2, m + k2, o + k, m + k2, m + k, o + k, m + k2, o + k2, o + k, m + k, m + k2); } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+/** Pieza de transición del pantalón: de media sección del tramo, desplazada hacia un lado, a la sección y eje de la salida. */
+export function geoPantalon(d: Pantalon): THREE.BufferGeometry {
+  const dir = new THREE.Vector3(...d.dir), lat = new THREE.Vector3(...d.lat), fa = lat.clone().addScaledVector(dir, -lat.dot(dir)).normalize(), ob = new THREE.Vector3().crossVectors(dir, fa).normalize(), p0 = new THREE.Vector3(...d.p0);
+  const N = 8, M = d.circ ? 24 : 4, pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, c = p0.clone().addScaledVector(dir, d.L * t).addScaledVector(lat, 1 - t), w = d.w0 + (d.wb - d.w0) * t, h = d.h0 + (d.hb - d.h0) * t;
+    for (let k = 0; k < M; k++) { let x: number, y: number; if (d.circ) { const f = 2 * Math.PI * k / M; x = Math.cos(f) * w / 2; y = Math.sin(f) * h / 2; } else { [x, y] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k].map((q, j) => q * (j ? h : w) / 2); } const q = c.clone().addScaledVector(fa, x).addScaledVector(ob, y); pos.push(q.x, q.y, q.z); }
+    if (i) { const o = M * (i - 1), m = M * i; for (let k = 0; k < M; k++) { const k2 = (k + 1) % M; idx.push(o + k, o + k2, m + k2, o + k, m + k2, m + k, o + k, m + k2, o + k2, o + k, m + k, m + k2); } }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }

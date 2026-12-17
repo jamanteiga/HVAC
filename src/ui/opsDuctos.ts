@@ -7,6 +7,7 @@ import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { BRIDAS } from './fichas3d';
+import { ESPIRO_DIAMETROS } from '../engine/components';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -94,6 +95,25 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (terminal || termCuello) st.update(C, uid, { terminal: undefined, termCuello: undefined });
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
     st.setSelected(C, n.uid); return null;
+  };
+  /** Pantalón (Y): del final del tramo salen dos ramales simétricos a ±ang del sentido del tramo (en el plano horizontal; si el tramo es vertical, en el plano XZ),
+   *  con la mitad del caudal y la misma sección total (Ø/√2 en circular, mitad del lado que está en el plano en rectangular). Devuelve el motivo si no se puede. */
+  const pantalon = (uid: string, ang = 30): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    if (D.some(x => x.continuaDe === uid || x.padre === uid)) return 'El final ya tiene salidas: quítalas antes';
+    if (!(ang > 0 && ang < 90)) return 'El ángulo debe estar entre 0° y 90°';
+    const K: [number, number, number] = Math.abs(t.v[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], a = ang * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+    const rot = (v: readonly number[], sg: number): [number, number, number] => { const d = K[0] * v[0] + K[1] * v[1] + K[2] * v[2], x = [K[1] * v[2] - K[2] * v[1], K[2] * v[0] - K[0] * v[2], K[0] * v[1] - K[1] * v[0]], o = [0, 1, 2].map(i => v[i] * co + sg * x[i] * si + K[i] * d * (1 - co)); const l = Math.hypot(...o) || 1; return [o[0] / l, o[1] / l, o[2] / l]; };
+    const n2 = [K[1] * t.v[2] - K[2] * t.v[1], K[2] * t.v[0] - K[0] * t.v[2], K[0] * t.v[1] - K[1] * t.v[0]], ex = t.ex ?? [1, 0, 0], enPlanoA = Math.abs(ex[0] * n2[0] + ex[1] * n2[1] + ex[2] * n2[2]) > 0.7 * Math.hypot(...n2);
+    const q = r.eCaudal ?? null, st = useStore.getState();
+    for (const sg of [1, -1]) {
+      const P = filas(), nv = (nivelesDuctos(P).get(uid) ?? 1) + 1, ds = descendientes(P, uid), ult = ds.length ? P.filter(x => ds.includes(x.uid)).pop()! : r, antes = new Set(P.map(x => x.uid));
+      crear({ uid: ult.uid, where: 'below' }, { padre: uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(r), ...parcheSentido(rot(t.v, sg)), derivTipo: 'pantalon', longitud: Math.max(500, Math.round(t.long / 2)) });
+      const n = filas().find(x => !antes.has(x.uid)); if (!n) continue;
+      if (t.forma === 'circ') { const d = (r.fDiam ?? r.eDiam ?? t.d) / Math.SQRT2, serie = t.espiro ? ESPIRO_DIAMETROS.filter(x => x >= d - 1e-6).sort((x, y) => x - y)[0] : undefined, db = serie ?? Math.ceil(d / 5) * 5; st.update(C, n.uid, { fDiam: db, eDiam: db, forma: r.forma, aislado: r.aislado });
+      } else { const a0 = r.fAncho ?? r.eAncho ?? t.a, h0 = r.fAlto ?? r.eAlto ?? t.h, m = (x: number) => Math.max(100, Math.round(x / 2 / 10) * 10); st.update(C, n.uid, { forma: r.forma, fAncho: enPlanoA ? m(a0) : a0, fAlto: enPlanoA ? h0 : m(h0), eAncho: enPlanoA ? m(a0) : a0, eAlto: enPlanoA ? h0 : m(h0), fDiam: null, eDiam: null }); }
+    }
+    st.setSelected(C, uid); return null;
   };
   /** Codo: continuación que gira `ang` grados hacia `sentido` (la geometría ya dibuja el codo). Devuelve el motivo si no se puede. */
   const codo = (uid: string, ang: number, hacia: Dir3): string | null => {
@@ -215,5 +235,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

@@ -12,7 +12,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { alabesDe } from '../engine/mejoras3d';
-import { geoAlabe, geoDeriv } from './geo3d';
+import { geoAlabe, geoDeriv, geoPantalon } from './geo3d';
 import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, geoEspiral, pasoEspiral, dimsT, PRESETS } from './geo3d';
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
@@ -244,6 +244,7 @@ export function Ductos3dPanel(props: Props3d) {
             const al = alabesDe(c); if (al.radios.length) for (const r of al.radios) { const g = geoAlabe(c, r, al.H, seg), m = new THREE.Mesh(g, getMat('alabe', () => new THREE.MeshStandardMaterial({ color: 0x64748b, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 }))); m.userData.uid = c.uid; grupo.add(m); }
           }
           for (const dv of pz.derivs) pieza(geoDeriv(dv), dv.uid);
+          for (const pa of pz.pantalones) pieza(geoPantalon(pa), pa.uid);
           for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), vv = Math.abs(uB.z) > 0.9, eX = vv ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(uB, new THREE.Vector3(0, 0, 1)).normalize(); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
         }
       }

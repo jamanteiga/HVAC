@@ -38,3 +38,9 @@ describe('giro de grupo', () => {
     const q = giraGrupo(D, ['a'], 'z', 45, [0, 0, 0]); expect(q.a.dirV![0]).toBeCloseTo(Math.SQRT1_2, 3);
   });
 });
+describe('pantalón', () => {
+  it('piezas3d crea dos transiciones en una Y', () => {
+    const D = [rect({ uid: 'a', id: 1, codigo: 'A', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0, fAncho: 800 }), rect({ uid: 'b', id: 2, codigo: 'B', padre: 'a', dirV: [0.866, 0.5, 0], dir: '+X', longitud: 2000, fAncho: 400, derivTipo: 'pantalon' }), rect({ uid: 'c', id: 3, codigo: 'C', padre: 'a', dirV: [0.866, -0.5, 0], dir: '+X', longitud: 2000, fAncho: 400, derivTipo: 'pantalon' })];
+    const p = piezas3d([...layout3d(D).values()]); expect(p.pantalones.length).toBe(2); expect(p.pantalones[0].w0).toBe(400); expect(p.trim.get('b')![0]).toBeGreaterThan(100);
+  });
+});

@@ -33,7 +33,7 @@ const txt: React.CSSProperties = { fontSize: 12, lineHeight: 1.45 }, fila: React
 const blob = (s: string, tipo: string) => URL.createObjectURL(new Blob([s], { type: tipo }));
 
 export function Mas3dPanel(p: Props) {
-  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('4'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
+  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('4'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [angPan, setAngPan] = useState('30'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
   const [revs, setRevs] = useLocal<Instantanea[]>('hvac.d3.revs', []), [vistas, setVistas] = useLocal<VistaG[]>('hvac.d3.vistas', []), [nombre, setNombre] = useState(''), [rSel, setRSel] = useState(0);
   const n = (s: string) => Number(s.replace(',', '.')) || 0, cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u;
   const sel = D.find(r => r.uid === selUid), selT = selUid ? lay.get(selUid) : undefined;
@@ -89,6 +89,10 @@ export function Mas3dPanel(p: Props) {
         <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Pieza de derivación del ramal {sel ? sel.codigo : ''} (rectangulares)</div>
         <div style={{ ...txt, display: 'flex', gap: 4 }}>{([['cruce', 'Solo cruce'], ['zapato', 'Zapato'], ['tRadio', 'T con radio']] as const).map(([k, t]) => <Button key={k} size="small" data-testid={`mas-der-${k}`} disabled={!sel?.padre} appearance={(sel?.derivTipo ?? 'cruce') === k ? 'primary' : 'secondary'} onClick={() => sel && p.update(C, sel.uid, { derivTipo: k === 'cruce' ? undefined : k })}>{t}</Button>)}</div>
         <div style={{ ...txt, color: '#555' }}>{sel?.padre ? 'Zapato: radio de garganta solo aguas abajo. T con radio: a ambos lados (r = ¼ del ancho del ramal, máx. 150 mm).' : 'Elige un ramal (tramo que cuelga de otro).'}</div>
+        <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Pantalón (Y) al final del tramo {sel ? sel.codigo : ''}</div>
+        <div style={{ ...txt, display: 'flex', gap: 6, alignItems: 'center' }}>Ángulo de cada salida <input data-testid="mas-pan-ang" style={{ width: 44 }} value={angPan} onChange={e => setAngPan(e.target.value)} />°
+          <Button size="small" data-testid="mas-pan-ok" disabled={!sel} onClick={() => { if (!sel) return; const m = (p.ops as unknown as { pantalon: (u: string, a: number) => string | null }).pantalon(sel.uid, n(angPan) || 30); p.avisar(m ?? 'Pantalón creado'); }}>Crear pantalón</Button></div>
+        <div style={{ ...txt, color: '#555' }}>Dos salidas simétricas con la mitad del caudal y la misma sección total; la pieza de transición se dibuja en el visor.</div>
         <div style={{ ...txt, fontWeight: 700, marginTop: 8 }}>Longitud de la pieza seleccionada</div>
         <div style={{ ...txt, display: 'flex', gap: 6, alignItems: 'center' }}><input data-testid="mas-lt" style={{ width: 70 }} value={lT} onChange={e => setLT(e.target.value)} /> mm
           <Button size="small" data-testid="mas-lt-ok" disabled={!sel?.comp || n(lT) <= 0} onClick={() => sel && p.update(C, sel.uid, { longitud: n(lT) })}>Aplicar</Button></div>
