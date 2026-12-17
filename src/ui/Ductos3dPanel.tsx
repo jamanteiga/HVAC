@@ -10,7 +10,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, dimsT, PRESETS } from './geo3d';
+import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, geoEspiral, pasoEspiral, dimsT, PRESETS } from './geo3d';
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
 import type { Tramo3d } from '../engine/ductos3d';
@@ -128,6 +128,7 @@ export function Ductos3dPanel(props: Props3d) {
         if (Lr >= 1) {
           const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
           if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
+          if (t.espiro && !simb && (!lod || esSel)) { const es = new THREE.LineSegments(geoEspiral(t.d / 2, Lr, pasoEspiral(t.d)), getMat(`esp|${ok}`, () => new THREE.LineBasicMaterial({ color: 0x374151, transparent: true, opacity: ok ? 0.8 : 0.12 })) as THREE.LineBasicMaterial); es.quaternion.copy(q); es.position.copy(cen); grupo.add(es); }
           if (P.aislante && mv !== 'alambrico' && !simb && ok) { const ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 80, dh + 80, 40, seg), getMat('aisl', () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); }
         }
         if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }

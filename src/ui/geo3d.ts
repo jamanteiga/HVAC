@@ -70,3 +70,15 @@ export function etiquetaTexto(t: string): THREE.Sprite {
     m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }); m.userData.w = w; rotuloTex.set(t, m); if (rotuloTex.size > 600) { const k = rotuloTex.keys().next().value!; rotuloTex.get(k)?.map?.dispose(); rotuloTex.get(k)?.dispose(); rotuloTex.delete(k); } }
   const sp = new THREE.Sprite(m), h = 0.016; sp.scale.set(h * (m.userData.w as number) / 60, h, 1); sp.renderOrder = 5; return sp;
 }
+
+/** Costura helicoidal de un espirotubo: dos hélices muy juntas (el reborde) sobre la pared exterior, de eje Z, longitud L y centradas en el origen. */
+export function geoEspiral(R: number, L: number, paso: number): THREE.BufferGeometry {
+  const p = Math.max(paso, L / 300), N = 28, vueltas = L / p, tot = Math.max(2, Math.ceil(vueltas * N)), r = R + 0.4, dz = Math.min(6, p / 6), pos: number[] = [];
+  for (const off of [0, dz]) for (let i = 0; i < tot; i++) {
+    const z0 = i / N * p + off, z1 = (i + 1) / N * p + off; if (z1 > L) break; const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
+    pos.push(r * Math.cos(a0), r * Math.sin(a0), z0 - L / 2, r * Math.cos(a1), r * Math.sin(a1), z1 - L / 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
+}
+/** Paso de la espiral de un espirotubo (mm) */
+export const pasoEspiral = (d: number) => Math.max(60, Math.min(160, d * 0.5));

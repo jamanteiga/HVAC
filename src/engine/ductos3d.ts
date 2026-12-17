@@ -37,16 +37,16 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
-export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'pared'> {
+export function perfil3d(r: DuctRow): Pick<Tramo3d, 'forma' | 'espiro' | 'd' | 'a' | 'h' | 'pared'> {
   const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro';
   const rect = r.forma === 'Rectangular' || r.forma === 'Oval' || (!r.forma && !circ && ((r.fAlto ?? r.eAlto) != null && (r.fAncho ?? r.eAncho) != null));
   const e = r.espesor3d && r.espesor3d > 0 ? r.espesor3d : 1;
   if (rect) { const a = r.fAncho ?? r.eAncho ?? DIAM_DEF, h = r.fAlto ?? r.eAlto ?? DIAM_DEF; return { forma: r.forma === 'Oval' ? 'oval' : 'rect', d: 0, a, h, pared: e }; }
-  const d = r.fDiam ?? r.eDiam ?? DIAM_DEF; return { forma: 'circ', d, a: d, h: d, pared: r.forma === 'Circular-espiro' ? espesorEspiro(d) : e };
+  const d = r.fDiam ?? r.eDiam ?? DIAM_DEF; return { forma: 'circ', espiro: r.forma === 'Circular-espiro', d, a: d, h: d, pared: r.forma === 'Circular-espiro' ? espesorEspiro(d) : e };
 }
 
 /**

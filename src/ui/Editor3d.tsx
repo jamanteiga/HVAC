@@ -9,7 +9,7 @@ import type { Preset } from './geo3d';
 import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
 import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama, vectorAE, aeDeVector, comoEje, ejeCercano } from '../engine/ductos3d';
-import { ejesArrastre, longHasta } from '../engine/ductos3dEdit';
+import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -63,14 +63,26 @@ const fila: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 
 export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, titulo, vIni }: { /** sentido libre de partida: se conserva si no se cambia el sentido */ vIni?: [number, number, number] | null; titulo?: string; r: DuctRow; principal: boolean; dirIni: Dir3; xyzIni: [number, number, number]; onOk: (p: Partial<DuctRow>) => void; onSaltar: () => void }) {
   const [dir, setDir] = useState<Dir3>(dirIni); const [xyz, setXyz] = useState(xyzIni.map(String)); const [lon, setLon] = useState(String(r.longitud ?? 1000));
   const n0 = (t: string) => { const n = num(t); return Number.isFinite(n) ? n : 0; };
-  const ok = () => onOk({ dir, ...(dir === dirIni ? (vIni ? { dirV: vIni } : {}) : { dirV: null }), longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}) });
+  // Tipo de conducto y medidas (solo en una línea principal nueva); el espirotubo se elige de su lista de diámetros, con su espesor
+  const [forma, setForma] = useState<NonNullable<DuctRow['forma']>>(r.forma ?? 'Circular'), [dm, setDm] = useState(String(r.fDiam ?? 200)), [an, setAn] = useState(String(r.fAncho ?? 300)), [al, setAl] = useState(String(r.fAlto ?? 200)), [esp, setEsp] = useState(String(r.espesor3d ?? 1));
+  const circF = forma === 'Circular' || forma === 'Circular-espiro', espiroF = forma === 'Circular-espiro', dmEsp = ESPIRO_DIAMETROS.includes(n0(dm)) ? n0(dm) : ESPIRO_DIAMETROS[0];
+  const medidas = (): Partial<DuctRow> => !principal ? {} : { forma, ...(circF ? { fDiam: espiroF ? dmEsp : n0(dm) > 0 ? n0(dm) : 200 } : { fAncho: n0(an) > 0 ? n0(an) : 300, fAlto: n0(al) > 0 ? n0(al) : 200 }), ...(espiroF ? {} : { espesor3d: n0(esp) > 0 ? n0(esp) : 1 }) };
+  const ok = () => onOk({ dir, ...(dir === dirIni ? (vIni ? { dirV: vIni } : {}) : { dirV: null }), longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}), ...medidas() });
   const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
     onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
-    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 430, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 460, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>{titulo ?? (principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal')} {r.codigo}</Subtitle2>
       {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
+      {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Tipo de conducto y medidas</b>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, alignItems: 'center' }}>
+          <select data-testid="d3-forma" value={forma} onChange={e => setForma(e.target.value as typeof forma)} style={{ fontSize: 13, padding: '3px 4px' }}>{FORMAS.map(f => <option key={f} value={f}>{f}</option>)}</select>
+          {espiroF ? <select data-testid="d3-diam" value={dmEsp} onChange={e => setDm(e.target.value)} style={{ fontSize: 13, padding: '3px 4px' }}>{ESPIRO_DIAMETROS.map(d => <option key={d} value={d}>{`Ø${d} · e=${espesorEspiro(d)} mm`}</option>)}</select>
+            : circF ? <label style={{ fontSize: 13 }}>Ø <input data-testid="d3-diam" style={inp} value={dm} onChange={e => setDm(e.target.value)} /> mm</label>
+            : <><label style={{ fontSize: 13 }}>Ancho <input data-testid="d3-ancho" style={{ ...inp, width: 70 }} value={an} onChange={e => setAn(e.target.value)} /></label><label style={{ fontSize: 13 }}>Alto <input data-testid="d3-alto" style={{ ...inp, width: 70 }} value={al} onChange={e => setAl(e.target.value)} /></label> mm</>}
+          {!espiroF && <label style={{ fontSize: 13 }} title="Espesor de chapa">e <input data-testid="d3-esp" style={{ ...inp, width: 56 }} value={esp} onChange={e => setEsp(e.target.value)} /> mm</label>}
+        </div></div>}
       <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => <Button key={x.d} data-testid={`d3-dir-${x.d}`} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>)}</div></div>
       <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
@@ -141,7 +153,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
   const eliminar = (r: DuctRow) => {
@@ -165,7 +177,7 @@ export function Editor3d() {
   const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
   const unir = (uid: string) => { const m = opsSil.unir(uid); avisar(m ?? 'Tramos unidos'); };
   const onPick = (uid: string, mm: number) => {
-    if (modo === 'partir') { partir(uid, mm); return; }
+    if (modo === 'partir') { setModo('normal'); setSelected(C, uid); setDlg({ uid, k: 'partir', d: mm }); return; }
     if (modo !== 'recortar') return;
     if (!recA) { setRecA(uid); setSelected(C, uid); return; }
     if (uid === recA) { avisar('Elige otro tramo como límite'); return; }
@@ -175,7 +187,7 @@ export function Editor3d() {
     avisar(r.dist > 1 ? `Final llevado al punto más cercano (los ejes no se cortan: quedan a ${Math.round(r.dist)} mm). Longitud ${r.long} mm` : `Final llevado al eje del otro tramo: longitud ${r.long} mm`);
   };
   const onArrastre = (uid: string, k: number, delta: number) => { const m = opsSil.arrastrar(uid, k, delta); avisar(m ?? `Tramo desplazado ${'XYZ'[k]} ${delta > 0 ? '+' : ''}${delta} mm`); };
-  const ayuda = modo === 'partir' ? 'Partir: haz clic en el punto del tramo donde quieres cortarlo (paso 25 mm) · Esc: salir' : modo === 'recortar' ? (recA ? 'Recortar / extender: ahora haz clic en el tramo hasta cuyo eje debe llegar · Esc: salir' : 'Recortar / extender: haz clic en el tramo que quieres alargar o acortar (se mueve su final) · Esc: salir') : modo === 'arrastrar' ? 'Arrastrar tramo: arrastra el tramo en perpendicular; los vecinos se estiran · Shift: plano vertical · Esc: salir' : null;
+  const ayuda = modo === 'partir' ? 'Punto 3D: haz clic en el punto del tramo donde quieres partirlo (paso 25 mm) · Esc: salir' : modo === 'recortar' ? (recA ? 'Recortar / extender: ahora haz clic en el tramo hasta cuyo eje debe llegar · Esc: salir' : 'Recortar / extender: haz clic en el tramo que quieres alargar o acortar (se mueve su final) · Esc: salir') : modo === 'arrastrar' ? 'Arrastrar tramo: arrastra el tramo en perpendicular; los vecinos se estiran · Shift: plano vertical · Esc: salir' : null;
   const copiar = () => { if (sel) copiado.current = sel.uid; };
   const pegar = () => { if (copiado.current && (useStore.getState().project[C] ?? VACIO).some(r => r.uid === copiado.current)) opsSil.copiarRama(copiado.current, { dy: 500 }); };
   const espejo = () => { if (sel) opsSil.copiarRama(sel.uid, { espejo: true }); };
@@ -215,7 +227,7 @@ export function Editor3d() {
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
     cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
     dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, angulo: { f: () => setAngulo(a => (a === 'orto' ? '15' : a === '15' ? '5' : a === '5' ? 'libre' : 'orto')) },
-    partir: { f: () => setModo(m => (m === 'partir' ? 'normal' : 'partir')) }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
+    partir: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'partir' }) }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
     principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
     planta: { f: () => apiRef.current?.vista('planta') }, alzado: { f: () => apiRef.current?.vista('alzado') }, perfil: { f: () => apiRef.current?.vista('perfil') }, iso: { f: () => apiRef.current?.vista('iso') },
     nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
@@ -285,7 +297,7 @@ export function Editor3d() {
       {tb('normal', `Normal a (${ke('normal')})`, 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
       {tb('dibujo', `Dibujar (${ke('dibujar')})`, 'Arrastra desde un tramo para crear un ramal con sentido y longitud (Shift: plano vertical). Con el ratón sobre el visor, teclea la longitud para precisarla: Tab pasa a acimut y elevación, Intro aplica', () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')), modo === 'dibujo')}
       <label title={`Ángulo al dibujar y al arrastrar el extremo de un tramo (${ke('angulo')} cambia): ortogonal solo admite los ejes; libre admite cualquier ángulo (con paso de 15°, 5° o sin paso). Shift cambia de plano horizontal a vertical`} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12 }}>Ángulo<select data-testid="tb3-angulo" value={angulo} onChange={e => setAngulo(e.target.value as typeof angulo)} style={{ fontSize: 12 }}><option value="orto">Ortogonal</option><option value="15">Libre · 15°</option><option value="5">Libre · 5°</option><option value="libre">Libre · sin paso</option></select></label>
-      {tb('partir', `Partir (${ke('partir')})`, 'Parte un tramo en dos con un clic (paso 25 mm); también en el menú del botón derecho, con la distancia exacta', () => setModo(m => (m === 'partir' ? 'normal' : 'partir')), modo === 'partir')}
+      {cr('partir', `Partir (${ke('partir')})`, 'Parte el tramo seleccionado: abre una ventana con el punto medio por defecto, deslizador, distancias exactas y selección de un punto 3D', b => setDlg({ uid: b.uid, k: 'partir' }))}
       {cr('unir', `Unir (${ke('unir')})`, 'Une el tramo con su continuación (o con el anterior si es continuación) si son colineales y de igual sección', b => unir(b.uid))}
       {tb('recortar', `Recortar / extender (${ke('recortar')})`, 'Lleva el final de un tramo hasta el eje de otro: lo recorta si se pasa y lo extiende si no llega', () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')), modo === 'recortar')}
       {tb('arrastrar', `Arrastrar tramo (${ke('arrastrar')})`, 'Desplaza el cuerpo de un tramo en perpendicular: el tramo anterior se alarga o acorta y los siguientes paralelos se estiran', () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')), modo === 'arrastrar')}
@@ -474,7 +486,11 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
-      if (dlg.k === 'partir') return <PartirDialog long={lay.get(r.uid)?.long ?? r.longitud ?? 0} codigo={r.codigo ?? ''} onOk={d => { cerrar(); partir(r.uid, d); }} onClose={cerrar} />;
+      if (dlg.k === 'partir') {
+        const cont = D.find(x => x.continuaDe === r.uid), izq = r.continuaDe ? planUnir(D, lay, r.uid) : 'No hay elemento recto a la izquierda', der = cont ? planUnir(D, lay, cont.uid) : 'No hay elemento recto a la derecha';
+        return <PartirDialog key={`${r.uid}|${dlg.d ?? ''}`} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} dIni={dlg.d} codigo={r.codigo ?? ''} izq={typeof izq === 'string' ? izq : null} der={typeof der === 'string' ? der : null} onClose={cerrar}
+          onPunto={() => { cerrar(); setSelected(C, r.uid); setModo('partir'); }} onDividir={d => { cerrar(); partir(r.uid, d); }} onUnir={lado => { cerrar(); unir(lado === 'izq' ? r.uid : cont!.uid); }} />;
+      }
       if (dlg.k === 'sentido') { const prin = !r.padre && !r.continuaDe; return <DialogoDir3d key={r.uid} titulo="Modificar sentido y longitud ·" r={r} principal={prin} dirIni={r.dir ?? '+X'} vIni={lay.get(r.uid)?.libre ? lay.get(r.uid)!.v : null} xyzIni={[r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0]} onOk={p => { update(C, r.uid, p); cerrar(); }} onSaltar={cerrar} />; }
       return <MoverDialog r={r} todos={D} onClose={cerrar} onMover={(dest, modo) => { const res = moverRama(useStore.getState().project[C] ?? VACIO, r.uid, dest, modo); if (res) { useStore.getState().replaceRows(C, res.rows); useStore.getState().setSelected(C, r.uid); } cerrar(); }} />;
     })()}
@@ -487,15 +503,35 @@ export function Editor3d() {
   </div>;
 }
 
-/** Partir un tramo a una distancia exacta de su inicio. */
-function PartirDialog({ long, codigo, onOk, onClose }: { long: number; codigo: string; onOk: (d: number) => void; onClose: () => void }) {
-  const [t, setT] = useState(String(Math.round(long / 2))), d = num(t), ok = Number.isFinite(d) && d >= 50 && long - d >= 50;
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-partir3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter' && ok) onOk(d); }}>
-    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 360, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>Partir el tramo {codigo}</Subtitle2>
-      <label style={{ fontSize: 13, display: 'block', margin: '10px 0 4px' }}>Distancia desde su inicio (mm) <input autoFocus data-testid="partir-d" style={{ width: 90, padding: '3px 6px', fontSize: 13 }} value={t} onChange={e => setT(e.target.value)} onFocus={e => e.currentTarget.select()} /></label>
-      <div style={{ fontSize: 12, color: ok ? '#555' : '#c62828', marginBottom: 10 }}>{ok ? `Quedan ${Math.round(d)} mm + ${Math.round(long - d)} mm (la segunda parte es continuación de la primera y se lleva lo que colgaba del final).` : `Cada parte debe medir al menos 50 mm (el tramo mide ${Math.round(long)} mm).`}</div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onClose}>Cancelar</Button><Button appearance="primary" data-testid="partir-ok" disabled={!ok} onClick={() => onOk(d)}>Partir</Button></div>
+/** Ventana «Dividir este elemento recto»: acción (dividir o unir), deslizador y distancias a ambos lados; por defecto, el punto medio. */
+function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto, onClose }: { long: number; dIni?: number; codigo: string; /** motivo por el que no se puede unir por la izquierda / derecha (null = se puede) */ izq: string | null; der: string | null; onDividir: (d: number) => void; onUnir: (lado: 'izq' | 'der') => void; onPunto: () => void; onClose: () => void }) {
+  const f2 = (x: number) => String(Math.round(x * 100) / 100), [acc, setAcc] = useState<'dividir' | 'unir'>('dividir'), [lado, setLado] = useState<'izq' | 'der'>(izq === null ? 'izq' : 'der');
+  const [a, setA] = useState(f2(dIni ?? long / 2)), [b, setB] = useState(f2(long - (dIni ?? long / 2))), da = num(a), okD = Number.isFinite(da) && da >= 50 && long - da >= 50;
+  const puedeUnir = izq === null || der === null, ladoOk = lado === 'izq' ? izq === null : der === null, rad: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, margin: '5px 0', fontSize: 13 }, grupo: React.CSSProperties = { border: '1px solid #bbb', borderRadius: 4, padding: '4px 10px 8px', position: 'relative', flex: 1 }, tit: React.CSSProperties = { position: 'absolute', top: -9, left: 8, background: 'Canvas', padding: '0 4px', fontSize: 12 };
+  const ponA = (t: string) => { setA(t); const n = num(t); if (Number.isFinite(n)) setB(f2(long - n)); }, ponB = (t: string) => { setB(t); const n = num(t); if (Number.isFinite(n)) setA(f2(long - n)); };
+  const acepta = () => { if (acc === 'dividir') { if (okD) onDividir(Math.round(da * 100) / 100); } else if (ladoOk) onUnir(lado); };
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-partir3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') acepta(); }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 520, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <Subtitle2>Tramo {codigo}: dividir o unir</Subtitle2>
+      <div style={{ display: 'flex', gap: 14, margin: '14px 0 12px' }}>
+        <div style={grupo}><span style={tit}>Acción</span>
+          <label style={{ ...rad, opacity: puedeUnir ? 1 : 0.5 }} title={puedeUnir ? '' : `${izq}; ${der}`}><input type="radio" name="pa" data-testid="partir-acc-unir" disabled={!puedeUnir} checked={acc === 'unir'} onChange={() => { setAcc('unir'); setLado(izq === null ? 'izq' : 'der'); }} />Unir al siguiente elemento recto</label>
+          <label style={rad}><input type="radio" name="pa" data-testid="partir-acc-dividir" checked={acc === 'dividir'} onChange={() => setAcc('dividir')} />Dividir este elemento recto</label></div>
+        <div style={{ ...grupo, flex: '0 0 190px', opacity: acc === 'unir' ? 1 : 0.5 }}><span style={tit}>Unir a</span>
+          <label style={{ ...rad, opacity: izq === null ? 1 : 0.5 }} title={izq ?? ''}><input type="radio" name="pl" data-testid="partir-lado-izq" disabled={acc !== 'unir' || izq !== null} checked={lado === 'izq'} onChange={() => setLado('izq')} />Elemento recto izquierdo</label>
+          <label style={{ ...rad, opacity: der === null ? 1 : 0.5 }} title={der ?? ''}><input type="radio" name="pl" data-testid="partir-lado-der" disabled={acc !== 'unir' || der !== null} checked={lado === 'der'} onChange={() => setLado('der')} />Elemento recto derecho</label></div>
+      </div>
+      <div style={{ ...grupo, flex: 'none', opacity: acc === 'dividir' ? 1 : 0.5, padding: '12px 10px 10px' }}><span style={tit}>Separar</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>Longitud del elemento recto:<span data-testid="partir-long" style={{ border: '1px solid #999', padding: '2px 10px', minWidth: 130, textAlign: 'right', background: 'rgba(128,128,128,.12)' }}>{(Math.round(long * 100) / 100).toFixed(2)}</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '10px 0' }}>
+          <Button size="small" data-testid="partir-punto3d" disabled={acc !== 'dividir'} onClick={onPunto} title="Cierra la ventana y te deja elegir el punto de corte con un clic sobre el tramo">Punto3D</Button>
+          <input type="range" data-testid="partir-slider" disabled={acc !== 'dividir'} min={50} max={Math.max(51, long - 50)} step={1} value={Number.isFinite(da) ? Math.min(Math.max(50, da), Math.max(51, long - 50)) : 50} onChange={e => ponA(e.target.value)} style={{ flex: 1 }} /></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>Distancias:
+          <input data-testid="partir-a" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={a} onChange={e => ponA(e.target.value)} onFocus={e => e.currentTarget.select()} />mm
+          <input data-testid="partir-b" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={b} onChange={e => ponB(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</div>
+        {acc === 'dividir' && !okD && <div style={{ fontSize: 12, color: '#c62828', marginTop: 6 }}>Cada parte debe medir al menos 50 mm.</div>}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 14 }}><Button data-testid="partir-ok" appearance="primary" disabled={acc === 'dividir' ? !okD : !ladoOk} onClick={acepta}>Aceptar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div>
   </div>;
 }
