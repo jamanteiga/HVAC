@@ -42,7 +42,7 @@ export interface Props3d {
   colorPor?: ColorPor; filtro?: Filtro3d; /** 0.15–1 */ opac?: number; /** planos de recorte [nx,ny,nz,const]: se oculta el lado negativo de cada uno */ planos?: number[][]; /** tramos cuya flecha es incongruente (se dibuja en rojo) */ flechasMal?: Set<string>; onFlecha?: (uid: string) => void; onEditar?: (uid: string) => void; onPunto?: (p: [number, number, number]) => void; /** líneas del tooltip que se muestra al dejar el puntero sobre un tramo */ info?: (uid: string) => string[];
   modoVis?: ModoVis; material?: Preset; aislante?: boolean; sombras?: boolean; ao?: boolean; piezas?: boolean; detalle?: 'auto' | 'alto' | 'bajo'; filtroSel?: FiltroSel;
   /** selección por ventana (izq→der: dentro) o cruce (der→izq: toca); add = Ctrl */ onCaja?: (uids: string[], add: boolean) => void; /** posición del origen de la línea principal para el manipulador de movimiento (null: oculto) */ gizmo?: { uid: string; p: [number, number, number] } | null; onMoverRaiz?: (uid: string, p: [number, number, number]) => void; onAnimaFin?: (blob: Blob | null) => void;
-  cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto'; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
+  cotas?: boolean; onLong?: (uid: string, mm: number) => void; modo?: 'normal' | 'dibujo' | 'medir' | 'punto' | 'nota'; /** notas de revisión: posición en 3D, número y estado */ notas?: { id: string; uid: string; n: number; p: [number, number, number]; estado: string }[]; onNota?: (id: string) => void; onNotaCrear?: (uid: string, t: number, p: [number, number, number]) => void; /** el nodo final se ha arrastrado a otro eje: nuevo sentido y longitud */ onNodo?: (uid: string, dir: Dir3, long: number) => void; onDibujo?: (i: InfoDibujo) => void; avisos?: Set<string>; apiRef?: { current: Api3d | null };
 }
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 const tam = (t: Tramo3d) => Math.max(t.a, t.d, t.h);
@@ -88,11 +88,11 @@ export function Ductos3dPanel(props: Props3d) {
     ctl.addEventListener('change', pintar);
     const rejilla = new THREE.Group(); scene.add(rejilla);
     const limpiar = (g: THREE.Group) => { while (g.children.length) { const o = g.children.pop()! as THREE.Mesh; if (!o.geometry?.userData?.c) o.geometry?.dispose?.(); } };
-    let hovMesh: THREE.Mesh[] = []; const hovMats = new WeakMap<THREE.Material, THREE.Material>();
+    const notasMk: THREE.Sprite[] = []; let hovMesh: THREE.Mesh[] = []; const hovMats = new WeakMap<THREE.Material, THREE.Material>();
     const hoverDe = (m: THREE.Material) => { let r = hovMats.get(m); if (!r) { r = m.clone(); (r as THREE.MeshStandardMaterial).emissive?.setHex(0x3b4a5a); (r as THREE.MeshBasicMaterial).color?.offsetHSL(0, 0, -0.12); hovMats.set(m, r); } return r; };
     const dibujar = () => {
       const P = pr.current, tr = P.tramos, et = P.etiquetas, sel = P.seleccionado, paso = P.malla ?? 1000, multi = P.seleccionados, opc = P.opac ?? 1, f = P.filtro;
-      limpiar(grupo); limpiar(rejilla); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
+      limpiar(grupo); limpiar(rejilla); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; notasMk.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
       const lineal = (P.modoVis ?? '') === 'alambrico' || P.modoVis === 'ocultas', pz = (P.piezas ?? true) && P.modoVis !== 'simbolico' ? piezas3d(tr) : null, NT = tr.length, det = P.detalle ?? 'auto', seg = lineal ? 16 : det === 'alto' || (det === 'auto' && NT <= 150) ? 32 : 12, lod = det === 'bajo' || (det === 'auto' && NT > 150), mv = P.modoVis ?? 'sombreado-aristas', pre = PRESETS[P.material ?? 'galv'], matDe = new Map<string, THREE.Material>(), bbS = new THREE.Box3();
       renderer.shadowMap.enabled = !!P.sombras; dl.castShadow = !!P.sombras; rejMenor = null; cotasEls.forEach(c => c.el.remove()); cotasEls = []; tramosAct = tr;
       // Malla del plano XY (z = 0), con paso editable; cubre la red y el origen
@@ -169,6 +169,12 @@ export function Ductos3dPanel(props: Props3d) {
       // Oclusión ambiental (GTAO) opcional
       if (P.ao && !composer) { composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam)); gtao = new GTAOPass(scene, cam, w, h); gtao.output = GTAOPass.OUTPUT.Default; composer.addPass(gtao); composer.addPass(new OutputPass()); composer.setSize(w, h); }
       if (gtao) gtao.enabled = !!P.ao;
+      // Notas de revisión: globos numerados de tamaño constante (ámbar = abierta, verde = resuelta)
+      for (const n of P.notas ?? []) {
+        const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, col = n.estado === 'resuelta' ? '#16a34a' : '#f59e0b';
+        g.fillStyle = col; g.strokeStyle = '#1f2937'; g.lineWidth = 3; g.beginPath(); g.moveTo(32, 62); g.lineTo(22, 46); g.arc(32, 28, 24, Math.PI * 0.72, Math.PI * 0.28, false); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n.n), 32, 29);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false })); sp.scale.set(0.045, 0.045, 1); sp.center.set(0.5, 0); sp.position.set(...n.p); sp.renderOrder = 12; sp.userData.nota = n.id; grupo.add(sp); notasMk.push(sp);
+      }
       // Manija de extremo (arrastrar para alargar o acortar) del tramo seleccionado
       const ts = tr.find(t => t.uid === sel);
       if (ts && P.modo !== 'medir' && pasa(ts)) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false })); m.position.set(...ts.p1); m.renderOrder = 10; m.userData.manija = ts.uid; grupo.add(m); manijas.push(m); }
@@ -288,7 +294,7 @@ export function Ductos3dPanel(props: Props3d) {
       pr.current.onCaja?.(res, add);
     };
     let down: [number, number] | null = null, movido = false;
-    let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number } | null = null;
+    let arr: { k: 'caja'; x0: number; y0: number; x1: number; y1: number } | { k: 'dib'; uid: string | null; p0: THREE.Vector3; info: InfoDibujo | null } | { k: 'ext'; uid: string; p0: THREE.Vector3; u: THREE.Vector3; long: number; dir0: Dir3; dir: Dir3 } | null = null;
     let medPts: THREE.Vector3[] = [];
     const lineaG = (g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, color: number, r: number) => {
       const v = b.clone().sub(a), L = v.length(); if (L < 1) return; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), new THREE.MeshBasicMaterial({ color, depthTest: false })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.position.copy(a.clone().add(b).multiplyScalar(0.5)); m.renderOrder = 9; g.add(m);
@@ -301,8 +307,8 @@ export function Ductos3dPanel(props: Props3d) {
       if (e.altKey) { const hit = pickT(e); if (hit) mover(hit.point.clone(), cam.position.clone().add(hit.point.clone().sub(ctl.target))); e.stopPropagation(); down = null; return; } // Alt+clic: centra la vista (y el giro) en el punto
       if (e.shiftKey && pr.current.modo === 'normal') { const b = renderer.domElement.getBoundingClientRect(); arr = { k: 'caja', x0: e.clientX - b.left, y0: e.clientY - b.top, x1: e.clientX - b.left, y1: e.clientY - b.top }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
       const mh = (rayo(e), rc.intersectObjects(manijas, false)[0]);
-      if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long }; ctl.enabled = false; e.stopPropagation(); return; }
-      if (pr.current.modo === 'dibujo') { const hit = pickT(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; e.stopPropagation(); } }
+      if (mh) { const t = tramosAct.find(x => x.uid === mh.object.userData.manija)!; arr = { k: 'ext', uid: t.uid, p0: new THREE.Vector3(...t.p0), u: new THREE.Vector3(...t.p1).sub(new THREE.Vector3(...t.p0)).normalize(), long: t.long, dir0: t.dir, dir: t.dir }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
+      if (pr.current.modo === 'dibujo') { const hit = pickT(e); if (hit) { const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!; arr = { k: 'dib', uid: t.uid, p0: new THREE.Vector3(...t.p1), info: null }; ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); e.stopPropagation(); } }
     }, true);
     let hovUid = '';
     renderer.domElement.addEventListener('pointerleave', () => { hovUid = ''; setHov(null); if (hovMesh.length) { hovMesh.forEach(m => { m.material = m.userData.mat0; }); hovMesh = []; pintar(); } });
@@ -319,9 +325,13 @@ export function Ductos3dPanel(props: Props3d) {
       if (arr.k === 'caja') { const b = renderer.domElement.getBoundingClientRect(); arr.x1 = e.clientX - b.left; arr.y1 = e.clientY - b.top; const cr = arr.x1 < arr.x0; Object.assign(cajaEl.style, { display: 'block', left: Math.min(arr.x0, arr.x1) + 'px', top: Math.min(arr.y0, arr.y1) + 'px', width: Math.abs(arr.x1 - arr.x0) + 'px', height: Math.abs(arr.y1 - arr.y0) + 'px', border: cr ? '1px solid #16a34a' : '1px dashed #1565c0', background: cr ? 'rgba(22,163,74,.12)' : 'rgba(21,101,192,.10)' }); setTip(cr ? 'Selección por cruce: todo lo que toca la ventana' : 'Selección por ventana: solo lo que queda dentro'); return; }
       const r = rayo(e);
       if (arr.k === 'ext') {
-        const o = r.origin, d = r.direction, rr = arr.p0.clone().sub(o), bb = arr.u.dot(d), c = arr.u.dot(rr), f = d.dot(rr), den = 1 - bb * bb; if (den < 1e-6) return;
-        let L = (bb * f - c) / den; L = Math.max(50, Math.round(L / pasoSnap()) * pasoSnap()); arr.long = L; limpiar(ghost);
-        lineaG(ghost, arr.p0, arr.p0.clone().add(arr.u.clone().multiplyScalar(L)), 0xf59e0b, 14); punto(ghost, arr.p0.clone().add(arr.u.clone().multiplyScalar(L)), 0xf59e0b, 45); setTip(`Longitud ${L} mm`); pintar();
+        // El nodo final se arrastra libremente: el tramo toma el eje dominante (sentido y longitud). En tramos verticales, o con Shift, se usa un plano vertical que mira a la cámara.
+        const plano = new THREE.Plane(), s0 = arr.p0, vert = Math.abs(arr.u.z) > 0.9; if (vert !== e.shiftKey) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s0); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s0.clone().add(arr.u.clone().multiplyScalar(arr.long)));
+        const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return; const dl = q.clone().sub(s0), ab = [Math.abs(dl.x), Math.abs(dl.y), Math.abs(dl.z)];
+        // los ejes en el plano elegido: fuera del plano la componente es ~0, así que gana el eje que se mueve
+        const k = ab.indexOf(Math.max(...ab)); let L = Math.round(ab[k] / pasoSnap()) * pasoSnap(); if (L < 50) L = 50; const sg = [dl.x, dl.y, dl.z][k] >= 0 ? '+' : '-';
+        arr.long = L; arr.dir = (sg + 'XYZ'[k]) as Dir3; const uu = new THREE.Vector3(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).multiplyScalar(sg === '+' ? 1 : -1); limpiar(ghost);
+        lineaG(ghost, s0, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 14); punto(ghost, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 45); setTip(`${arr.dir !== arr.dir0 ? `Nuevo sentido ${arr.dir} · ` : ''}Longitud ${L} mm${vert || e.shiftKey ? '' : '  (Shift: plano vertical)'}`); pintar();
       } else {
         const plano = new THREE.Plane(), s = arr.p0;
         if (e.shiftKey) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s);
@@ -337,10 +347,12 @@ export function Ductos3dPanel(props: Props3d) {
     });
     renderer.domElement.addEventListener('contextmenu', e => { e.preventDefault(); if (movido) return; const hit = pick(e); if (!hit) { pr.current.onContextVacio?.(e.clientX, e.clientY); return; } if (pr.current.onContext) { pr.current.onSelect(uidDe(hit.object)); pr.current.onContext(uidDe(hit.object), e.clientX, e.clientY); } });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'caja') { finCaja(a, e.ctrlKey || e.metaKey); down = null; return; } if (a.k === 'ext') { if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
+      if (arr) { const a = arr; arr = null; ctl.enabled = true; limpiar(ghost); setTip(null); pintar(); if (a.k === 'caja') { finCaja(a, e.ctrlKey || e.metaKey); down = null; return; } if (a.k === 'ext') { if (a.dir !== a.dir0) pr.current.onNodo?.(a.uid, a.dir, a.long); else if (Math.round(a.long) !== 0) pr.current.onLong?.(a.uid, a.long); return; } if (a.info) { pr.current.onDibujo?.(a.info); down = null; return; } }
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) movido = true;
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; down = null; if (e.button !== 0) return;
       if (tc?.axis) return;
+      { rayo(e); const hn = rc.intersectObjects(notasMk, false)[0]; if (hn) { pr.current.onNota?.(hn.object.userData.nota as string); return; } }
+      if (pr.current.modo === 'nota') { const h = pickT(e); if (!h) return; const t = tramosAct.find(x => x.uid === h.object.userData.uid)!, a = new THREE.Vector3(...t.p0), v = new THREE.Vector3(...t.p1).sub(a), k = Math.min(1, Math.max(0, h.point.clone().sub(a).dot(v) / v.lengthSq())), pt = a.clone().add(v.multiplyScalar(k)); pr.current.onNotaCrear?.(t.uid, Math.round(k * 1000) / 1000, [pt.x, pt.y, pt.z]); return; }
       const hit = (pr.current.modo === 'punto' || pr.current.modo === 'medir') ? pickT(e) : pick(e);
       if (pr.current.modo === 'punto' || pr.current.modo === 'medir') {
         if (!hit) return; const t = tramosAct.find(x => x.uid === hit.object.userData.uid)!, cand = [new THREE.Vector3(...t.p0), new THREE.Vector3(...t.p1), new THREE.Vector3(...t.p0).add(new THREE.Vector3(...t.p1)).multiplyScalar(0.5)];
@@ -366,10 +378,10 @@ export function Ductos3dPanel(props: Props3d) {
     // se reencuadra al añadir/quitar tramos o mover una línea principal (no al seleccionar)
     const f = `${tramos.length}|${tramos.filter(t => t.uid).map(t => t.p0.join(',')).slice(0, 1).join('')}|${tramos.reduce((n, t) => n + t.p1[0] + t.p1[1] + t.p1[2], 0)}`;
     if (tramos.length && f !== firma.current) { firma.current = f; st.current?.fit(); }
-  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel]);
+  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas]);
   useEffect(() => { if (ajustar) st.current?.fit(); }, [ajustar]);
   useEffect(() => { st.current?.setGizmo(props.gizmo ?? null); }, [props.gizmo?.uid, props.gizmo?.p.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal'); }, [modo]);
+  useEffect(() => { if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal'); if (modo === 'nota') setTip('Nota: haz clic en un punto de un tramo'); }, [modo]);
   return <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 120, overflow: 'hidden' }}>
     <div ref={host} data-testid="ductos3d-canvas" style={{ width: '100%', height: '100%', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 4, overflow: 'hidden', cursor: modo === 'normal' ? undefined : 'crosshair' }} />
     {hov && props.info && <div data-testid="tooltip3d" style={{ position: 'absolute', left: Math.min(hov.x + 14, Math.max(0, (host.current?.clientWidth ?? 600) - 250)), top: hov.y + 16, background: 'rgba(30,30,30,.93)', color: '#fff', fontSize: 12, lineHeight: 1.45, padding: '6px 10px', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre', zIndex: 5, boxShadow: '0 2px 8px rgba(0,0,0,.35)' }}>{props.info(hov.uid).join('\n')}</div>}

@@ -24,6 +24,7 @@ export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
   ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
   ['encajar', 'Encajar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
+  ['nota', 'Añadir nota de revisión', 'o'], ['notas', 'Lista de notas', ''], ['matriz', 'Matriz / simetría', ''],
   ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
 ];
 const ATAJOS0: Record<string, string> = Object.fromEntries(ORDENES.map(([id, , k]) => [id, k]));
@@ -103,8 +104,8 @@ export function Editor3d() {
   const [malla, setMalla] = useState('25'), [verMalla, setVerMalla] = useState(true), paso = verMalla ? Math.max(0, Number(malla.replace(',', '.')) || 0) : 0;
   const sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
-  const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
-  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota'>('normal'), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
+  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, notas: false, matriz: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [modoVis, setModoVis] = useState<ModoVis>('sombreado-aristas'), [material, setMaterial] = useState<Preset>('galv'), [aislante, setAislante] = useState(false), [sombras, setSombras] = useState(false), [ao, setAo] = useState(false), [piezas, setPiezas] = useState(true), [detalle, setDetalle] = useState<'auto' | 'alto' | 'bajo'>('auto'), [filtroSel, setFiltroSel] = useState<FiltroSel>('todo');
   const [gizmo, setGizmo] = useState(false), [dm, setDm] = useState(['0', '0', '0']), [anchoHD, setAnchoHD] = useState('3840'), [animando, setAnimando] = useState(false), [grabar, setGrabar] = useState(false), [hv, setHv] = useState(0);
@@ -179,12 +180,26 @@ export function Editor3d() {
   const cbRaton = () => [(v: number[]) => apiRef.current?.espacio(v, sensRef.current), (m: number) => { if (m & 1) setAjuste(n => n + 1); else if (m & 2) apiRef.current?.vista('iso'); }, () => enlaza(null)] as const;
   useEffect(() => { let vivo = true; void autoconectar(...cbRaton()).then(c => { if (c && vivo) enlaza(c); else c?.cerrar(); }); return () => { vivo = false; conRef.current?.cerrar(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const conectaRaton = async () => { setRatonMsg(''); try { conRef.current?.cerrar(); enlaza(await conectar(...cbRaton())); } catch (e) { setRatonMsg((e as Error).message || 'No se pudo abrir el dispositivo (cierra el controlador 3DxWare o ábrelo en modo exclusivo).'); } };
+  // Notas de revisión ancladas a los tramos (se guardan en la propia fila, así que viajan con el proyecto y con el historial)
+  const [notaSel, setNotaSel] = useState<string | null>(null), [fNotas, setFNotas] = useState<'todas' | 'abiertas' | 'resueltas'>('todas');
+  const notasAll = useMemo(() => { let n = 0; return D.flatMap(r => (r.notas ?? []).map(x => { const t = lay.get(r.uid); n++; return { ...x, uid: r.uid, n, p: (t ? [0, 1, 2].map(k => t.p0[k] + (t.p1[k] - t.p0[k]) * x.t) : [0, 0, 0]) as [number, number, number] }; })); }, [D, lay]);
+  const notaAct = notaSel ? notasAll.find(x => x.id === notaSel) : undefined;
+  const setNota = (id: string, patch: Partial<{ texto: string; estado: 'abierta' | 'resuelta' }>) => { const u = notasAll.find(x => x.id === id)?.uid, r = u ? D.find(x => x.uid === u) : undefined; if (r) update(C, r.uid, { notas: (r.notas ?? []).map(x => (x.id === id ? { ...x, ...patch } : x)) }); };
+  const quitaNota = (id: string) => { const u = notasAll.find(x => x.id === id)?.uid, r = u ? D.find(x => x.uid === u) : undefined; if (r) update(C, r.uid, { notas: (r.notas ?? []).filter(x => x.id !== id) }); setNotaSel(null); };
+  const creaNota = (uid: string, t: number) => { const r = D.find(x => x.uid === uid); if (!r) return; const id = `n${Date.now().toString(36)}${Math.floor(Math.random() * 1e3)}`; update(C, uid, { notas: [...(r.notas ?? []), { id, t, texto: '', estado: 'abierta' as const, fecha: new Date().toISOString().slice(0, 16).replace('T', ' ') }] }); setNotaSel(id); setModo('normal'); };
+  const irANotaSolo = (id: string) => setNotaSel(id);
+  const irANota = (id: string) => { const n = notasAll.find(x => x.id === id); if (!n) return; setNotaSel(id); setSelected(C, n.uid); setMulti(new Set()); setTimeout(() => apiRef.current?.zoomSel(), 60); };
+  // Matriz de copias y simetría respecto a un plano
+  const [mx, setMx] = useState({ n: '3', dx: '0', dy: '1000', dz: '0', eje: 'y' as 'x' | 'y' | 'z', pos: '0' });
+  const creaMatriz = () => { if (!sel || !raiz) return; const n = Math.max(1, Math.min(50, Math.round(num(mx.n)))), d = [mx.dx, mx.dy, mx.dz].map(num); if (!Number.isFinite(n) || d.some(v => !Number.isFinite(v))) return; for (let i = 1; i <= n; i++) opsSil.copiarRama(raiz.uid, { dx: d[0] * i, dy: d[1] * i, dz: d[2] * i }); };
+  const creaSimetria = () => { if (!raiz) return; const pos = num(mx.pos); if (Number.isFinite(pos)) opsSil.copiarRama(raiz.uid, { plano: { eje: mx.eje, pos } }); };
   const ke = (id: string) => nombreTecla(atajos[id] ?? '');
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
     cancelar: { f: () => { setModo('normal'); setMenu(null); setMulti(new Set()); } },
     dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
     principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
     planta: { f: () => apiRef.current?.vista('planta') }, alzado: { f: () => apiRef.current?.vista('alzado') }, perfil: { f: () => apiRef.current?.vista('perfil') }, iso: { f: () => apiRef.current?.vista('iso') },
+    nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
     vant: { f: () => apiRef.current?.anterior() }, vsig: { f: () => apiRef.current?.siguiente() }, arbol: { f: () => setArbol(a => !a) },
     deshacer: { f: deshacer }, rehacer: { f: rehacer }, copiar: { f: copiar }, pegar: { f: pegar },
     ramal: { sel: true, f: () => sel && ops.ramal(sel) }, cont: { sel: true, f: () => sel && ops.continuacion(sel) }, bif: { sel: true, f: () => sel && ops.bifurcar(sel) }, trif: { sel: true, f: () => sel && ops.trifurcar(sel) },
@@ -258,6 +273,9 @@ export function Editor3d() {
       {tb('mover', `Mover (${ke('mover')})`, 'Manipulador para mover la línea principal del tramo seleccionado, con valores numéricos y giros de 90°', () => { setGizmo(g => !g); setWin(w => ({ ...w, mover: !gizmo })); }, gizmo, !sel)}
       {tb('captura', 'Captura / Animar', 'Captura de alta resolución y animación de cámara (órbita o recorrido), con vídeo opcional', () => setWin(w => ({ ...w, captura: !w.captura })), win.captura)}
       {tb('raton3d', `Ratón 3D${raton ? ' ●' : ''}`, 'Conectar un ratón 3D (SpaceMouse) y ajustar su sensibilidad', () => setWin(w => ({ ...w, raton: !w.raton })), win.raton)}
+      {tb('nota', `Nota (${ke('nota')})`, 'Añade una nota de revisión anclada a un punto de un tramo', () => setModo(m => (m === 'nota' ? 'normal' : 'nota')), modo === 'nota')}
+      {tb('notas', `Notas (${notasAll.filter(x => x.estado === 'abierta').length}/${notasAll.length})`, 'Lista de notas: abiertas / total', () => setWin(w => ({ ...w, notas: !w.notas })), win.notas)}
+      {tb('matriz', 'Matriz / simetría', 'Copia la rama seleccionada en matriz o simétrica respecto a un plano', () => setWin(w => ({ ...w, matriz: !w.matriz })), win.matriz, !sel)}
       {tb('atajos', 'Atajos…', 'Personalizar los atajos de teclado del visor', () => setWin(w => ({ ...w, atajos: !w.atajos })), win.atajos)}
       {tb('historial', 'Historial', 'Lista de cambios: salta a cualquier paso anterior', () => setWin(w => ({ ...w, historial: !w.historial })), win.historial)}
       {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
@@ -266,7 +284,7 @@ export function Editor3d() {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 260, maxHeight: 'calc(100% - 190px)', overflow: 'auto', pointerEvents: 'none', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff' }}><div style={{ pointerEvents: 'auto', color: '#000', width: 'fit-content' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
         colorPor={colorPor} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} onDibujo={onDibujo} avisos={avisosSet} apiRef={apiRef}
-        flechasMal={flechasMal} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
+        flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l) => update(C, u, { dir: d, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /></div>
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
@@ -347,6 +365,31 @@ export function Editor3d() {
       {ratonMsg && <div style={{ color: '#d32f2f', fontSize: 12, marginBottom: 4 }}>{ratonMsg}</div>}
       <label style={fila}><span style={lab}>Sensibilidad</span><input data-testid="ed3-raton-sens" type="range" min={0.3} max={3} step={0.1} value={sensRaton} onChange={e => setSensRaton(Number(e.target.value))} style={{ width: 130 }} /><span>{sensRaton.toFixed(1)}×</span></label>
       <Text size={100} style={{ display: 'block', opacity: 0.75 }}>Girar la cápsula: órbita · empujar o tirar: desplazar · adelante/atrás: zoom · botón izquierdo: Encajar · botón derecho: vista isométrica. Si el controlador 3DxWare bloquea el dispositivo, ciérralo y vuelve a conectar.</Text>
+    </Flotante>}
+    {notaAct && <Flotante id="ed3-nota" titulo={`Nota ${notaAct.n} · tramo ${D.find(r => r.uid === notaAct.uid)?.codigo ?? ''}`} x={Math.max(10, window.innerWidth / 2 - 170)} y={150} ancho={340} onClose={() => setNotaSel(null)}
+      extra={<Button size="small" data-testid="ed3-nota-del" onClick={() => quitaNota(notaAct.id)}>Eliminar</Button>}>
+      <textarea key={notaAct.id} data-testid="ed3-nota-texto" defaultValue={notaAct.texto} autoFocus placeholder="Escribe la observación…" rows={5} style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', fontSize: 12 }} onBlur={e => { if (e.target.value !== notaAct.texto) setNota(notaAct.id, { texto: e.target.value }); }} />
+      <label style={fila}><span style={lab}>Estado</span><select data-testid="ed3-nota-estado" value={notaAct.estado} onChange={e => setNota(notaAct.id, { estado: e.target.value as 'abierta' | 'resuelta' })} style={{ fontSize: 12 }}><option value="abierta">Abierta</option><option value="resuelta">Resuelta</option></select></label>
+      <Text size={100} style={{ opacity: 0.7 }}>Creada el {notaAct.fecha}</Text>
+    </Flotante>}
+    {win.notas && <Flotante id="ed3-notas" titulo={`Notas (${notasAll.length})`} x={window.innerWidth - 420} y={160} ancho={380} onClose={() => setWin(w => ({ ...w, notas: false }))}>
+      <label style={fila}><span style={lab}>Mostrar</span><select data-testid="ed3-notas-filtro" value={fNotas} onChange={e => setFNotas(e.target.value as 'todas' | 'abiertas' | 'resueltas')} style={{ fontSize: 12 }}><option value="todas">Todas</option><option value="abiertas">Abiertas</option><option value="resueltas">Resueltas</option></select></label>
+      <div style={{ maxHeight: 300, overflow: 'auto' }}>{notasAll.filter(x => fNotas === 'todas' || x.estado === (fNotas === 'abiertas' ? 'abierta' : 'resuelta')).map(x => <div key={x.id} data-testid={`ed3-notal-${x.n}`} onClick={() => irANota(x.id)} style={{ cursor: 'pointer', fontSize: 12, padding: '3px 4px', borderRadius: 3, background: x.id === notaSel ? 'Highlight' : undefined, color: x.id === notaSel ? 'HighlightText' : undefined }}>
+        <b style={{ color: x.id === notaSel ? undefined : x.estado === 'resuelta' ? '#16a34a' : '#d97706' }}>{x.n}</b> · {D.find(r => r.uid === x.uid)?.codigo} · {x.texto || <i>(sin texto)</i>}</div>)}
+        {!notasAll.length && <Text size={200}>No hay notas. Usa «Nota» y haz clic en un tramo.</Text>}</div>
+    </Flotante>}
+    {win.matriz && <Flotante id="ed3-matriz" titulo="Matriz y simetría" x={Math.max(10, window.innerWidth / 2 - 170)} y={130} ancho={340} onClose={() => setWin(w => ({ ...w, matriz: false }))}>
+      {!raiz ? <Text size={200}>Selecciona un tramo.</Text> : <>
+        <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Se copia la rama completa de la línea principal {raiz.linea || raiz.codigo}; cada copia es una línea principal nueva.</Text>
+        <div style={{ fontWeight: 600, fontSize: 12 }}>Matriz lineal</div>
+        <label style={fila}><span style={lab}>Nº de copias</span><input data-testid="ed3-mx-n" value={mx.n} onChange={e => setMx({ ...mx, n: e.target.value })} style={{ width: 70, fontSize: 12 }} /></label>
+        {(['dx', 'dy', 'dz'] as const).map(k => <label key={k} style={fila}><span style={lab}>Paso Δ{k[1].toUpperCase()} (mm)</span><input data-testid={`ed3-mx-${k}`} value={mx[k]} onChange={e => setMx({ ...mx, [k]: e.target.value })} style={{ width: 90, fontSize: 12 }} /></label>)}
+        <Button size="small" data-testid="ed3-mx-crear" onClick={creaMatriz}>Crear matriz</Button>
+        <div style={{ fontWeight: 600, fontSize: 12, margin: '10px 0 2px' }}>Simetría respecto a un plano</div>
+        <label style={fila}><span style={lab}>Plano</span><select data-testid="ed3-sim-eje" value={mx.eje} onChange={e => setMx({ ...mx, eje: e.target.value as 'x' | 'y' | 'z' })} style={{ fontSize: 12 }}><option value="y">XZ (perpendicular a Y: babor ↔ estribor)</option><option value="x">YZ (perpendicular a X: proa ↔ popa)</option><option value="z">XY (perpendicular a Z: arriba ↔ abajo)</option></select></label>
+        <label style={fila}><span style={lab}>Posición (mm)</span><input data-testid="ed3-sim-pos" value={mx.pos} onChange={e => setMx({ ...mx, pos: e.target.value })} style={{ width: 90, fontSize: 12 }} /><Button size="small" title="Toma la coordenada del final del tramo seleccionado" onClick={() => { const t = sel ? lay.get(sel.uid) : undefined; if (t) setMx({ ...mx, pos: String(Math.round(t.p1['xyz'.indexOf(mx.eje)] * 10) / 10) }); }}>Del final del tramo</Button></label>
+        <Button size="small" data-testid="ed3-sim-crear" onClick={creaSimetria}>Crear simétrica</Button>
+      </>}
     </Flotante>}
     {win.atajos && <Flotante id="ed3-atajos" titulo="Atajos de teclado" x={Math.max(10, window.innerWidth / 2 - 220)} y={110} ancho={440} onClose={() => { setCaptura(null); setWin(w => ({ ...w, atajos: false })); }}
       extra={<Button size="small" data-testid="ed3-atajos-reset" onClick={() => guardaAtajos({ ...ATAJOS0 })}>Restablecer todos</Button>}>

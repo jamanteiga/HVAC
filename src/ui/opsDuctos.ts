@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
-import type { DuctRow } from '../engine/types';
-import { layout3d, espejoDir } from '../engine/ductos3d';
+import type { DuctRow, Dir3 } from '../engine/types';
+import { layout3d } from '../engine/ductos3d';
 
 const VACIO: DuctRow[] = [];
 export type Colec = 'ducts' | 'ducts3d';
@@ -48,7 +48,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     }
   };
   /** Copia una rama (el tramo y todo lo que cuelga de él) como una línea principal nueva, con desplazamiento y/o espejo respecto al plano XZ (Y → −Y). Devuelve el uid de la raíz copiada. */
-  const copiarRama = (raiz: string, op: { dx?: number; dy?: number; dz?: number; espejo?: boolean } = {}): string | null => {
+  const copiarRama = (raiz: string, op: { dx?: number; dy?: number; dz?: number; espejo?: boolean; /** simetría respecto a un plano perpendicular al eje indicado, situado en pos (mm) */ plano?: { eje: 'x' | 'y' | 'z'; pos: number } } = {}): string | null => {
     const D = filas(), lay = layout3d(D), ids = new Set([raiz, ...descendientes(D, raiz)]), orden = D.filter(r => ids.has(r.uid)), map = new Map<string, string>(); let primero: string | null = null;
     for (const r of orden) {
       const antes = new Set(filas().map(x => x.uid)), t = lay.get(r.uid); if (!t) continue;
@@ -56,9 +56,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
       else if (r.continuaDe) continuacion(filas().find(x => x.uid === map.get(r.continuaDe!)));
       else ramal(filas().find(x => x.uid === map.get(r.padre!)), r.linea ?? '');
       const nueva = filas().find(x => !antes.has(x.uid)); if (!nueva) continue; map.set(r.uid, nueva.uid);
-      const { uid: _u, id: _i, codigo: _c, padre: _p, continuaDe: _cd, hist: _h, ...resto } = r as DuctRow & { hist?: unknown }; void _u; void _i; void _c; void _p; void _cd; void _h;
-      const patch: Partial<DuctRow> = { ...resto, dir: op.espejo ? espejoDir(t.dir) : t.dir };
-      if (r.uid === raiz) { primero = nueva.uid; Object.assign(patch, { codigo: nuevaLinea(filas(), 1), padre: null, continuaDe: null, x0: t.p0[0] + (op.dx ?? 0), y0: (op.espejo ? -t.p0[1] : t.p0[1]) + (op.dy ?? 0), z0: t.p0[2] + (op.dz ?? 0) }); }
+      const { uid: _u, id: _i, codigo: _c, padre: _p, continuaDe: _cd, hist: _h, notas: _n, ...resto } = r as DuctRow & { hist?: unknown }; void _u; void _i; void _c; void _p; void _cd; void _h; void _n;
+      const pl = op.plano ?? (op.espejo ? { eje: 'y' as const, pos: 0 } : null), k = pl ? 'xyz'.indexOf(pl.eje) : -1, flip = (d: Dir3): Dir3 => (k >= 0 && d[1] === pl!.eje.toUpperCase() ? ((d[0] === '+' ? '-' : '+') + d[1]) as Dir3 : d);
+      const patch: Partial<DuctRow> = { ...resto, dir: flip(t.dir) };
+      if (r.uid === raiz) { primero = nueva.uid; Object.assign(patch, { codigo: nuevaLinea(filas(), 1), padre: null, continuaDe: null, x0: (k === 0 ? 2 * pl!.pos - t.p0[0] : t.p0[0]) + (op.dx ?? 0), y0: (k === 1 ? 2 * pl!.pos - t.p0[1] : t.p0[1]) + (op.dy ?? 0), z0: (k === 2 ? 2 * pl!.pos - t.p0[2] : t.p0[2]) + (op.dz ?? 0) }); }
       useStore.getState().update(C, nueva.uid, patch);
     }
     if (primero) useStore.getState().setSelected(C, primero);
