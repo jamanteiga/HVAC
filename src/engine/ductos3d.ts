@@ -37,7 +37,7 @@ export function nomenclatura(linea?: string | null): { dh: number | null; servic
 }
 export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Aire acondicionado (ACON)' : s === 'VENT' ? 'Ventilación (VENT)' : '—');
 
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -65,7 +65,7 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
     const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
-    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null };
+    const t: Tramo3d = { uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind };
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;
@@ -108,13 +108,13 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
   for (const r of D) {
     const t = lay.get(r.uid); if (!t) continue;
     if (!(r.longitud && r.longitud > 0)) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud nula o sin definir' });
-    else if (r.longitud < radio(t) * 2) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud menor que su propia sección' });
+    else if (!r.comp && r.longitud < radio(t) * 2) out.push({ uid: r.uid, tipo: 'longitud', texto: 'Longitud menor que su propia sección' });
     const rect = r.forma === 'Rectangular' || r.forma === 'Oval', hay = rect ? (r.fAncho ?? r.eAncho) != null && (r.fAlto ?? r.eAlto) != null : (r.fDiam ?? r.eDiam) != null;
     if (!hay) out.push({ uid: r.uid, tipo: 'medidas', texto: 'Sin medidas: se dibuja con 200 mm por defecto' });
     const par = r.continuaDe || r.padre, pt = par ? lay.get(par) : undefined;
     if (pt && pt.flujo !== t.flujo) out.push({ uid: r.uid, tipo: 'flecha', texto: `Flecha incongruente con ${cod(par!)}: el aire va en sentido contrario al de su tramo de origen` });
     else if (pt && pt.aire !== t.aire) out.push({ uid: r.uid, tipo: 'flecha', texto: `Tipo de aire distinto al de su tramo de origen ${cod(par!)}` });
-    if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
+    if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && r.comp?.kind !== 'reduccion' && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
     else if (r.padre) { const p = lay.get(r.padre); if (p && areaT(t) > areaT(p) * 1.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Ramal mayor que su tramo de origen ${cod(r.padre)}` }); }
   }
   return out;

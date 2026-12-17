@@ -10,6 +10,8 @@ import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
 import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama, vectorAE, aeDeVector, comoEje, ejeCercano } from '../engine/ductos3d';
 import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
+import { catalogoComp, filtraComp, motivoNoInsertar, FAMILIAS_COMP, etiquetaComp } from '../engine/ductos3dComp';
+import type { CompItem } from '../engine/ductos3dComp';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -19,11 +21,13 @@ import { DuctDialog } from './DuctDialog';
 import type { DuctRow, Dir3, TipoAire } from '../engine/types';
 
 const C = 'ducts3d' as const, VACIO: DuctRow[] = [];
+const recC = (): string[] => { try { const v = JSON.parse(localStorage.getItem('hvac.d3.compRec') ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
+const guardaRec = (c: string) => { try { localStorage.setItem('hvac.d3.compRec', JSON.stringify([c, ...recC().filter(x => x !== c)].slice(0, 8))); } catch { /* sin almacenamiento */ } };
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
 /** Órdenes del visor con su atajo por defecto (formato «Ctrl+Alt+Shift+tecla», tecla en minúscula) */
 export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
-  ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['angulo', 'Ángulo: ortogonal / libre', 'l'], ['partir', 'Partir tramo', 'x'], ['unir', 'Unir tramos', 'u'], ['recortar', 'Recortar / extender hasta otro tramo', 'q'], ['arrastrar', 'Arrastrar tramo', 'w'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
+  ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['angulo', 'Ángulo: ortogonal / libre', 'l'], ['partir', 'Partir tramo', 'x'], ['comp', 'Añadir componente al final del tramo', 'k'], ['unir', 'Unir tramos', 'u'], ['recortar', 'Recortar / extender hasta otro tramo', 'q'], ['arrastrar', 'Arrastrar tramo', 'w'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
   ['encajar', 'Ajustar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
   ['nota', 'Añadir nota de revisión', 'o'], ['notas', 'Lista de notas', ''], ['matriz', 'Matriz / simetría', ''],
   ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
@@ -153,7 +157,7 @@ export function Editor3d() {
   };
   const cambiarFormaT = (forma: NonNullable<DuctRow['forma']>) => objetivos.forEach(u => cambiarForma(forma, (useStore.getState().project[C] ?? VACIO).find(r => r.uid === u)));
   const circ = !!sel && (sel.forma ? esCirc(sel) : !((sel.fAlto ?? sel.eAlto) != null && (sel.fAncho ?? sel.eAncho) != null));
-  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
+  const [menu, setMenu] = useState<{ uid: string; x: number; y: number; sub?: boolean } | null>(null), [dlg, setDlg] = useState<{ uid: string; k: 'editar' | 'sentido' | 'mover' | 'partir' | 'comp'; /** distancia inicial de partida (mm desde el inicio) */ d?: number } | null>(null);
   const [menuV, setMenuV] = useState<{ x: number; y: number } | null>(null);
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
@@ -177,6 +181,7 @@ export function Editor3d() {
   const tAviso = useRef(0), avisar = (m: string) => { setAviso3(m); window.clearTimeout(tAviso.current); tAviso.current = window.setTimeout(() => setAviso3(''), 7000); };
   useEffect(() => { if (modo !== 'recortar') setRecA(null); }, [modo]);
   const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
+  const insertarComp = (uid: string, it: CompItem) => { const m = opsSil.insertarComp(uid, it); if (m) avisar(m); else { guardaRec(it.clave); avisar(`${it.nombre} añadido al final del tramo (L ${Math.round(it.largo)} mm)`); } return m; };
   const unir = (uid: string) => { const m = opsSil.unir(uid); avisar(m ?? 'Tramos unidos'); };
   const onPick = (uid: string, mm: number) => {
     if (modo === 'partir') { setModo('normal'); setSelected(C, uid); setDlg({ uid, k: 'partir', d: mm }); return; }
@@ -229,7 +234,7 @@ export function Editor3d() {
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
     cancelar: { f: () => { setNodoPop(null); setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
     dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, angulo: { f: () => setAngulo(a => (a === 'orto' ? '15' : a === '15' ? '5' : a === '5' ? 'libre' : 'orto')) },
-    partir: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'partir' }) }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
+    partir: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'partir' }) }, comp: { sel: true, f: () => { if (!sel) return; setNodoPop(null); setDlg({ uid: sel.uid, k: 'comp' }); } }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
     principal: { f: nuevaPrincipal }, normal: { f: () => apiRef.current?.normalA() }, mover: { f: () => setGizmo(g => !g) }, zoomsel: { f: () => apiRef.current?.zoomSel() }, encajar: { f: () => setAjuste(n => n + 1) },
     planta: { f: () => apiRef.current?.vista('planta') }, alzado: { f: () => apiRef.current?.vista('alzado') }, perfil: { f: () => apiRef.current?.vista('perfil') }, iso: { f: () => apiRef.current?.vista('iso') },
     nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
@@ -240,7 +245,7 @@ export function Editor3d() {
   };
   const acc = useRef<(e: KeyboardEvent) => void>(() => {});
   acc.current = e => {
-    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || captura || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d]')) return;
+    const t = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable || captura || document.querySelector('[role=dialog],[data-testid=dlg-dir3d],[data-testid=dlg-mover3d],[data-testid=dlg-comp3d],[data-testid=dlg-partir3d]')) return;
     const k = teclaDe(e); if (!k) return; const id = Object.keys(atajos).find(x => atajos[x] === k) ?? (k === 'Ctrl+Shift+Z' ? 'rehacer' : k === 'Backspace' ? 'eliminar' : undefined); if (!id || !ordenes[id]) return;
     if (ordenes[id].sel && !sel) return; e.preventDefault(); ordenes[id].f();
   };
@@ -256,7 +261,7 @@ export function Editor3d() {
         <div data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} onContextMenu={e => { e.preventDefault(); if (!multi.has(r.uid)) clic(r.uid); else setSelected(C, r.uid); setMenu({ uid: r.uid, x: e.clientX, y: e.clientY }); }} title={av ? 'Tiene avisos' : undefined} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', padding: '1px 0' }}>
           <span style={{ width: 8, borderTop: '1px solid #78909c', marginRight: 2, flexShrink: 0 }} />{caja(hs.length ? pleg : null, () => setPlegados(o => { const n = new Set(o); if (n.has(r.uid)) n.delete(r.uid); else n.add(r.uid); return n; }))}
           <span style={{ width: 10, height: 10, borderRadius: r.continuaDe ? 2 : 5, background: `#${ai.color.toString(16).padStart(6, '0')}`, border: '1px solid #37474f', marginRight: 5, flexShrink: 0 }} title={ai.nombre} />
-          <span style={{ padding: '0 4px', borderRadius: 3, textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : '#000', outline: on ? undefined : undefined }}>{r.linea || r.codigo}{r.linea && r.codigo ? ` · ${r.codigo}` : ''} <span style={{ opacity: 0.65 }}>{ai.abr}</span></span>
+          <span style={{ padding: '0 4px', borderRadius: 3, textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#d32f2f' : '#000', outline: on ? undefined : undefined }}>{r.linea || r.codigo}{r.linea && r.codigo ? ` · ${r.codigo}` : ''} <span style={{ opacity: 0.65 }}>{ai.abr}</span>{r.comp && <span title={`Componente de ficha: ${r.comp.nombre}`} style={{ marginLeft: 6, padding: '0 5px', borderRadius: 8, fontSize: 11, background: '#0d9488', color: '#fff' }}>{r.comp.nombre}</span>}</span>
         </div>
         {hs.length > 0 && !pleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #78909c' }}>{hs.map(h => fl(h, vis))}</div>}
       </div>; };
@@ -272,7 +277,7 @@ export function Editor3d() {
     const n = nomenclatura(r.linea), f = (p: number[]) => p.map(v => Math.round(v * 10) / 10).join(', '), dim = t.forma === 'circ' ? `Ø${t.d}` : `${t.a} x ${t.h}`;
     const ae = aeDeVector(t.v), dirTxt = t.libre ? `Libre · acimut ${Math.round(ae.az * 10) / 10}° · elevación ${Math.round(ae.el * 10) / 10}°` : DIRS.find(x => x.d === t.dir)?.nombre ?? t.dir, ai = infoAire(r.aire);
     return [`Tramo ${r.codigo ?? ''}${r.linea ? ` · ${r.linea}` : ''}`, `${principalDe(r)} · ${r.forma ?? 'Circular'} ${dim} mm · e=${t.pared} mm`, `Aire: ${ai.nombre}${r.aireInv ? ' (flecha invertida)' : ''}${n.servicio ? ` · ${nombreServicio(n.servicio)}` : ''}`,
-      `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
+      ...(r.comp ? [`Componente: ${r.comp.nombre}${r.comp.copic ? ` · COPIC ${r.comp.copic}` : ''}${r.comp.masa != null ? ` · ${r.comp.masa} kg` : ''}`] : []), `Caudal: ${r.eCaudal != null ? `${fmtQ(r.eCaudal)} m³/h` : '—'}`, `Sentido: ${dirTxt}`, `Inicio (X, Y, Z): ${f(t.p0)}`, `Final (X, Y, Z): ${f(t.p1)}`, `Longitud: ${Math.round(t.long * 10) / 10} mm`,
       ...avisos.filter(a => a.uid === uid).map(a => `⚠ ${a.texto}`)];
   };
   const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
@@ -473,7 +478,7 @@ export function Editor3d() {
       </div>;
     })()}
     {nodoPop && nodoSel && (() => {
-      const r = D.find(x => x.uid === nodoSel.uid); if (!r) return null; const cerrar = () => setNodoPop(null), hijos = D.filter(x => x.padre === r.uid || x.continuaDe === r.uid), f = (v: number) => String(Math.round(v * 10) / 10);
+      const r = D.find(x => x.uid === nodoSel.uid); if (!r) return null; const cerrar = () => setNodoPop(null), recientes = recC().map(c => catalogoComp(r).find(i => i.clave === c)).filter((i): i is CompItem => !!i).slice(0, 3), hijos = D.filter(x => x.padre === r.uid || x.continuaDe === r.uid), f = (v: number) => String(Math.round(v * 10) / 10);
       const item = (id: string, t: string, fn: () => void, dis = false) => <div key={id} data-testid={`nd3-${id}`} onClick={() => { if (dis) return; cerrar(); fn(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
       const x = Math.min(nodoPop.x + 8, window.innerWidth - 290), y = Math.min(nodoPop.y + 8, window.innerHeight - 260), ini = nodoSel.inicio;
       return <div data-testid="menunodo3d" onClick={cerrar} onContextMenu={e => { e.preventDefault(); cerrar(); }} onKeyDown={e => { if (e.key === 'Escape') cerrar(); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
@@ -483,7 +488,10 @@ export function Editor3d() {
           <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '2px 0 4px' }} />
           {ini ? <>{item('principal', 'Nueva línea principal desde este punto', () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(q => q.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(q => !antes.has(q.uid)); if (n) { useStore.getState().update(C, n.uid, { x0: nodoSel.p[0], y0: nodoSel.p[1], z0: nodoSel.p[2] }); setSelected(C, n.uid); setCola(c => [...c, n.uid]); } })}
             <div style={{ padding: '4px 14px', color: '#777', fontSize: 11, maxWidth: 260, whiteSpace: 'normal' }}>Del inicio de una línea principal no sale ningún ramal: los ramales y continuaciones nacen del final de un tramo.</div></>
-            : <>{item('ramal', `Ramal (${ke('ramal')})`, () => ops.ramal(r))}{item('cont', `Continuación (${ke('cont')})`, () => ops.continuacion(r))}{item('bif', `Bifurcación (${ke('bif')})`, () => ops.bifurcar(r))}{item('trif', `Trifurcación (${ke('trif')})`, () => ops.trifurcar(r))}</>}
+            : <>{item('ramal', `Ramal (${ke('ramal')})`, () => ops.ramal(r))}{item('cont', `Continuación (${ke('cont')})`, () => ops.continuacion(r))}{item('bif', `Bifurcación (${ke('bif')})`, () => ops.bifurcar(r))}{item('trif', `Trifurcación (${ke('trif')})`, () => ops.trifurcar(r))}
+              <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />
+              {recientes.map(i => item(`rec-${i.clave}`, `+ ${i.nombre}${i.dSal != null ? ` → Ø${i.dSal}` : ''}`, () => insertarComp(r.uid, i), !!motivoNoInsertar(D, r.uid, i)))}
+              {item('comp', `Componente… (${ke('comp')})`, () => setDlg({ uid: r.uid, k: 'comp' }))}</>}
         </div>
       </div>;
     })()}
@@ -503,6 +511,7 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
+      if (dlg.k === 'comp') return <CompDialog key={r.uid} r={r} items={catalogoComp(r)} motivo={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar} onOk={i => { const m = insertarComp(r.uid, i); if (!m) cerrar(); return m; }} />;
       if (dlg.k === 'partir') {
         const cont = D.find(x => x.continuaDe === r.uid), izq = r.continuaDe ? planUnir(D, lay, r.uid) : 'No hay elemento recto a la izquierda', der = cont ? planUnir(D, lay, cont.uid) : 'No hay elemento recto a la derecha';
         return <PartirDialog key={`${r.uid}|${dlg.d ?? ''}`} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} dIni={dlg.d} codigo={r.codigo ?? ''} izq={typeof izq === 'string' ? izq : null} der={typeof der === 'string' ? der : null} onClose={cerrar}
@@ -519,6 +528,34 @@ export function Editor3d() {
     })()}
   </div>;
 }
+
+/** Buscador de componentes del apartado Componentes para ponerlos al final de un tramo: familias, búsqueda por texto y solo lo que existe para su tipo de ducto y Ø. */
+function CompDialog({ r, items, motivo, onOk, onClose }: { r: DuctRow; items: CompItem[]; motivo: (i: CompItem) => string | null; onOk: (i: CompItem) => string | null; onClose: () => void }) {
+  const [q, setQ] = useState(''), [fam, setFam] = useState<string | null>(null), [k, setK] = useState(0), [err, setErr] = useState('');
+  const rec = recC(), lista = useMemo(() => filtraComp(items, q, fam).sort((a, b) => { const ra = rec.indexOf(a.clave), rb = rec.indexOf(b.clave); return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb); }), [items, q, fam]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sel = lista[Math.min(k, lista.length - 1)] ?? null, noPuede = sel ? motivo(sel) : null, acepta = (i: CompItem | null) => { if (!i) return; const m = motivo(i) ?? onOk(i); if (m) setErr(m); };
+  const fams = FAMILIAS_COMP.filter(f => items.some(i => i.familia === f.nombre)), chip = (on: boolean): React.CSSProperties => ({ padding: '2px 10px', borderRadius: 12, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 12 });
+  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-comp3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'ArrowDown') { e.preventDefault(); setK(Math.min(k + 1, lista.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setK(Math.max(0, k - 1)); } else if (e.key === 'Enter') { e.preventDefault(); acepta(sel); } }}>
+    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 560, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      <div style={{ fontWeight: 700, marginBottom: 2 }}>Componente al final del tramo {r.codigo}</div>
+      <div style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>{r.forma ?? 'Circular'} · {items.length ? `solo lo que existe para este tipo de ducto y Ø${diamTxt(r)}` : 'sin componentes de ficha para este tipo de ducto o medida (se necesita un Ø de la serie)'}</div>
+      <input data-testid="comp-q" autoFocus placeholder="Buscar: damper, junta, tapón, reducción Ø160…" value={q} onChange={e => { setQ(e.target.value); setK(0); setErr(''); }} style={{ width: '100%', boxSizing: 'border-box', padding: '5px 8px', fontSize: 13 }} />
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+        <span data-testid="comp-fam-todas" onMouseDown={e => e.preventDefault()} style={chip(fam === null)} onClick={() => { setFam(null); setK(0); }}>Todas</span>
+        {fams.map(f => <span key={f.id} data-testid={`comp-fam-${f.id}`} onMouseDown={e => e.preventDefault()} style={chip(fam === f.nombre)} onClick={() => { setFam(f.nombre); setK(0); }}>{f.nombre}</span>)}
+      </div>
+      <div data-testid="comp-lista" style={{ maxHeight: 230, overflow: 'auto', border: '1px solid #bbb', borderRadius: 4 }}>
+        {lista.length === 0 && <div style={{ padding: 10, color: '#777', fontSize: 13 }}>Nada coincide.</div>}
+        {lista.map((i, n) => <div key={i.clave} data-testid={`comp-item-${i.clave}`} onClick={() => setK(n)} onDoubleClick={() => acepta(i)} style={{ padding: '5px 10px', cursor: 'pointer', fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 8, background: n === Math.min(k, lista.length - 1) ? 'rgba(13,148,136,.22)' : undefined, opacity: motivo(i) ? 0.5 : 1 }}>
+          <span>{rec.includes(i.clave) ? '★ ' : ''}{i.nombre}</span><span style={{ color: '#777', fontSize: 12 }}>{i.detalle}</span></div>)}
+      </div>
+      {sel && <div data-testid="comp-detalle" style={{ fontSize: 12, margin: '8px 0 0', color: '#444' }}>{etiquetaComp({ kind: sel.kind, nombre: sel.nombre, ficha: sel.ficha }, sel.largo)}{sel.dSal != null ? ` · sale a Ø${sel.dSal}` : ''}{sel.copic ? ` · COPIC ${sel.copic}` : ''}{sel.masa != null ? ` · ${sel.masa} kg` : ''}{sel.avisos.map(a => <div key={a} style={{ color: '#b45309' }}>⚠ {a}</div>)}</div>}
+      {(err || noPuede) && <div data-testid="comp-err" style={{ color: '#c62828', fontSize: 12, marginTop: 6 }}>{err || noPuede}</div>}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 12 }}><Button data-testid="comp-ok" appearance="primary" disabled={!sel || !!noPuede} onClick={() => acepta(sel)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
+    </div>
+  </div>;
+}
+const diamTxt = (r: DuctRow) => String(r.fDiam ?? r.eDiam ?? '');
 
 /** Ventana «Dividir este elemento recto»: acción (dividir o unir), deslizador y distancias a ambos lados; por defecto, el punto medio. */
 function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto, onClose }: { long: number; dIni?: number; codigo: string; /** motivo por el que no se puede unir por la izquierda / derecha (null = se puede) */ izq: string | null; der: string | null; onDividir: (d: number) => void; onUnir: (lado: 'izq' | 'der') => void; onPunto: () => void; onClose: () => void }) {

@@ -17,6 +17,7 @@ import type { Tramo3d } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 
 const COL = { normal: 0x8fb4d9, sel: 0xf59e0b, hijo: 0x5b8fc4 };
+/** Color de cada componente de ficha (apartado Componentes) */ const COLCOMP: Record<string, number> = { damper: 0xd97706, valvula: 0xdc2626, junta: 0x7c3aed, juntaFlex: 0x7c3aed, acoplamiento: 0x0f766e, reduccion: 0x0891b2, tapon: 0x4b5563 };
 const rotulo = (t: string, color: string, px = 64) => {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d')!;
   g.font = `bold ${px * 0.7}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, px / 2, px / 2 + 2);
@@ -121,7 +122,7 @@ export function Ductos3dPanel(props: Props3d) {
         const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ejeX, new THREE.Vector3().crossVectors(u, ejeX), u)), { w: dw, h: dh } = dimsT(t);
         const trm = pz?.trim.get(t.uid) ?? [0, 0], Lr = L - trm[0] - trm[1], cen = a.clone().add(u.clone().multiplyScalar(trm[0] + Lr / 2)), mid = a.clone().add(b).multiplyScalar(0.5), simb = mv === 'simbolico';
         const geo = simb ? geoSimbolo() : geoTuboUnit(t.forma, dw, dh, t.pared, seg);
-        const esSel = t.uid === sel || !!multi?.has(t.uid), neutro = cp === 'ninguno' && !esSel, col = esSel ? COL.sel : cp === 'aire' ? infoAire(t.aire).color : cp === 'ninguno' ? pre.color : colCat.get(clave(t)) ?? COL.normal;
+        const esSel = t.uid === sel || !!multi?.has(t.uid), neutro = cp === 'ninguno' && !esSel, col = esSel ? COL.sel : t.comp && cp === 'ninguno' ? (COLCOMP[t.comp] ?? COL.normal) : cp === 'aire' ? infoAire(t.aire).color : cp === 'ninguno' ? pre.color : colCat.get(clave(t)) ?? COL.normal;
         const transp = !ok || opc < 1, op = !ok ? 0.1 : opc, roja = P.avisos?.has(t.uid);
         const mat = getMat(`m|${col}|${transp}|${op}|${mv}|${neutro}|${pre.nombre}|${!!P.sombras}`, () => mv === 'ocultas' ? new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, transparent: transp, opacity: op, depthWrite: !transp }) : new THREE.MeshStandardMaterial({ color: col, metalness: neutro ? pre.metal : 0.2, roughness: neutro ? pre.rough : 0.6, envMapIntensity: neutro ? 1 : 0.5, side: THREE.DoubleSide, transparent: transp, opacity: op, depthWrite: !transp, visible: mv !== 'alambrico', flatShading: simb }));
         matDe.set(t.uid, mat);
@@ -129,6 +130,17 @@ export function Ductos3dPanel(props: Props3d) {
           const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
           if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
           if (t.espiro && !simb && (!lod || esSel)) { const es = new THREE.LineSegments(geoEspiral(t.d / 2, Lr, pasoEspiral(t.d)), getMat(`esp|${ok}`, () => new THREE.LineBasicMaterial({ color: 0x374151, transparent: true, opacity: ok ? 0.8 : 0.12 })) as THREE.LineBasicMaterial); es.quaternion.copy(q); es.position.copy(cen); grupo.add(es); }
+          if (t.comp && !simb && (!lod || esSel)) {
+            // Componente de ficha: bridas en los extremos y un símbolo según su tipo (plato del damper, disco de la válvula, fuelle de la junta…)
+            const cc = COLCOMP[t.comp] ?? 0x6b7280, mc = getMat(`cmp|${cc}|${ok}`, () => new THREE.MeshStandardMaterial({ color: cc, metalness: 0.3, roughness: 0.5, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide }));
+            const put = (g: THREE.BufferGeometry, lp: [number, number, number], lq?: THREE.Euler) => { const m = new THREE.Mesh(g, mc); const ql = lq ? new THREE.Quaternion().setFromEuler(lq) : new THREE.Quaternion(); m.quaternion.copy(q).multiply(ql); m.position.copy(cen).add(new THREE.Vector3(...lp).applyQuaternion(q)); grupo.add(m); };
+            const rad = Math.max(dw, dh) / 2, circ = t.forma === 'circ', fl = (z: number, k = 1) => put(circ ? new THREE.CylinderGeometry(rad + 22 * k, rad + 22 * k, 10, 28, 1, false) : new THREE.BoxGeometry(dw + 44 * k, dh + 44 * k, 10), [0, 0, z], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+            fl(-Lr / 2 + 5); fl(Lr / 2 - 5);
+            if (t.comp === 'damper' || t.comp === 'valvula') { const ang = t.comp === 'damper' ? 0.6 : 0.35; put(circ ? new THREE.CircleGeometry(rad * 0.94, 28) : new THREE.PlaneGeometry(dw * 0.94, dh * 0.94), [0, 0, 0], new THREE.Euler(circ ? ang : ang, 0, 0)); put(new THREE.CylinderGeometry(7, 7, rad + 90, 10), [0, (rad + 90) / 2, 0]); put(new THREE.BoxGeometry(t.comp === 'valvula' ? 90 : 50, 24, 24), [0, rad + 100, 0]); }
+            else if (t.comp === 'junta' || t.comp === 'juntaFlex') { const n = t.comp === 'juntaFlex' ? 5 : 3; for (let i = 0; i < n; i++) put(circ ? new THREE.CylinderGeometry(rad + 12, rad + 12, 6, 24) : new THREE.BoxGeometry(dw + 24, dh + 24, 6), [0, 0, -Lr / 2 + 18 + (i * (Lr - 36)) / Math.max(1, n - 1)], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
+            else if (t.comp === 'acoplamiento') put(circ ? new THREE.CylinderGeometry(rad + 14, rad + 14, Lr * 0.8, 28, 1, true) : new THREE.BoxGeometry(dw + 28, dh + 28, Lr * 0.8), [0, 0, 0], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+            else if (t.comp === 'tapon') put(circ ? new THREE.CircleGeometry(rad + 10, 28) : new THREE.PlaneGeometry(dw + 20, dh + 20), [0, 0, Lr / 2 + 1]);
+          }
           if (P.aislante && mv !== 'alambrico' && !simb && ok) { const ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 80, dh + 80, 40, seg), getMat('aisl', () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); }
         }
         if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }

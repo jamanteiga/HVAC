@@ -2,6 +2,7 @@ import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3 } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
+import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -78,6 +79,18 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const m of plan.mover) st.update(C, m.uid, { [m.campo]: n.uid });
     st.setSelected(C, n.uid); return null;
   };
+  /** Pone un componente al final del tramo: es una continuación con la longitud de su ficha; lo que colgaba del final pasa a colgar de él. Devuelve el motivo si no se puede. */
+  const insertarComp = (uid: string, it: CompItem): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid); if (!r) return 'No existe el tramo';
+    const no = motivoNoInsertar(D, uid, it); if (no) return no;
+    const lay = layout3d(D), t = lay.get(uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
+    const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza';
+    const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, st = useStore.getState(), d = it.dSal ?? fDiam ?? eDiam ?? null;
+    st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa } });
+    if (terminal || termCuello) st.update(C, uid, { terminal: undefined, termCuello: undefined });
+    for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
+    st.setSelected(C, n.uid); return null;
+  };
   /** Une el tramo con su continuación (o con su origen, si es continuación). Devuelve el motivo si no se puede. */
   const unir = (uid: string): string | null => {
     const D = filas(), lay = layout3d(D), pl = planUnir(D, lay, uid); if (typeof pl === 'string') return pl;
@@ -90,5 +103,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp };
 }
