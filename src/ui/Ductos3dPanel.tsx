@@ -17,7 +17,7 @@ import type { Tramo3d } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 
 const COL = { normal: 0x8fb4d9, sel: 0xf59e0b, hijo: 0x5b8fc4 };
-/** Color de cada componente de ficha (apartado Componentes) */ const COLCOMP: Record<string, number> = { damper: 0xd97706, valvula: 0xdc2626, junta: 0x7c3aed, juntaFlex: 0x7c3aed, acoplamiento: 0x0f766e, reduccion: 0x0891b2, tapon: 0x4b5563 };
+/** Color de cada componente de ficha (apartado Componentes) */ const COLCOMP: Record<string, number> = { damper: 0xd97706, valvula: 0xdc2626, junta: 0x7c3aed, juntaFlex: 0x7c3aed, acoplamiento: 0x0f766e, reduccion: 0x0891b2, transicion: 0x0891b2, tapon: 0x4b5563 };
 const rotulo = (t: string, color: string, px = 64) => {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d')!;
   g.font = `bold ${px * 0.7}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, px / 2, px / 2 + 2);

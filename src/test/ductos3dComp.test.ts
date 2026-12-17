@@ -44,3 +44,31 @@ describe('Ductos 3D · avisos con componentes', () => {
     expect(validar(D, layout3d(D)).filter(x => x.tipo === 'longitud' || x.tipo === 'seccion')).toHaveLength(0);
   });
 });
+describe('Ductos 3D · menú inteligente del nodo', () => {
+  it('giro de codo: izquierda de +X es babor y arriba es +Z', async () => {
+    const { giraV } = await import('../engine/ductos3dNodo');
+    const a = giraV([1, 0, 0], 90, 'izq'), b = giraV([1, 0, 0], 90, 'der'), c = giraV([1, 0, 0], 45, 'arriba');
+    expect(a[1]).toBeCloseTo(1); expect(b[1]).toBeCloseTo(-1); expect(c[0]).toBeCloseTo(Math.SQRT1_2); expect(c[2]).toBeCloseTo(Math.SQRT1_2);
+    const v = giraV([0, 0, 1], 90, 'izq'); expect(Math.abs(v[2])).toBeLessThan(1e-9);   // tramo vertical: gira a un eje horizontal
+  });
+  it('las opciones dependen del elemento', async () => {
+    const { opcionesNodo } = await import('../engine/ductos3dNodo');
+    const base = [fila({ uid: 'a', id: 1, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[], on = (D: DuctRow[], id: string) => opcionesNodo(D, layout3d(D), 'a').find(o => o.id === id)!;
+    expect(on(base, 'te').motivo).toBeNull(); expect(on(base, 'd45').motivo).toBeNull(); expect(on(base, 'comp').motivo).toBeNull();
+    const conCont = [...base, fila({ uid: 'b', id: 2, continuaDe: 'a', longitud: 500 })] as DuctRow[];
+    expect(on(conCont, 'codo').motivo).toMatch(/continuación/); expect(on(conCont, 'te').motivo).toMatch(/continuación/); expect(on(conCont, 'ramal').motivo).toBeNull();
+    const rect = [fila({ uid: 'a', id: 1, forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[];
+    expect(on(rect, 'd45').motivo).toMatch(/circular/); expect(on(rect, 'comp').motivo).toBeTruthy(); expect(on(rect, 'trans').nombre).toMatch(/rectangular → circular/);
+    const tapon = [fila({ uid: 'a', id: 1, dir: '+X', longitud: 100, x0: 0, y0: 0, z0: 0, comp: { kind: 'tapon', nombre: 'Tapón', ficha: 'tapones' } })] as DuctRow[];
+    expect(on(tapon, 'ramal').motivo).toMatch(/tapón/);
+  });
+  it('codo y derivación crean la geometría', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[]);
+    const ops = crearOps('ducts3d', () => {});
+    expect(ops.codo('a', 45, 'izq')).toBeNull(); expect(ops.derivar('a', '45')).toBeNull();
+    const D = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(D), c = D.find(x => x.continuaDe === 'a')!, d = D.find(x => x.deriv)!;
+    expect(lay.get(c.uid)!.v[1]).toBeCloseTo(Math.SQRT1_2); expect(lay.get(c.uid)!.libre).toBe(true);
+    expect(lay.get(d.uid)!.v[1]).toBeCloseTo(-Math.SQRT1_2); expect(d.padre).toBe('a'); expect(d.deriv).toBe('45');
+    expect(ops.codo('a', 90, 'izq')).toMatch(/continuación/);
+  });
+});

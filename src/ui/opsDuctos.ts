@@ -3,6 +3,7 @@ import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '..
 import type { DuctRow, Dir3 } from '../engine/types';
 import { layout3d } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
+import { giraV, parcheSentido, type Sentido } from '../engine/ductos3dNodo';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -80,16 +81,32 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     st.setSelected(C, n.uid); return null;
   };
   /** Pone un componente al final del tramo: es una continuación con la longitud de su ficha; lo que colgaba del final pasa a colgar de él. Devuelve el motivo si no se puede. */
-  const insertarComp = (uid: string, it: CompItem): string | null => {
+  const insertarComp = (uid: string, it: CompItem, extra: Partial<DuctRow> = {}): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid); if (!r) return 'No existe el tramo';
     const no = motivoNoInsertar(D, uid, it); if (no) return no;
     const lay = layout3d(D), t = lay.get(uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
     const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza';
     const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, st = useStore.getState(), d = it.dSal ?? fDiam ?? eDiam ?? null;
-    st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa } });
+    st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa }, ...extra });
     if (terminal || termCuello) st.update(C, uid, { terminal: undefined, termCuello: undefined });
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
     st.setSelected(C, n.uid); return null;
+  };
+  /** Codo: continuación que gira `ang` grados hacia `sentido` (la geometría ya dibuja el codo). Devuelve el motivo si no se puede. */
+  const codo = (uid: string, ang: number, sentido: Sentido): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    if (D.some(x => x.continuaDe === uid)) return 'El final ya tiene continuación';
+    const antes = new Set(D.map(x => x.uid)); continuacion(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear el codo';
+    const st = useStore.getState(); st.update(C, n.uid, { ...parcheSentido(giraV(t.v, ang, sentido)), elemento: `Codo ${ang}°` });
+    if (r.terminal || r.termCuello) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); }
+    st.setSelected(C, n.uid); return null;
+  };
+  /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia estribor por defecto. */
+  const derivar = (uid: string, tipo: '45' | '90' | 'cono', sentido: Sentido = 'der'): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    const antes = new Set(D.map(x => x.uid)); ramal(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la derivación';
+    const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
+    useStore.getState().update(C, n.uid, { ...parcheSentido(giraV(t.v, tipo === '45' ? 45 : 90, sentido)), deriv: tipo, elemento: nombre }); return null;
   };
   /** Une el tramo con su continuación (o con su origen, si es continuación). Devuelve el motivo si no se puede. */
   const unir = (uid: string): string | null => {
@@ -103,5 +120,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp };
+  return { crear, ramal, continuacion, trifurcar, bifurcar, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, derivar };
 }
