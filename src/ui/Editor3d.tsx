@@ -23,7 +23,7 @@ const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 
 export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
   ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
-  ['encajar', 'Encajar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
+  ['encajar', 'Ajustar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
   ['nota', 'Añadir nota de revisión', 'o'], ['notas', 'Lista de notas', ''], ['matriz', 'Matriz / simetría', ''],
   ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
 ];
@@ -174,7 +174,7 @@ export function Editor3d() {
   // Órdenes del visor y sus atajos (personalizables; se guardan en este navegador)
   const [atajos, setAtajos] = useState<Record<string, string>>(() => { try { return { ...ATAJOS0, ...JSON.parse(localStorage.getItem('hvac.d3.atajos') || '{}') }; } catch { return { ...ATAJOS0 }; } });
   const guardaAtajos = (a: Record<string, string>) => { setAtajos(a); try { localStorage.setItem('hvac.d3.atajos', JSON.stringify(a)); } catch { /* sin almacenamiento */ } };
-  // Ratón 3D (SpaceMouse): giro, desplazamiento y zoom; botón izquierdo = Encajar, derecho = isométrica
+  // Ratón 3D (SpaceMouse): giro, desplazamiento y zoom; botón izquierdo = Ajustar, derecho = isométrica
   const [raton, setRaton] = useState<string | null>(null), [ratonMsg, setRatonMsg] = useState(''), [sensRaton, setSensRaton] = useState(1), sensRef = useRef(1), conRef = useRef<Conexion | null>(null); sensRef.current = sensRaton;
   const enlaza = (c: Conexion | null) => { conRef.current = c; setRaton(c?.nombre ?? null); };
   const cbRaton = () => [(v: number[]) => apiRef.current?.espacio(v, sensRef.current), (m: number) => { if (m & 1) setAjuste(n => n + 1); else if (m & 2) apiRef.current?.vista('iso'); }, () => enlaza(null)] as const;
@@ -260,7 +260,7 @@ export function Editor3d() {
       {cr('invertir', `Invertir flecha (${ke('invertir')})`, 'Invierte el sentido de la flecha del aire (también doble clic sobre la flecha)', b => invertir(b.uid))}
     </div>
     <div data-testid="tb3" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-      {tb('encajar', 'Encajar', 'Encuadra toda la red en la pantalla', () => setAjuste(n => n + 1))}
+      {tb('encajar', 'Ajustar', 'Encuadra toda la red en la pantalla', () => setAjuste(n => n + 1))}
       {tb('planta', `Planta (${ke('planta')})`, 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', `Alzado (${ke('alzado')})`, 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', `Perfil (${ke('perfil')})`, 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', `Iso (${ke('iso')})`, 'Vista isométrica', () => apiRef.current?.vista('iso'))}
       {tb('zoomsel', `Zoom selección (${ke('zoomsel')})`, 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
       {tb('normal', `Normal a (${ke('normal')})`, 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
@@ -364,7 +364,7 @@ export function Editor3d() {
       <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}><Button size="small" data-testid="ed3-raton-conectar" onClick={() => void conectaRaton()} disabled={!hayWebHID()}>{raton ? 'Reconectar' : 'Conectar…'}</Button>{raton && <Button size="small" onClick={() => { conRef.current?.cerrar(); enlaza(null); }}>Desconectar</Button>}</div>
       {ratonMsg && <div style={{ color: '#d32f2f', fontSize: 12, marginBottom: 4 }}>{ratonMsg}</div>}
       <label style={fila}><span style={lab}>Sensibilidad</span><input data-testid="ed3-raton-sens" type="range" min={0.3} max={3} step={0.1} value={sensRaton} onChange={e => setSensRaton(Number(e.target.value))} style={{ width: 130 }} /><span>{sensRaton.toFixed(1)}×</span></label>
-      <Text size={100} style={{ display: 'block', opacity: 0.75 }}>Girar la cápsula: órbita · empujar o tirar: desplazar · adelante/atrás: zoom · botón izquierdo: Encajar · botón derecho: vista isométrica. Si el controlador 3DxWare bloquea el dispositivo, ciérralo y vuelve a conectar.</Text>
+      <Text size={100} style={{ display: 'block', opacity: 0.75 }}>Girar la cápsula: órbita · empujar o tirar: desplazar · adelante/atrás: zoom · botón izquierdo: Ajustar · botón derecho: vista isométrica. Si el controlador 3DxWare bloquea el dispositivo, ciérralo y vuelve a conectar.</Text>
     </Flotante>}
     {notaAct && <Flotante id="ed3-nota" titulo={`Nota ${notaAct.n} · tramo ${D.find(r => r.uid === notaAct.uid)?.codigo ?? ''}`} x={Math.max(10, window.innerWidth / 2 - 170)} y={150} ancho={340} onClose={() => setNotaSel(null)}
       extra={<Button size="small" data-testid="ed3-nota-del" onClick={() => quitaNota(notaAct.id)}>Eliminar</Button>}>
@@ -436,7 +436,7 @@ export function Editor3d() {
         <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 220 }} onClick={e => e.stopPropagation()}>
           {item(`Nueva línea principal (${ke('principal')})`, nuevaPrincipal)}
           {item(`Pegar rama (${ke('pegar')})`, pegar, !hayCopia)}{sep}
-          {item(`Encajar (${ke('encajar')})`, () => setAjuste(n => n + 1))}
+          {item(`Ajustar (${ke('encajar')})`, () => setAjuste(n => n + 1))}
           {item(`Planta (${ke('planta')})`, () => apiRef.current?.vista('planta'))}{item(`Alzado (${ke('alzado')})`, () => apiRef.current?.vista('alzado'))}{item(`Perfil (${ke('perfil')})`, () => apiRef.current?.vista('perfil'))}{item(`Isométrica (${ke('iso')})`, () => apiRef.current?.vista('iso'))}{sep}
           {item(arbol ? 'Ocultar árbol' : 'Mostrar árbol', () => setArbol(a => !a))}
         </div>
