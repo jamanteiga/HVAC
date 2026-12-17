@@ -7,7 +7,8 @@ import type { DuctRow, Dir3 } from '../engine/types';
 
 /** Ventana flotante con el visor 3D: se abre al 80 % del área, se mueve por la barra, se redimensiona por la esquina inferior derecha y se cierra con ✕. */
 export function Ventana3d({ tramos, etiquetas, seleccionado, onSelect, sel, onDir, onClose }: { tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; onSelect: (u: string) => void; sel: DuctRow | null; onDir: (uid: string, d: Dir3) => void; onClose: () => void }) {
-  const [pos, setPos] = useState({ x: Math.round(window.innerWidth * 0.1), y: Math.round(window.innerHeight * 0.1) }); // se abre al 80 % del área, centrada const [ajuste, setAjuste] = useState(0); const [hx, setHx] = useState(false); const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: Math.round(window.innerWidth * 0.1), y: Math.round(window.innerHeight * 0.1) });; // se abre al 80 % del área, centrada
+  const [ajuste, setAjuste] = useState(0); const [hx, setHx] = useState(false); const panel = useRef<HTMLDivElement>(null);
   const arrastrar = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button,select')) return;
     const x0 = e.clientX - pos.x, y0 = e.clientY - pos.y; const el = e.currentTarget; el.setPointerCapture(e.pointerId);
