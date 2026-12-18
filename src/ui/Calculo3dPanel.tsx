@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '@fluentui/react-components';
-import { ESPIRO_DIAMETROS } from '../engine/components';
+import { ESPIRO_DIAMETROS, espesorEspiro } from '../engine/components';
 
 /** Relación máxima entre el lado mayor y el menor de un ducto rectangular. */
 export const ASPECTO_MAX = 3.5;
@@ -15,7 +15,7 @@ export function Calculo3dPanel() {
   const [tipo, setTipo] = useState<Tipo>('Circular'), [esp, setEsp] = useState('0.8'), [v, setV] = useState('8'), [q, setQ] = useState('3000');
   const [dia, setDia] = useState('300'), [dEsp, setDEsp] = useState(String(ESPIRO_DIAMETROS[0])), [an, setAn] = useState('600'), [al, setAl] = useState('300'), [fijo, setFijo] = useState<'alto' | 'ancho' | 'ambos' | 'ninguno'>('alto');
   const [res, setRes] = useState<string[]>([]);
-  const kgm = (perim: number) => r2(perim / 1000 * (num(esp) / 1000) * 7850);
+  const kgm = (perim: number, e = num(esp)) => r2(perim / 1000 * (e / 1000) * 7850);
   const calcula = () => {
     const V = num(v), Q = num(q) / 3600; if (V <= 0 || Q <= 0) { setRes(['Indica velocidad y caudal mayores que 0.']); return; }
     const A = Q / V * 1e6, out: string[] = [], vel = (area: number) => r2(Q / (area / 1e6));
@@ -43,7 +43,7 @@ export function Calculo3dPanel() {
         out.push(d ? `Espirotubo: Ø ${d} mm es la menor medida de la lista que no supera ${V} m/s (real ${vel(Math.PI * d * d / 4)} m/s).` : `Ninguna medida de la lista llega: se necesita Ø ${Math.ceil(dEx)} mm.`);
         if (menor) out.push(`La anterior, Ø ${menor} mm, daría ${vel(Math.PI * menor * menor / 4)} m/s (supera).`);
         out.push(`Con el Ø elegido ${dEsp} mm: ${vel(Math.PI * num(dEsp) ** 2 / 4)} m/s.`);
-        if (d) out.push(`Chapa ${num(esp)} mm: ${kgm(Math.PI * d)} kg por metro.`);
+        if (d) out.push(`Chapa ${espesorEspiro(d)} mm (tabla 4A-2): ${kgm(Math.PI * d, espesorEspiro(d))} kg por metro.`);
       }
       out.push(`Ø exacto para ${V} m/s: ${r1(dEx)} mm.`);
     }
@@ -51,17 +51,17 @@ export function Calculo3dPanel() {
   };
   return <div style={{ fontSize: 12 }}>
     <div style={fila}>Tipo de conducto <select data-testid="calc-tipo" value={tipo} onChange={e => { const t = e.target.value as Tipo; setTipo(t); setRes([]); if (t === 'Rectangular' && !ESPESORES_RECT.includes(esp)) setEsp('0.8'); }}><option value="Circular">Circular</option><option value="Circular-espiro">Espirotubo</option><option value="Rectangular">Rectangular</option></select>
-      Espesor chapa (mm) {tipo === 'Rectangular' ? <select data-testid="calc-esp" value={esp} onChange={e => setEsp(e.target.value)}>{ESPESORES_RECT.map(n => <option key={n} value={n}>{n}</option>)}</select> : <input data-testid="calc-esp" style={inp} value={esp} onChange={e => setEsp(e.target.value)} />}</div>
+      {tipo === 'Circular-espiro' ? <span data-testid="calc-esp-espiro">Espesor (tabla 4A-2): {espesorEspiro(num(dEsp))} mm</span> : <>Espesor chapa (mm) {tipo === 'Rectangular' ? <select data-testid="calc-esp" value={esp} onChange={e => setEsp(e.target.value)}>{ESPESORES_RECT.map(n => <option key={n} value={n}>{n}</option>)}</select> : <input data-testid="calc-esp" style={inp} value={esp} onChange={e => setEsp(e.target.value)} />}</>}</div>
     <div style={fila}>Velocidad (m/s) <input data-testid="calc-v" style={inp} value={v} onChange={e => setV(e.target.value)} /> Caudal (m³/h) <input data-testid="calc-q" style={inp} value={q} onChange={e => setQ(e.target.value)} /></div>
     {tipo === 'Circular' && <div style={fila}>Ø actual (mm) <input data-testid="calc-dia" style={inp} value={dia} onChange={e => setDia(e.target.value)} /></div>}
-    {tipo === 'Circular-espiro' && <div style={fila}>Ø actual (mm) <select data-testid="calc-desp" value={dEsp} onChange={e => setDEsp(e.target.value)}>{ESPIRO_DIAMETROS.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
+    {tipo === 'Circular-espiro' && <div style={fila}>Ø interior Di actual (mm) <select data-testid="calc-desp" value={dEsp} onChange={e => setDEsp(e.target.value)}>{ESPIRO_DIAMETROS.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
     {tipo === 'Rectangular' && <>
       <div style={fila}>Ancho nominal (mm) <input data-testid="calc-an" style={inp} value={an} onChange={e => setAn(e.target.value)} /> Alto nominal (mm) <input data-testid="calc-al" style={inp} value={al} onChange={e => setAl(e.target.value)} /></div>
       <div style={fila}><label><input type="checkbox" data-testid="calc-fal" checked={fijo === 'alto' || fijo === 'ambos'} onChange={e => setFijo(e.target.checked ? (fijo === 'ancho' ? 'ambos' : 'alto') : (fijo === 'ambos' ? 'ancho' : 'ninguno'))} /> Mantener el alto invariable</label>
         <label><input type="checkbox" data-testid="calc-fan" checked={fijo === 'ancho' || fijo === 'ambos'} onChange={e => setFijo(e.target.checked ? (fijo === 'alto' ? 'ambos' : 'ancho') : (fijo === 'ambos' ? 'alto' : 'ninguno'))} /> Mantener el ancho invariable</label></div></>}
     <div style={fila}><Button size="small" appearance="primary" data-testid="calc-ok" onClick={calcula}>Calcular</Button></div>
     {res.map((t, i) => <div key={i} data-testid={`calc-res-${i}`} style={{ margin: '3px 0', fontWeight: i === 1 ? 700 : 400, color: t.startsWith('⚠') ? '#b45309' : undefined }}>{t}</div>)}
-    <div style={{ opacity: 0.65, marginTop: 6 }}>Las medidas se redondean hacia arriba para no superar la velocidad indicada (rectangular a 10 mm, circular a 5 mm, espirotubo a la lista). Peso de chapa con acero 7850 kg/m³.</div>
+    <div style={{ opacity: 0.65, marginTop: 6 }}>Las medidas se redondean hacia arriba para no superar la velocidad indicada (rectangular a 10 mm, circular a 5 mm, espirotubo a la tabla 4A-2). Peso de chapa con acero 7850 kg/m³.</div>
   </div>;
 }
 
