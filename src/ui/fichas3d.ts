@@ -19,7 +19,7 @@ const LINEA: Record<string, string[]> = {
   vmValvula: ['valvula'], jnFlex: ['junta'], jnMacho: ['junta'], jnHembra: ['junta'], jfCirc: ['juntaFlex'], jfRect: ['juntaFlex'], jfEstCirc: ['juntaFlex'], jfEstRect: ['juntaFlex'],
   acoplamiento: ['acop', 'acop:hembra'], acopHembra: ['acop:hembra'], taponM: ['tapon:macho'], taponH: ['tapon:hembra'], redHH: ['red:hh:*'], reducciones: ['red:nwt:*'],
 };
-const CODOS: Record<string, number> = { cAis15: 15, cAis30: 30, cAis45: 45, cAis60: 60, cAis90: 90, ce3: 60, ce4: 90, cSold45: 45, cSold90: 90 };
+const CODOS: Record<string, number> = { ce0: 15, ce1: 30, ce2: 45, ce5: 90, cAis15: 15, cAis30: 30, cAis45: 45, cAis60: 60, cAis90: 90, ce3: 60, ce4: 90, cSold45: 45, cSold90: 90 };
 export const BRIDAS: Record<string, { tipos: TipoId[]; corto: string }> = {
   brCirc1: { tipos: ['espiro', 'espiroAis'], corto: 'circular tipo 1' }, brCirc2: { tipos: ['estanco'], corto: 'circular tipo 2' }, brCirc4: { tipos: ['espiro', 'espiroAis'], corto: 'circular tipo 4' },
   brRect1: { tipos: ['rect'], corto: 'rectangular tipo 1' }, brRect2: { tipos: ['rectEst'], corto: 'rectangular tipo 2' }, brRect3: { tipos: ['rect', 'rectEst'], corto: 'rectangular tipo 3' },
