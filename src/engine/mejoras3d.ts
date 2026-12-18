@@ -56,7 +56,7 @@ export function alabesDe(c: Codo): { radios: number[]; W: number; H: number } {
 
 // ───── 6. Relación de aspecto y velocidad ─────
 export function chequeoSeccion(D: DuctRow[], lay: Map<string, Tramo3d>, o: { maxAspecto?: number; velMax?: number } = {}): Hallazgo3[] {
-  const maxA = o.maxAspecto ?? 4, out: Hallazgo3[] = [];
+  const maxA = o.maxAspecto ?? 3.5, out: Hallazgo3[] = [];
   for (const r of D) {
     const t = lay.get(r.uid); if (!t || t.comp) continue;
     if (t.forma !== 'circ') { const asp = Math.max(t.a, t.h) / Math.min(t.a, t.h); if (asp > maxA + 1e-9) out.push({ uid: t.uid, nivel: 'aviso', texto: `${cod(D, t.uid)}: relación de aspecto ${asp.toFixed(1)}:1 > ${maxA}:1` }); }

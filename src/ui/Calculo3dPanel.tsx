@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Button } from '@fluentui/react-components';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 
+/** Relación máxima entre el lado mayor y el menor de un ducto rectangular. */
+export const ASPECTO_MAX = 3.5;
 const inp = { width: 70 } as const, fila = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' } as const;
 type Tipo = 'Circular' | 'Circular-espiro' | 'Rectangular';
 const num = (s: string) => Number(String(s).replace(',', '.')) || 0, r1 = (x: number) => Math.round(x * 10) / 10, r2 = (x: number) => Math.round(x * 100) / 100;
@@ -22,6 +24,13 @@ export function Calculo3dPanel() {
       if (fijo === 'alto') { if (h0 <= 0) { setRes(['Indica el alto.']); return; } a = Math.ceil(A / h0 / 10) * 10; }
       else if (fijo === 'ancho') { if (a0 <= 0) { setRes(['Indica el ancho.']); return; } h = Math.ceil(A / a0 / 10) * 10; }
       else { if (a0 <= 0 || h0 <= 0) { setRes(['Indica ancho y alto.']); return; } const k = Math.sqrt(A / (a0 * h0)); a = Math.ceil(a0 * k / 10) * 10; h = Math.ceil(h0 * k / 10) * 10; out.push('Sin medida fija: se escalan ancho y alto manteniendo la proporción.'); }
+      const asp = Math.max(a, h) / Math.min(a, h);
+      if (asp > ASPECTO_MAX + 1e-9) {
+        const mn = Math.ceil(Math.sqrt(A / ASPECTO_MAX) / 10) * 10, mx = Math.ceil(A / mn / 10) * 10;
+        out.push(`⚠ ${a} × ${h} supera la relación máxima ${ASPECTO_MAX}:1 (sale ${r1(asp)}:1).`);
+        if (fijo === 'alto' || fijo === 'ancho') { const fx = fijo === 'alto' ? 'alto' : 'ancho', v0 = fijo === 'alto' ? h0 : a0; out.push(`Con ${fx} fijo ${v0} mm no se puede cumplir: sube el ${fx} a ${Math.max(mn, v0)} mm como mínimo (o mantén ${fx} y reparte el caudal en dos ductos).`); out.push(`Alternativa dentro del límite: ${Math.max(mx, mn)} × ${Math.min(mx, mn)} mm.`); }
+        else { out.push(`Alternativa dentro del límite: ${Math.max(mx, mn)} × ${Math.min(mx, mn)} mm.`); }
+      }
       out.push(`Ducto rectangular: ancho ${a} mm × alto ${h} mm (relación ${r1(Math.max(a, h) / Math.min(a, h))}:1), velocidad real ${vel(a * h)} m/s.`);
       out.push(`Chapa ${num(esp)} mm: ${kgm(2 * (a + h))} kg por metro.`);
     } else {
@@ -49,7 +58,7 @@ export function Calculo3dPanel() {
       <div style={fila}><label><input type="checkbox" data-testid="calc-fal" checked={fijo === 'alto' || fijo === 'ambos'} onChange={e => setFijo(e.target.checked ? (fijo === 'ancho' ? 'ambos' : 'alto') : (fijo === 'ambos' ? 'ancho' : 'ninguno'))} /> Mantener el alto invariable</label>
         <label><input type="checkbox" data-testid="calc-fan" checked={fijo === 'ancho' || fijo === 'ambos'} onChange={e => setFijo(e.target.checked ? (fijo === 'alto' ? 'ambos' : 'ancho') : (fijo === 'ambos' ? 'alto' : 'ninguno'))} /> Mantener el ancho invariable</label></div></>}
     <div style={fila}><Button size="small" appearance="primary" data-testid="calc-ok" onClick={calcula}>Calcular</Button></div>
-    {res.map((t, i) => <div key={i} data-testid={`calc-res-${i}`} style={{ margin: '3px 0', fontWeight: i === 1 ? 700 : 400 }}>{t}</div>)}
+    {res.map((t, i) => <div key={i} data-testid={`calc-res-${i}`} style={{ margin: '3px 0', fontWeight: i === 1 ? 700 : 400, color: t.startsWith('⚠') ? '#b45309' : undefined }}>{t}</div>)}
     <div style={{ opacity: 0.65, marginTop: 6 }}>Las medidas se redondean hacia arriba para no superar la velocidad indicada (rectangular a 10 mm, circular a 5 mm, espirotubo a la lista). Peso de chapa con acero 7850 kg/m³.</div>
   </div>;
 }

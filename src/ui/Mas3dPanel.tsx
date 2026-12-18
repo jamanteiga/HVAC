@@ -33,13 +33,13 @@ const txt: React.CSSProperties = { fontSize: 12, lineHeight: 1.45 }, fila: React
 const blob = (s: string, tipo: string) => URL.createObjectURL(new Blob([s], { type: tipo }));
 
 export function Mas3dPanel(p: Props) {
-  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('4'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [alN, setAlN] = useState('2'), [alPos, setAlPos] = useState(''), [angPan, setAngPan] = useState('30'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
+  const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('3.5'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [alN, setAlN] = useState('2'), [alPos, setAlPos] = useState(''), [angPan, setAngPan] = useState('30'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
   const [revs, setRevs] = useLocal<Instantanea[]>('hvac.d3.revs', []), [vistas, setVistas] = useLocal<VistaG[]>('hvac.d3.vistas', []), [nombre, setNombre] = useState(''), [rSel, setRSel] = useState(0);
   const n = (s: string) => Number(s.replace(',', '.')) || 0, cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u;
   const sel = D.find(r => r.uid === selUid), selT = selUid ? lay.get(selUid) : undefined;
   const uniones = useMemo(() => (sec === 'Uniones' ? auditaUniones(D, lay) : []), [sec, D, lay]);
   const fichas = useMemo(() => (sec === 'Uniones' ? fichasBridas(D, lay) : []), [sec, D, lay]);
-  const seccion = useMemo(() => (sec === 'Uniones' ? chequeoSeccion(D, lay, { maxAspecto: n(maxAsp) || 4, velMax: n(velMax) || undefined }) : []), [sec, D, lay, maxAsp, velMax]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seccion = useMemo(() => (sec === 'Uniones' ? chequeoSeccion(D, lay, { maxAspecto: n(maxAsp) || 3.5, velMax: n(velMax) || undefined }) : []), [sec, D, lay, maxAsp, velMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const codosRed = useMemo(() => (sec === 'Codos' ? codosReducidos(lay) : []), [sec, lay]);
   const reds = useMemo(() => (sec === 'Sugerencias' ? sugiereReducciones(D, lay) : []), [sec, D, lay]);
   const regs = useMemo(() => (sec === 'Sugerencias' ? sugiereRegistros(D, lay, (n(cada) || 6) * 1000) : []), [sec, D, lay, cada]); // eslint-disable-line react-hooks/exhaustive-deps
