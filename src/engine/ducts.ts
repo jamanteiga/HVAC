@@ -66,6 +66,7 @@ export function nuevaLinea(rows: DuctRow[], nivel: number): string {
   const usadas = new Set(rows.map(r => (r.codigo ?? '').trim().toUpperCase()));
   if (nivel === 1) { for (let n = 1; n < 1000; n++) if (!usadas.has(String(n))) return String(n); }
   for (let i = 0; i < 26; i++) { const c = `${nivel}${String.fromCharCode(65 + i)}`; if (!usadas.has(c)) return c; }
+  for (let k = 1; k < 100000; k++) { const c = `${nivel}-${k}`; if (!usadas.has(c)) return c; }  // agotadas las letras (2A…2Z): 2-1, 2-2…
   return String(nivel);
 }
 /** Código de una continuación: 4A → 4AB, 4AB → 4ABC (siguiente letra libre). */
@@ -73,6 +74,7 @@ export function codigoContinuacion(rows: DuctRow[], base: string): string {
   const usadas = new Set(rows.map(r => (r.codigo ?? '').trim().toUpperCase()));
   const ult = base.trim().toUpperCase().slice(-1); let i = /[A-Z]/.test(ult) ? ult.charCodeAt(0) - 64 : 0;
   for (; i < 26; i++) { const c = `${base.trim()}${String.fromCharCode(65 + i)}`; if (!usadas.has(c.toUpperCase())) return c; }
+  for (let k = 2; k < 100000; k++) { const c = `${base.trim()}${k}`; if (!usadas.has(c.toUpperCase())) return c; }
   return `${base.trim()}2`;
 }
 const enlace = (r: DuctRow) => r.continuaDe || r.padre || null;
