@@ -171,7 +171,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
       const D = filas(), a = D.find(r => en(r.uid) && r.spoolAuto && !saltar.has(r.uid)); if (!a) break;
       const b = D.filter(x => x.continuaDe === a.uid); if (b.length !== 1) { saltar.add(a.uid); continue; }
       const largoA = layout3d(D).get(a.uid)?.long ?? 0, rb = b[0];
-      if (unir(a.uid)) { saltar.add(a.uid); continue; }
+      if (unir(rb.uid)) { saltar.add(a.uid); continue; }
       st.update(C, a.uid, { bridaFin: rb.bridaFin, spoolAuto: rb.spoolAuto, puntos: [...(a.puntos ?? []), ...(rb.puntos ?? []).map(q => ({ ...q, d: q.d + largoA }))] });
     }
     for (const r of filas()) if (en(r.uid) && r.spoolAutoIni) st.update(C, r.uid, { bridaIni: undefined, spoolAutoIni: undefined });

@@ -246,3 +246,17 @@ describe('Bifurcación, trifurcación y ramal', () => {
     expect(ops.medidasEscala({ forma: 'rect', d: 0, a: 600, h: 400 }, 0.05)).toMatchObject({ fAncho: 120, fAlto: 400 }); // se mantiene 3,5:1
   });
 });
+
+describe('Spoolear repetido en una red con ramales y bifurcaciones', () => {
+  it('cada pasada parte de la red original y deja las mismas filas con los mismos límites', () => {
+    const mk = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 600, fAlto: 400, aire: 'IMP', linea: '1', eCaudal: 6000, ...o }) as DuctRow;
+    useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 5000, x0: 0, y0: 0, z0: 0 })]);
+    const ops = crearOps('ducts3d', () => {}), S = () => useStore.getState().project.ducts3d as DuctRow[];
+    ops.trifurcar(S()[0]); ops.bifurcar(S().find(r => r.continuaDe)!); ops.ramalAuto(S()[0]);
+    const n0 = S().length, tot = () => [...layout3d(S()).values()].reduce((s, t) => s + t.long, 0), L0 = tot();
+    ops.spoolear({ maxL: 1500, maxP: 80 }); const n1 = S().length;
+    ops.spoolear({ maxL: 800, maxP: 40 }); ops.spoolear({ maxL: 3000, maxP: 0 }); ops.spoolear({ maxL: 1500, maxP: 80 });
+    expect(S().length).toBe(n1); expect(tot()).toBeCloseTo(L0, 0);
+    expect(ops.spoolear({ maxL: 1e9, maxP: 0 })).toBe('Ningún spool supera los límites'); expect(S().length).toBe(n0);
+  });
+});
