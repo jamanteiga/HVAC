@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
-import { layout3d, riteMin, raizDe } from '../engine/ductos3d';
+import { layout3d, riteMin, raizDe, DIRS } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
@@ -32,17 +32,29 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (!base) return; const D = filas();
     crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(D, base.codigo || String(nivelesDuctos(D).get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) });
   };
-  /** Salidas laterales de una bifurcación / trifurcación (solo en el 3D): una a cada lado del eje del tramo (babor y estribor; si el tramo es horizontal por X, ±Y; si no, ±X; si es vertical, ±Y)
-   *  y con medidas para la misma velocidad que el tramo (sección ∝ caudal), en vez de nacer solapadas con 200 mm y el mismo sentido. */
+  /** Medidas de un tramo cuya sección se escala por f (misma velocidad: sección ∝ caudal): circular redondea a 10 mm (espiro: siguiente de la serie), rectangular conserva el alto y
+   *  escala el ancho a múltiplos de 10 mm, respetando la relación máxima 3,5:1. */
+  const medidasEscala = (t: { forma: string; espiro?: boolean; d: number; a: number; h: number }, f: number): Partial<DuctRow> => {
+    if (t.forma === 'circ') { const d0 = Math.sqrt(f) * t.d, d = t.espiro ? (ESPIRO_DIAMETROS.find(x => x >= d0 - 1e-6) ?? ESPIRO_DIAMETROS[ESPIRO_DIAMETROS.length - 1]) : Math.max(100, Math.ceil(d0 / 10) * 10); return { fDiam: d, eDiam: d, medAuto: true }; }
+    let a = Math.max(100, Math.ceil(t.a * f / 10) * 10), h = t.h; const mx = Math.max(a, h), mn = Math.min(a, h);
+    if (mx / mn > 3.5) { const nuevo = Math.ceil(mx / 3.5 / 10) * 10; if (a < h) a = nuevo; else h = nuevo; }
+    return { fAncho: a, fAlto: h, eAncho: a, eAlto: h, medAuto: true };
+  };
+  /** Salidas laterales de una trifurcación (solo en el 3D): una a cada lado del eje del tramo (si el tramo va por X, ±Y; si no, ±X; si es vertical, ±Y), con medidas para la misma velocidad
+   *  y derivación en zapato si es rectangular, en vez de nacer solapadas con 200 mm y el mismo sentido. */
   const salidasLaterales = (b: DuctRow, qRamal: number | null, qTramo: number | null): Partial<DuctRow>[] => {
     if (C !== 'ducts3d') return [{}, {}];
     const t = layout3d(filas()).get(b.uid); if (!t) return [{}, {}];
     const lat: [Dir3, Dir3] = Math.abs(t.v[2]) > 0.9 || Math.abs(t.v[0]) > 0.5 ? ['+Y', '-Y'] : ['+X', '-X'];
-    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5;
-    let med: Partial<DuctRow> = {};
-    if (t.forma === 'circ') { const d0 = Math.sqrt(f) * t.d; const d = t.espiro ? (ESPIRO_DIAMETROS.find(x => x >= d0) ?? ESPIRO_DIAMETROS[ESPIRO_DIAMETROS.length - 1]) : Math.max(100, Math.ceil(d0 / 10) * 10); med = { fDiam: d }; }
-    else { let a = Math.max(100, Math.ceil(t.a * f / 10) * 10), h = t.h; const mx = Math.max(a, h), mn = Math.min(a, h); if (mx / mn > 3.5) { const nuevo = Math.ceil(mx / 3.5 / 10) * 10; if (a < h) a = nuevo; else h = nuevo; } med = { fAncho: a, fAlto: h }; }
-    return lat.map(dir => ({ dir, ...med }));
+    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5, med = medidasEscala(t, f), dv = t.forma === 'rect' ? { derivTipo: 'zapato' as const } : {};
+    return lat.map(dir => ({ dir, ...med, ...dv }));
+  };
+  /** Ramal nuevo con valores sensatos (3D): sale hacia un lado libre del eje, con la misma sección que el tramo (se reescala al dar el caudal) y derivación en zapato si es rectangular. */
+  const ramalAuto = (base: DuctRow | undefined, nombre = '', q: number | null = null) => {
+    if (!base) return; const antes = new Set(filas().map(r => r.uid)); ramal(base, nombre, q);
+    if (C !== 'ducts3d') return; const n = filas().find(r => !antes.has(r.uid)); if (!n) return;
+    const usados = new Set(filas().filter(r => r.padre === base.uid && r.uid !== n.uid).map(r => r.dir)), lados = salidasLaterales(base, 1, 1), patch = lados.find(x => !usados.has(x.dir as Dir3)) ?? lados[0];
+    if (patch.dir) useStore.getState().update(C, n.uid, { ...patch, ...parcheSentido(DIRS.find(d => d.d === patch.dir)!.v) });
   };
   /** Trifurcación: del tramo salen dos ramales distintos y una tercera salida que es su continuación (3B → 3BC); el caudal se reparte a tercios y el tramo suma las tres salidas. */
   const trifurcar = (base: DuctRow | undefined) => {
@@ -62,10 +74,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
     useStore.getState().update(C, cont.uid, { bifurca: true });
-    const sal = salidasLaterales(cont, q != null ? Math.round(q / 2 * 100) / 100 : null, q);
+    if (C === 'ducts3d') { pantalon(cont.uid, 30); return; } // bifurcación en Y (pantalón) con las dos salidas a ±30° y medidas a la mitad
     for (let k = 0; k < 2; k++) {
       const P = filas(), nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1, ds = descendientes(P, cont.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
-      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont), ...sal[k] });
+      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
     }
   };
   /** Copia una rama (el tramo y todo lo que cuelga de él) como una línea principal nueva, con desplazamiento y/o espejo respecto al plano XZ (Y → −Y). Devuelve el uid de la raíz copiada. */
@@ -255,5 +267,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

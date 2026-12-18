@@ -50,6 +50,8 @@ export interface DuctRow {
   equipo: string; bloque: string;
   funcional: boolean; detalle: boolean; soportado: boolean;
   forma?: 'Circular' | 'Circular-espiro' | 'Rectangular' | 'Oval';  // tipo de conducto final
+  /** las medidas las puso el asistente a partir del caudal (misma velocidad): al cambiar el caudal se reescalan; al editarlas a mano se desactiva */
+  medAuto?: boolean;
   bifurca?: boolean;            // tramo de bifurcación: sus ramales deben sumar su caudal
   linea?: string;               // Nº de línea (denotación según diagrama, p. ej. 400ACON5564)
   codigo?: string;              // posición automática en el árbol: 1, 2A, 2B, 3A… (no editable)

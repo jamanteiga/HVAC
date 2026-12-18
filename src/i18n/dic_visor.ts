@@ -563,4 +563,5 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Tuercas {} DIN 934 ({} ud)", "Porcas {} DIN 934 ({} ud)", "Nuts {} DIN 934 ({} pcs)", "Porcas {} DIN 934 ({} un)", "너트 {} DIN 934 ({}개)"],
   ["Arandelas {} DIN 125 ({} ud)", "Arandelas {} DIN 125 ({} ud)", "Washers {} DIN 125 ({} pcs)", "Arruelas {} DIN 125 ({} un)", "와셔 {} DIN 125 ({}개)"],
   ["Remaches Ø4 ({} ud)", "Remaches Ø4 ({} ud)", "Rivets Ø4 ({} pcs)", "Rebites Ø4 ({} un)", "리벳 Ø4 ({}개)"],
+  ["Caudal del tramo (m³/h por defecto). Si las medidas las puso el asistente, se reescalan para mantener la velocidad", "Caudal do tramo (m³/h por defecto). Se as medidas as puxo o asistente, reescálanse para manter a velocidade", "Run flow rate (m³/h by default). If the sizes were set by the assistant, they are rescaled to keep the velocity", "Vazão do trecho (m³/h por padrão). Se as medidas foram definidas pelo assistente, são reescaladas para manter a velocidade", "구간 풍량(기본 m³/h). 치수가 도우미에 의해 설정된 경우 속도를 유지하도록 다시 조정됩니다"],
 ];

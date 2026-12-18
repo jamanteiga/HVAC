@@ -268,7 +268,7 @@ export function Editor3d() {
   const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
   const insertarComp = (uid: string, it: CompItem) => { const m = opsSil.insertarComp(uid, it); if (m) avisar(m); else { guardaRec(it.clave); avisar(`${it.nombre} añadido al final del tramo (L ${Math.round(it.largo)} mm)`); } return m; };
   const accionNodo = (r: DuctRow, id: string) => {
-    if (id === 'ramal') ops.ramal(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
+    if (id === 'ramal') ops.ramalAuto(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
     else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
     else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'ruta') setDlg({ uid: r.uid, k: 'ruta' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' }); else if (id === 'brida') setDlg({ uid: r.uid, k: 'comp', ini: 'bridas' }); else if (id === 'pen') setDlg({ uid: r.uid, k: 'comp', ini: 'penetraciones' });
   };
@@ -343,7 +343,7 @@ export function Editor3d() {
     nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
     vant: { f: () => apiRef.current?.anterior() }, vsig: { f: () => apiRef.current?.siguiente() }, arbol: { f: () => setArbol(a => !a) },
     deshacer: { f: deshacer }, rehacer: { f: rehacer }, copiar: { f: copiar }, pegar: { f: pegar },
-    ramal: { sel: true, f: () => sel && ops.ramal(sel) }, cont: { sel: true, f: () => sel && ops.continuacion(sel) }, bif: { sel: true, f: () => sel && ops.bifurcar(sel) }, trif: { sel: true, f: () => sel && ops.trifurcar(sel) },
+    ramal: { sel: true, f: () => sel && ops.ramalAuto(sel) }, cont: { sel: true, f: () => sel && ops.continuacion(sel) }, bif: { sel: true, f: () => sel && ops.bifurcar(sel) }, trif: { sel: true, f: () => sel && ops.trifurcar(sel) },
     repetir: { sel: true, f: () => sel && repetir(sel) }, invertir: { sel: true, f: () => sel && invertir(sel.uid) }, editar: { sel: true, f: () => setWin(w => ({ ...w, edit: true })) }, eliminar: { sel: true, f: () => sel && eliminar(sel) },
   };
   const acc = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -408,7 +408,7 @@ export function Editor3d() {
   const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
   return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 4, background: 'Canvas', color: 'CanvasText', colorScheme: 'light dark', font: '12px system-ui, "Segoe UI", sans-serif' }}>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-      {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramal(b))}
+      {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramalAuto(b))}
       {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
       {cr('bif', `Bifurcación (${ke('bif')})`, 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
       {cr('trif', `Trifurcación (${ke('trif')})`, 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
@@ -534,8 +534,8 @@ export function Editor3d() {
           ? <label style={fila}><span style={lab}>Ø y espesor</span><select data-testid="ed3-espiro" value={sel.fDiam ?? sel.eDiam ?? ''} onChange={e => setT({ fDiam: Number(e.target.value) }, esCirc)} style={{ fontSize: 12 }}>
               {!ESPIRO_DIAMETROS.includes(sel.fDiam ?? sel.eDiam ?? -1) && <option value={sel.fDiam ?? sel.eDiam ?? ''}>{`Ø${sel.fDiam ?? sel.eDiam ?? '—'} (no comercial)`}</option>}
               {ESPIRO_DIAMETROS.map(d => <option key={d} value={d}>{`Ø${d} · e=${espesorEspiro(d)} mm`}</option>)}</select></label>
-          : <Campo id="diam" etiqueta="Diámetro" valor={sel.fDiam ?? sel.eDiam} onCommit={v => setT({ fDiam: v }, esCirc)} />)
-          : <><Campo id="ancho" etiqueta="Ancho" valor={sel.fAncho ?? sel.eAncho} onCommit={v => setT({ fAncho: v }, r => !esCirc(r))} /><Campo id="alto" etiqueta="Alto" valor={sel.fAlto ?? sel.eAlto} onCommit={v => setT({ fAlto: v }, r => !esCirc(r))} /></>}
+          : <Campo id="diam" etiqueta="Diámetro" valor={sel.fDiam ?? sel.eDiam} onCommit={v => setT({ fDiam: v, medAuto: false }, esCirc)} />)
+          : <><Campo id="ancho" etiqueta="Ancho" valor={sel.fAncho ?? sel.eAncho} onCommit={v => setT({ fAncho: v, medAuto: false }, r => !esCirc(r))} /><Campo id="alto" etiqueta="Alto" valor={sel.fAlto ?? sel.eAlto} onCommit={v => setT({ fAlto: v, medAuto: false }, r => !esCirc(r))} /></>}
         {sel.forma !== 'Circular-espiro' && <label style={fila}><span style={lab}>Espesor (mm)</span><select data-testid="ed3-espesor" value={sel.espesor3d ?? 1} onChange={e => setT({ espesor3d: Number(e.target.value) }, r => r.forma !== 'Circular-espiro')} style={{ fontSize: 12 }}>{PEN_THK.map(t => <option key={t} value={t}>{t}</option>)}</select></label>}
         <label style={fila}><span style={lab}>Tipo de aire</span><select data-testid="ed3-aire" value={infoAire(sel.aire).id} onChange={e => setT({ aire: e.target.value as TipoAire })} style={{ fontSize: 12, maxWidth: 170 }}>{AIRES.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
         <label style={fila} title="Espirotubo: serie aislada (tabla 4S-1, máx. 3000 mm por tubo). Resto de conductos: 30 mm"><input type="checkbox" data-testid="ed3-aislado" checked={!!sel.aislado} onChange={e => setT({ aislado: e.target.checked })} /><span>Aislado</span></label>
@@ -543,7 +543,7 @@ export function Editor3d() {
         {flechasMal.has(sel.uid) && <div style={{ color: '#d32f2f', fontSize: 12, margin: '2px 0' }} data-testid="ed3-flecha-mal">⚠ {avisos.find(a => a.uid === sel.uid && a.tipo === 'flecha')?.texto}</div>}
         <label style={fila} title="Nomenclatura, p. ej. 100VENT5616"><span style={lab}>Nº línea</span><input key={`ln-${sel.uid}-${sel.linea ?? ''}`} data-testid="ed3-linea" defaultValue={sel.linea ?? ''} style={{ width: 130, padding: '2px 6px', fontSize: 12 }} onBlur={e => { if (e.target.value !== (sel.linea ?? '')) set({ linea: e.target.value.trim() }); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></label>
         {nom?.servicio && <Text size={100} style={{ display: 'block', opacity: 0.75 }}>{`Ø hidráulico ${nom.dh ?? '—'} · ${nombreServicio(nom.servicio)} · línea ${nom.num ?? '—'}`}</Text>}
-        <Campo id="caudal" etiqueta="Caudal" valor={sel.eCaudal} unidad="m³/h" onCommit={v => set({ eCaudal: v })} ayuda="Caudal del tramo (m³/h por defecto)" />
+        <Campo id="caudal" etiqueta="Caudal" valor={sel.eCaudal} unidad="m³/h" onCommit={v => { const t0 = lay.get(sel.uid), f = v != null && sel.eCaudal ? v / sel.eCaudal : null; set({ eCaudal: v, ...(sel.medAuto && t0 && f && f > 0 && Math.abs(f - 1) > 1e-6 ? ops.medidasEscala(t0, f) : {}) }); }} ayuda="Caudal del tramo (m³/h por defecto). Si las medidas las puso el asistente, se reescalan para mantener la velocidad" />
         {principal && <>
           <div style={{ margin: '8px 0 2px', fontSize: 12, fontWeight: 600 }}>Origen de la línea</div>
           <Campo id="x0" etiqueta="X0 (proa +)" valor={sel.x0 ?? 0} onCommit={v => set({ x0: v })} /><Campo id="y0" etiqueta="Y0 (babor +)" valor={sel.y0 ?? 0} onCommit={v => set({ y0: v })} /><Campo id="z0" etiqueta="Z0 (arriba +)" valor={sel.z0 ?? 0} onCommit={v => set({ z0: v })} />
@@ -673,7 +673,7 @@ export function Editor3d() {
       return <div data-testid="menu3d" onClick={() => setMenu(null)} onContextMenu={e => { e.preventDefault(); setMenu(null); }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
         <div ref={el => ajustaMenu(el, x, y)} style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#555' }}>Tramo {filaMenu.codigo} {filaMenu.linea}</div>{sep}
-          {item('Añadir rama', () => ops.ramal(filaMenu))}
+          {item('Añadir rama', () => ops.ramalAuto(filaMenu))}
           {item('Continuación', () => ops.continuacion(filaMenu))}
           <div onMouseEnter={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ position: 'relative' }}>
             <div data-testid="m3-cont-tipo" onClick={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Continuación con otro tipo <span>▸</span></div>
