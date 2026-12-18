@@ -81,7 +81,7 @@ export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: 
       for (let guard = 0; pos < t.long - 0.5 && guard < 200; guard++) {
         const resto = t.long - pos, room = Math.min(maxL - c.len, w > 0 ? (maxP - c.kg) / w : Infinity);
         if (room >= resto - 0.5) { c.len += resto; c.kg += resto * w; pos = t.long; break; }
-        if (room >= MINP || c.len === 0) { const r = Math.max(room - JUNTA_MM / 2, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; }
+        if (room >= MINP || c.len === 0) { const r = Math.max(room - JUNTA_MM / 2, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { const alt = t.long - MINP; if (alt - pos >= MINP) { c.len += alt - pos; c.kg += (alt - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(alt)); pos = alt; c = { len: -JUNTA_MM / 2, kg: 0 }; continue; } c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; }
         else { if (pos === 0) cortaIni.add(u); else (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(pos)); c = { len: -JUNTA_MM / 2, kg: 0 }; }
       }
       const fin = c; for (const h of hijos(u)) visita(h, fin);
