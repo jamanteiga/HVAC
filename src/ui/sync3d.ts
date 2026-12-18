@@ -1,6 +1,9 @@
 import { useStore, guardaAhora } from '../store';
 
 /** ¿Esta pestaña es el visor 3D independiente (se abre con #visor3d)? */
+/** Pestaña «Ver ficha»: #ficha=<apartado>&d=Ø&a=…&b=… abre el apartado de Componentes con las medidas del componente (no guarda nada en el proyecto) */
+export const ES_FICHA = typeof location !== 'undefined' && location.hash.startsWith('#ficha=');
+export const FICHA_PARAMS = (() => { if (!ES_FICHA) return null; const q = new URLSearchParams(location.hash.slice(1)); return { sub: q.get('ficha') ?? '', d: q.get('d') ?? '', a: q.get('a') ?? '', b: q.get('b') ?? '' }; })();
 export const ES_VISOR = typeof location !== 'undefined' && location.hash === '#visor3d';
 const NOMBRE = 'hvac-ductos3d';
 let canal: BroadcastChannel | null = null, remoto = false, ultima: unknown = null, ultSel: string | null = null;

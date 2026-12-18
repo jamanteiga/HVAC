@@ -33,6 +33,7 @@ import { Calculo3dPanel } from './Calculo3dPanel';
 import { Mas3dPanel, guardaRed3d, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
 import { aIfc, aStep, puntosDeArchivo, distARef } from '../io/stepIfc';
+import { SECCIONES, buscarSecciones } from './seccionesM6';
 import { evalExpr } from '../engine/expr';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
 import type { ClipTool } from '../engine/clip3d';
@@ -43,7 +44,7 @@ import { PaletaComp3d } from './PaletaComp3d';
 import { guardarEstructura3d } from './sync3d';
 import { comprobacionesExtra, anguloEntre, distanciaMin, planAlinear, planDistribuir, planGiroLibre, parcheProps, segsRama, type Eje3, type CampoProp } from '../engine/edicion3d';
 import { estadoFicha, itemsDeFicha, itemGenerico } from './fichas3d';
-interface PropioComp { id: string; nombre: string; kind: string; familia: string; ficha: string; copic?: string; masa?: number | null; largo: number }
+interface PropioComp { sub?: string; id: string; nombre: string; kind: string; familia: string; ficha: string; copic?: string; masa?: number | null; largo: number }
 import type { NodoFicha } from './fichas3d';
 import type { DuctRow, Dir3, TipoAire } from '../engine/types';
 
@@ -528,8 +529,13 @@ export function Editor3d() {
   const [propios, setPropios] = useState<PropioComp[]>(() => { try { return JSON.parse(localStorage.getItem('hvac.d3.propios') || '[]'); } catch { return []; } });
   const guardaPropios = (p: PropioComp[]) => { setPropios(p); try { localStorage.setItem('hvac.d3.propios', JSON.stringify(p)); } catch { /* sin almacenamiento */ } };
   const itemDe = (n: NodoFicha, largo: number): CompItem => { const pr = n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub) : undefined; return pr ? { clave: `propio:${pr.id}`, kind: pr.kind as CompItem['kind'], familia: pr.familia, nombre: pr.nombre, detalle: 'biblioteca propia', largo: pr.largo, dSal: null, ficha: pr.ficha, copic: pr.copic ?? '', masa: pr.masa ?? null, avisos: [], cierra: false } : itemGenerico(n, largo); };
-  const propioDeSel = () => { if (!sel?.comp) { avisar('Selecciona un componente colocado (damper, válvula, junta…) para guardarlo en tu biblioteca'); return; } const t = lay.get(sel.uid), nombre = (window.prompt('Nombre del componente propio', sel.comp.nombre) ?? '').trim(); if (!nombre) return; guardaPropios([...propios, { id: Date.now().toString(36), nombre, kind: sel.comp.kind, familia: sel.comp.ficha, ficha: sel.comp.ficha, copic: sel.comp.copic, masa: sel.comp.masa ?? null, largo: Math.round(t?.long ?? sel.longitud ?? 300) }]); avisar(`«${nombre}» guardado en Mis componentes`); };
+  const propioDeSel = () => { if (!sel?.comp) { avisar('Selecciona un componente colocado (damper, válvula, junta…) para guardarlo en tu biblioteca'); return; } const t = lay.get(sel.uid), nombre = (window.prompt('Nombre del componente propio', sel.comp.nombre) ?? '').trim(); if (!nombre) return; guardaPropios([...propios, { id: Date.now().toString(36), nombre, kind: sel.comp.kind, familia: sel.comp.ficha, ficha: sel.comp.ficha, sub: sel.comp.sub, copic: sel.comp.copic, masa: sel.comp.masa ?? null, largo: Math.round(t?.long ?? sel.longitud ?? 300) }]); avisar(`«${nombre}» guardado en Mis componentes`); };
   const propiosNodos: NodoFicha[] = propios.map(x => ({ sub: 'propio:' + x.id, titulo: x.nombre, num: '', top: 'propios', hijos: [], col: { t: 'generica', largo: x.largo } }));
+  /** Apartado de Componentes (módulo 6 → «7» en el menú) de un componente colocado: el guardado al insertarlo o, si falta, el que mejor coincide con su nombre */
+  const subDeComp = (r: DuctRow): string | null => { const c = r.comp; if (!c) return null; if (c.sub && SECCIONES.some(x => x.sub === c.sub)) return c.sub; const b = buscarSecciones(c.nombre).filter(x => !x.conHijos); return (b[0] ?? buscarSecciones(c.nombre.split(' ').slice(0, 2).join(' '))[0])?.sub ?? null; };
+  const verFicha = (r: DuctRow) => { const sub = subDeComp(r); if (!sub) { avisar('Este componente no tiene ficha asociada en Componentes'); return; } const q = new URLSearchParams({ ficha: sub }), t = lay.get(r.uid); const rect = r.forma === 'Rectangular' || r.forma === 'Oval';
+    const d = r.fDiam ?? r.eDiam, a = r.fAlto ?? r.eAlto ?? t?.h, b = r.fAncho ?? r.eAncho ?? t?.a; if (!rect && d != null) q.set('d', String(d)); else if (rect && a != null && b != null) { q.set('a', String(a)); q.set('b', String(b)); } else if (t?.forma === 'circ') q.set('d', String(t.d));
+    const w = window.open(`${location.href.split('#')[0]}#${q.toString()}`, '_blank'); if (!w) avisar('El navegador ha bloqueado la nueva pestaña: permite las ventanas emergentes para este sitio'); };
   const colocaFicha = (n: NodoFicha, im: { uid: string; modo: 'ini' | 'fin' | 'medio'; d: number }) => {
     const col = n.col; if (!col) return; const f = () => useStore.getState().project[C] as DuctRow[]; let uid = im.uid;
     const row0 = f().find(x => x.uid === uid); if (!row0) return;
@@ -552,7 +558,7 @@ export function Editor3d() {
     const tipo = tipoBaseDeFila(row), cat = catalogoComp(row), it = col.t === 'generica' ? itemDe(n, col.largo) : itemsDeFicha(col, cat)[0];
     if (!it) { avisar(estadoFicha(n, tipo, diamDeFila(row), cat).motivo ?? 'No existe para este tramo'); return; }
     const mot = motivoNoInsertar(f(), uid, it); if (mot) { avisar(mot); return; }
-    const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh);
+    const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh); else { const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu); if (rn?.comp && !rn.comp.sub) update(C, rn.uid, { comp: { ...rn.comp, sub: n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub)?.sub : n.sub } }); }
   };
   const aniadeAlFinal = (n: NodoFicha) => { if (!sel) { avisar('Selecciona un tramo para poner el componente al final'); return; } colocaFicha(n, { uid: sel.uid, modo: n.col?.t === 'punto' ? 'medio' : 'fin', d: n.col?.t === 'punto' ? Math.round((lay.get(sel.uid)?.long ?? 1000) / 2) : 0 }); };
   const [fant, setFant] = useState<{ x: number; y: number; txt: string; vuelve: boolean } | null>(null), origenDrag = useRef<{ x: number; y: number } | null>(null), rechazado = useRef(false);
@@ -1044,6 +1050,7 @@ export function Editor3d() {
           {item('Partir tramo…', () => setDlg({ uid: filaMenu.uid, k: 'partir' }))}
           {item('Rama: derivación en el tubo, Ø, tipo, aislamiento…', () => setDlg({ uid: filaMenu.uid, k: 'rama' }))}
           {filaMenu.linea && <>{sep}{item(`Aislar línea ${filaMenu.linea}`, () => aislaLinea(filaMenu.linea!, 'ocultar'))}{item('Atenuar el resto de líneas', () => aislaLinea(filaMenu.linea!, 'atenuar'))}{item(`Aislar sistema (${infoAire(filaMenu.aire ?? 'impulsion').nombre})`, () => aislaAire(filaMenu.aire ?? 'impulsion', 'ocultar'))}{item('Mostrar todo', verTodo)}{item(congeladas.includes(filaMenu.linea) ? `Descongelar línea ${filaMenu.linea}` : `Congelar línea ${filaMenu.linea}`, () => setCongeladas(c => (c.includes(filaMenu.linea!) ? c.filter(x => x !== filaMenu.linea) : [...c, filaMenu.linea!])))}{sep}</>}
+          {filaMenu.comp && item('Ver ficha (nueva pestaña)', () => verFicha(filaMenu))}
           {item('Separar (que no dependa de su origen)', () => { const m = opsSil.separar(filaMenu.uid); avisar(m ?? `Tramo ${filaMenu.codigo} separado: ahora es una línea independiente`); })}
           {item('Unión ductos (con el tramo seleccionado)', () => { const otro = multi.size === 2 && multi.has(filaMenu.uid) ? [...multi].find(u => u !== filaMenu.uid) : sel && sel.uid !== filaMenu.uid ? sel.uid : null; if (!otro) { avisar('Selecciona primero el otro tramo (clic), luego clic derecho en el segundo y elige «Unión ductos»'); return; } const m = opsSil.unirDuctos(otro, filaMenu.uid); avisar(m ?? 'Unión de ductos hecha: pertenecen a la misma línea y se mueven solidariamente'); })}
           {item(filaMenu.continuaDe ? 'Unir con el tramo anterior' : 'Unir con su continuación', () => unir(filaMenu.uid))}

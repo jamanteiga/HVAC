@@ -665,4 +665,7 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Exportar CSV", "Exportar CSV", "Export CSV", "Exportar CSV", "CSV 내보내기"],
   ["+ Plano", "+ Plano", "+ Plane", "+ Plano", "+ 평면"],
   ["Caja", "Caixa", "Box", "Caixa", "박스"],
+  ["Ver ficha (nueva pestaña)", "Ver ficha (nova pestana)", "View datasheet (new tab)", "Ver ficha (novo separador)", "데이터시트 보기 (새 탭)"],
+  ["Este componente no tiene ficha asociada en Componentes", "Este compoñente non ten ficha asociada en Compoñentes", "This component has no datasheet in Components", "Este componente não tem ficha associada em Componentes", "이 구성요소에는 구성요소 섹션에 데이터시트가 없습니다"],
+  ["El navegador ha bloqueado la nueva pestaña: permite las ventanas emergentes para este sitio", "O navegador bloqueou a nova pestana: permite as ventás emerxentes para este sitio", "The browser blocked the new tab: allow pop-ups for this site", "O navegador bloqueou o novo separador: permita pop-ups para este site", "브라우저가 새 탭을 차단했습니다: 이 사이트의 팝업을 허용하세요"],
 ];

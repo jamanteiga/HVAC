@@ -1,9 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { VisorTab } from './ui/VisorTab';
-import { ES_VISOR } from './ui/sync3d';
+import { ES_VISOR, FICHA_PARAMS } from './ui/sync3d';
+import { useStore } from './store';
 import { instalarTraductor } from './i18n';
 import { instalaCalcCajas } from './ui/calcCajas';
+if (FICHA_PARAMS) { const { d, a, b } = FICHA_PARAMS; useStore.setState(s => ({ project: { ...s.project, calc: { ...(s.project.calc ?? {}), 'm6.trab': { d, a, b, auto: true } } } })); document.title = 'Ficha del componente'; }
 instalarTraductor();
 instalaCalcCajas();
 createRoot(document.getElementById('root')!).render(ES_VISOR ? <VisorTab /> : <App />);
