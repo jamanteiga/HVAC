@@ -210,12 +210,17 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     }
     const subDe = (r: DuctRow) => { const tp = tipoBaseDeFila(r), e = Object.entries(BRIDAS).find(([, v]) => v.tipos.includes(tp)); return e ? e[0] : (r.forma === 'Rectangular' || r.forma === 'Oval' ? 'brRect1' : 'brCirc1'); };
     const st = useStore.getState(); let n = 0; const total = Math.max(1, cortes.reduce((a, c) => a + c.ds.length, 0) + inis.length); yield 0;
-    for (const c of cortes) for (const d of [...c.ds].sort((a, b) => b - a)) {
-      const r = filas().find(x => x.uid === c.uid)!, sub = subDe(r), antes = new Set(filas().map(x => x.uid)), m = partir(c.uid, d); if (m) return `No se pudo cortar ${r.codigo} a ${d} mm: ${m}`;
-      const nuevo = filas().find(x => !antes.has(x.uid))!, pts = r.puntos ?? [];
+    let ajustes = 0;
+    for (const c of cortes) { let cur = layout3d(filas()).get(c.uid)?.long ?? Infinity; for (const d0 of [...c.ds].sort((a, b) => b - a)) {
+      const r = filas().find(x => x.uid === c.uid); if (!r) continue; const mn = r.forma === 'Circular-espiro' ? 80 : 100;
+      // cada parte debe medir al menos el mínimo: se desplaza el corte si dejaría un trozo demasiado corto
+      let d = Math.max(mn, Math.min(d0, Math.floor(cur) - mn)); if (d !== d0) ajustes++; if (cur < 2 * mn || d < mn || d > cur - mn) { ajustes++; continue; }
+      const sub = subDe(r), antes = new Set(filas().map(x => x.uid)), m = partir(c.uid, d); if (m) return `No se pudo cortar ${r.codigo} a ${d} mm: ${m}`; cur = d;
+      const nuevo = filas().find(x => !antes.has(x.uid)); if (!nuevo) return `No se pudo cortar ${r.codigo} a ${d} mm`; const pts = r.puntos ?? [];
       st.update(C, nuevo.uid, { bridaFin: r.bridaFin, spoolAuto: r.spoolAuto, puntos: pts.filter(q => q.d > d).map(q => ({ ...q, d: q.d - d })) });
       st.update(C, c.uid, { bridaFin: sub, spoolAuto: true, puntos: pts.filter(q => q.d <= d) }); n++; yield Math.round(100 * n / total);
-    }
+    } }
+    void ajustes;
     for (const u of inis) { const r = filas().find(x => x.uid === u); if (r) { st.update(C, u, { bridaIni: subDe(r), spoolAutoIni: true }); n++; yield Math.round(100 * n / total); } }
     return { n };
   }
@@ -264,6 +269,24 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   const aislarRama = (uid: string, ubic: 'int' | 'ext' | null, modo: 'frio' | 'calor'): number => {
     const st = useStore.getState(), rs = rama(uid); for (const r of rs) st.update(C, r.uid, ubic ? { aislado: true, aisMm: riteMin(ubic, modo) } : { aislado: false, aisMm: undefined }); return rs.length;
   };
+  /** Separar: el tramo (con todo lo que cuelga de él) deja de depender de su origen y queda como línea independiente, en la misma posición. */
+  const separar = (uid: string): string | null => {
+    const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
+    if (!r.padre && !r.continuaDe) return 'El tramo ya es independiente (línea principal)';
+    useStore.getState().update(C, uid, { x0: t.p0[0], y0: t.p0[1], z0: t.p0[2], continuaDe: undefined, padre: undefined }); return null;
+  };
+  /** Unión de ductos: dos tramos pasan a ser de la misma línea (uno continúa al otro). Si ya se tocan por sus extremos solo se enlazan; si no, el segundo (que debe ser una línea independiente) se acerca al final del primero. */
+  const unirDuctos = (a: string, b: string): string | null => {
+    const D = filas(), lay = layout3d(D), ra = D.find(x => x.uid === a), rb = D.find(x => x.uid === b), ta = lay.get(a), tb = lay.get(b); if (!ra || !rb || !ta || !tb || a === b) return 'Elige dos tramos distintos';
+    const dist = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), st = useStore.getState();
+    if (rb.continuaDe === a || ra.continuaDe === b) return 'Los tramos ya están unidos';
+    if (dist(ta.p1, tb.p0) < 2 && !rb.continuaDe && !rb.padre) { st.update(C, b, { continuaDe: a }); return null; }
+    if (dist(tb.p1, ta.p0) < 2 && !ra.continuaDe && !ra.padre) { st.update(C, a, { continuaDe: b }); return null; }
+    if (rb.continuaDe || rb.padre) return 'El segundo tramo ya depende de otro: sepáralo antes («Separar») para unirlo';
+    if (raizDe(D, a)?.uid === b || descendientes(D, b).includes(a)) return 'No se puede unir un tramo con su propia rama';
+    const dot = ta.v[0] * tb.v[0] + ta.v[1] * tb.v[1] + ta.v[2] * tb.v[2]; if (dot < -0.99) return 'Los tramos van en sentidos opuestos: invierte uno antes de unirlos';
+    st.update(C, b, { continuaDe: a, x0: undefined, y0: undefined, z0: undefined }); return null;
+  };
   /** Brida en el final (o en el inicio, solo de una línea principal) del tramo; sub = null la quita. */
   const brida = (uid: string, sub: string | null, fin = true): string | null => {
     const r = filas().find(x => x.uid === uid); if (!r) return 'No existe el tramo'; if (!fin && (r.padre || r.continuaDe)) return 'Solo una línea principal tiene brida en el inicio';
@@ -288,5 +311,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

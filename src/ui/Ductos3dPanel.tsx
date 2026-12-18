@@ -31,7 +31,7 @@ export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
   /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
-  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; captura: () => string | null;
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
@@ -113,8 +113,10 @@ export function Ductos3dPanel(props: Props3d) {
     const rc = new THREE.Raycaster(); let w = 1, h = 1, hd = false;
     const medir = () => { w = Math.max(50, el.clientWidth); h = Math.max(50, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); composer?.setSize(w, h); };
     const pintar = () => {
+      { const kf = Math.tan(cam.fov * Math.PI / 360) / Math.tan(20 * Math.PI / 180); // rótulos y chinchetas de tamaño constante en pantalla aunque cambie el FOV (vistas casi ortogonales)
+        scene.traverse(o => { const sp = o as THREE.Sprite; if (sp.isSprite && sp.material.sizeAttenuation === false) { const s0 = (sp.userData.s0 ??= sp.scale.clone()) as THREE.Vector3; sp.scale.set(s0.x * kf, s0.y * kf, s0.z); } }); }
       if (rejMenor) { const dist = cam.position.distanceTo(ctl.target), pxmm = h / (2 * dist * Math.tan(cam.fov * Math.PI / 360)); rejMenor.visible = (pr.current.malla ?? 0) * pxmm >= 5; } // la malla fina solo se ve si las líneas quedan separadas
-      { const dd = cam.position.distanceTo(ctl.target); manijas.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0065))); nodos.forEach(m => m.scale.setScalar(Math.max(1, dd * 0.0055))); const ns = pr.current.nodoSel; for (const n of puntos) { const es = !!ns && ns.uid === pr.current.seleccionado && ns.uid === n.uid && ns.inicio === n.ini; n.m.material = n === nodoH ? mNodoH : es ? mNodoS : mNodo; n.m.scale.setScalar(Math.max(1, dd * 0.0032) * (n === nodoH ? 1.9 : es ? 1.7 : 1)); } } // el punto de inserción mantiene un tamaño pequeño y constante en pantalla
+      { const dd = cam.position.distanceTo(ctl.target), kdd = Math.tan(cam.fov * Math.PI / 360) / Math.tan(20 * Math.PI / 180); manijas.forEach(m => m.scale.setScalar(Math.max(1, dd * kdd * 0.0065))); nodos.forEach(m => m.scale.setScalar(Math.max(1, dd * kdd * 0.0055))); const ns = pr.current.nodoSel; for (const n of puntos) { const es = !!ns && ns.uid === pr.current.seleccionado && ns.uid === n.uid && ns.inicio === n.ini; n.m.material = n === nodoH ? mNodoH : es ? mNodoS : mNodo; n.m.scale.setScalar(Math.max(1, dd * kdd * 0.0032) * (n === nodoH ? 1.9 : es ? 1.7 : 1)); } } // el punto de inserción mantiene un tamaño pequeño y constante en pantalla
       renderer.clippingPlanes = (pr.current.planos ?? []).map(q => new THREE.Plane(new THREE.Vector3(q[0], q[1], q[2]), q[3]));
       renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear();
       if (composer && pr.current.ao && !hd) composer.render(); else renderer.render(scene, cam); renderer.clippingPlanes = [];
@@ -195,10 +197,12 @@ export function Ductos3dPanel(props: Props3d) {
             // Bridas reales (taladros, esquinas redondeadas, color del ducto), seleccionables como su tramo, en los extremos visibles del tubo (descontando codos y transiciones).
             // En una unión bridada, el tramo que continúa lleva la contrabrida en su inicio y, entre las dos caras, la junta de 3 mm en otro color.
             const JG = 1.5, un = P.uniones?.get(t.uid), ini = t.brIni ? bridaDeSub(t, t.brIni) : un ? un.caraB : null, fin = t.brFin ? bridaDeSub(t, t.brFin) : null;
-            const ponBr = (bg: BridaGeo, d: number, g = geoBrida(bg), m: THREE.Material = mat) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
+            /** Las bridas estancas se dibujan con el borde exterior a ras del ducto (los datos técnicos de la brida no cambian). */
+            const alBorde = (b0: BridaGeo): BridaGeo => { if (!b0.estanca) return b0; if (b0.forma === 'circ') { const De = t.d; return { ...b0, De, Di: Math.min(b0.Di ?? De - 40, De - 40), Db: De - 20 }; } const D = t.a, E = t.h; return { ...b0, D, E, B: Math.min(b0.B ?? D - 40, D - 40), C: Math.min(b0.C ?? E - 40, E - 40), M: D - 20, N: E - 20 }; };
+            const ponBr = (bg0: BridaGeo, d: number, g0?: THREE.BufferGeometry, m: THREE.Material = mat, grosor?: number) => { const bg = alBorde(bg0), g = g0 ?? geoBrida(bg, grosor); const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
             if (ini) ponBr(ini, trm[0] + ini.t / 2 + JG);
             if (fin) ponBr(fin, L - trm[1] - fin.t / 2 - JG);
-            if (un && !t.brIni && trm[0] < 1e-6 && (pz?.trim.get(un.a)?.[1] ?? 0) < 1e-6) ponBr(un.caraA, 0, geoBrida(un.caraA, 2 * JG), mk(0x111111));
+            if (un && !t.brIni && trm[0] < 1e-6 && (pz?.trim.get(un.a)?.[1] ?? 0) < 1e-6) ponBr(un.caraA, 0, geoBrida(alBorde(un.caraA), 2 * JG), mk(0x111111));
             for (const p of t.pts ?? []) {
               if (p.cat === 'pen') {
                 // Anillo según 8.2 (tipo 2, estanco) a partir de las medidas del ducto, con brida estanca a ≥100 mm de la estructura
@@ -316,7 +320,9 @@ export function Ductos3dPanel(props: Props3d) {
       paso();
     };
     ctl.addEventListener('end', () => { if (!enAnim) guardaVista(); });
-    const irA = (dir: THREE.Vector3) => { const d = cam.position.distanceTo(ctl.target); mover(ctl.target.clone(), ctl.target.clone().add(dir.clone().normalize().multiplyScalar(d))); };
+    /** Vistas normalizadas (planta, alzado, perfil): proyección casi ortogonal (FOV 3°), sin la deformación de perspectiva; el resto de vistas, perspectiva (FOV 40°). La imagen no salta: se compensa la distancia. */
+    const ponFov = (dir: THREE.Vector3) => { const n = dir.clone().normalize(), axial = [n.x, n.y, n.z].filter(c => Math.abs(c) > 0.02).length <= 1, f = axial ? 3 : 40; if (Math.abs(cam.fov - f) < 1e-6) return; const k = Math.tan(cam.fov * Math.PI / 360) / Math.tan(f * Math.PI / 360); const v = cam.position.clone().sub(ctl.target).multiplyScalar(k); cam.fov = f; cam.updateProjectionMatrix(); cam.position.copy(ctl.target).add(v); };
+    const irA = (dir: THREE.Vector3) => { ponFov(dir); const d = cam.position.distanceTo(ctl.target); mover(ctl.target.clone(), ctl.target.clone().add(dir.clone().normalize().multiplyScalar(d))); };
     const bbTodo = () => { const bb = new THREE.Box3(); mallas.forEach(m => bb.expandByObject(m)); return bb; };
     const fit = () => { const dir = cam.position.clone().sub(ctl.target).normalize(); if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(-0.5, -0.7, 0.5).normalize(); encuadrar(bbTodo(), dir); guardaVista(); };
     let normalAlt = false, sp = [0, 0, 0, 0, 0, 0], spSens = 1, spAnim = 0;
@@ -356,7 +362,13 @@ export function Ductos3dPanel(props: Props3d) {
     const apiObj: Api3d = { sondea: () => null, fantasma: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
-      vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = calc(bbTodo(), dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
+      vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = (ponFov(dir), calc(bbTodo(), dir)); mover(c, c.clone().add(dn.multiplyScalar(d))); },
+      zoomVentana: (x0, y0, x1, y1) => {
+        const r = renderer.domElement.getBoundingClientRect(), cx = ((x0 + x1) / 2 - r.left) / r.width * 2 - 1, cy = -(((y0 + y1) / 2 - r.top) / r.height * 2 - 1), ratio = Math.max(Math.abs(x1 - x0) / r.width, Math.abs(y1 - y0) / r.height, 0.02);
+        const dv = ctl.target.clone().sub(cam.position).normalize(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(cx, cy), cam); const hit = new THREE.Vector3();
+        if (!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(dv, ctl.target), hit)) return;
+        mover(hit, hit.clone().sub(dv.multiplyScalar(cam.position.distanceTo(ctl.target) * ratio)));
+      },
       zoomSel: () => { const bb = new THREE.Box3(), S = pr.current.seleccionados, u = pr.current.seleccionado; mallas.forEach(m => { if (m.userData.uid === u || S?.has(m.userData.uid)) bb.expandByObject(m); }); const dir = cam.position.clone().sub(ctl.target).normalize(); if (bb.isEmpty()) return fit(); const { c, d, dir: dn } = calc(bb, dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
       captura: () => { pintar(); try { return renderer.domElement.toDataURL('image/png'); } catch { return null; } },
       irA: d => irA(new THREE.Vector3(...d)),

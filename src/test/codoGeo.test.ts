@@ -55,3 +55,31 @@ describe('inserción con hueco', () => {
     expect((useStore.getState().project.ducts3d as DuctRow[]).length).toBe(2);
   });
 });
+
+describe('spoolear con resto corto', () => {
+  it('3030 mm con 1500 mm máx.: no deja trozos < 100 mm y no se queda a medias', () => {
+    for (const L of [3030, 3010, 1620, 4510]) {
+      useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: L, x0: 0, y0: 0, z0: 0 })]);
+      const ops = crearOps('ducts3d' as never, () => {}); const r = ops.spoolear({ maxL: 1500, maxP: 80 });
+      const D = useStore.getState().project.ducts3d as DuctRow[];
+      expect(typeof r === 'string' ? r : 'ok', `L=${L}`).toBe('ok'); expect(D.length, `L=${L}`).toBeGreaterThan(1);
+      expect(D.reduce((s, x) => s + (x.longitud ?? 0), 0)).toBe(L); expect(D.every(x => (x.longitud ?? 0) >= 100)).toBe(true);
+    }
+  });
+});
+
+describe('separar y unión de ductos', () => {
+  it('separar deja el tramo en su sitio como línea independiente y unir los vuelve a enlazar', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]);
+    const ops = crearOps('ducts3d' as never, () => {}); expect(ops.partir('a', 1000)).toBeNull();
+    let D = useStore.getState().project.ducts3d as DuctRow[]; const b = D.find(r => r.uid !== 'a')!;
+    expect(ops.separar(b.uid)).toBeNull(); D = useStore.getState().project.ducts3d as DuctRow[];
+    const bb = D.find(r => r.uid === b.uid)!; expect(bb.continuaDe).toBeFalsy(); expect(bb.x0).toBeCloseTo(1000, 3);
+    expect(ops.separar(b.uid)).toMatch(/ya es independiente/);
+    // al acortar A, B ya no se mueve
+    useStore.getState().update('ducts3d' as never, 'a', { longitud: 800 }); const lay = layout3d(useStore.getState().project.ducts3d as DuctRow[]); expect(lay.get(b.uid)!.p0[0]).toBeCloseTo(1000, 3);
+    expect(ops.unirDuctos('a', b.uid)).toBeNull(); D = useStore.getState().project.ducts3d as DuctRow[];
+    expect(D.find(r => r.uid === b.uid)!.continuaDe).toBe('a'); expect(layout3d(D).get(b.uid)!.p0[0]).toBeCloseTo(800, 3);
+    expect(ops.unirDuctos('a', b.uid)).toMatch(/ya están unidos/);
+  });
+});

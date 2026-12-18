@@ -623,4 +623,12 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Guardar estructura", "Gardar estrutura", "Save structure", "Guardar estrutura", "구조 저장"],
   ["Guarda la estructura de ductos en la tabla «Ductos 3D» del proyecto", "Garda a estrutura de condutos na táboa «Condutos 3D» do proxecto", "Saves the duct structure into the project's «3D Ducts» table", "Guarda a estrutura de condutas na tabela «Condutas 3D» do projeto", "덕트 구조를 프로젝트의 «3D 덕트» 표에 저장합니다"],
   ["Te", "Te", "Tee", "Té", "티"],
+  ["Configuración (.cpv)", "Configuración (.cpv)", "Settings (.cpv)", "Configuração (.cpv)", "설정 (.cpv)"],
+  ["Guardar o cargar la configuración personal del visor: barras personalizadas, atajos y paleta", "Gardar ou cargar a configuración persoal do visor: barras personalizadas, atallos e paleta", "Save or load the viewer's personal settings: custom bars, shortcuts and palette", "Guardar ou carregar a configuração pessoal do visor: barras personalizadas, atalhos e paleta", "뷰어 개인 설정 저장 또는 불러오기: 사용자 바, 단축키, 팔레트"],
+  ["Configuración personal del visor (.cpv)", "Configuración persoal do visor (.cpv)", "Viewer personal settings (.cpv)", "Configuração pessoal do visor (.cpv)", "뷰어 개인 설정 (.cpv)"],
+  ["Guardar .cpv…", "Gardar .cpv…", "Save .cpv…", "Guardar .cpv…", ".cpv 저장…"],
+  ["Zoom (T todo · V ventana · F selección)", "Zoom (T todo · V ventá · F selección)", "Zoom (T all · V window · F selection)", "Zoom (T tudo · V janela · F seleção)", "확대/축소 (T 전체 · V 창 · F 선택)"],
+  ["Zoom como en AutoCAD: T todo, V ventana, F selección", "Zoom como en AutoCAD: T todo, V ventá, F selección", "Zoom as in AutoCAD: T all, V window, F selection", "Zoom como no AutoCAD: T tudo, V janela, F seleção", "AutoCAD식 확대: T 전체, V 창, F 선택"],
+  ["Separar (que no dependa de su origen)", "Separar (que non dependa da súa orixe)", "Detach (no longer depends on its origin)", "Separar (que não dependa da sua origem)", "분리 (원점에 종속되지 않음)"],
+  ["Unión ductos (con el tramo seleccionado)", "Unión condutos (co tramo seleccionado)", "Join ducts (with the selected section)", "União de condutas (com o troço selecionado)", "덕트 결합 (선택한 구간과)"],
 ];
