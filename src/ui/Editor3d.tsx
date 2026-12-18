@@ -45,7 +45,7 @@ const guardaRec = (c: string) => { try { localStorage.setItem('hvac.d3.compRec',
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
 /** Órdenes del visor con su atajo por defecto (formato «Ctrl+Alt+Shift+tecla», tecla en minúscula) */
 /** Órdenes adicionales que solo salen en el buscador (Ctrl+K) */
-const EXTRA: [string, string, string][] = [['spools', 'Spools: lista, bridas e isométrico', ''], ['mas', 'Más: uniones, codos, producción, revisiones, vistas, exportar', ''], ['vista', 'Vista: fondo, material, explosionada…', ''], ['avisos', 'Avisos', ''], ['captura', 'Captura / animación', ''], ['historial', 'Historial', ''], ['explosion', 'Vista explosionada de spools (activar/desactivar)', ''], ['bom', 'Lista de materiales por spool', ''], ['revision', 'Revisión: colisiones, datos que faltan, informe PDF', ''], ['lote', 'Edición en lote de los tramos seleccionados', ''], ['rama', 'Rama: derivación en el tubo, Ø, tipo, aislamiento RITE', ''], ['ruta', 'Ruta automática desde el final del tramo', '']];
+const EXTRA: [string, string, string][] = [['ajuste', 'Ajustar extremos del tramo (1 / 2, + / −)', ''], ['spools', 'Spools: lista, bridas e isométrico', ''], ['mas', 'Más: uniones, codos, producción, revisiones, vistas, exportar', ''], ['vista', 'Vista: fondo, material, explosionada…', ''], ['avisos', 'Avisos', ''], ['captura', 'Captura / animación', ''], ['historial', 'Historial', ''], ['explosion', 'Vista explosionada de spools (activar/desactivar)', ''], ['bom', 'Lista de materiales por spool', ''], ['revision', 'Revisión: colisiones, datos que faltan, informe PDF', ''], ['lote', 'Edición en lote de los tramos seleccionados', ''], ['rama', 'Rama: derivación en el tubo, Ø, tipo, aislamiento RITE', ''], ['ruta', 'Ruta automática desde el final del tramo', '']];
 export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
   ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['angulo', 'Ángulo: ortogonal / libre', 'l'], ['partir', 'Partir tramo', 'x'], ['comp', 'Añadir componente al final del tramo', 'k'], ['unir', 'Unir tramos', 'u'], ['recortar', 'Recortar / extender hasta otro tramo', 'q'], ['arrastrar', 'Arrastrar tramo', 'w'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
@@ -83,15 +83,22 @@ function estiloFondoArbol(f: Fondo3d): React.CSSProperties {
   return st;
 }
 /** Ventana emergente movible (sin fondo oscuro): se arrastra por la barra de título y se cierra con Aceptar. */
+const pilaFlot: symbol[] = [];
 function Flotante({ id, titulo, x, y, ancho = 320, onClose, children, extra }: { id: string; titulo: string; x: number; y: number; ancho?: number; onClose: () => void; children: React.ReactNode; extra?: React.ReactNode }) {
-  const [pos, setPos] = useState({ x: Math.max(0, Math.min(x, window.innerWidth - ancho - 8)), y }), ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: Math.max(0, Math.min(x, window.innerWidth - ancho - 8)), y }), ref = useRef<HTMLDivElement>(null), cierra = useRef(onClose); cierra.current = onClose;
+  useEffect(() => { // Escape cierra la ventana flotante más reciente (como Aceptar)
+    const me = Symbol(id); pilaFlot.push(me);
+    const kd = (e: KeyboardEvent) => { if (e.key !== 'Escape' || pilaFlot[pilaFlot.length - 1] !== me || (e.target as HTMLElement | null)?.closest?.('[data-noesc]')) return; e.stopPropagation(); e.preventDefault(); cierra.current(); };
+    window.addEventListener('keydown', kd, true);
+    return () => { window.removeEventListener('keydown', kd, true); const i = pilaFlot.indexOf(me); if (i >= 0) pilaFlot.splice(i, 1); };
+  }, [id]);
   const arrastrar = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return; const el = e.currentTarget; el.setPointerCapture(e.pointerId); const dx = e.clientX - pos.x, dy = e.clientY - pos.y;
     const mv = (ev: PointerEvent) => setPos({ x: Math.min(Math.max(ev.clientX - dx, 0), window.innerWidth - 120), y: Math.min(Math.max(ev.clientY - dy, 0), window.innerHeight - 40) });
     const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
   };
   return <div ref={ref} data-testid={id} onPointerDown={e => e.stopPropagation()} style={{ position: 'fixed', left: pos.x, top: pos.y, width: ancho, maxHeight: `calc(100vh - ${pos.y}px - 10px)`, display: 'flex', flexDirection: 'column', zIndex: 1200, background: 'Canvas', color: 'CanvasText', border: '1px solid GrayText', borderRadius: 4, boxShadow: '0 6px 22px rgba(0,0,0,.4)', fontSize: 12 }}>
-    <div data-testid={`${id}-barra`} onPointerDown={arrastrar} title="Arrastra para mover la ventana" style={{ cursor: 'move', padding: '5px 10px', fontWeight: 700, background: 'ButtonFace', color: 'ButtonText', borderBottom: '1px solid GrayText', borderRadius: '4px 4px 0 0', userSelect: 'none' }}>{titulo}</div>
+    <div data-testid={`${id}-barra`} onPointerDown={arrastrar} title="Arrastra para mover la ventana" style={{ cursor: 'move', padding: '5px 10px', fontWeight: 700, background: 'ButtonFace', color: 'ButtonText', borderBottom: '1px solid GrayText', borderRadius: '4px 4px 0 0', userSelect: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><span>{titulo}</span><button type="button" data-testid={`${id}-x`} title="Cerrar (Esc)" onClick={onClose} style={{ border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>✕</button></div>
     <div style={{ padding: '6px 10px', overflow: 'auto', flex: 1 }}>{children}</div>
     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, padding: '6px 10px', borderTop: '1px solid GrayText' }}>{extra}<Button size="small" data-testid={`${id}-ok`} appearance="primary" onClick={onClose}>Aceptar</Button></div>
   </div>;
@@ -108,7 +115,7 @@ export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, tit
   const medidas = (): Partial<DuctRow> => !principal ? {} : { forma, ...(circF ? { fDiam: espiroF ? dmEsp : n0(dm) > 0 ? n0(dm) : 200 } : { fAncho: n0(an) > 0 ? n0(an) : 300, fAlto: n0(al) > 0 ? n0(al) : 200 }), ...(espiroF ? {} : { espesor3d: n0(esp) > 0 ? n0(esp) : 1 }) };
   const ok = () => onOk({ dir, ...(dir === dirIni ? (vIni ? { dirV: vIni } : {}) : { dirV: null }), longitud: n0(lon) > 0 ? n0(lon) : 1000, ...(principal ? { x0: n0(xyz[0]), y0: n0(xyz[1]), z0: n0(xyz[2]) } : {}), ...medidas() });
   const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-dir3d"
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-dir3d"
     onKeyDown={e => { if (e.key === 'Escape') onSaltar(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') ok(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 460, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>{titulo ?? (principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal')} {r.codigo}</Subtitle2>
@@ -166,7 +173,7 @@ export function Editor3d() {
   const tSel = selUid ? lay.get(selUid) : undefined, sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
-  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [barraFlot, setBarraFlot] = useState(false), [fichaAb, setFichaAb] = useState(false), [calcRes, setCalcRes] = useState(''), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false, bom: false, revision: false, lote: false, mas: false, calc: false, guardar: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [barraFlot, setBarraFlot] = useState(false), [pasoAj, setPasoAj] = useState({ a: '10', b: '10' }), [fichaAb, setFichaAb] = useState(false), [calcRes, setCalcRes] = useState(''), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false, bom: false, revision: false, lote: false, mas: false, calc: false, guardar: false, ajuste: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('aire'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [prog, setProg] = useState<number | null>(null), ocupadoSp = useRef(false), prevLong = useRef<Map<string, number | null> | null>(null), pendSp = useRef(new Map<string, string>()), timerSp = useRef(0);
   // Al cambiar la longitud de un tramo de una línea ya spooleada, se rehace el spooleado de esa línea (solo de ella)
@@ -332,6 +339,7 @@ export function Editor3d() {
   const creaSimetria = () => { if (!raiz) return; const pos = num(mx.pos); if (Number.isFinite(pos)) opsSil.copiarRama(raiz.uid, { plano: { eje: mx.eje, pos } }); };
   const ke = (id: string) => nombreTecla(atajos[id] ?? '');
   const ordenes: Record<string, { sel?: boolean; f: () => void }> = {
+    ajuste: { sel: true, f: () => setWin(w => ({ ...w, ajuste: true })) },
     cancelar: { f: () => { setNodoPop(null); setModo('normal'); setMenu(null); setMulti(new Set()); setRecA(null); } },
     dibujar: { f: () => setModo(m => (m === 'dibujo' ? 'normal' : 'dibujo')) }, angulo: { f: () => setAngulo(a => (a === 'orto' ? '15' : a === '15' ? '5' : a === '5' ? 'libre' : 'orto')) },
     partir: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'partir' }) }, comp: { sel: true, f: () => { if (!sel) return; setNodoPop(null); setDlg({ uid: sel.uid, k: 'comp' }); } }, unir: { sel: true, f: () => sel && unir(sel.uid) }, recortar: { f: () => setModo(m => (m === 'recortar' ? 'normal' : 'recortar')) }, arrastrar: { f: () => setModo(m => (m === 'arrastrar' ? 'normal' : 'arrastrar')) }, medir: { f: () => setModo(m => (m === 'medir' ? 'normal' : 'medir')) },
@@ -374,6 +382,27 @@ export function Editor3d() {
     // unión embridada con el tramo siguiente: junta y un juego de tornillería por taladro (tornillo, tuerca y 2 arandelas)
     for (const u of unionesMap.values()) if (u.a === r.uid) { const q = tornilleriaDe(u.caraA, 3); L.push(`Junta ${3} mm`, `Tornillos ${q.m}×${q.largo} DIN 933 (${q.n} ud)`, `Tuercas ${q.m} DIN 934 (${q.n} ud)`, `Arandelas ${q.m} DIN 125 (${2 * q.n} ud)`); }
     return L; };
+  /** Alarga (d>0) o encoge (d<0) un lado del tramo seleccionado (1 = inicio, 2 = final). Si el cambio hace que se corte con otro elemento, se deshace. */
+  const ajustaLado = (lado: 1 | 2, d: number) => {
+    if (!sel || !Number.isFinite(d) || !d) return; const f0 = useStore.getState().project[C] as DuctRow[], r = f0.find(x => x.uid === sel.uid), t = lay.get(sel.uid); if (!r || !t) return;
+    const cont = f0.find(x => x.continuaDe === r.uid), prev = r.continuaDe ? f0.find(x => x.uid === r.continuaDe) : undefined, MIN = 50, L = r.longitud ?? t.long;
+    const cambios: { uid: string; antes: Partial<DuctRow>; despues: Partial<DuctRow> }[] = [], pon = (x: DuctRow, p: Partial<DuctRow>) => { const antes: Partial<DuctRow> = {}; for (const k of Object.keys(p) as (keyof DuctRow)[]) (antes as Record<string, unknown>)[k] = x[k]; cambios.push({ uid: x.uid, antes, despues: p }); };
+    if (lado === 2) {
+      if (L + d < MIN) { avisar(`El tramo no puede quedar a menos de ${MIN} mm`); return; }
+      pon(r, { longitud: L + d });
+      if (cont) { const Lc = cont.longitud ?? lay.get(cont.uid)?.long ?? 0; if (Lc - d < MIN) { avisar(`El tramo siguiente (${cont.codigo ?? ''}) no puede quedar a menos de ${MIN} mm`); return; } pon(cont, { longitud: Lc - d }); }
+    } else {
+      if (L + d < MIN) { avisar(`El tramo no puede quedar a menos de ${MIN} mm`); return; }
+      if (prev) { const Lp = prev.longitud ?? lay.get(prev.uid)?.long ?? 0; if (Lp - d < MIN) { avisar(`El tramo anterior (${prev.codigo ?? ''}) no puede quedar a menos de ${MIN} mm`); return; } pon(r, { longitud: L + d }); pon(prev, { longitud: Lp - d }); }
+      else if (!r.padre) pon(r, { longitud: L + d, x0: Math.round((r.x0 ?? 0) - t.v[0] * d), y0: Math.round((r.y0 ?? 0) - t.v[1] * d), z0: Math.round((r.z0 ?? 0) - t.v[2] * d) });
+      else { avisar('El inicio de un ramal nace del final de su tramo padre: ajusta el padre o usa Mover'); return; }
+    }
+    const antesC = new Set(colisiones3d(f0, lay, 0).filter(c => c.libre < 0).map(c => [c.a, c.b].sort().join('|')));
+    for (const c of cambios) update(C, c.uid, c.despues);
+    const f1 = useStore.getState().project[C] as DuctRow[], nuevas = colisiones3d(f1, layout3d(f1), 0).filter(c => c.libre < 0 && !antesC.has([c.a, c.b].sort().join('|')));
+    if (nuevas.length) { for (const c of cambios) update(C, c.uid, c.antes); avisar(`No se realiza: el tramo ${lado === 1 ? 'por el lado 1' : 'por el lado 2'} cortaría con otro elemento (${nuevas[0].texto})`); return; }
+    avisar(`Lado ${lado}: ${d > 0 ? 'alargado' : 'encogido'} ${Math.abs(d)} mm · longitud ${L + d} mm`);
+  };
   const calcularTramo = (r: DuctRow) => {
     const q = r.eCaudal ?? 0, circ = esCirc(r), d = r.fDiam ?? r.eDiam ?? 0, a = r.fAncho ?? r.eAncho ?? 0, h = r.fAlto ?? r.eAlto ?? 0;
     const A = circ ? Math.PI * (d / 1000) ** 2 / 4 : (a / 1000) * (h / 1000), dh = circ ? d : a + h > 0 ? (2 * a * h) / (a + h) : 0;
@@ -415,8 +444,13 @@ export function Editor3d() {
       ...avisos.filter(a => a.uid === uid).map(a => `⚠ ${a.texto}`)];
   };
   const principalDe = (r: DuctRow) => (!r.padre && !r.continuaDe ? 'Línea principal' : r.continuaDe ? 'Continuación' : 'Ramal');
+  useEffect(() => { // Escape cierra el diálogo abierto (no bloquean el 3D, así que puede no tener el foco)
+    const kd = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const l = document.querySelectorAll('[data-testid^="dlg-"]'), el = l[l.length - 1]; if (!el || el.contains(e.target as Node)) return; e.stopPropagation(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
+    window.addEventListener('keydown', kd, true); return () => window.removeEventListener('keydown', kd, true);
+  }, []);
   const barraJsx = <>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      {tb('ajuste', 'Ajustar extremos', 'Alarga o encoge el tramo seleccionado por el lado 1 (inicio) o el 2 (final), sin chocar con otros elementos', () => setWin(w => ({ ...w, ajuste: !w.ajuste })), win.ajuste, !sel)}
       {tb('flot', barraFlot ? 'Acoplar barra' : 'Barra flotante', 'Saca la barra de herramientas a una ventana flotante que se mueve por toda la pantalla (y la vuelve a acoplar)', () => setBarraFlot(v => !v), barraFlot)}
       {tb('guardar3d', 'Guardar 3D', 'Guarda el 3D: imagen PNG, glTF, OBJ, DXF 3D o IFC', () => setWin(w => ({ ...w, guardar: !w.guardar })), win.guardar)}
       {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramalAuto(b))}
@@ -468,9 +502,10 @@ export function Editor3d() {
     </div>
   </>;
   return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 4, background: 'Canvas', color: 'CanvasText', colorScheme: 'light dark', font: '12px system-ui, "Segoe UI", sans-serif' }}>
+    <style>{'[data-testid^="dlg-"] > * { pointer-events: auto; }'}</style>
     {barraFlot ? <Flotante id="ed3-barra" titulo="Barra de herramientas (arrastra para mover)" x={80} y={140} ancho={Math.min(760, window.innerWidth - 40)} onClose={() => setBarraFlot(false)}>{barraJsx}</Flotante> : barraJsx}
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 300, overflow: 'visible', pointerEvents: 'none' }}><div data-testid="ed3-arbol-caja" style={{ pointerEvents: 'auto', width: 'fit-content', color: estiloFondoArbol(fondo).color, background: 'transparent', border: 'none', padding: '6px 10px 6px 6px', boxShadow: 'none' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 300, overflow: 'visible', pointerEvents: 'none' }}><div data-testid="ed3-arbol-caja" style={{ pointerEvents: 'auto', width: 'fit-content', zoom: 1.3, color: estiloFondoArbol(fondo).color, background: 'transparent', border: 'none', padding: '6px 10px 6px 6px', boxShadow: 'none' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
         flujo={flujo} velocidades={velocidades} uniones={unionesMap} onMedida={(a, b) => setMedidasG(o => [...o, { id: `${Date.now().toString(36)}${o.length}`, a, b, nota: '' }])} colorPor={colorPor} spoolDe={spl.spoolDe} estados={estados} parpadeo={parpadeo} inactivos={inactivos} fondo={fondo} explosion={explosion} etiquetasSpool={etqs} marcados={marcados} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} nodoSel={nodoSel} onNodoClick={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); setNodoPop({ x, y }); }} onNodoRueda={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); if (inicio) setNodoPop({ x, y }); else setRueda({ uid, x, y }); }} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l, v) => update(C, u, { dir: d, dirV: v ?? null, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /><div data-testid="msg3d" onClick={() => setAviso3('')} title={aviso3 ? 'Clic para limpiar' : ''} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 8, minHeight: 22, display: 'flex', alignItems: 'center', gap: 8, background: aviso3 ? 'rgba(30,30,30,.94)' : 'rgba(255,255,255,.88)', color: aviso3 ? '#fff' : '#334155', fontSize: 12.5, padding: '3px 10px', borderTop: '1px solid #94a3b8', cursor: aviso3 ? 'pointer' : 'default', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{aviso3 ? `ⓘ ${aviso3}` : modo === 'dibujo' ? 'Dibujo: clic para fijar el punto · Tab: siguiente campo · Intro: aplicar · Esc: cancelar' : modo === 'medir' ? 'Medir: clic en dos puntos' : modo === 'partir' ? 'Partir: clic sobre el tramo donde cortar' : modo === 'punto' ? 'Clic en un punto del modelo' : sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''} seleccionado · Intro: editar · Supr: eliminar · clic derecho: más órdenes` : 'Listo · clic en un tramo para seleccionarlo · Ctrl+K: buscar orden'}</div></div>
@@ -572,6 +607,18 @@ export function Editor3d() {
         <Button size="small" data-testid="g3-png" onClick={() => { const img = apiRef.current?.captura() ?? null; if (!img) { avisar('No se pudo capturar la vista'); return; } void descarga(img, `visor3d_${new Date().toISOString().slice(0, 10)}.png`); avisar('Imagen del 3D guardada'); }}>Imagen PNG</Button>
         {[['gltf', 'glTF'], ['obj', 'OBJ'], ['dxf', 'DXF 3D'], ['ifc', 'IFC 4']].map(([k, t]) => <Button key={k} size="small" data-testid={`g3-${k}`} onClick={() => { guardaRed3d(k, D, lay, String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), (u, n) => { void descarga(u, n); }); avisar(`Modelo 3D guardado en ${t}`); }}>{t}</Button>)}
       </div></Flotante>}
+    {win.ajuste && <Flotante id="ed3-ajuste" titulo={`Ajustar extremos${sel ? ` · tramo ${sel.codigo ?? ''} (${Math.round(sel.longitud ?? 0)} mm)` : ''}`} x={Math.max(10, window.innerWidth / 2 - 190)} y={window.innerHeight - 230} ancho={380} onClose={() => setWin(w => ({ ...w, ajuste: false }))}>
+      {!sel ? <Text size={200}>Selecciona un tramo en el visor.</Text> : <>
+        <div style={{ opacity: 0.75, marginBottom: 6 }}>Lado 1 = inicio · Lado 2 = final. La cifra son los mm que se alargan (+) o se encogen (−) por pulsación. Si choca con otro elemento, no se realiza.</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+          {([['a', 1], ['b', 2]] as const).map(([k, lado]) => <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <b style={{ width: 16 }}>{lado}</b>
+            <Button size="small" data-testid={`aj-${lado}-menos`} title={`Encoger por el lado ${lado}`} onClick={() => ajustaLado(lado, -num(pasoAj[k]))}>−</Button>
+            <Button size="small" data-testid={`aj-${lado}-mas`} title={`Alargar por el lado ${lado}`} onClick={() => ajustaLado(lado, num(pasoAj[k]))}>+</Button>
+            <input data-testid={`aj-${lado}-caja`} inputMode="decimal" value={pasoAj[k]} onChange={e => setPasoAj(o => ({ ...o, [k]: e.target.value }))} onKeyDown={e => e.stopPropagation()} style={{ width: 64, padding: '3px 6px', fontSize: 13 }} /><span>mm</span>
+          </div>)}
+        </div></>}
+    </Flotante>}
     {win.vista && <Flotante id="ed3-vista" titulo="Vista" x={window.innerWidth - 350} y={90} ancho={300} onClose={() => setWin(w => ({ ...w, vista: false }))}>
       <label style={fila}><input type="checkbox" data-testid="ed3-vermalla" checked={verMalla} onChange={e => setVerMalla(e.target.checked)} /><span>Malla plano XY (mm)</span><input data-testid="ed3-malla" value={malla} onChange={e => setMalla(e.target.value)} style={{ width: 62, fontSize: 12 }} title="Paso de la malla del plano XY" /></label>
       <label style={fila}><span style={lab}>Color por</span><select data-testid="ed3-colorpor" value={colorPor} onChange={e => setColorPor(e.target.value as ColorPor)} style={{ fontSize: 12 }}>{([['ninguno', 'Ninguno'], ['aire', 'Tipo de aire'], ['diam', 'Diámetro'], ['linea', 'Línea'], ['espesor', 'Espesor'], ['spool', 'Spool']] as [ColorPor, string][]).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
@@ -677,9 +724,9 @@ export function Editor3d() {
       extra={<Button size="small" data-testid="ed3-atajos-reset" onClick={() => guardaAtajos({ ...ATAJOS0 })}>Restablecer todos</Button>}>
       <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Pulsa el atajo de una orden y luego la nueva combinación (Esc cancela, Supr lo deja sin atajo).</Text>
       {msgAtajo && <div data-testid="ed3-atajos-msg" style={{ color: '#d32f2f', fontSize: 12, marginBottom: 4 }}>{msgAtajo}</div>}
-      <div style={{ maxHeight: 360, overflow: 'auto' }}>{ORDENES.map(([id, nombre, def]) => <div key={id} style={{ ...fila, justifyContent: 'space-between' }}>
+      <div style={{ maxHeight: 360, overflow: 'auto' }}>{[...ORDENES].sort((p, q) => p[1].localeCompare(q[1], 'es', { sensitivity: 'base' })).map(([id, nombre, def]) => <div key={id} style={{ ...fila, justifyContent: 'space-between' }}>
         <span>{nombre}</span>
-        <span><Button size="small" data-testid={`ed3-atajo-${id}`} appearance={captura === id ? 'primary' : 'secondary'} style={{ minWidth: 110 }} title="Cambiar atajo" onClick={() => { setMsgAtajo(''); setCaptura(id); }}
+        <span><Button size="small" data-noesc="1" data-testid={`ed3-atajo-${id}`} appearance={captura === id ? 'primary' : 'secondary'} style={{ minWidth: 110 }} title="Cambiar atajo" onClick={() => { setMsgAtajo(''); setCaptura(id); }}
           onKeyDown={e => { if (captura !== id) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { setCaptura(null); return; } if (e.key === 'Delete') { guardaAtajos({ ...atajos, [id]: '' }); setCaptura(null); return; }
             const k = teclaDe(e.nativeEvent); if (!k) return; const otro = ORDENES.find(([o]) => o !== id && atajos[o] === k); if (otro) { setMsgAtajo(`«${nombreTecla(k)}» ya se usa en «${otro[1]}». Quítalo allí primero.`); return; } guardaAtajos({ ...atajos, [id]: k }); setCaptura(null); }}
           onBlur={() => setCaptura(c => (c === id ? null : c))}>{captura === id ? 'Pulsa una tecla…' : nombreTecla(atajos[id])}</Button>
@@ -758,8 +805,8 @@ export function Editor3d() {
     {dlg && (() => {
       const r = D.find(x => x.uid === dlg.uid); if (!r) return null; const cerrar = () => setDlg(null);
       if (dlg.k === 'editar') return <DuctDialog r={r} modo="editar" todos={D} onClose={cerrar} onSave={patch => { const { padre, ...resto } = patch; void padre; update(C, r.uid, resto); cerrar(); }} />;
-      if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} angIni={dlg.d} onClose={cerrar}
-        onOk={(a, h) => { const m = dlg.k === 'codo' ? opsSil.codo(r.uid, a, h) : opsSil.derivar(r.uid, tp!, h); avisar(m ?? (dlg.k === 'codo' ? `Codo de ${a}° añadido` : 'Derivación añadida')); cerrar(); }} />; }
+      if (dlg.k === 'codo' || dlg.k === 'deriv') { const v = lay.get(r.uid)?.v ?? [1, 0, 0], tp = dlg.t; return <GiroDialog key={`${r.uid}|${dlg.k}|${tp}`} titulo={dlg.k === 'codo' ? `Codo al final del tramo ${r.codigo ?? ''}` : `Derivación ${tp === 'cono' ? 'cónica' : `a ${tp}°`} en el final del tramo ${r.codigo ?? ''}`} v={v} angulos={dlg.k === 'codo' ? [15, 30, 45, 60, 90] : null} angFijo={tp === '45' ? 45 : 90} angIni={dlg.d} onClose={cerrar} deriv={dlg.k === 'deriv' ? { rect: r.forma === 'Rectangular' || r.forma === 'Oval', long: lay.get(r.uid)?.long ?? r.longitud ?? 0 } : undefined}
+        onOk={(a, h, ex) => { const m = dlg.k === 'codo' ? opsSil.codo(r.uid, a, h) : ex?.d && Number.isFinite(ex.d) ? opsSil.derivarEn(r.uid, ex.d, tp!, h, ex.pieza) : opsSil.derivar(r.uid, tp!, h, ex?.pieza); avisar(m ?? (dlg.k === 'codo' ? `Codo de ${a}° añadido` : 'Derivación añadida')); cerrar(); }} />; }
       if (dlg.k === 'rama') return <RamaDialog key={r.uid} r={r} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} onClose={cerrar} ops={opsSil} avisar={avisar} />;
       if (dlg.k === 'ruta') return <RutaDialog key={r.uid} r={r} D={D} lay={lay} onClose={cerrar} onOk={(legs0, ch) => { const legs = ch > 0 ? chaflan45(legs0, ch) : legs0; const m = opsSil.ruta(r.uid, legs); avisar(m ?? `Ruta añadida (${legs.length} tramos)`); cerrar(); }} />;
       if (dlg.k === 'trans') { const circ = r.forma !== 'Rectangular' && r.forma !== 'Oval'; return <TransDialog codigo={r.codigo ?? ''} deCirc={circ} onClose={cerrar} onOk={dim => { const it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: circ ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: dim.l && dim.l > 0 ? dim.l : 200, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false }; const m = opsSil.insertarComp(r.uid, it, dim.d ? { forma: 'Circular', fDiam: dim.d, eDiam: dim.d, fAncho: null, fAlto: null } : { forma: 'Rectangular', fAncho: dim.a, fAlto: dim.h, eAncho: dim.a, eAlto: dim.h, fDiam: null, eDiam: null }); avisar(m ?? 'Transición añadida'); cerrar(); }} />; }
@@ -784,17 +831,20 @@ export function Editor3d() {
 }
 
 /** Giro respecto al tramo de partida (codo o derivación): solo las orientaciones de proa, popa, babor, estribor, arriba y abajo que valen desde su sentido. */
-function GiroDialog({ titulo, v, angulos, angFijo, angIni, onOk, onClose }: { titulo: string; angIni?: number; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3) => void; onClose: () => void }) {
+function GiroDialog({ titulo, v, angulos, angFijo, angIni, onOk, onClose, deriv }: { titulo: string; angIni?: number; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3, extra?: { d?: number; pieza?: DuctRow['derivTipo'] }) => void; onClose: () => void; /** derivación: dónde sale y, si es rectangular, con qué pieza */ deriv?: { rect: boolean; long: number } }) {
+  const [donde, setDonde] = useState<'fin' | 'dist'>('fin'), [dist, setDist] = useState(String(Math.round((deriv?.long ?? 1000) / 2))), [pieza, setPieza] = useState<NonNullable<DuctRow['derivTipo']>>('zapato');
   const ejes = useMemo(() => ejesGiro(v), [v]), [ang, setAng] = useState(angulos ? (angIni && [15, 30, 45, 60, 90].includes(angIni) ? angIni : 90) : angFijo), [h, setH] = useState<Dir3>(() => (ejes.find(e => e.d === '-Y') ?? ejes[0]).d), a = angulos ? ang : angFijo;
   const chip = (on: boolean): React.CSSProperties => ({ padding: '4px 12px', borderRadius: 14, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 13 });
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(a, h); }}>
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(a, h); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 420, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>{titulo}</div>
       <div data-testid="giro-parte" style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>El tramo va hacia {textoSentido(v)}</div>
       {angulos && <><div style={{ fontSize: 12, color: '#666' }}>Ángulo</div><div style={{ display: 'flex', gap: 6, margin: '4px 0 10px' }}>{angulos.map(x => <span key={x} data-testid={`giro-ang-${x}`} style={chip(ang === x)} onClick={() => setAng(x)}>{x}°</span>)}</div></>}
       <div style={{ fontSize: 12, color: '#666' }}>Sale / gira hacia</div><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 10px' }}>{ejes.map(e => <span key={e.d} data-testid={`giro-hacia-${e.d}`} style={chip(h === e.d)} onClick={() => setH(e.d)}>{e.nombre}</span>)}</div>
+      {deriv && <><div style={{ fontSize: 12, color: '#666' }}>Posición de la derivación</div><div style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '4px 0 10px' }}><span data-testid="giro-pos-fin" style={chip(donde === 'fin')} onClick={() => setDonde('fin')}>En el final</span><span data-testid="giro-pos-dist" style={chip(donde === 'dist')} onClick={() => setDonde('dist')}>En el tubo, a</span>{donde === 'dist' && <><input data-testid="giro-dist" value={dist} onChange={e => setDist(e.target.value)} onKeyDown={e => e.stopPropagation()} style={{ width: 70, padding: '3px 6px' }} /><span>mm del inicio (de {Math.round(deriv.long)})</span></>}</div>
+        {deriv.rect && <><div style={{ fontSize: 12, color: '#666' }}>Pieza de la derivación (conducto rectangular)</div><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 10px' }}>{([['zapato', 'Zapato'], ['tRadio', 'T con radio'], ['pantalon', 'Pantalón'], ['cruce', 'Cruce']] as const).map(([k, t]) => <span key={k} data-testid={`giro-pieza-${k}`} style={chip(pieza === k)} onClick={() => setPieza(k)}>{t}</span>)}</div></>}</>}
       <div data-testid="giro-res" style={{ fontSize: 12, margin: '0 0 12px' }}>Resultado: {textoGiro(v, a, h)}</div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="giro-ok" appearance="primary" onClick={() => onOk(a, h)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="giro-ok" appearance="primary" onClick={() => onOk(a, h, deriv ? { d: donde === 'dist' ? Number(dist.replace(',', '.')) : undefined, pieza: deriv.rect ? pieza : undefined } : undefined)}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div></div>;
 }
 /** Transición entre circular y rectangular: medidas de salida. */
@@ -807,7 +857,7 @@ function RamaDialog({ r, long, onClose, ops, avisar }: { r: DuctRow; long: numbe
   const [ubic, setUbic] = useState<'int' | 'ext'>('int'), [modo, setModo] = useState<'frio' | 'calor'>('frio');
   const inp: React.CSSProperties = { width: 80, padding: '3px 6px', fontSize: 13 }, sec: React.CSSProperties = { fontWeight: 700, margin: '10px 0 4px' }, N = (x: string) => Number(x.replace(',', '.'));
   const fin = (m: string | null | undefined, ok: string) => { avisar(m ?? ok); if (!m) onClose(); };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-rama3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-rama3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 8, padding: '14px 16px', width: 520, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)', fontSize: 13 }}>
       <div style={{ fontWeight: 700 }}>Rama del tramo {r.codigo} (se aplica al tramo y a todo lo que cuelga de él)</div>
       <div style={sec}>Derivación en mitad del tubo</div>
@@ -839,7 +889,7 @@ function RutaDialog({ r, D, lay, onOk, onClose }: { r: DuctRow; D: DuctRow[]; la
   const elegir = (k: string) => { setNodo(k); const o = nodos.find(x => x.k === k); if (o) { setDp(String(Math.round(o.p[0] - t.p1[0]))); setDb(String(Math.round(o.p[1] - t.p1[1]))); setDa(String(Math.round(o.p[2] - t.p1[2]))); setSel(0); } };
   const rutas = useMemo(() => rutasOrtogonales(t.p1 as [number, number, number], t.v as [number, number, number], [n(dp), n(db), n(da)], { minLeg: n(min), desvio: n(des) > 0 ? n(des) : 1000, otros: [...lay.values()].filter(x => x.uid !== r.uid && Math.hypot(x.p0[0] - t.p1[0], x.p0[1] - t.p1[1], x.p0[2] - t.p1[2]) > 1 && Math.hypot(x.p1[0] - t.p1[0], x.p1[1] - t.p1[1], x.p1[2] - t.p1[2]) > 1), radio: d0 / 2 }), [dp, db, da, des, min, lay, r.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const inp: React.CSSProperties = { width: 80, padding: '3px 6px', fontSize: 13 }, ruta = rutas[Math.min(sel, rutas.length - 1)];
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-ruta3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-ruta3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 8, padding: '14px 16px', width: 520, boxShadow: '0 8px 30px rgba(0,0,0,.4)', fontSize: 13 }}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Ruta automática desde el final del tramo {r.codigo} · va hacia {textoSentido(t.v)}</div>
       <div style={{ marginBottom: 6 }}>Ir al nodo: <select data-testid="ruta-nodo" value={nodo} onChange={e => elegir(e.target.value)} style={{ fontSize: 13, maxWidth: 260 }}><option value="">(escribir el desplazamiento)</option>{nodos.map(o => <option key={o.k} value={o.k}>{o.nombre}</option>)}</select></div>
@@ -858,7 +908,7 @@ function RutaDialog({ r, D, lay, onOk, onClose }: { r: DuctRow; D: DuctRow[]; la
 function TransDialog({ codigo, deCirc, onOk, onClose }: { codigo: string; deCirc: boolean; onOk: (d: { d?: number; a?: number; h?: number; l?: number }) => void; onClose: () => void }) {
   const [lg, setLg] = useState('200'), [d, setD] = useState('200'), [a, setA] = useState('400'), [h, setH] = useState('300'), ok = deCirc ? Number(a) > 0 && Number(h) > 0 : Number(d) > 0, inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
   const acepta = () => { if (ok) onOk(deCirc ? { a: Number(a), h: Number(h), l: Number(lg) } : { d: Number(d), l: Number(lg) }); };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-trans3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') acepta(); }}>
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-trans3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') acepta(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 380, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Transición {deCirc ? 'circular → rectangular' : 'rectangular → circular'} · tramo {codigo}</div>
       <div style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>Sección de salida:{deCirc ? <><input data-testid="trans-a" autoFocus style={inp} value={a} onChange={e => setA(e.target.value)} onFocus={e => e.currentTarget.select()} />×<input data-testid="trans-h" style={inp} value={h} onChange={e => setH(e.target.value)} onFocus={e => e.currentTarget.select()} />mm (ancho × alto)</> : <>Ø<input data-testid="trans-d" autoFocus style={inp} value={d} onChange={e => setD(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</>}</div>
@@ -874,7 +924,7 @@ function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto
   const puedeUnir = izq === null || der === null, ladoOk = lado === 'izq' ? izq === null : der === null, rad: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, margin: '5px 0', fontSize: 13 }, grupo: React.CSSProperties = { border: '1px solid #bbb', borderRadius: 4, padding: '4px 10px 8px', position: 'relative', flex: 1 }, tit: React.CSSProperties = { position: 'absolute', top: -9, left: 8, background: 'Canvas', padding: '0 4px', fontSize: 12 };
   const ponA = (t: string) => { setA(t); const n = num(t); if (Number.isFinite(n)) setB(f2(long - n)); }, ponB = (t: string) => { setB(t); const n = num(t); if (Number.isFinite(n)) setA(f2(long - n)); };
   const acepta = () => { if (acc === 'dividir') { if (okD) onDividir(Math.round(da * 100) / 100); } else if (ladoOk) onUnir(lado); };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="dlg-partir3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') acepta(); }}>
+  return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-partir3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') acepta(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 520, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>Tramo {codigo}: dividir o unir</Subtitle2>
       <div style={{ display: 'flex', gap: 14, margin: '14px 0 12px' }}>
@@ -905,7 +955,7 @@ function MoverDialog({ r, todos, onMover, onClose }: { r: DuctRow; todos: DuctRo
   const prohibidos = new Set([r.uid, ...descendientes(todos, r.uid)]), cand = todos.filter(x => !prohibidos.has(x.uid));
   const [dest, setDest] = useState(cand[0]?.uid ?? ''), [modo, setModo] = useState<ModoMover>(cand.length ? 'dentro' : 'principal');
   const MODOS: [ModoMover, string][] = [['dentro', 'Como ramal de…'], ['continuacion', 'Como continuación de…'], ['antes', 'Justo antes de…'], ['despues', 'Justo después de…'], ['principal', 'Como línea principal']];
-  return <div data-testid="dlg-mover3d" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+  return <div data-testid="dlg-mover3d" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
     <div onClick={e => e.stopPropagation()} style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 400, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>Mover tramo {r.codigo} {r.linea}</Subtitle2>
       <div style={{ display: 'grid', gap: 4, margin: '10px 0' }}>{MODOS.map(([m, t]) => <label key={m} style={{ fontSize: 13 }}><input type="radio" name="mv3" data-testid={`mv3-${m}`} checked={modo === m} disabled={m !== 'principal' && !cand.length} onChange={() => setModo(m)} /> {t}</label>)}</div>

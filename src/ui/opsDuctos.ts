@@ -181,7 +181,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   /** Spooleado paso a paso: cada brida insertada cede el control con el porcentaje de avance (para la barra de progreso). */
   function* spoolearGen(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number } | string, void> {
     if (!scope) quitaSpoolAuto(); // al volver a spoolear se rehace todo: se deshace el spooleado anterior y se calcula con los límites actuales
-    const D0 = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
+    const D0 = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!D0.length) return 'No hay tramos activos: marca la casilla de «línea activa» en el árbol'; if (!res.cortes) return !lim.maxL && !lim.maxP ? 'Long. máx. y Peso máx. están a 0 (sin límite): escribe un límite en la ventana Spools' : `Ningún spool supera los límites (Long. máx. ${lim.maxL || '—'} mm · Peso máx. ${lim.maxP || '—'} kg)`;
     const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
     for (const r of D0) {
       const parts = [r.uid]; for (let k = 2; res.lay2.has(`${r.uid}#${k}`); k++) parts.push(`${r.uid}#${k}`);
@@ -201,12 +201,12 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   }
   const spoolear = (lim: LimitesSpool): { n: number } | string => { const g = spoolearGen(lim); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
   /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia el sentido de proa/popa/babor/estribor/arriba/abajo que se elija. */
-  const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
+  const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3, pieza?: DuctRow['derivTipo']): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
     const nv = giraHacia(t.v, tipo === '45' ? 45 : 90, hacia); if (!nv) return 'Ese sentido va en la misma línea del tramo';
     const antes = new Set(D.map(x => x.uid)); ramal(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la derivación';
     const nombre = tipo === '45' ? 'Derivación 45°' : tipo === '90' ? 'Derivación 90°' : 'Derivación cónica';
-    useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
+    useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, ...(pieza ? { derivTipo: pieza } : {}), elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
   };
   /** Rehace el spooleado de la línea (árbol) del tramo: quita las bridas que puso el spooleado automático y vuelve a spoolear solo esa línea. Devuelve nº de bridas o el motivo. */
   const respoolLinea = (uid: string, lim: LimitesSpool): { n: number } | string => {
@@ -214,12 +214,12 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const dentro = () => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)]);
     quitaSpoolAuto(dentro);
     const g = spoolearGen(lim, dentro()); let r = g.next(); while (!r.done) r = g.next(); const v = r.value;
-    return typeof v === 'string' && v === 'Ningún spool supera los límites' ? { n: 0 } : v;
+    return typeof v === 'string' && v.startsWith('Ningún spool supera los límites') ? { n: 0 } : v;
   };
   /** Derivación en mitad de un tubo: parte el tramo a d mm del inicio y sale una derivación (45°, 90° o cónica) en el punto de corte. */
-  const derivarEn = (uid: string, d: number, tipo: '45' | '90' | 'cono', hacia: Dir3): string | null => {
+  const derivarEn = (uid: string, d: number, tipo: '45' | '90' | 'cono', hacia: Dir3, pieza?: DuctRow['derivTipo']): string | null => {
     const antes = filas().find(x => x.uid === uid); if (!antes) return 'No existe el tramo';
-    const m = partir(uid, d); if (m) return m; return derivar(uid, tipo, hacia);
+    const m = partir(uid, d); if (m) return m; return derivar(uid, tipo, hacia, pieza);
   };
   /** Ramas: la fila y todo lo que cuelga de ella (sin componentes de ficha). */
   const rama = (uid: string) => { const D = filas(); return [uid, ...descendientes(D, uid)].map(u => D.find(r => r.uid === u)!).filter(r => r && !r.comp); };

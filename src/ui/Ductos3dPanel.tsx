@@ -19,7 +19,7 @@ import { ViewCube } from './ViewCube';
 import type { Tramo3d } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 
-const COL = { normal: 0x8fb4d9, sel: 0xf59e0b, hijo: 0x5b8fc4 };
+const COL = { normal: 0x8fb4d9, sel: 0xd946ef, hijo: 0x5b8fc4 };
 /** Color de cada componente de ficha (apartado Componentes) */ const COLCOMP: Record<string, number> = { damper: 0xd97706, valvula: 0xdc2626, junta: 0x7c3aed, juntaFlex: 0x7c3aed, acoplamiento: 0x0f766e, reduccion: 0x0891b2, transicion: 0x0891b2, tapon: 0x4b5563 };
 const rotulo = (t: string, color: string, px = 64) => {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d')!;
@@ -151,7 +151,7 @@ export function Ductos3dPanel(props: Props3d) {
         rejMenor = mk(menor, 0xe1e6ea); mk(mayor, 0xb0bec5); mk(eje, 0x78909c);
       }
       // Colores por categoría
-      const cp = P.colorPor ?? 'ninguno', clave = (t: Tramo3d) => (cp === 'diam' ? `Ø${Math.round(tam(t))}` : cp === 'linea' ? (t.linea || '(sin línea)') : cp === 'espesor' ? `e=${t.pared} mm` : cp === 'aire' ? t.aire : cp === 'spool' ? (P.spoolDe?.get(t.uid) ?? 'Accesorio') : '');
+      const cp = (P.colorPor ?? 'ninguno') === 'ninguno' ? 'aire' : P.colorPor!, clave = (t: Tramo3d) => (cp === 'diam' ? `Ø${Math.round(tam(t))}` : cp === 'linea' ? (t.linea || '(sin línea)') : cp === 'espesor' ? `e=${t.pared} mm` : cp === 'aire' ? t.aire : cp === 'spool' ? (P.spoolDe?.get(t.uid) ?? 'Accesorio') : '');
       const cats = cp === 'diam' || cp === 'linea' || cp === 'espesor' || cp === 'spool' ? [...new Set(tr.map(clave))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) : [], colCat = new Map(cats.map((c, i) => [c, PALETA[i % PALETA.length]]));
       setLey(cats.map(c => [c, hex(colCat.get(c)!)]));
       const pasa = (t: Tramo3d) => (!f?.linea || t.linea === f.linea) && (!f?.aire || t.aire === f.aire);
@@ -375,7 +375,7 @@ export function Ductos3dPanel(props: Props3d) {
           if (sp.every(x => x === 0)) { spAnim = 0; guardaVista(); return; }
           const off = cam.position.clone().sub(ctl.target), dist = off.length(), k = spSens, Z = new THREE.Vector3(0, 0, 1);
           // giro: torsión (rz) → acimut alrededor de Z; inclinación adelante/atrás (rx) → elevación
-          const az = -sp[5] * 1.6 * k * dt - sp[4] * 1.6 * k * dt; if (az) off.applyAxisAngle(Z, az);
+          const az = sp[5] * 1.6 * k * dt + sp[4] * 1.6 * k * dt; if (az) off.applyAxisAngle(Z, az);
           const el = sp[3] * 1.6 * k * dt; if (el) { const ax = new THREE.Vector3().crossVectors(Z, off).normalize(), pol = Math.acos(Math.max(-1, Math.min(1, off.clone().normalize().z))), np = Math.max(0.03, Math.min(Math.PI - 0.03, pol - el)); off.applyAxisAngle(ax, pol - np); }
           // traslación: derecha/izquierda y arriba/abajo desplazan; adelante/atrás acerca o aleja
           cam.updateMatrixWorld(); const dr = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), mv = dr.multiplyScalar(sp[0]).add(up.multiplyScalar(-sp[2])).multiplyScalar(dist * 0.9 * k * dt);
@@ -578,9 +578,9 @@ export function Ductos3dPanel(props: Props3d) {
         <b>{ent.tipo === 'ext' ? 'Tramo' : 'Nuevo ramal'}</b>{campo('long', 'Longitud', 'mm', entLong)}{campo('az', 'Acimut', '°')}{campo('el', 'Elevación', '°')}
         <span style={{ color: '#555' }} title="Acimut: 0° = proa (+X), 90° = babor (+Y). Elevación: +90° = arriba (+Z)">Tab: siguiente · Intro: aplicar · Esc: cancelar</span></div>;
     })()}
-    <div data-testid="leyenda-aire" style={{ position: 'absolute', ...(leyPos ? { left: leyPos.x, top: leyPos.y } : { bottom: 8, right: 8 }), background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '6px 10px', fontSize: 14.3, color: '#000', cursor: 'move', touchAction: 'none', userSelect: 'none', maxHeight: '75%', overflow: 'hidden', zIndex: 5 }} title="Arrastra para mover la leyenda" onPointerDown={e => { const el = e.currentTarget, r = el.getBoundingClientRect(), pr = el.parentElement!.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; el.setPointerCapture(e.pointerId); const mv = (ev: PointerEvent) => setLeyPos({ x: Math.max(0, Math.min(pr.width - 40, ev.clientX - pr.left - dx)), y: Math.max(0, Math.min(pr.height - 30, ev.clientY - pr.top - dy)) }); const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); }}>
+    <div data-testid="leyenda-aire" style={{ position: 'absolute', ...(leyPos ? { left: leyPos.x, top: leyPos.y } : { bottom: 34, right: 8 }), background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '6px 10px', fontSize: 14.3, color: '#000', cursor: 'move', touchAction: 'none', userSelect: 'none', maxHeight: '75%', overflow: 'hidden', zIndex: 5 }} title="Arrastra para mover la leyenda" onPointerDown={e => { const el = e.currentTarget, r = el.getBoundingClientRect(), pr = el.parentElement!.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; el.setPointerCapture(e.pointerId); const mv = (ev: PointerEvent) => setLeyPos({ x: Math.max(0, Math.min(pr.width - 40, ev.clientX - pr.left - dx)), y: Math.max(0, Math.min(pr.height - 30, ev.clientY - pr.top - dy)) }); const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Sentido del aire</div>
-      {AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 10, background: hex(a.color), display: 'inline-block', borderRadius: 2 }} /><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 10, background: hex(COL.sel), display: 'inline-block', borderRadius: 2 }} />Tramo seleccionado</div>{AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 10, background: hex(a.color), display: 'inline-block', borderRadius: 2 }} /><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
       {props.estados && props.estados.size > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Comprobación (ØDh / velocidad)</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#e53935', display: 'inline-block' }} />Rojo parpadeante: no cumple</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#9cc8f0', display: 'inline-block' }} />Azul: de acuerdo a Cliente</div></>}

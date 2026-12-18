@@ -257,7 +257,7 @@ describe('Spoolear repetido en una red con ramales y bifurcaciones', () => {
     ops.spoolear({ maxL: 1500, maxP: 80 }); const n1 = S().length;
     ops.spoolear({ maxL: 800, maxP: 40 }); ops.spoolear({ maxL: 3000, maxP: 0 }); ops.spoolear({ maxL: 1500, maxP: 80 });
     expect(S().length).toBe(n1); expect(tot()).toBeCloseTo(L0, 0);
-    expect(ops.spoolear({ maxL: 1e9, maxP: 0 })).toBe('Ningún spool supera los límites'); expect(S().length).toBe(n0);
+    expect(ops.spoolear({ maxL: 1e9, maxP: 0 })).toMatch(/^Ningún spool supera los límites/); expect(S().length).toBe(n0);
   });
 });
 
@@ -268,5 +268,16 @@ describe('codo solicitado', () => {
     expect(ops.codo('a', 90, '+Y')).toBeNull();
     const D = useStore.getState().project.ducts3d as DuctRow[], n = D.find(x => x.continuaDe === 'a')!;
     expect(D.length).toBe(2); expect(n.longitud).toBeLessThan(400); expect(n.elemento).toBe('Codo 90°');
+  });
+});
+
+describe('spoolear un ducto rectangular largo', () => {
+  it('5000 mm con límites por defecto inserta bridas', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 5000, x0: 0, y0: 0, z0: 0, forma: 'Rectangular', fAncho: 300, fAlto: 200, eAncho: 300, eAlto: 200, eCaudal: 2270 })] as DuctRow[]);
+    const ops = crearOps('ducts3d' as any, () => {});
+    const g = ops.spoolearGen({ maxL: 1500, maxP: 80 }); let r = g.next(); while (!r.done) r = g.next();
+    const D = useStore.getState().project.ducts3d as DuctRow[];
+    console.log('RES', JSON.stringify(r.value), D.length, D.map(x => `${x.codigo}:${x.longitud}:${x.bridaFin ?? ''}`).join(' '));
+    expect(D.length).toBeGreaterThan(1);
   });
 });
