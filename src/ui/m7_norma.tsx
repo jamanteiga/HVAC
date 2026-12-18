@@ -218,6 +218,7 @@ export function NormaRefuerzos() {
   const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [ns, setN] = usePS('pn.n', '1');
   const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', ''), [ed, setEd] = usePS('pn.ed', '1');
   const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
+  const [circ] = usePS('pn.circ', '0'), huecoCirc = circ === '1'; // hueco circular (viene de 7.14.3 con ducto circular): no hay esquinas, así que no hay radio r
   const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = xts.trim() ? (num(xts) ?? 0) : undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
   // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
@@ -225,7 +226,7 @@ export function NormaRefuerzos() {
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
     const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
-    const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = pl ? m.rMinPletina : m.rMin;
+    const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = huecoCirc ? null : pl ? m.rMinPletina : m.rMin;
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
     const techo = (v: number) => Math.ceil(v - 1e-9), suelo = (v: number) => Math.floor(v + 1e-9);
     const hMin = Av > 0 ? techo(Av / 2) : null, aMax = Dn > 0 ? suelo(2 * Dn) : null, hTope = m.Dmax != null ? suelo(m.Dmax) : null, aTope = hTope != null ? 2 * hTope : null;
@@ -407,7 +408,7 @@ export function NormaRefuerzos() {
         {q.m.Dmax != null && <Row label={`h${q.i + 1} máx. (D de la norma): H/2 en zona gris, H/3 en zona azul`} color={q.malD || q.sinSol ? AZ : C.out} unit="mm" bold>{fv(q.m.Dmax, '≤ ')}</Row>}
         {(q.i < n - 1 || n === 1) && <Row label={`dp${q.i + 1} · separación a la penetración contigua (dp${q.i + 1} = A${q.i + 1})`} color={C.out} unit="mm" bold>{fv(q.m.dpMin)}</Row>}
         <Row label={`D${SB[q.i]} = H − (b + h${q.i + 1}) · distancia de la penetración ${q.i + 1} a la plancha asociada`} color={C.mid} unit="mm">{fv(q.e)}</Row>
-        <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>
+        {huecoCirc ? <Row label={`r${q.i + 1} · radio de las esquinas (hueco circular: no aplica)`} color={C.mid} unit="">—</Row> : <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>}
         {q.m.pletina && <Row label={`Compensación tipo pletina ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'azul' ? 'obligatoria en zona azul' : 'opcional en zona gris'}</Row>}
         <Row label={`b1 · ancho mínimo de la pletina ${q.i + 1}: Sc = b1·t1 ≥ 0,25·h${q.i + 1}·t`} color={C.out} unit="mm" bold>{fv(q.m.b1Min, '≥ ')}</Row>
       </React.Fragment>)}

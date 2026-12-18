@@ -18,12 +18,13 @@ export function ConjuntoEstanco({ pens, t, ed, L, H }: { pens: PenConj[]; t: num
   const ir = useNav(s => s.setModule);
   const k = [0, 1, 2].map(i => ({ tipo: usePS<TipoCC>(`pn.cj${i + 1}.tipo`, 'rectE6'), dn: usePS(`pn.cj${i + 1}.dn`, ''), fu: usePS(`pn.cj${i + 1}.fuego`, '0') }));
   const [selPen, setSelPen] = usePS('pn.pen62', '1'), [link, setLink] = usePS('pn.link', '0');
-  const [, setC] = usePS('pen2.c', ''), [, setD] = usePS('pen2.d', ''), [, setE1] = usePS('pen2.e1', ''), [, setEe] = usePS('pen2.ee', ''), [, setThk] = usePS('pen2.thk', ''), [, setTipo] = usePS('pen2.tipo', 'rectangular');
+  const [, setC] = usePS('pen2.c', ''), [, setD] = usePS('pen2.d', ''), [, setE1] = usePS('pen2.e1', ''), [, setEe] = usePS('pen2.ee', ''), [, setThk] = usePS('pen2.thk', ''), [tipoP] = usePS('pen2.tipo', 'rectangular');
   const [, setTrab] = usePS<{ d: string; a: string; b: string; auto: boolean }>('m6.trab', { d: '', a: '', b: '', auto: true }); // dimensión de trabajo de 6.x: se mantiene igual para que no pise C y D al abrir 6.14.3
   const sp = Math.min(pens.length, Math.max(1, parseInt(selPen) || 1)) - 1, ps = pens[sp];
   const enviar = React.useCallback(() => {
     if (!ps || !(ps.A > 0 && ps.h > 0 && t > 0)) return;
-    setTipo('rectangular'); setC(String(ps.A - 2 * t)); setD(String(ps.h - 2 * t)); setThk(''); setTrab(p => ({ ...p, a: String(ps.A - 2 * t), b: String(ps.h - 2 * t) }));
+    // se respeta el tipo de ducto de 7.14.3 (rectangular, oval o circular); en circular solo hay un Ø
+    setC(String(ps.A - 2 * t)); if (tipoP[0] !== 'circular') setD(String(ps.h - 2 * t)); setThk(''); setTrab(p => ({ ...p, a: String(ps.A - 2 * t), b: String(ps.h - 2 * t) }));
     if (PEN_E1.includes(t)) { setE1(String(t)); setEe(String(t)); }
   }, [ps?.A, ps?.h, t]); // eslint-disable-line react-hooks/exhaustive-deps
   // 6.14.3 se adapta a A y h de la penetración considerada mientras el enlace esté activo (no en el primer montaje).
