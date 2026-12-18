@@ -750,7 +750,7 @@ export function Editor3d() {
           </div>)}
         </div></>}
     </Flotante>}
-    {paletaAb && paletaModo === 'flot' && <Flotante id="ed3-paleta" titulo="Componentes (arrastra al ducto)" x={24} y={150} ancho={320} onClose={() => setPaletaAb(false)} extra={<Button size="small" data-testid="pal-fijar" onClick={() => setPaletaModo('fijo')} title="Acoplar la paleta al lateral derecho">Fijar</Button>}>
+    {paletaAb && paletaModo === 'flot' && <Flotante id="ed3-paleta" titulo="Componentes (arrastra al ducto)" x={window.innerWidth - 344} y={Math.round(window.innerHeight * 0.22)} ancho={320} onClose={() => setPaletaAb(false)} extra={<Button size="small" data-testid="pal-fijar" onClick={() => setPaletaModo('fijo')} title="Acoplar la paleta al lateral derecho">Fijar</Button>}>
       <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={arrastraFicha} /></Flotante>}
     {win.vista && <Flotante id="ed3-vista" titulo="Vista" x={window.innerWidth - 350} y={90} ancho={300} onClose={() => setWin(w => ({ ...w, vista: false }))}>
       <label style={fila}><input type="checkbox" data-testid="ed3-vermalla" checked={verMalla} onChange={e => setVerMalla(e.target.checked)} /><span>Malla plano XY (mm)</span><input data-testid="ed3-malla" value={malla} onChange={e => setMalla(e.target.value)} style={{ width: 62, fontSize: 12 }} title="Paso de la malla del plano XY" /></label>
