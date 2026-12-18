@@ -77,7 +77,7 @@ export interface DuctRow {
   inactivo?: boolean;           // Ductos 3D: línea desactivada (no entra en spools; se dibuja atenuada)                            // Ductos 3D: el tramo lleva aislamiento (espirotubo: serie aislada de la tabla 4S-1; resto: 30 mm)
   aire?: TipoAire;                              // Ductos 3D: clase de conducto según el aire que lleva (por defecto, impulsión)
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire
-  /** Ductos 3D: notas de revisión ancladas al tramo (t = posición 0…1 entre su inicio y su final) */ notas?: { id: string; t: number; texto: string; estado: 'abierta' | 'resuelta'; fecha: string }[];
+  /** Ductos 3D: notas de revisión ancladas al tramo (t = posición 0…1 entre su inicio y su final) */ notas?: { id: string; t: number; texto: string; estado: 'abierta' | 'resuelta'; fecha: string; autor?: string; capa?: string; resuelta?: string }[];
   espesor3d?: number;                           // Ductos 3D: espesor de chapa (mm) para dibujar el conducto hueco; en espiro lo da el diámetro
   bridaIni?: string; bridaFin?: string;        // Ductos 3D: brida en el inicio (solo línea principal) y en el final del tramo (id de la ficha: brCirc1, brRect2…)
   puntos?: PuntoFicha[];                       // Ductos 3D: penetraciones, tapas de acceso y sondas a una distancia del inicio del tramo

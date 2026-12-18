@@ -12,9 +12,10 @@ import { miniatura } from './FichasDialog';
  * (a su inicio, a su final o a un punto del tubo); el botón «+» la pone al final del tramo seleccionado.
  * Lo que no existe para el tipo y el Ø del tramo de referencia sale atenuado, con su motivo.
  */
-export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onArrastra }: {
+export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onArrastra, propios = [], onGuardaPropio, onBorraPropio }: {
   tipo: TipoId; dn: number | null; cat: CompItem[]; tipoNombre: string; refCodigo: string;
   onAdd: (n: NodoFicha) => void; onArrastra: (n: NodoFicha | null, ev?: React.DragEvent<HTMLElement>) => void;
+  /** biblioteca propia del usuario (componentes guardados a partir de uno colocado) */ propios?: NodoFicha[]; onGuardaPropio?: () => void; onBorraPropio?: (sub: string) => void;
 }) {
   const arbol = useMemo(() => arbolFichas(), []), [q, setQ] = useState(''), [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const plano = useMemo(() => arbol.flatMap(t => (t.hijos.length ? t.hijos : [t])), [arbol]);
@@ -32,9 +33,18 @@ export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onAr
     </div>;
   };
   const lista = coin ? plano.filter(n => coin.has(n.sub)).map(n => hoja(n, 0)) : arbol.map(t => t.hijos.length ? <div key={t.sub}>{hoja(t, 0)}{abiertos.has(t.sub) && t.hijos.map(h => hoja(h, 1))}</div> : hoja(t, 0));
+  const misProp = <div data-testid="pal-propios" style={{ marginBottom: 6, borderBottom: '1px solid #ddd', paddingBottom: 4 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 700 }}><span>Mis componentes ({propios.length})</span>
+      <button type="button" data-testid="pal-guarda-propio" onClick={onGuardaPropio} title="Guarda en tu biblioteca el componente seleccionado (nombre, tipo, ficha y longitud)" style={{ fontSize: 11, border: '1px solid #0d9488', color: '#0d9488', background: 'none', borderRadius: 4, cursor: 'pointer' }}>+ Guardar el seleccionado</button></div>
+    {propios.map(n => <div key={n.sub} data-testid={`pal-${n.sub}`} draggable title="Arrástralo al visor: se imanta al tramo" onDragStart={ev => { ev.dataTransfer.setData('text/plain', n.sub); ev.dataTransfer.effectAllowed = 'copy'; onArrastra(n, ev); }} onDragEnd={() => onArrastra(null)} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 6px', fontSize: 12.5, cursor: 'grab' }}>
+      <span style={{ flex: 1 }}>★ {n.titulo}</span>
+      <button type="button" data-testid={`pal-add-${n.sub}`} title="Poner al final del tramo seleccionado" onClick={() => onAdd(n)} style={{ border: '1px solid #0d9488', color: '#0d9488', background: 'none', borderRadius: 4, cursor: 'pointer' }}>+</button>
+      <button type="button" title="Quitar de mi biblioteca" onClick={() => onBorraPropio?.(n.sub)} style={{ border: 0, color: '#c62828', background: 'none', cursor: 'pointer' }}>✕</button></div>)}
+  </div>;
   return <div data-testid="paleta3d">
     <div style={{ fontSize: 11.5, opacity: 0.75, marginBottom: 4 }}>{tipoNombre}{dn ? ` · Ø${dn}` : ''}{refCodigo ? ` (tramo ${refCodigo})` : ''} · arrastra al ducto: se imanta al inicio, al final o al punto del tubo</div>
     <input data-testid="pal-q" placeholder="Buscar: damper, brida, tapón…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.stopPropagation()} style={{ width: '100%', boxSizing: 'border-box', padding: '4px 8px', fontSize: 13, marginBottom: 6 }} />
+    {onGuardaPropio && !q.trim() && misProp}
     {lista.length ? lista : <div style={{ padding: 8, opacity: 0.7 }}>Nada coincide.</div>}
   </div>;
 }

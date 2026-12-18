@@ -70,5 +70,23 @@ export function ClipBar3d({ ct, mn, mx, onChange, picking, onPick, onClose }: { 
         <span style={{ minWidth: 32, textAlign: 'right' }}>{M ? pct(ct.mpos) : '100%'}</span>
       </div>
     </div>
+    <div style={{ width: 1, background: 'GrayText', opacity: 0.5 }} />
+    <div data-testid="cb3-multi" style={{ display: 'flex', flexDirection: 'column', gap: 4, justifyContent: 'center', maxWidth: 230 }}>
+      <div style={{ display: 'flex', gap: 5 }}>
+        <button data-testid="cb3-add" style={B(false)} title="Añade otro plano de corte (se ve lo que queda del lado visible de todos los planos)" onClick={() => onChange({ extra: [...(ct.extra ?? []), { plane: 'XZ', pos: 0.5, flip: false }] })}>+ Plano</button>
+        <button data-testid="cb3-caja" style={B(!!ct.caja)} title="Caja de sección: solo se ve lo que queda dentro de la caja" onClick={() => onChange({ caja: ct.caja ? null : { lo: [0.2, 0.2, 0.2], hi: [0.8, 0.8, 0.8] } })}>Caja</button>
+      </div>
+      {(ct.extra ?? []).map((e, i) => <div key={i} data-testid={`cb3-ex-${i}`} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+        <select value={e.plane} onChange={ev => onChange({ extra: (ct.extra ?? []).map((x, j) => (j === i ? { ...x, plane: ev.target.value as ClipPlaneName } : x)) })} style={{ height: 22, font: 'inherit', fontSize: 11 }}>{PLANES.map(q => <option key={q} value={q}>{q}</option>)}</select>
+        <input type="range" min={0} max={1000} value={Math.round(e.pos * 1000)} onChange={ev => onChange({ extra: (ct.extra ?? []).map((x, j) => (j === i ? { ...x, pos: +ev.target.value / 1000 } : x)) })} style={{ width: 70, margin: 0 }} />
+        <button style={B(e.flip)} title="Invierte el lado oculto" onClick={() => onChange({ extra: (ct.extra ?? []).map((x, j) => (j === i ? { ...x, flip: !x.flip } : x)) })}>R</button>
+        <button style={{ ...B(false), color: '#d0101c' }} title="Quitar este plano" onClick={() => onChange({ extra: (ct.extra ?? []).filter((_, j) => j !== i) })}>✕</button>
+      </div>)}
+      {ct.caja && (['X', 'Y', 'Z'] as const).map((l, ax) => <div key={l} data-testid={`cb3-caja-${l}`} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}>
+        <span style={{ width: 10 }}>{l}</span>
+        <input type="range" min={0} max={1000} value={Math.round(ct.caja!.lo[ax] * 1000)} onChange={ev => { const lo = [...ct.caja!.lo] as [number, number, number]; lo[ax] = Math.min(+ev.target.value / 1000, ct.caja!.hi[ax] - 0.01); onChange({ caja: { ...ct.caja!, lo } }); }} style={{ width: 80, margin: 0 }} />
+        <input type="range" min={0} max={1000} value={Math.round(ct.caja!.hi[ax] * 1000)} onChange={ev => { const hi = [...ct.caja!.hi] as [number, number, number]; hi[ax] = Math.max(+ev.target.value / 1000, ct.caja!.lo[ax] + 0.01); onChange({ caja: { ...ct.caja!, hi } }); }} style={{ width: 80, margin: 0 }} />
+      </div>)}
+    </div>
   </div>;
 }

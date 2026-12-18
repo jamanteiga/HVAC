@@ -16,7 +16,7 @@ const CARAS: Cara[] = [
   { nombre: 'ABAJO', css: `rotateX(-90deg) translateZ(${S / 2}px)`, n: [0, 1, 0], xa: [1, 0, 0], ya: [0, 0, -1] },
 ];
 /** ViewCube: cubo 3D en CSS con 6 caras, 12 aristas y 8 vértices pulsables (cada cara se divide en 3 × 3 zonas). `reg` entrega la función que orienta el cubo con la cámara. */
-export function ViewCube({ onVista, reg }: { onVista: (dir: V) => void; reg: (fn: (m: number[]) => void) => void }) {
+export function ViewCube({ onVista, onGiro, reg }: { onVista: (dir: V) => void; onGiro?: (grados: number) => void; reg: (fn: (m: number[]) => void) => void }) {
   const cubo = useRef<HTMLDivElement>(null), [h, setH] = useState('');
   useEffect(() => { reg(m => { if (cubo.current) cubo.current.style.transform = `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`; }); }, [reg]);
   return <div data-testid="viewcube" style={{ position: 'absolute', right: 10, top: 10, width: S * 1.9, height: S * 1.9, perspective: 420, pointerEvents: 'none', userSelect: 'none' }}>
@@ -29,6 +29,10 @@ export function ViewCube({ onVista, reg }: { onVista: (dir: V) => void; reg: (fn
             {centro && <span style={{ pointerEvents: 'none' }}>{c.nombre}</span>}</div>;
         }))}
       </div>)}
+    </div>
+    <div data-testid="vc-extra" style={{ position: 'absolute', left: 0, right: 0, bottom: -4, display: 'flex', justifyContent: 'center', gap: 4, pointerEvents: 'auto' }}>
+      {([['↶', -90, 'Girar la vista 90° a la izquierda alrededor del eje vertical'], ['⌂', 0, 'Vista isométrica (proa · estribor · arriba)'], ['↷', 90, 'Girar la vista 90° a la derecha alrededor del eje vertical']] as [string, number, string][]).map(([t, g, tip]) =>
+        <button key={t} type="button" data-testid={g === 0 ? 'vc-iso' : g < 0 ? 'vc-giro-izq' : 'vc-giro-der'} title={tip} onClick={() => (g === 0 ? onVista([1, -1, 1]) : onGiro?.(g))} style={{ width: 22, height: 20, fontSize: 13, lineHeight: '16px', padding: 0, border: '1px solid #9fb2c8', borderRadius: 3, background: '#eef3f9', color: '#37506b', cursor: 'pointer' }}>{t}</button>)}
     </div>
   </div>;
 }
