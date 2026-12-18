@@ -66,6 +66,12 @@ function Button({ appearance, size, children, style, ...r }: BProps) {
 const Subtitle2 = ({ children }: { children: React.ReactNode }) => <div style={{ fontWeight: 700, fontSize: 15 }}>{children}</div>;
 const Text = ({ children, size, style }: { children: React.ReactNode; size?: number; style?: React.CSSProperties }) => <span style={{ fontSize: size === 100 ? 11 : size === 200 ? 12 : 13, ...style }}>{children}</span>;
 
+/** Coloca un menú contextual sin que se corte: si no cabe por abajo (o por la derecha) se abre hacia arriba (o hacia la izquierda) del puntero; si tampoco cabe, se pega al borde. */
+function ajustaMenu(el: HTMLElement | null, mx: number, my: number) {
+  if (!el) return; const h = el.offsetHeight, w = el.offsetWidth, H = window.innerHeight, W = window.innerWidth, m = 4;
+  const y = my + h <= H - m ? my : my - h >= m ? my - h : Math.max(m, H - h - m), x = mx + w <= W - m ? mx : mx - w >= m ? mx - w : Math.max(m, W - w - m);
+  el.style.top = `${y}px`; el.style.left = `${x}px`; el.style.maxHeight = `${H - 2 * m}px`; el.style.overflowY = 'auto';
+}
 /** Estilo del árbol de estructura: mismo fondo que el visor (color, degradado o foto) y texto claro u oscuro según su luminosidad. */
 function estiloFondoArbol(f: Fondo3d): React.CSSProperties {
   const lum = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (!m) return 1; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
@@ -642,9 +648,9 @@ export function Editor3d() {
     {menu && filaMenu && (() => {
       const item = (t: string, f: () => void, extra?: React.CSSProperties) => <div key={t} data-testid={`m3-${t}`} onClick={() => { setMenu(null); f(); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', ...extra }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
       const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />;
-      const x = Math.min(menu.x, window.innerWidth - 270), y = Math.min(menu.y, window.innerHeight - 330);
+      const x = menu.x, y = menu.y;
       return <div data-testid="menu3d" onClick={() => setMenu(null)} onContextMenu={e => { e.preventDefault(); setMenu(null); }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
-        <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
+        <div ref={el => ajustaMenu(el, x, y)} style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#555' }}>Tramo {filaMenu.codigo} {filaMenu.linea}</div>{sep}
           {item('Añadir rama', () => ops.ramal(filaMenu))}
           {item('Continuación', () => ops.continuacion(filaMenu))}
@@ -674,9 +680,9 @@ export function Editor3d() {
     {nodoPop && nodoSel && (() => {
       const r = D.find(x => x.uid === nodoSel.uid); if (!r) return null; const cerrar = () => setNodoPop(null), ops3 = opcionesNodo(D, lay, r.uid), recientes = recC().map(c => catalogoComp(r).find(i => i.clave === c)).filter((i): i is CompItem => !!i).slice(0, 3), hijos = D.filter(x => x.padre === r.uid || x.continuaDe === r.uid), f = (v: number) => String(Math.round(v * 10) / 10);
       const item = (id: string, t: string, fn: () => void, dis = false) => <div key={id} data-testid={`nd3-${id}`} onClick={() => { if (dis) return; cerrar(); fn(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
-      const x = Math.min(nodoPop.x + 8, window.innerWidth - 290), y = Math.min(nodoPop.y + 8, window.innerHeight - 260), ini = nodoSel.inicio;
+      const x = nodoPop.x + 8, y = nodoPop.y + 8, ini = nodoSel.inicio;
       return <div data-testid="menunodo3d" onClick={cerrar} onContextMenu={e => { e.preventDefault(); cerrar(); }} onKeyDown={e => { if (e.key === 'Escape') cerrar(); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
-        <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #0d9488', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 250 }} onClick={e => e.stopPropagation()}>
+        <div ref={el => ajustaMenu(el, x, y)} style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #0d9488', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 250 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#0d6b62' }}>{ini ? `Inicio de la línea ${r.codigo}` : `Final del tramo ${r.codigo}${hijos.length ? ` · inicio de ${hijos.map(h => h.codigo).join(', ')}` : ''}`}</div>
           <div style={{ padding: '0 14px 4px', color: '#666', fontSize: 11 }}>X {f(nodoSel.p[0])} · Y {f(nodoSel.p[1])} · Z {f(nodoSel.p[2])}{!ini && lay.get(r.uid) ? ` · va hacia ${textoSentido(lay.get(r.uid)!.v)}` : ''}</div>
           <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '2px 0 4px' }} />
@@ -695,9 +701,9 @@ export function Editor3d() {
     })()}
     {menuV && (() => {
       const item = (t: string, f: () => void, dis = false) => <div key={t} data-testid={`mv3-${t}`} onClick={() => { if (dis) return; setMenuV(null); f(); }} style={{ padding: '6px 14px', cursor: dis ? 'default' : 'pointer', borderRadius: 4, whiteSpace: 'nowrap', opacity: dis ? 0.45 : 1 }} onMouseEnter={e => { if (!dis) e.currentTarget.style.background = 'rgba(128,128,128,.2)'; }} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
-      const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />, x = Math.min(menuV.x, window.innerWidth - 250), y = Math.min(menuV.y, window.innerHeight - 300), hayCopia = !!copiado.current && D.some(r => r.uid === copiado.current);
+      const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />, x = menuV.x, y = menuV.y, hayCopia = !!copiado.current && D.some(r => r.uid === copiado.current);
       return <div data-testid="menuvacio3d" onClick={() => setMenuV(null)} onContextMenu={e => { e.preventDefault(); setMenuV(null); }} onKeyDown={e => { if (e.key === 'Escape') setMenuV(null); }} tabIndex={-1} ref={el => el?.focus()} style={{ position: 'fixed', inset: 0, zIndex: 1250, outline: 'none' }}>
-        <div style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 220 }} onClick={e => e.stopPropagation()}>
+        <div ref={el => ajustaMenu(el, x, y)} style={{ position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 220 }} onClick={e => e.stopPropagation()}>
           {item(`Nueva línea principal (${ke('principal')})`, nuevaPrincipal)}
           {item(`Pegar rama (${ke('pegar')})`, pegar, !hayCopia)}{sep}
           {item(`Ajustar (${ke('encajar')})`, () => setAjuste(n => n + 1))}
