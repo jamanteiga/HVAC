@@ -32,15 +32,28 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (!base) return; const D = filas();
     crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(D, base.codigo || String(nivelesDuctos(D).get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) });
   };
+  /** Salidas laterales de una bifurcación / trifurcación (solo en el 3D): una a cada lado del eje del tramo (babor y estribor; si el tramo es horizontal por X, ±Y; si no, ±X; si es vertical, ±Y)
+   *  y con medidas para la misma velocidad que el tramo (sección ∝ caudal), en vez de nacer solapadas con 200 mm y el mismo sentido. */
+  const salidasLaterales = (b: DuctRow, qRamal: number | null, qTramo: number | null): Partial<DuctRow>[] => {
+    if (C !== 'ducts3d') return [{}, {}];
+    const t = layout3d(filas()).get(b.uid); if (!t) return [{}, {}];
+    const lat: [Dir3, Dir3] = Math.abs(t.v[2]) > 0.9 || Math.abs(t.v[0]) > 0.5 ? ['+Y', '-Y'] : ['+X', '-X'];
+    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5;
+    let med: Partial<DuctRow> = {};
+    if (t.forma === 'circ') { const d0 = Math.sqrt(f) * t.d; const d = t.espiro ? (ESPIRO_DIAMETROS.find(x => x >= d0) ?? ESPIRO_DIAMETROS[ESPIRO_DIAMETROS.length - 1]) : Math.max(100, Math.ceil(d0 / 10) * 10); med = { fDiam: d }; }
+    else { let a = Math.max(100, Math.ceil(t.a * f / 10) * 10), h = t.h; const mx = Math.max(a, h), mn = Math.min(a, h); if (mx / mn > 3.5) { const nuevo = Math.ceil(mx / 3.5 / 10) * 10; if (a < h) a = nuevo; else h = nuevo; } med = { fAncho: a, fAlto: h }; }
+    return lat.map(dir => ({ dir, ...med }));
+  };
   /** Trifurcación: del tramo salen dos ramales distintos y una tercera salida que es su continuación (3B → 3BC); el caudal se reparte a tercios y el tramo suma las tres salidas. */
   const trifurcar = (base: DuctRow | undefined) => {
     if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, t = q != null ? red(q / 3) : null;
     const antes = new Set(filas().map(r => r.uid)); continuacion(base);
     const c = filas().find(r => !antes.has(r.uid)); // la continuación lleva el resto, de modo que las tres salidas suman exactamente el caudal del tramo
     if (c && q != null) useStore.getState().update(C, c.uid, { eCaudal: red(q - 2 * (t as number)) });
+    const sal = salidasLaterales(base, t, q);
     for (let k = 0; k < 2; k++) {
       const P = filas(), b = P.find(r => r.uid === base.uid)!, nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1, ds = descendientes(P, b.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b;
-      crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b) });
+      crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b), ...sal[k] });
     }
   };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
@@ -49,9 +62,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
     useStore.getState().update(C, cont.uid, { bifurca: true });
+    const sal = salidasLaterales(cont, q != null ? Math.round(q / 2 * 100) / 100 : null, q);
     for (let k = 0; k < 2; k++) {
       const P = filas(), nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1, ds = descendientes(P, cont.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
-      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
+      crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont), ...sal[k] });
     }
   };
   /** Copia una rama (el tramo y todo lo que cuelga de él) como una línea principal nueva, con desplazamiento y/o espejo respecto al plano XZ (Y → −Y). Devuelve el uid de la raíz copiada. */

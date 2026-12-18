@@ -219,3 +219,15 @@ describe('Continuación', () => {
     expect(piezas3d([...layout3d(R).values()]).reductores.length).toBe(0);
   });
 });
+
+describe('Bifurcación y trifurcación', () => {
+  const mk = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 600, fAlto: 400, aire: 'IMP', linea: '1', eCaudal: 6000, ...o }) as DuctRow;
+  for (const k of ['bifurcar', 'trifurcar'] as const) it(`${k}: salidas a cada lado, con medidas y sin solaparse`, () => {
+    useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]);
+    const ops = crearOps('ducts3d', () => {}); ops[k](useStore.getState().project.ducts3d![0] as DuctRow);
+    const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);
+    expect(ram.length).toBe(2); expect(new Set(ram.map(r => r.dir)).size).toBe(2); expect(ram.map(r => r.dir).sort()).toEqual(['+Y', '-Y']);
+    ram.forEach(r => { expect(r.fAncho).toBeGreaterThan(0); expect(r.fAlto).toBe(400); const t = lay.get(r.uid)!; expect(t.p1[1]).not.toBe(t.p0[1]); });
+    expect(ram.reduce((s, r) => s + (r.eCaudal ?? 0), 0) + (k === 'trifurcar' ? R.find(r => r.continuaDe)!.eCaudal! : 0)).toBeCloseTo(6000, 0);
+  });
+});
