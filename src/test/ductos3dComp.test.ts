@@ -181,7 +181,12 @@ describe('Spoolear automático', () => {
     expect(R.length).toBeGreaterThan(3); expect(R.filter(x => x.bridaFin).length).toBeGreaterThan(1);
     const f = calcularSpoolsLim(R, lay, lim); expect(f.cortes).toBe(0); f.spools.forEach(s => expect(s.largo).toBeLessThanOrEqual(1500));
     expect([...lay.values()].reduce((s, t) => s + t.long, 0)).toBe(5800); expect(R.flatMap(x => x.puntos ?? []).length).toBe(1);
-    expect(ops.spoolear(lim)).toBe('Ningún spool supera los límites');
+    const nFl = R.filter(x => x.bridaFin).length, nR = R.length;
+    // Volver a spoolear rehace todo con los límites actuales (no deja el spooleado anterior a medias)
+    expect(typeof ops.spoolear(lim)).toBe('object'); const R2 = useStore.getState().project.ducts3d as DuctRow[]; expect(R2.length).toBe(nR); expect(R2.filter(x => x.bridaFin).length).toBe(nFl);
+    ops.spoolear({ maxL: 3000, maxP: 80 }); const R3 = useStore.getState().project.ducts3d as DuctRow[]; expect(R3.length).toBeLessThan(nR);
+    expect(calcularSpoolsLim(R3, layout3d(R3), { maxL: 3000, maxP: 80 }).cortes).toBe(0);
+    expect(typeof ops.spoolear(lim)).toBe('object'); expect((useStore.getState().project.ducts3d as DuctRow[]).length).toBe(nR);
   });
 });
 describe('Eje del ancho de la sección', () => {

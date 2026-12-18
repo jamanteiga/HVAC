@@ -138,9 +138,22 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     }
     st.setSelected(C, prev); return null;
   };
+  /** Deshace el spooleado automático (dentro del ámbito o en todo el modelo): une los tramos que cortó y quita las bridas de corte que puso; las bridas puestas a mano se respetan. */
+  const quitaSpoolAuto = (dentro?: () => Set<string>) => {
+    const st = useStore.getState(), saltar = new Set<string>(), en = (u: string) => !dentro || dentro().has(u);
+    for (let g = 0; g < 2000; g++) {
+      const D = filas(), a = D.find(r => en(r.uid) && r.spoolAuto && !saltar.has(r.uid)); if (!a) break;
+      const b = D.filter(x => x.continuaDe === a.uid); if (b.length !== 1) { saltar.add(a.uid); continue; }
+      const largoA = layout3d(D).get(a.uid)?.long ?? 0, rb = b[0];
+      if (unir(a.uid)) { saltar.add(a.uid); continue; }
+      st.update(C, a.uid, { bridaFin: rb.bridaFin, spoolAuto: rb.spoolAuto, puntos: [...(a.puntos ?? []), ...(rb.puntos ?? []).map(q => ({ ...q, d: q.d + largoA }))] });
+    }
+    for (const r of filas()) if (en(r.uid) && r.spoolAutoIni) st.update(C, r.uid, { bridaIni: undefined, spoolAutoIni: undefined });
+  };
   /** Spoolear: inserta bridas reales donde un spool supera la longitud o el peso máximos (parte el tramo con «partir» y pone la brida del tipo de ducto). Devuelve el nº de cortes o el motivo. */
   /** Spooleado paso a paso: cada brida insertada cede el control con el porcentaje de avance (para la barra de progreso). */
   function* spoolearGen(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number } | string, void> {
+    if (!scope) quitaSpoolAuto(); // al volver a spoolear se rehace todo: se deshace el spooleado anterior y se calcula con los límites actuales
     const D0 = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!res.cortes) return 'Ningún spool supera los límites';
     const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
     for (const r of D0) {
@@ -170,16 +183,9 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Rehace el spooleado de la línea (árbol) del tramo: quita las bridas que puso el spooleado automático y vuelve a spoolear solo esa línea. Devuelve nº de bridas o el motivo. */
   const respoolLinea = (uid: string, lim: LimitesSpool): { n: number } | string => {
-    const st = useStore.getState(), raiz = raizDe(filas(), uid); if (!raiz) return 'No existe la línea';
-    const dentro = () => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)]), saltar = new Set<string>();
-    for (let g = 0; g < 500; g++) {
-      const D = filas(), T = dentro(), a = D.find(r => T.has(r.uid) && r.spoolAuto && !saltar.has(r.uid)); if (!a) break;
-      const b = D.filter(x => x.continuaDe === a.uid); if (b.length !== 1) { saltar.add(a.uid); continue; }
-      const largoA = layout3d(D).get(a.uid)?.long ?? 0, rb = b[0];
-      if (unir(a.uid)) { saltar.add(a.uid); continue; }
-      st.update(C, a.uid, { bridaFin: rb.bridaFin, spoolAuto: rb.spoolAuto, puntos: [...(a.puntos ?? []), ...(rb.puntos ?? []).map(q => ({ ...q, d: q.d + largoA }))] });
-    }
-    for (const r of filas()) if (dentro().has(r.uid) && r.spoolAutoIni) st.update(C, r.uid, { bridaIni: undefined, spoolAutoIni: undefined });
+    const raiz = raizDe(filas(), uid); if (!raiz) return 'No existe la línea';
+    const dentro = () => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)]);
+    quitaSpoolAuto(dentro);
     const g = spoolearGen(lim, dentro()); let r = g.next(); while (!r.done) r = g.next(); const v = r.value;
     return typeof v === 'string' && v === 'Ningún spool supera los límites' ? { n: 0 } : v;
   };
