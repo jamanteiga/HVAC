@@ -51,6 +51,7 @@ export const ICONOS: Record<string, React.ReactNode> = {
   pdf: <>{T('M5 2h10l5 5v15H5z', '#e6eef8')}{S('M15 2v5h5M8 14h8M8 18h8')}</>,
   bom: <>{T('M4 3h16v18H4z', '#e6eef8')}{S('M8 8h8M8 12h8M8 16h5')}{T('M14 14h8v8h-8z', D)}</>,
   revision: <>{<circle cx="10" cy="10" r="6.5" fill="#cfe3f7" stroke={D} strokeWidth="1.6" />}{S('M15 15l6 6M7 10l2 2 4-4')}</>,
+  calc: <>{T('M5 3h14v18H5z')}{S('M8 7h8')}{S('M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4')}</>,
   mas: <>{T('M4 4h7v7H4z')}{T('M13 4h7v7h-7z')}{T('M4 13h7v7H4z')}{S('M16.5 13v7M13 16.5h7')}</>,
   lote: <>{T('M3 3h8v8H3z')}{T('M13 3h8v8h-8z')}{T('M3 13h8v8H3z')}{T('M13 13h8v8h-8z', D)}{S('M6 7l2 2 3-3')}</>,
   ruta: <>{S('M4 20h8V8h8')}{<circle cx="4" cy="20" r="2.2" fill={D} />}{<circle cx="20" cy="8" r="2.2" fill={L} stroke={D} />}</>,

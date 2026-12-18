@@ -27,6 +27,7 @@ import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../
 import type { AccionRueda } from '../engine/ductos3dNodo';
 import { RuedaNodo } from './RuedaNodo';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
+import { Calculo3dPanel } from './Calculo3dPanel';
 import { Mas3dPanel, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
 import { CLIP0, axOfPlane, manualMpos, planosRecorte } from '../engine/clip3d';
@@ -149,7 +150,7 @@ export function Editor3d() {
   const tSel = selUid ? lay.get(selUid) : undefined, sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
-  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false, bom: false, revision: false, lote: false, mas: false }), [clip, setClip] = useState<ClipTool | null>(null);
+  const [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [win, setWin] = useState({ edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false, bom: false, revision: false, lote: false, mas: false, calc: false }), [clip, setClip] = useState<ClipTool | null>(null);
   const [colorPor, setColorPor] = useState<ColorPor>('ninguno'), [fLinea, setFLinea] = useState(''), [fAire, setFAire] = useState(''), [fModo, setFModo] = useState<'atenuar' | 'ocultar'>('atenuar'), [opac, setOpac] = useState(1);
   const [prog, setProg] = useState<number | null>(null), ocupadoSp = useRef(false), prevLong = useRef<Map<string, number | null> | null>(null), pendSp = useRef(new Map<string, string>()), timerSp = useRef(0);
   // Al cambiar la longitud de un tramo de una línea ya spooleada, se rehace el spooleado de esa línea (solo de ella)
@@ -413,6 +414,7 @@ export function Editor3d() {
       {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
       {tb('bom', 'Materiales', 'Lista de materiales por spool y total (Excel / PDF)', () => setWin(w => ({ ...w, bom: !w.bom })), win.bom)}
       {tb('revision', 'Revisión', 'Colisiones, datos que faltan e informe de revisión en PDF', () => setWin(w => ({ ...w, revision: !w.revision })), win.revision)}
+      {tb('calc', 'Cálculo', 'Calcula el Ø o las medidas de un ducto para un caudal y una velocidad dados', () => setWin(w => ({ ...w, calc: !w.calc })), win.calc)}
       {tb('mas', 'Más', 'Uniones, codos, sugerencias, producción, revisiones, vistas y exportación DXF/IFC/glTF/OBJ', () => setWin(w => ({ ...w, mas: !w.mas })), win.mas)}
       {tb('lote', 'Edición en lote', 'Cambia Ø, aire o aislamiento de todos los tramos seleccionados', () => setWin(w => ({ ...w, lote: !w.lote })), win.lote)}
       {tb('spools', `Spools (${spl.spools.length})`, 'Parte la red en spools por bridas y componentes: lista, color por spool e isométrico PDF/DXF', () => setWin(w => ({ ...w, spools: !w.spools })), win.spools)}
@@ -457,6 +459,7 @@ export function Editor3d() {
         const cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u, img = apiRef.current?.capturaHD(1600);
         const blob = await informePdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), avisos: avisos.map(a => `${cod(a.uid)}: ${a.texto}`), incumplen: [...estados].filter(([, v]) => v === 'rojo').map(([u]) => `${cod(u)} ${D.find(r => r.uid === u)?.linea ?? ''}: no cumple ØDh o velocidad`), colisiones: colis.map(c => c.texto), auditoria: audit.map(h => `${h.codigo}: ${h.falta}`), notasAbiertas: notasAll.filter(x => x.estado === 'abierta').map(x => `${cod(x.uid)}: ${x.texto ?? ''}`), bom: bomSpools(spl.D2, spl.lay2, spl), imagen: img ?? undefined });
         descarga(URL.createObjectURL(blob), 'informe_revision_ductos3d.pdf'); }}>Informe PDF</Button><Button size="small" onClick={() => setMarcCol(new Set())}>Quitar marcas</Button></div></Flotante>}
+    {win.calc && <Flotante id="ed3-calc" titulo="Cálculo de sección" x={80} y={110} ancho={470} onClose={() => setWin(w => ({ ...w, calc: false }))}><Calculo3dPanel /></Flotante>}
     {win.mas && <Flotante id="ed3-mas" titulo="Más herramientas" x={window.innerWidth - 560} y={100} ancho={530} onClose={() => setWin(w => ({ ...w, mas: false }))}>
       <Mas3dPanel objetivos={objetivos} radioKDef={radioKDef} setRadioKDef={setRadioKDef} D={D} lay={lay} spl={spl} selUid={selUid ?? null} proyecto={String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? '')} update={update} seleccionar={u => setSelected(C, u)} ops={opsSil as never} api={apiRef.current}
         fondo={fondo} setFondo={setFondo} medidas={medidasG} setMedidas={setMedidasG} fabColor={fabColor} setFabColor={setFabColor} descarga={descarga} avisar={avisar} /></Flotante>}
