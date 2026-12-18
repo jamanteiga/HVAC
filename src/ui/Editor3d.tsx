@@ -365,10 +365,12 @@ export function Editor3d() {
     for (const q of pzA.reductores) if (q.uid === r.uid) L.push(`Reducción ${dm(q.A)} → ${dm(q.B)}`);
     for (const q of pzA.derivs) if (q.uid === r.uid) L.push(`Derivación ${q.tipo === 'zapato' ? 'zapato' : 'en T con radio'}`);
     for (const q of pzA.pantalones) if (q.uid === r.uid) L.push('Pantalón');
-    if (r.bridaIni) L.push(`Brida ${r.bridaIni}`);
+    if (r.bridaIni) L.push(`Brida ${r.bridaIni}`); else if (unionesMap.has(r.uid)) L.push('Contrabrida');
     L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
     for (const q of [...(r.puntos ?? [])].sort((x, y) => x.d - y.d)) L.push(`${q.nombre} (a ${Math.round(q.d)} mm)`);
     if (r.bridaFin) L.push(`Brida ${r.bridaFin}`);
+    // unión embridada con el tramo siguiente: junta y un juego de tornillería por taladro (tornillo, tuerca y 2 arandelas)
+    for (const u of unionesMap.values()) if (u.a === r.uid) { const q = tornilleriaDe(u.caraA, 3); L.push(`Junta ${3} mm`, `Tornillos ${q.m}×${q.largo} DIN 933 (${q.n} ud)`, `Tuercas ${q.m} DIN 934 (${q.n} ud)`, `Arandelas ${q.m} DIN 125 (${2 * q.n} ud)`); }
     return L; };
   const arb = (() => { const hijos = new Map<string, DuctRow[]>(); const raices: DuctRow[] = []; for (const r of D) { const e = r.continuaDe || r.padre; if (e && D.some(x => x.uid === e)) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } else raices.push(r); }
     const caja = (pleg: boolean | null, f?: () => void) => <span onClick={f} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 13, height: 13, fontSize: 12, fontWeight: 700, borderRadius: 7, border: pleg === null ? 'none' : '1px solid #e0e0e0', background: pleg === null ? 'transparent' : 'linear-gradient(#cfd0d6,#8d8f9a)', color: '#10123a', cursor: pleg === null ? 'default' : 'pointer', marginRight: 4, flexShrink: 0, textShadow: 'none', lineHeight: 1 }}>{pleg === null ? '' : pleg ? '+' : '−'}</span>;
