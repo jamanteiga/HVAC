@@ -557,4 +557,9 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Tubo {}", "Tubo {}", "Duct {}", "Duto {}", "덕트 {}"],
   ["{} (a {} mm)", "{} (a {} mm)", "{} (at {} mm)", "{} (a {} mm)", "{} ({} mm 지점)"],
   ["Número de componente: código del tramo, guion y número", "Número de compoñente: código do tramo, guión e número", "Component number: run code, hyphen and number", "Número do componente: código do trecho, hífen e número", "부품 번호: 구간 코드, 하이픈, 번호"],
+  ["Contrabrida", "Contrabrida", "Counter-flange", "Contraflange", "카운터 플랜지"],
+  ["Junta {} mm", "Xunta {} mm", "Gasket {} mm", "Junta {} mm", "개스킷 {} mm"],
+  ["Tornillos {}×{} DIN 933 ({} ud)", "Parafusos {}×{} DIN 933 ({} ud)", "Bolts {}×{} DIN 933 ({} pcs)", "Parafusos {}×{} DIN 933 ({} un)", "볼트 {}×{} DIN 933 ({}개)"],
+  ["Tuercas {} DIN 934 ({} ud)", "Porcas {} DIN 934 ({} ud)", "Nuts {} DIN 934 ({} pcs)", "Porcas {} DIN 934 ({} un)", "너트 {} DIN 934 ({}개)"],
+  ["Arandelas {} DIN 125 ({} ud)", "Arandelas {} DIN 125 ({} ud)", "Washers {} DIN 125 ({} pcs)", "Arruelas {} DIN 125 ({} un)", "와셔 {} DIN 125 ({}개)"],
 ];

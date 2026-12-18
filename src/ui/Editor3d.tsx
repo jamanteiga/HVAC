@@ -28,7 +28,7 @@ import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../
 import type { AccionRueda } from '../engine/ductos3dNodo';
 import { RuedaNodo } from './RuedaNodo';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
-import { unionesBridadas } from '../engine/bridas3d';
+import { unionesBridadas, tornilleriaDe } from '../engine/bridas3d';
 import { Calculo3dPanel } from './Calculo3dPanel';
 import { Mas3dPanel, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
