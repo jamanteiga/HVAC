@@ -3,7 +3,9 @@ import App from './App';
 import { VisorTab } from './ui/VisorTab';
 import { ES_VISOR } from './ui/sync3d';
 import { instalarTraductor } from './i18n';
+import { instalaCalcCajas } from './ui/calcCajas';
 instalarTraductor();
+instalaCalcCajas();
 createRoot(document.getElementById('root')!).render(ES_VISOR ? <VisorTab /> : <App />);
 // Caché sin conexión (solo en la versión publicada; en desarrollo estorbaría) y aviso cuando hay una versión nueva.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

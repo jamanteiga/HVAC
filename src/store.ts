@@ -93,5 +93,7 @@ let t: any;
 useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []), ducts3d: normalizarDuctos(s.project.ducts3d ?? []) } }));
 const SOLO_VISOR = typeof location !== 'undefined' && location.hash === '#visor3d'; // la pestaña del visor 3D no autoguarda: lo hace la principal
 useStore.subscribe(s => { if (SOLO_VISOR) return; clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
+/** Guarda ahora mismo el proyecto en el almacenamiento local (sin esperar al autoguardado). */
+export function guardaAhora(): boolean { if (SOLO_VISOR) return false; try { clearTimeout(t); localStorage.setItem(KEY, JSON.stringify(useStore.getState().project)); useSave.setState({ autoAt: Date.now() }); return true; } catch { return false; } }
 // Solo para pruebas de verificación (Playwright).
 if (typeof window !== 'undefined') (window as unknown as { __store?: typeof useStore }).__store = useStore;

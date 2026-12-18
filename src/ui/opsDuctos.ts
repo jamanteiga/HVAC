@@ -122,6 +122,26 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
     st.setSelected(C, n.uid); return null;
   };
+  /** Longitud mínima de un tramo (mm): 100, o 80 en espirotubo. */
+  const minTr = (r: DuctRow) => (r.forma === 'Circular-espiro' ? 80 : 100);
+  /** Hueco que ofrecen el tramo y su continuación recta para alojar una pieza sin alargar la línea: cada uno cede lo que puede (la mitad cada uno si ambos pueden). */
+  const huecoEntre = (D: DuctRow[], uid: string): { b: DuctRow; xa: number; xb: number; cap: number } | null => {
+    const lay = layout3d(D), a = D.find(x => x.uid === uid), b = D.find(x => x.continuaDe === uid), ta = lay.get(uid), tb = b && lay.get(b.uid); if (!a || !b || !ta || !tb) return null;
+    const capA = Math.max(0, Math.floor(ta.long - minTr(a))), capB = Math.max(0, Math.floor(tb.long - minTr(b)));
+    return { b, xa: capA, xb: capB, cap: capA + capB };
+  };
+  /** Inserta una pieza tras el tramo; si el tramo tiene continuación recta, ambos reducen su longitud (mitad cada uno) para que la línea no se alargue y la pieza acople exacta. */
+  const insertarCompHueco = (uid: string, it: CompItem, extra: Partial<DuctRow> = {}): string | null => {
+    const D = filas(), h = huecoEntre(D, uid); let ya = 0, yb = 0;
+    if (h) {
+      if (h.cap < it.largo) return `No hay longitud suficiente en los dos ductos para alojar «${it.nombre}» (${it.largo} mm; disponibles ${h.cap} mm)`;
+      ya = Math.min(h.xa, Math.ceil(it.largo / 2)); yb = it.largo - ya; if (yb > h.xb) { yb = h.xb; ya = it.largo - yb; }
+    }
+    const la = layout3d(D).get(uid)?.long ?? 0, lb = h ? layout3d(D).get(h.b.uid)?.long ?? 0 : 0;
+    const m = insertarComp(uid, it, extra); if (m) return m;
+    if (h) { const st = useStore.getState(); st.update(C, uid, { longitud: la - ya }); st.update(C, h.b.uid, { longitud: lb - yb }); st.setSelected(C, st.selected[C] ?? uid); }
+    return null;
+  };
   /** Pantalón (Y): del final del tramo salen dos ramales simétricos a ±ang del sentido del tramo (en el plano horizontal; si el tramo es vertical, en el plano XZ),
    *  con la mitad del caudal y la misma sección total (Ø/√2 en circular, mitad del lado que está en el plano en rectangular). Devuelve el motivo si no se puede. */
   const pantalon = (uid: string, ang = 30): string | null => {
@@ -268,5 +288,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

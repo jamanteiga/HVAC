@@ -33,3 +33,25 @@ describe('codo creado con la orden', () => {
     }
   });
 });
+
+import { itemGenerico } from '../ui/fichas3d';
+describe('inserción con hueco', () => {
+  it('la pieza se aloja quitando longitud a los dos ductos y la línea no se alarga', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0, eCaudal: 2200 })]);
+    const ops = crearOps('ducts3d' as never, () => {}); expect(ops.partir('a', 1500)).toBeNull();
+    const nodo = { sub: 'x', top: 'derivaciones', titulo: 'Te' } as never;
+    expect(ops.insertarCompHueco('a', itemGenerico(nodo, 300))).toBeNull();
+    const D = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(D), tr = [...lay.values()];
+    expect(D.length).toBe(3); expect(tr.reduce((s, t) => s + t.long, 0)).toBeCloseTo(3000, 3);
+    const fin = tr.map(t => t.p1[0]).reduce((m, x) => Math.max(m, x), 0); expect(fin).toBeCloseTo(3000, 3);
+    expect(D.find(r => r.uid === 'a')!.longitud).toBe(1350);
+    const te = useStore.getState().selected['ducts3d']!; expect(ops.derivar(te, '90', '+Y' as never, 'tRadio')).toBeNull();
+    expect((useStore.getState().project.ducts3d as DuctRow[]).length).toBe(4);
+  });
+  it('no cabe: lo rechaza sin tocar nada', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 400, x0: 0, y0: 0, z0: 0 })]);
+    const ops = crearOps('ducts3d' as never, () => {}); expect(ops.partir('a', 200)).toBeNull();
+    expect(ops.insertarCompHueco('a', itemGenerico({ sub: 'x', top: 't', titulo: 'Te' } as never, 300))).toMatch(/No hay longitud suficiente/);
+    expect((useStore.getState().project.ducts3d as DuctRow[]).length).toBe(2);
+  });
+});

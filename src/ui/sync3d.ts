@@ -1,4 +1,4 @@
-import { useStore } from '../store';
+import { useStore, guardaAhora } from '../store';
 
 /** ¿Esta pestaña es el visor 3D independiente (se abre con #visor3d)? */
 export const ES_VISOR = typeof location !== 'undefined' && location.hash === '#visor3d';
@@ -11,11 +11,24 @@ export function iniciarSync3d() {
   const c = canal = new BroadcastChannel(NOMBRE); ultima = useStore.getState().project.ducts3d; ultSel = useStore.getState().selected.ducts3d;
   useStore.subscribe(s => { const sl = s.selected.ducts3d; if (sl !== ultSel) { ultSel = sl; if (!remoto) c.postMessage({ t: 'sel', uid: sl }); } const r = s.project.ducts3d; if (r === ultima) return; ultima = r; if (!remoto) c.postMessage({ t: 'rows', rows: r }); });
   c.onmessage = e => {
-    const m = e.data as { t: string; rows?: any[]; uid?: string | null };
+    const m = e.data as { t: string; rows?: any[]; uid?: string | null; ok?: boolean; n?: number };
     if (m.t === 'rows' && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
     else if (m.t === 'sel') { remoto = true; try { useStore.getState().setSelected('ducts3d', m.uid ?? null); } finally { remoto = false; ultSel = useStore.getState().selected.ducts3d; } }
+    else if (m.t === 'guardar' && !ES_VISOR && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } c.postMessage({ t: 'guardado', ok: guardaAhora(), n: m.rows!.length }); }
+    else if (m.t === 'guardado') { const f = esperaG; esperaG = null; f?.(m as unknown as { ok: boolean; n: number }); }
     else if (m.t === 'pedir' && !ES_VISOR) { c.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); c.postMessage({ t: 'sel', uid: useStore.getState().selected.ducts3d }); }
   };
+}
+let esperaG: ((r: { ok: boolean; n: number }) => void) | null = null;
+/** Guarda la estructura de ductos en la tabla «Ductos 3D» del proyecto (y en el almacenamiento local). En la pestaña del visor la guarda la pestaña principal. */
+export function guardarEstructura3d(): Promise<string> {
+  iniciarSync3d(); const rows = (useStore.getState().project.ducts3d ?? []) as unknown[];
+  if (!ES_VISOR) return Promise.resolve(guardaAhora() ? `Estructura guardada en Ductos 3D (${rows.length} tramos)` : 'No se pudo guardar (almacenamiento local no disponible)');
+  return new Promise(res => {
+    const t = setTimeout(() => { esperaG = null; res('La pestaña principal no responde: ábrela para guardar la estructura'); }, 2500);
+    esperaG = r => { clearTimeout(t); res(r.ok ? `Estructura guardada en Ductos 3D (${r.n} tramos)` : 'La pestaña principal no pudo guardar'); };
+    canal?.postMessage({ t: 'guardar', rows });
+  });
 }
 /** La pestaña del visor pide a la principal los datos más recientes. */
 export const pedirDatos3d = () => { iniciarSync3d(); canal?.postMessage({ t: 'pedir' }); };

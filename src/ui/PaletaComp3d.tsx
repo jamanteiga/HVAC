@@ -14,7 +14,7 @@ import { miniatura } from './FichasDialog';
  */
 export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onArrastra }: {
   tipo: TipoId; dn: number | null; cat: CompItem[]; tipoNombre: string; refCodigo: string;
-  onAdd: (n: NodoFicha) => void; onArrastra: (n: NodoFicha | null) => void;
+  onAdd: (n: NodoFicha) => void; onArrastra: (n: NodoFicha | null, ev?: React.DragEvent<HTMLElement>) => void;
 }) {
   const arbol = useMemo(() => arbolFichas(), []), [q, setQ] = useState(''), [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const plano = useMemo(() => arbol.flatMap(t => (t.hijos.length ? t.hijos : [t])), [arbol]);
@@ -22,7 +22,7 @@ export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onAr
   const hoja = (n: NodoFicha, nivel: number) => {
     const e = estadoFicha(n, tipo, dn, cat), off = !!n.col && !e.ok, img = miniatura(n.sub, n.hijos);
     return <div key={n.sub} data-testid={`pal-${n.sub}`} data-off={off ? '1' : undefined} draggable={!!n.col && !off} title={e.motivo ?? (n.col ? 'Arrástrala al visor: se imanta al tramo' : '')}
-      onDragStart={ev => { ev.dataTransfer.setData('text/plain', n.sub); ev.dataTransfer.effectAllowed = 'copy'; onArrastra(n); }} onDragEnd={() => onArrastra(null)}
+      onDragStart={ev => { ev.dataTransfer.setData('text/plain', n.sub); ev.dataTransfer.effectAllowed = 'copy'; onArrastra(n, ev); }} onDragEnd={() => onArrastra(null)}
       onClick={() => { if (n.hijos.length) setAbiertos(a => { const x = new Set(a); if (x.has(n.sub)) x.delete(n.sub); else x.add(n.sub); return x; }); }}
       style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 6px', paddingLeft: 6 + nivel * 14, cursor: n.hijos.length ? 'pointer' : off ? 'not-allowed' : 'grab', fontSize: 12.5, borderRadius: 4, opacity: off ? 0.4 : 1, background: n.hijos.length ? 'rgba(128,128,128,.12)' : undefined, marginBottom: 1 }}>
       {n.hijos.length ? <span style={{ width: 10, color: '#0d9488' }}>{abiertos.has(n.sub) ? '▾' : '▸'}</span> : <span style={{ width: 10 }} />}

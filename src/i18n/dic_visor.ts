@@ -620,4 +620,7 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Suelta el componente sobre un tramo del ducto", "Solta o compoñente sobre un tramo do ducto", "Drop the component on a duct section", "Solte o componente sobre um troço do duto", "부품을 덕트 구간 위에 놓으세요"],
   ["Selecciona un tramo para poner el componente al final", "Selecciona un tramo para poñer o compoñente ao final", "Select a section to put the component at its end", "Selecione um troço para colocar o componente no final", "끝에 부품을 놓으려면 구간을 선택하세요"],
   ["Arrástrala al visor: se imanta al tramo", "Arrástrala ao visor: imántase ao tramo", "Drag it to the viewer: it snaps to the section", "Arraste-a para o visor: fica imantada ao troço", "뷰어로 끌어다 놓으면 구간에 붙습니다"],
+  ["Guardar estructura", "Gardar estrutura", "Save structure", "Guardar estrutura", "구조 저장"],
+  ["Guarda la estructura de ductos en la tabla «Ductos 3D» del proyecto", "Garda a estrutura de condutos na táboa «Condutos 3D» do proxecto", "Saves the duct structure into the project's «3D Ducts» table", "Guarda a estrutura de condutas na tabela «Condutas 3D» do projeto", "덕트 구조를 프로젝트의 «3D 덕트» 표에 저장합니다"],
+  ["Te", "Te", "Tee", "Té", "티"],
 ];

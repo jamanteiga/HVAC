@@ -38,6 +38,7 @@ import { esCirc, descendientes, moverRama, dhDeLinea } from '../engine/ducts';
 import type { ModoMover } from '../engine/ducts';
 import { DuctDialog } from './DuctDialog';
 import { PaletaComp3d } from './PaletaComp3d';
+import { guardarEstructura3d } from './sync3d';
 import { estadoFicha, itemsDeFicha, itemGenerico } from './fichas3d';
 import type { NodoFicha } from './fichas3d';
 import type { DuctRow, Dir3, TipoAire } from '../engine/types';
@@ -123,18 +124,18 @@ export function DialogoDir3d({ r, principal, dirIni, xyzIni, onOk, onSaltar, tit
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 10, padding: 16, width: 460, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <Subtitle2>{titulo ?? (principal ? 'Nueva línea principal' : r.continuaDe ? 'Nueva continuación' : 'Nuevo ramal')} {r.codigo}</Subtitle2>
       {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Punto de origen (mm)</b>
-        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>{['X', 'Y', 'Z'].map((n, i) => <label key={n} style={{ fontSize: 13 }}>{n} <input inputMode="decimal" data-testid={`d3-${n}`} style={inp} value={xyz[i]} onChange={e => setXyz(o => o.map((v, k) => (k === i ? e.target.value : v)))} /></label>)}</div></div>}
       {principal && <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>Tipo de conducto y medidas</b>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, alignItems: 'center' }}>
           <select data-testid="d3-forma" value={forma} onChange={e => setForma(e.target.value as typeof forma)} style={{ fontSize: 13, padding: '3px 4px' }}>{FORMAS.map(f => <option key={f} value={f}>{f}</option>)}</select>
           {espiroF ? <select data-testid="d3-diam" value={dmEsp} onChange={e => setDm(e.target.value)} style={{ fontSize: 13, padding: '3px 4px' }}>{ESPIRO_DIAMETROS.map(d => <option key={d} value={d}>{`Ø${d} · e=${espesorEspiro(d)} mm`}</option>)}</select>
-            : circF ? <label style={{ fontSize: 13 }}>Ø <input data-testid="d3-diam" style={inp} value={dm} onChange={e => setDm(e.target.value)} /> mm</label>
-            : <><label style={{ fontSize: 13 }}>Ancho <input data-testid="d3-ancho" style={{ ...inp, width: 70 }} value={an} onChange={e => setAn(e.target.value)} /></label><label style={{ fontSize: 13 }}>Alto <input data-testid="d3-alto" style={{ ...inp, width: 70 }} value={al} onChange={e => setAl(e.target.value)} /></label> mm</>}
-          {!espiroF && <label style={{ fontSize: 13 }} title="Espesor de chapa">e <input data-testid="d3-esp" style={{ ...inp, width: 56 }} value={esp} onChange={e => setEsp(e.target.value)} /> mm</label>}
+            : circF ? <label style={{ fontSize: 13 }}>Ø <input inputMode="decimal" data-testid="d3-diam" style={inp} value={dm} onChange={e => setDm(e.target.value)} /> mm</label>
+            : <><label style={{ fontSize: 13 }}>Ancho <input inputMode="decimal" data-testid="d3-ancho" style={{ ...inp, width: 70 }} value={an} onChange={e => setAn(e.target.value)} /></label><label style={{ fontSize: 13 }}>Alto <input inputMode="decimal" data-testid="d3-alto" style={{ ...inp, width: 70 }} value={al} onChange={e => setAl(e.target.value)} /></label> mm</>}
+          {!espiroF && <label style={{ fontSize: 13 }} title="Espesor de chapa">e <input inputMode="decimal" data-testid="d3-esp" style={{ ...inp, width: 56 }} value={esp} onChange={e => setEsp(e.target.value)} /> mm</label>}
         </div></div>}
       <div style={{ margin: '10px 0 4px' }}><b style={{ fontSize: 13 }}>¿Hacia dónde va?</b>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>{DIRS.map(x => { const off = !!vPadre && !ejesGiro(vPadre).some(e => e.d === x.d); return <Button key={x.d} data-testid={`d3-dir-${x.d}`} disabled={off} title={off ? 'Va en la misma línea del tramo del que sale' : undefined} appearance={dir === x.d ? 'primary' : 'secondary'} onClick={() => setDir(x.d)}>{x.nombre}</Button>; })}</div></div>
-      <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
+      <label style={{ fontSize: 13, display: 'block', margin: '10px 0' }}>Longitud del tramo (mm) <input inputMode="decimal" data-testid="d3-long" style={inp} value={lon} onChange={e => setLon(e.target.value)} /></label>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><Button onClick={onSaltar}>Más tarde</Button><Button appearance="primary" data-testid="d3-ok" onClick={ok}>Aceptar</Button></div>
     </div>
   </div>;
@@ -418,10 +419,35 @@ export function Editor3d() {
     const p = [0, 1, 2].map(k => t.p0[k] + (t.p1[k] - t.p0[k]) * (d / L)) as [number, number, number], rad = (t.forma === 'circ' ? t.d : Math.max(t.a, t.h)) * 0.35 + 30;
     return { uid: h.uid, modo, d, p, rad, texto: `${n.titulo} → ${modo === 'fin' ? 'final' : modo === 'ini' ? 'inicio' : `${d} mm del inicio`} del tramo ${r.codigo ?? ''}${r.linea ? ` (${r.linea})` : ''}` };
   };
+  /** Longitud de la pieza «Te» que se aloja entre dos ductos: la anchura del tramo, entre 200 y 600 mm. */
+  const largoTe = (r: DuctRow) => { const w = r.forma === 'Circular' || r.forma === 'Circular-espiro' ? (r.fDiam ?? r.eDiam ?? 200) : Math.max(r.fAncho ?? r.eAncho ?? 200, r.fAlto ?? r.eAlto ?? 200); return Math.min(600, Math.max(200, Math.ceil(w / 50) * 50)); };
+  /** ¿Se puede colocar la ficha donde se ha imantado? Devuelve el motivo si no (la pieza «vuelve» al sitio de donde se arrastró). */
+  const motivoColoca = (n: NodoFicha, im: { uid: string; modo: 'ini' | 'fin' | 'medio'; d: number }): string | null => {
+    const col = n.col; if (!col) return 'Esta entrada no se coloca arrastrando'; const row = D.find(x => x.uid === im.uid), t = lay.get(im.uid); if (!row || !t) return 'No existe el tramo';
+    if (col.t === 'punto') return null;
+    const circ = row.forma === 'Circular' || row.forma === 'Circular-espiro', minP = row.forma === 'Circular-espiro' ? 80 : 100;
+    if (im.modo === 'ini' && !row.continuaDe && !(col.t === 'brida' && !row.padre)) return 'El inicio de una línea principal o de un ramal solo admite bridas y puntos';
+    if (col.t === 'accion' && col.id === 'codo' && im.modo === 'medio' && !circ) return 'Un codo no se puede insertar en mitad de un conducto rectangular u oval; ponlo en un extremo';
+    if (col.t === 'brida') return null;
+    const base = im.modo === 'ini' && row.continuaDe ? D.find(x => x.uid === row.continuaDe) ?? row : row;
+    let largo = 0;
+    if (col.t === 'linea' || col.t === 'generica') {
+      const it = col.t === 'generica' ? itemGenerico(n, col.largo) : itemsDeFicha(col, catalogoComp(base))[0];
+      if (!it) return estadoFicha(n, tipoBaseDeFila(base), diamDeFila(base), catalogoComp(base)).motivo ?? 'No existe para este tramo';
+      const mot = motivoNoInsertar(D, base.uid, it); if (mot) return mot; largo = it.largo;
+    } else if (col.t === 'accion' && (col.id === 'd45' || col.id === 'd90' || col.id === 'dcono')) largo = largoTe(base);
+    if (!largo) return null;
+    // hueco: ambos ductos ceden longitud
+    const L = t.long;
+    if (im.modo === 'medio') { const cap = Math.max(0, L - 2 * minP); if (cap < largo) return `No hay longitud suficiente en el tramo para alojar la pieza (${largo} mm; disponibles ${cap} mm)`; return null; }
+    const h = opsSil.huecoEntre(D, base.uid); if (h && h.cap < largo) return `No hay longitud suficiente en los dos ductos para alojar la pieza (${largo} mm; disponibles ${h.cap} mm)`;
+    return null;
+  };
   /** Coloca una ficha del apartado «Componentes» en el tramo, según donde se haya imantado (la pieza hereda el tipo, medidas y aire del tramo). */
   const colocaFicha = (n: NodoFicha, im: { uid: string; modo: 'ini' | 'fin' | 'medio'; d: number }) => {
     const col = n.col; if (!col) return; const f = () => useStore.getState().project[C] as DuctRow[]; let uid = im.uid;
     const row0 = f().find(x => x.uid === uid); if (!row0) return;
+    const mot0 = motivoColoca(n, im); if (mot0) { avisar(mot0); return; }
     if (col.t === 'punto') { const m = opsSil.punto(uid, { cat: col.cat, sub: n.sub, nombre: n.titulo, d: im.d, e1: null }); avisar(m ?? `${n.titulo} añadido a ${im.d} mm del inicio`); return; }
     if (im.modo === 'ini') {
       if (col.t === 'brida' && !row0.padre && !row0.continuaDe) { const m = opsSil.brida(uid, n.sub, false); avisar(m ?? 'Brida puesta en el inicio'); return; }
@@ -429,15 +455,29 @@ export function Editor3d() {
     } else if (im.modo === 'medio') { const m = opsSil.partir(uid, im.d); if (m) { avisar(m); return; } }
     const row = f().find(x => x.uid === uid); if (!row) return;
     if (col.t === 'brida') { const m = opsSil.brida(uid, n.sub, true); avisar(m ?? 'Brida puesta'); return; }
+    if (col.t === 'accion' && (col.id === 'd45' || col.id === 'd90' || col.id === 'dcono') && f().some(x => x.continuaDe === uid)) { // te entre dos ductos: ambos reducen su longitud
+      const m = opsSil.insertarCompHueco(uid, { ...itemGenerico(n, largoTe(row)), nombre: 'Te' });
+      if (m) { avisar(m); return; }
+      const nu = useStore.getState().selected[C]; if (nu) setDlg({ uid: nu, k: 'deriv', t: col.id === 'd45' ? '45' : col.id === 'd90' ? '90' : 'cono' }); return;
+    }
     if (col.t === 'accion') {
       if (col.id === 'cont') ops.continuacion(row); else if (col.id === 'codo') setDlg({ uid, k: 'codo', d: col.ang }); else if (col.id === 'trans') setDlg({ uid, k: 'trans' }); else setDlg({ uid, k: 'deriv', t: col.id === 'd45' ? '45' : col.id === 'd90' ? '90' : 'cono' }); return;
     }
     const tipo = tipoBaseDeFila(row), cat = catalogoComp(row), it = col.t === 'generica' ? itemGenerico(n, col.largo) : itemsDeFicha(col, cat)[0];
     if (!it) { avisar(estadoFicha(n, tipo, diamDeFila(row), cat).motivo ?? 'No existe para este tramo'); return; }
     const mot = motivoNoInsertar(f(), uid, it); if (mot) { avisar(mot); return; }
-    insertarComp(uid, it);
+    const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh);
   };
   const aniadeAlFinal = (n: NodoFicha) => { if (!sel) { avisar('Selecciona un tramo para poner el componente al final'); return; } colocaFicha(n, { uid: sel.uid, modo: n.col?.t === 'punto' ? 'medio' : 'fin', d: n.col?.t === 'punto' ? Math.round((lay.get(sel.uid)?.long ?? 1000) / 2) : 0 }); };
+  const [fant, setFant] = useState<{ x: number; y: number; txt: string; vuelve: boolean } | null>(null), origenDrag = useRef<{ x: number; y: number } | null>(null), rechazado = useRef(false);
+  /** Inicio/fin del arrastre de una ficha: la pieza que se ve es propia (sigue al ratón y, si no se puede insertar, vuelve «en el aire» al sitio de origen). */
+  const arrastraFicha = (n: NodoFicha | null, ev?: React.DragEvent<HTMLElement>) => {
+    dragFicha.current = n;
+    if (n && ev) { const r = ev.currentTarget.getBoundingClientRect(); origenDrag.current = { x: r.left + 24, y: r.top + r.height / 2 }; rechazado.current = false; const im = new Image(); im.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; ev.dataTransfer.setDragImage(im, 0, 0); setFant({ x: ev.clientX, y: ev.clientY, txt: n.titulo, vuelve: false }); return; }
+    apiRef.current?.fantasma(null); setIman('');
+    if (rechazado.current) { window.setTimeout(() => setFant(null), 500); } else setFant(null);
+  };
+  useEffect(() => { const f = (e: DragEvent) => { if (!dragFicha.current || rechazado.current) return; setFant(p => (p ? { ...p, x: e.clientX, y: e.clientY } : p)); }; window.addEventListener('dragover', f, true); return () => window.removeEventListener('dragover', f, true); }, []);
   const refPal = sel ?? D[0], tipoPal = refPal ? tipoBaseDeFila(refPal) : ('circular' as ReturnType<typeof tipoBaseDeFila>), catPal = refPal ? catalogoComp(refPal) : [];
   const calcularTramo = (r: DuctRow) => {
     const q = r.eCaudal ?? 0, circ = esCirc(r), d = r.fDiam ?? r.eDiam ?? 0, a = r.fAncho ?? r.eAncho ?? 0, h = r.fAlto ?? r.eAlto ?? 0;
@@ -490,6 +530,7 @@ export function Editor3d() {
       {tb('ajuste', 'Ajustar extremos', 'Alarga o encoge el tramo seleccionado por el lado 1 (inicio) o el 2 (final), sin chocar con otros elementos', () => setWin(w => ({ ...w, ajuste: !w.ajuste })), win.ajuste, !sel)}
       {tb('paleta', 'Componentes', 'Paleta de componentes del apartado 7 (flotante o fija): se arrastran al ducto y se imantan al tramo', () => setPaletaAb(v => !v), paletaAb)}
       {tb('flot', barraFlot ? 'Acoplar barra' : 'Barra flotante', 'Saca la barra de herramientas a una ventana flotante que se mueve por toda la pantalla (y la vuelve a acoplar)', () => setBarraFlot(v => !v), barraFlot)}
+      {tb('guardar-est', 'Guardar estructura', 'Guarda la estructura de ductos en la tabla «Ductos 3D» del proyecto', () => { void guardarEstructura3d().then(avisar); })}
       {tb('guardar3d', 'Guardar 3D', 'Guarda el 3D: imagen PNG, glTF, OBJ, DXF 3D o IFC', () => setWin(w => ({ ...w, guardar: !w.guardar })), win.guardar)}
       {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramalAuto(b))}
       {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
@@ -543,15 +584,18 @@ export function Editor3d() {
     <style>{'[data-testid^="dlg-"] > * { pointer-events: auto; }'}</style>
     {barraFlot ? <Flotante id="ed3-barra" titulo="Barra de herramientas (arrastra para mover)" x={80} y={140} ancho={Math.min(760, window.innerWidth - 40)} onClose={() => setBarraFlot(false)}>{barraJsx}</Flotante> : barraJsx}
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }} onDragOver={e => { const n = dragFicha.current; if (!n) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, n) : null; apiRef.current?.fantasma(im ? im.p : null, im?.rad); setIman(im?.texto ?? ''); }}
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }} onDragOver={e => { const n = dragFicha.current; if (!n) return; if (rechazado.current) { e.dataTransfer.dropEffect = 'none'; return; } e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, n) : null; const mot = im ? motivoColoca(n, im) : null;
+          if (im && mot) { rechazado.current = true; apiRef.current?.fantasma(null); setIman(''); avisar(`No se puede insertar: ${mot}`); const o = origenDrag.current; if (o) setFant(p => (p ? { ...p, x: o.x, y: o.y, vuelve: true } : p)); e.dataTransfer.dropEffect = 'none'; return; }
+          apiRef.current?.fantasma(im ? im.p : null, im?.rad); setIman(im?.texto ?? ''); }}
         onDragLeave={e => { if (e.currentTarget.contains(e.relatedTarget as Node)) return; apiRef.current?.fantasma(null); setIman(''); }}
         onDrop={e => { const n = dragFicha.current; apiRef.current?.fantasma(null); setIman(''); if (!n) return; e.preventDefault(); const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, n) : null; dragFicha.current = null; if (!im) { avisar('Suelta el componente sobre un tramo del ducto'); return; } colocaFicha(n, im); }}>{arbol && <div data-testid="ed3-arbol" style={{ position: 'absolute', left: 10, top: 10, zIndex: 6, minWidth: 170, maxWidth: 300, overflow: 'visible', pointerEvents: 'none' }}><div data-testid="ed3-arbol-caja" style={{ pointerEvents: 'auto', width: 'fit-content', zoom: 1.3, color: estiloFondoArbol(fondo).color, background: 'transparent', border: 'none', padding: '6px 10px 6px 6px', boxShadow: 'none' }}>{arb}</div></div>}<Ductos3dPanel tramos={tramos} etiquetas={etq} seleccionado={selUid ?? null} seleccionados={multi.size > 1 ? multi : undefined} onSelect={clic} ajustar={ajuste} malla={paso} onContext={(uid, x, y) => setMenu({ uid, x, y })} onContextVacio={(x, y) => setMenuV({ x, y })}
         flujo={flujo} velocidades={velocidades} uniones={unionesMap} onMedida={(a, b) => setMedidasG(o => [...o, { id: `${Date.now().toString(36)}${o.length}`, a, b, nota: '' }])} colorPor={colorPor} spoolDe={spl.spoolDe} estados={estados} parpadeo={parpadeo} inactivos={inactivos} fondo={fondo} explosion={explosion} etiquetasSpool={etqs} marcados={marcados} filtro={{ linea: fLinea, aire: fAire, modo: fModo }} opac={opac} planos={planos} cotas={cotas} onLong={(u, mm) => update(C, u, { longitud: mm })} modo={modo} angulo={angulo === 'orto' ? null : angulo === 'libre' ? 0 : Number(angulo)} onPick={onPick} onArrastre={onArrastre} ejesArr={uid => ejesArrastre(D, lay, uid)} ayuda={ayuda} onDibujo={onDibujo} nodoSel={nodoSel} onNodoClick={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); setNodoPop({ x, y }); }} onNodoRueda={(uid, inicio, p, x, y) => { setSelected(C, uid); setMulti(new Set()); setMenu(null); setMenuV(null); setNodoSel({ uid, inicio, p }); if (inicio) setNodoPop({ x, y }); else setRueda({ uid, x, y }); }} avisos={avisosSet} apiRef={apiRef}
         flechasMal={flechasMal} notas={notasAll} onNota={irANotaSolo} onNotaCrear={(u, t) => creaNota(u, t)} onNodo={(u, d, l, v) => update(C, u, { dir: d, dirV: v ?? null, longitud: l })} modoVis={modoVis} material={material} aislante={aislante} sombras={sombras} ao={ao} piezas={piezas} detalle={detalle} filtroSel={filtroSel} gizmo={gizmoProp} onMoverRaiz={(u, p) => update(C, u, { x0: p[0], y0: p[1], z0: p[2] })} onAnimaFin={b => { setAnimando(false); if (b) descarga(URL.createObjectURL(b), 'recorrido_ductos3d.webm'); }}
         onCaja={(uids, add) => { if (!uids.length) { if (!add) { setMulti(new Set()); } return; } const n = new Set(add ? [...multi, ...(selUid ? [selUid] : []), ...uids] : uids); setMulti(n); setSelected(C, uids[uids.length - 1]); }} info={info} onFlecha={invertir} onEditar={uid => { setSelected(C, uid); setWin(w => ({ ...w, edit: true })); }} onPunto={onPunto} /><div data-testid="msg3d" onClick={() => setAviso3('')} title={aviso3 ? 'Clic para limpiar' : ''} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 8, minHeight: 22, display: 'flex', alignItems: 'center', gap: 8, background: aviso3 ? 'rgba(30,30,30,.94)' : 'rgba(255,255,255,.88)', color: aviso3 ? '#fff' : '#334155', fontSize: 12.5, padding: '3px 10px', borderTop: '1px solid #94a3b8', cursor: aviso3 ? 'pointer' : 'default', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{iman ? `🧲 Imán: ${iman} · suelta para colocar` : aviso3 ? `ⓘ ${aviso3}` : modo === 'dibujo' ? 'Dibujo: clic para fijar el punto · Tab: siguiente campo · Intro: aplicar · Esc: cancelar' : modo === 'medir' ? 'Medir: clic en dos puntos' : modo === 'partir' ? 'Partir: clic sobre el tramo donde cortar' : modo === 'punto' ? 'Clic en un punto del modelo' : sel ? `Tramo ${sel.codigo ?? ''} ${sel.linea ?? ''} seleccionado · Intro: editar · Supr: eliminar · clic derecho: más órdenes` : 'Listo · clic en un tramo para seleccionarlo · Ctrl+K: buscar orden'}</div></div>
+      {fant && <div data-testid="pal-fantasma" style={{ position: 'fixed', left: fant.x, top: fant.y, transform: 'translate(-12px,-50%)', zIndex: 100000, pointerEvents: 'none', transition: fant.vuelve ? 'left .45s cubic-bezier(.3,.7,.3,1), top .45s cubic-bezier(.3,.7,.3,1), opacity .45s' : 'none', opacity: fant.vuelve ? 0.55 : 0.95, padding: '3px 10px', borderRadius: 14, fontSize: 12.5, background: '#fff', color: '#111', border: `2px solid ${fant.vuelve ? '#dc2626' : '#d946ef'}`, boxShadow: '0 2px 8px rgba(0,0,0,.35)', whiteSpace: 'nowrap' }}>{fant.vuelve ? '✕ ' : '⊕ '}{fant.txt}</div>}
       {paletaAb && paletaModo === 'fijo' && <div data-testid="ed3-paleta-fija" style={{ width: 300, flexShrink: 0, overflow: 'auto', border: '1px solid #94a3b8', borderRadius: 4, padding: '4px 8px', fontSize: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, marginBottom: 4 }}><span>Componentes</span><span><Button size="small" data-testid="pal-flotar" onClick={() => setPaletaModo('flot')} title="Sacar la paleta a una ventana flotante">Flotante</Button> <Button size="small" onClick={() => setPaletaAb(false)}>✕</Button></span></div>
-        <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={n => { dragFicha.current = n; }} /></div>}
+        <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={arrastraFicha} /></div>}
     </div>
     {clip && <ClipBar3d ct={clip} mn={ext.mn} mx={ext.mx} picking={modo === 'punto'} onPick={() => setModo(m => (m === 'punto' ? 'normal' : 'punto'))} onChange={p => setClip(c => (c ? { ...c, ...p } : c))} onClose={() => { setClip(null); setModo(m => (m === 'punto' ? 'normal' : m)); }} />}
     {elim && (() => { const r = D.find(x => x.uid === elim.uid); if (!r) return null; const ds = descendientes(D, r.uid); return <Flotante id="ed3-elim" titulo={`Eliminar · tramo ${r.codigo ?? ''} ${r.linea ?? ''}`} x={Math.max(10, window.innerWidth / 2 - 170)} y={140} ancho={340} onClose={() => setElim(null)}>
@@ -578,7 +622,7 @@ export function Editor3d() {
       <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4 }}>Tornillería: un juego por taladro de cada unión (tornillo, tuerca y 2 arandelas); métrica por el Ø del taladro y longitud = 2 espesores de brida + junta + tuerca + 2 mm.</div></Flotante>}
     {win.revision && <Flotante id="ed3-revision" titulo="Revisión del modelo" x={window.innerWidth - 480} y={110} ancho={450} onClose={() => { setWin(w => ({ ...w, revision: false })); setMarcCol(new Set()); }}>
       <div style={{ fontWeight: 700 }}>Colisiones y holguras ({colis.length})</div>
-      <label style={fila}>Holgura mínima <input data-testid="rev-holg" style={{ width: 60, padding: '2px 4px' }} value={holg} onChange={e => setHolg(e.target.value)} /> mm</label>
+      <label style={fila}>Holgura mínima <input inputMode="decimal" data-testid="rev-holg" style={{ width: 60, padding: '2px 4px' }} value={holg} onChange={e => setHolg(e.target.value)} /> mm</label>
       <div style={{ maxHeight: 130, overflow: 'auto', fontSize: 12 }}>{colis.length ? colis.map((c, i) => <div key={i} data-testid={`rev-col-${i}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => { setMarcCol(new Set(colis.flatMap(x => [x.a, x.b]))); clic(c.a); }}>{c.texto}</div>) : <div style={{ opacity: 0.6 }}>Sin colisiones</div>}</div>
       <div style={{ fontWeight: 700, marginTop: 8 }}>Datos que faltan ({audit.length})</div>
       <div style={{ maxHeight: 150, overflow: 'auto', fontSize: 12 }}>{audit.length ? audit.map(h => <div key={h.uid} data-testid={`rev-aud-${h.uid}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => clic(h.uid)}><b>{h.codigo}</b> {h.falta}</div>) : <div style={{ opacity: 0.6 }}>Todo completo</div>}</div>
@@ -603,7 +647,7 @@ export function Editor3d() {
           <Button size="small" data-testid="lote-aire" disabled={!sel} onClick={() => sel && setMulti(new Set(D.filter(r => r.aire === sel.aire).map(r => r.uid)))}>Mismo aire</Button>
           <Button size="small" onClick={() => setMulti(new Set(D.filter(r => !r.inactivo).map(r => r.uid)))}>Todos los activos</Button></div>
         <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 4, alignItems: 'center', fontSize: 13 }}>
-          <span>Ø (circular)</span><input data-testid="lote-d" value={lote.d} onChange={e => setLote(o => ({ ...o, d: e.target.value }))} /><span>Ancho (rect.)</span><input value={lote.a} onChange={e => setLote(o => ({ ...o, a: e.target.value }))} /><span>Alto (rect.)</span><input value={lote.h} onChange={e => setLote(o => ({ ...o, h: e.target.value }))} />
+          <span>Ø (circular)</span><input inputMode="decimal" data-testid="lote-d" value={lote.d} onChange={e => setLote(o => ({ ...o, d: e.target.value }))} /><span>Ancho (rect.)</span><input value={lote.a} onChange={e => setLote(o => ({ ...o, a: e.target.value }))} /><span>Alto (rect.)</span><input value={lote.h} onChange={e => setLote(o => ({ ...o, h: e.target.value }))} />
           <span>Tipo de aire</span><select data-testid="lote-aireSel" value={lote.aire} onChange={e => setLote(o => ({ ...o, aire: e.target.value }))}><option value="">(sin cambio)</option>{AIRES.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select>
           <span>Aislado</span><select data-testid="lote-aislado" value={lote.aislado} onChange={e => setLote(o => ({ ...o, aislado: e.target.value }))}><option value="">(sin cambio)</option><option value="si">Sí</option><option value="no">No</option></select><span>Espesor aislam. (mm)</span><input value={lote.ais} onChange={e => setLote(o => ({ ...o, ais: e.target.value }))} /></div>
         <div style={{ marginTop: 8 }}><Button size="small" appearance="primary" data-testid="lote-ok" disabled={!n} onClick={ap}>Aplicar a {n}</Button></div></Flotante>; })()}
@@ -663,7 +707,7 @@ export function Editor3d() {
         </div></>}
     </Flotante>}
     {paletaAb && paletaModo === 'flot' && <Flotante id="ed3-paleta" titulo="Componentes (arrastra al ducto)" x={24} y={150} ancho={320} onClose={() => setPaletaAb(false)} extra={<Button size="small" data-testid="pal-fijar" onClick={() => setPaletaModo('fijo')} title="Acoplar la paleta al lateral derecho">Fijar</Button>}>
-      <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={n => { dragFicha.current = n; }} /></Flotante>}
+      <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={arrastraFicha} /></Flotante>}
     {win.vista && <Flotante id="ed3-vista" titulo="Vista" x={window.innerWidth - 350} y={90} ancho={300} onClose={() => setWin(w => ({ ...w, vista: false }))}>
       <label style={fila}><input type="checkbox" data-testid="ed3-vermalla" checked={verMalla} onChange={e => setVerMalla(e.target.checked)} /><span>Malla plano XY (mm)</span><input data-testid="ed3-malla" value={malla} onChange={e => setMalla(e.target.value)} style={{ width: 62, fontSize: 12 }} title="Paso de la malla del plano XY" /></label>
       <label style={fila}><span style={lab}>Color por</span><select data-testid="ed3-colorpor" value={colorPor} onChange={e => setColorPor(e.target.value as ColorPor)} style={{ fontSize: 12 }}>{([['ninguno', 'Ninguno'], ['aire', 'Tipo de aire'], ['diam', 'Diámetro'], ['linea', 'Línea'], ['espesor', 'Espesor'], ['spool', 'Spool']] as [ColorPor, string][]).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
@@ -691,7 +735,7 @@ export function Editor3d() {
     {win.mover && <Flotante id="ed3-mover" titulo="Mover / girar rama" x={window.innerWidth - 350} y={150} ancho={310} onClose={() => { setWin(w => ({ ...w, mover: false })); setGizmo(false); }}>
       {!raiz ? <Text size={200}>Selecciona un tramo.</Text> : <>
         <Text size={200} style={{ display: 'block', marginBottom: 4 }}>Línea principal {raiz.linea || raiz.codigo} · origen {Math.round(raiz.x0 ?? 0)}, {Math.round(raiz.y0 ?? 0)}, {Math.round(raiz.z0 ?? 0)} mm. Arrastra las flechas del visor (salto de 25 mm) o escribe un desplazamiento.</Text>
-        {(['ΔX (proa +)', 'ΔY (babor +)', 'ΔZ (arriba +)'] as const).map((t, i) => <label key={t} style={fila}><span style={lab}>{t}</span><input data-testid={`ed3-d${'xyz'[i]}`} value={dm[i]} onChange={e => setDm(d => d.map((v, j) => (j === i ? e.target.value : v)))} style={{ width: 90, fontSize: 12 }} /></label>)}
+        {(['ΔX (proa +)', 'ΔY (babor +)', 'ΔZ (arriba +)'] as const).map((t, i) => <label key={t} style={fila}><span style={lab}>{t}</span><input inputMode="decimal" data-testid={`ed3-d${'xyz'[i]}`} value={dm[i]} onChange={e => setDm(d => d.map((v, j) => (j === i ? e.target.value : v)))} style={{ width: 90, fontSize: 12 }} /></label>)}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0' }}>
           <Button size="small" data-testid="ed3-mover-aplica" onClick={() => { const d = dm.map(num); if (d.some(v => !Number.isFinite(v))) return; update(C, raiz.uid, { x0: (raiz.x0 ?? 0) + d[0], y0: (raiz.y0 ?? 0) + d[1], z0: (raiz.z0 ?? 0) + d[2] }); setDm(['0', '0', '0']); }}>Mover</Button>
         </div>
@@ -713,8 +757,8 @@ export function Editor3d() {
     {win.spools && <Flotante id="ed3-spools" titulo={`Spools (${spl.spools.length}) · accesorios (${spl.accesorios.length})`} x={window.innerWidth - 470} y={120} ancho={430} onClose={() => setWin(w => ({ ...w, spools: false }))}>
       <div style={{ fontSize: 12, color: '#555', marginBottom: 6 }}>Un spool termina en cada brida y en cada componente en línea (damper, válvula, junta, acoplamiento…) y, además, donde supera la longitud o el peso máximos (corte con brida; «Spoolear» los inserta en el modelo).</div>
       <div style={{ display: 'flex', gap: 10, marginBottom: 6, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
-        <label title="Longitud desarrollada máxima entre caras de brida; 0 = sin límite">Long. máx. <input data-testid="spl-maxl" style={{ width: 56, fontSize: 12, padding: '2px 4px' }} value={limSp.maxL} onChange={e => guardaLim({ ...limSp, maxL: e.target.value })} /> mm</label>
-        <label title="Peso máximo de chapa (sin aislante ni accesorios); 0 = sin límite">Peso máx. <input data-testid="spl-maxp" style={{ width: 48, fontSize: 12, padding: '2px 4px' }} value={limSp.maxP} onChange={e => guardaLim({ ...limSp, maxP: e.target.value })} /> kg</label>
+        <label title="Longitud desarrollada máxima entre caras de brida; 0 = sin límite">Long. máx. <input inputMode="decimal" data-testid="spl-maxl" style={{ width: 56, fontSize: 12, padding: '2px 4px' }} value={limSp.maxL} onChange={e => guardaLim({ ...limSp, maxL: e.target.value })} /> mm</label>
+        <label title="Peso máximo de chapa (sin aislante ni accesorios); 0 = sin límite">Peso máx. <input inputMode="decimal" data-testid="spl-maxp" style={{ width: 48, fontSize: 12, padding: '2px 4px' }} value={limSp.maxP} onChange={e => guardaLim({ ...limSp, maxP: e.target.value })} /> kg</label>
         <span data-testid="spl-cortes" style={{ color: spl.cortes ? '#b45309' : '#555' }}>{spl.cortes ? `${spl.cortes} corte${spl.cortes === 1 ? '' : 's'} con brida por los límites` : 'Sin cortes por límites'}</span>
         <div data-testid="spl-juntas" style={{ fontSize: 12, color: '#555' }}>{spl.nJuntas} junta{spl.nJuntas === 1 ? '' : 's'} de {JUNTA_MM} mm (una entre cada par de bridas) · la longitud del spool se mide entre caras de brida, descontando {JUNTA_MM / 2} mm por brida</div></div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
@@ -756,12 +800,12 @@ export function Editor3d() {
       {!raiz ? <Text size={200}>Selecciona un tramo.</Text> : <>
         <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Se copia la rama completa de la línea principal {raiz.linea || raiz.codigo}; cada copia es una línea principal nueva.</Text>
         <div style={{ fontWeight: 600, fontSize: 12 }}>Matriz lineal</div>
-        <label style={fila}><span style={lab}>Nº de copias</span><input data-testid="ed3-mx-n" value={mx.n} onChange={e => setMx({ ...mx, n: e.target.value })} style={{ width: 70, fontSize: 12 }} /></label>
-        {(['dx', 'dy', 'dz'] as const).map(k => <label key={k} style={fila}><span style={lab}>Paso Δ{k[1].toUpperCase()} (mm)</span><input data-testid={`ed3-mx-${k}`} value={mx[k]} onChange={e => setMx({ ...mx, [k]: e.target.value })} style={{ width: 90, fontSize: 12 }} /></label>)}
+        <label style={fila}><span style={lab}>Nº de copias</span><input inputMode="decimal" data-testid="ed3-mx-n" value={mx.n} onChange={e => setMx({ ...mx, n: e.target.value })} style={{ width: 70, fontSize: 12 }} /></label>
+        {(['dx', 'dy', 'dz'] as const).map(k => <label key={k} style={fila}><span style={lab}>Paso Δ{k[1].toUpperCase()} (mm)</span><input inputMode="decimal" data-testid={`ed3-mx-${k}`} value={mx[k]} onChange={e => setMx({ ...mx, [k]: e.target.value })} style={{ width: 90, fontSize: 12 }} /></label>)}
         <Button size="small" data-testid="ed3-mx-crear" onClick={creaMatriz}>Crear matriz</Button>
         <div style={{ fontWeight: 600, fontSize: 12, margin: '10px 0 2px' }}>Simetría respecto a un plano</div>
         <label style={fila}><span style={lab}>Plano</span><select data-testid="ed3-sim-eje" value={mx.eje} onChange={e => setMx({ ...mx, eje: e.target.value as 'x' | 'y' | 'z' })} style={{ fontSize: 12 }}><option value="y">XZ (perpendicular a Y: babor ↔ estribor)</option><option value="x">YZ (perpendicular a X: proa ↔ popa)</option><option value="z">XY (perpendicular a Z: arriba ↔ abajo)</option></select></label>
-        <label style={fila}><span style={lab}>Posición (mm)</span><input data-testid="ed3-sim-pos" value={mx.pos} onChange={e => setMx({ ...mx, pos: e.target.value })} style={{ width: 90, fontSize: 12 }} /><Button size="small" title="Toma la coordenada del final del tramo seleccionado" onClick={() => { const t = sel ? lay.get(sel.uid) : undefined; if (t) setMx({ ...mx, pos: String(Math.round(t.p1['xyz'.indexOf(mx.eje)] * 10) / 10) }); }}>Del final del tramo</Button></label>
+        <label style={fila}><span style={lab}>Posición (mm)</span><input inputMode="decimal" data-testid="ed3-sim-pos" value={mx.pos} onChange={e => setMx({ ...mx, pos: e.target.value })} style={{ width: 90, fontSize: 12 }} /><Button size="small" title="Toma la coordenada del final del tramo seleccionado" onClick={() => { const t = sel ? lay.get(sel.uid) : undefined; if (t) setMx({ ...mx, pos: String(Math.round(t.p1['xyz'.indexOf(mx.eje)] * 10) / 10) }); }}>Del final del tramo</Button></label>
         <Button size="small" data-testid="ed3-sim-crear" onClick={creaSimetria}>Crear simétrica</Button>
       </>}
     </Flotante>}
@@ -906,12 +950,12 @@ function RamaDialog({ r, long, onClose, ops, avisar }: { r: DuctRow; long: numbe
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 8, padding: '14px 16px', width: 520, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)', fontSize: 13 }}>
       <div style={{ fontWeight: 700 }}>Rama del tramo {r.codigo} (se aplica al tramo y a todo lo que cuelga de él)</div>
       <div style={sec}>Derivación en mitad del tubo</div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>a <input data-testid="rama-d" style={inp} value={d} onChange={e => setD(e.target.value)} /> mm del inicio ({Math.round(long)} mm)
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>a <input inputMode="decimal" data-testid="rama-d" style={inp} value={d} onChange={e => setD(e.target.value)} /> mm del inicio ({Math.round(long)} mm)
         <select data-testid="rama-tipo" value={tipo} onChange={e => setTipo(e.target.value as typeof tipo)}><option value="45">Derivación 45°</option><option value="90">Derivación 90°</option><option value="cono">Derivación cónica</option></select>
         hacia <select data-testid="rama-hacia" value={hacia} onChange={e => setHacia(e.target.value as Dir3)}>{DIRS.map(x => <option key={x.d} value={x.d}>{x.nombre}</option>)}</select>
         <Button size="small" data-testid="rama-deriva" onClick={() => fin(ops.derivarEn(r.uid, N(d), tipo, hacia), 'Derivación creada')}>Crear</Button></div>
       <div style={sec}>Cambiar Ø / medidas de la rama (reducción en la unión)</div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>{circ ? <>Ø <input data-testid="rama-dia" style={inp} value={dia} onChange={e => setDia(e.target.value)} /></> : <>Ancho <input data-testid="rama-an" style={inp} value={an} onChange={e => setAn(e.target.value)} /> Alto <input data-testid="rama-al" style={inp} value={al} onChange={e => setAl(e.target.value)} /></>}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>{circ ? <>Ø <input inputMode="decimal" data-testid="rama-dia" style={inp} value={dia} onChange={e => setDia(e.target.value)} /></> : <>Ancho <input data-testid="rama-an" style={inp} value={an} onChange={e => setAn(e.target.value)} /> Alto <input data-testid="rama-al" style={inp} value={al} onChange={e => setAl(e.target.value)} /></>}
         <Button size="small" data-testid="rama-med" onClick={() => fin(circ ? ops.medidasRama(r.uid, { d: N(dia) }) : ops.medidasRama(r.uid, { a: N(an), h: N(al) }), 'Medidas cambiadas')}>Aplicar</Button></div>
       <div style={sec}>Convertir la rama de tipo de conducto</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><select data-testid="rama-dest" value={dest} onChange={e => setDest(e.target.value as typeof dest)}><option value="Circular">Circular</option><option value="Circular-espiro">Espirotubo</option><option value="espiroAis">Espirotubo aislado (serie 4S-1)</option><option value="Rectangular">Rectangular</option><option value="Oval">Oval</option></select>
@@ -939,10 +983,10 @@ function RutaDialog({ r, D, lay, onOk, onClose }: { r: DuctRow; D: DuctRow[]; la
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Ruta automática desde el final del tramo {r.codigo} · va hacia {textoSentido(t.v)}</div>
       <div style={{ marginBottom: 6 }}>Ir al nodo: <select data-testid="ruta-nodo" value={nodo} onChange={e => elegir(e.target.value)} style={{ fontSize: 13, maxWidth: 260 }}><option value="">(escribir el desplazamiento)</option>{nodos.map(o => <option key={o.k} value={o.k}>{o.nombre}</option>)}</select></div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>Desplazamiento (mm):
-        <label>Proa(+)/Popa(−) <input data-testid="ruta-dx" style={inp} value={dp} onChange={e => { setDp(e.target.value); setNodo(''); setSel(0); }} /></label>
-        <label>Babor(+)/Estribor(−) <input data-testid="ruta-dy" style={inp} value={db} onChange={e => { setDb(e.target.value); setNodo(''); setSel(0); }} /></label>
-        <label>Arriba(+)/Abajo(−) <input data-testid="ruta-dz" style={inp} value={da} onChange={e => { setDa(e.target.value); setNodo(''); setSel(0); }} /></label></div>
-      <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}><label>Tramo mínimo <input data-testid="ruta-min" style={{ ...inp, width: 64 }} value={min} onChange={e => setMin(e.target.value)} /></label><label title="Longitud del rodeo cuando hay que volver hacia atrás o evitar un cruce">Desvío <input data-testid="ruta-des" style={{ ...inp, width: 64 }} value={des} onChange={e => setDes(e.target.value)} /></label></div>
+        <label>Proa(+)/Popa(−) <input inputMode="decimal" data-testid="ruta-dx" style={inp} value={dp} onChange={e => { setDp(e.target.value); setNodo(''); setSel(0); }} /></label>
+        <label>Babor(+)/Estribor(−) <input inputMode="decimal" data-testid="ruta-dy" style={inp} value={db} onChange={e => { setDb(e.target.value); setNodo(''); setSel(0); }} /></label>
+        <label>Arriba(+)/Abajo(−) <input inputMode="decimal" data-testid="ruta-dz" style={inp} value={da} onChange={e => { setDa(e.target.value); setNodo(''); setSel(0); }} /></label></div>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}><label>Tramo mínimo <input inputMode="decimal" data-testid="ruta-min" style={{ ...inp, width: 64 }} value={min} onChange={e => setMin(e.target.value)} /></label><label title="Longitud del rodeo cuando hay que volver hacia atrás o evitar un cruce">Desvío <input inputMode="decimal" data-testid="ruta-des" style={{ ...inp, width: 64 }} value={des} onChange={e => setDes(e.target.value)} /></label></div>
       <label style={{ display: 'block', marginBottom: 6 }}><input type="checkbox" data-testid="ruta-45" checked={ch45} onChange={e => setCh45(e.target.checked)} /> Chaflán con dos codos de 45° en cada esquina · cateto <input data-testid="ruta-45-l" style={{ ...inp, width: 64 }} value={chL} onChange={e => setChL(e.target.value)} disabled={!ch45} /> mm</label>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Alternativas</div>
       {rutas.length === 0 ? <div style={{ color: '#b45309' }}>Sin ruta: indica un destino distinto del final del tramo (o reduce el tramo mínimo).</div> : rutas.map((x, i) => <label key={i} data-testid={`ruta-alt-${i}`} style={{ display: 'block', padding: '3px 6px', borderRadius: 4, background: i === sel ? '#dbeafe' : undefined, cursor: 'pointer' }}><input type="radio" checked={i === sel} onChange={() => setSel(i)} /> <b>{['Recomendada', 'Alternativa 2', 'Alternativa 3'][i]}</b> · {x.codos} codo{x.codos === 1 ? '' : 's'} · {(x.largo / 1000).toFixed(2)} m · {x.cruces ? <span style={{ color: '#b91c1c' }}>cruza {x.cruces} tramo{x.cruces === 1 ? '' : 's'}</span> : 'sin cruces'}<div style={{ fontSize: 12, color: '#555', marginLeft: 22 }}>{x.texto}</div></label>)}
@@ -956,8 +1000,8 @@ function TransDialog({ codigo, deCirc, onOk, onClose }: { codigo: string; deCirc
   return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-trans3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') acepta(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 380, boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Transición {deCirc ? 'circular → rectangular' : 'rectangular → circular'} · tramo {codigo}</div>
-      <div style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>Sección de salida:{deCirc ? <><input data-testid="trans-a" autoFocus style={inp} value={a} onChange={e => setA(e.target.value)} onFocus={e => e.currentTarget.select()} />×<input data-testid="trans-h" style={inp} value={h} onChange={e => setH(e.target.value)} onFocus={e => e.currentTarget.select()} />mm (ancho × alto)</> : <>Ø<input data-testid="trans-d" autoFocus style={inp} value={d} onChange={e => setD(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</>}</div>
-      <div style={{ fontSize: 13, marginBottom: 12 }}>Longitud: <input data-testid="trans-l" style={inp} value={lg} onChange={e => setLg(e.target.value)} /> mm (por defecto 200)</div>
+      <div style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>Sección de salida:{deCirc ? <><input inputMode="decimal" data-testid="trans-a" autoFocus style={inp} value={a} onChange={e => setA(e.target.value)} onFocus={e => e.currentTarget.select()} />×<input data-testid="trans-h" style={inp} value={h} onChange={e => setH(e.target.value)} onFocus={e => e.currentTarget.select()} />mm (ancho × alto)</> : <>Ø<input data-testid="trans-d" autoFocus style={inp} value={d} onChange={e => setD(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</>}</div>
+      <div style={{ fontSize: 13, marginBottom: 12 }}>Longitud: <input inputMode="decimal" data-testid="trans-l" style={inp} value={lg} onChange={e => setLg(e.target.value)} /> mm (por defecto 200)</div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="trans-ok" appearance="primary" disabled={!ok} onClick={acepta}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div></div>;
 }
@@ -986,8 +1030,8 @@ function PartirDialog({ minP = 100, long, dIni, codigo, izq, der, onDividir, onU
           <Button size="small" data-testid="partir-punto3d" disabled={acc !== 'dividir'} onClick={onPunto} title="Cierra la ventana y te deja elegir el punto de corte con un clic sobre el tramo">Punto3D</Button>
           <input type="range" data-testid="partir-slider" disabled={acc !== 'dividir'} min={50} max={Math.max(51, long - 50)} step={1} value={Number.isFinite(da) ? Math.min(Math.max(50, da), Math.max(51, long - 50)) : 50} onChange={e => ponA(e.target.value)} style={{ flex: 1 }} /></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>Distancias:
-          <input data-testid="partir-a" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={a} onChange={e => ponA(e.target.value)} onFocus={e => e.currentTarget.select()} />mm
-          <input data-testid="partir-b" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={b} onChange={e => ponB(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</div>
+          <input inputMode="decimal" data-testid="partir-a" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={a} onChange={e => ponA(e.target.value)} onFocus={e => e.currentTarget.select()} />mm
+          <input inputMode="decimal" data-testid="partir-b" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={b} onChange={e => ponB(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</div>
         {acc === 'dividir' && !okD && <div style={{ fontSize: 12, color: '#c62828', marginTop: 6 }}>Cada parte debe medir al menos {minP} mm.</div>}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 14 }}><Button data-testid="partir-ok" appearance="primary" disabled={acc === 'dividir' ? !okD : !ladoOk} onClick={acepta}>Aceptar</Button><Button onClick={onClose}>Cancelar</Button></div>
