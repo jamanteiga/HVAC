@@ -45,10 +45,13 @@ export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
   if (Ls > 0) pts.push(a.clone().addScaledVector(u, -Ls));
   for (let i = 0; i <= N; i++) { const f = c.theta * i / N; pts.push(C.clone().addScaledVector(n, -c.R * Math.cos(f)).addScaledVector(u, c.R * Math.sin(f))); }
   if (Ls > 0) pts.push(pts[pts.length - 1].clone().addScaledVector(uOut, Ls));
-  // el eje X del perfil va según la normal del arco: si esa normal es la del alto del tramo, se intercambian ancho y alto
-  const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray())));
-  const ancho = Math.abs(n.dot(ejeX)) > 0.7, sh = perfilHueco(A.forma, ancho ? w : h, ancho ? h : w, A.pared);
-  g = new THREE.ExtrudeGeometry(sh, { steps: (N + (Ls > 0 ? 2 : 0)) * 2, bevelEnabled: false, curveSegments: seg, extrudePath: new THREE.CatmullRomCurve3(pts, false, 'centripetal') }); g.userData.c = 1; cache.set(k, g); return g;
+  // El perfil se orienta con el marco real de la curva (el que usa ExtrudeGeometry): el ancho de la sección va siempre según el eje del ancho del tramo
+  // y el alto en la otra dirección, sea cual sea la orientación inicial arbitraria del marco.
+  const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray()))), pasos = (N + (Ls > 0 ? 2 : 0)) * 2, curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), fr = curva.computeFrenetFrames(pasos, false);
+  const ew = ejeX.clone().addScaledVector(fr.tangents[0], -ejeX.dot(fr.tangents[0])).normalize(), cx = ew.dot(fr.normals[0]), cy = ew.dot(fr.binormals[0]);
+  const base = perfilHueco(A.forma, w, h, A.pared), rot = (q: THREE.Vector2) => new THREE.Vector2(q.x * cx - q.y * cy, q.x * cy + q.y * cx), ext = base.extractPoints(seg), sh = new THREE.Shape(ext.shape.map(rot));
+  for (const ho of ext.holes) sh.holes.push(new THREE.Path(ho.map(rot)));
+  g = new THREE.ExtrudeGeometry(sh, { steps: pasos, bevelEnabled: false, curveSegments: seg, extrudePath: curva }); g.userData.c = 1; cache.set(k, g); return g;
 }
 /** Reducción: transición hueca entre las secciones de A y B. */
 export function geoReductor(r: Reductor, seg: number): THREE.BufferGeometry {

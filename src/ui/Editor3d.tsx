@@ -23,6 +23,7 @@ import { calcDuct } from '../engine/ducts';
 import { calcularSpoolsLim, JUNTA_MM } from '../engine/spools3d';
 import { rutasOrtogonales } from '../engine/ruta3d';
 import type { Tramo3d } from '../engine/ductos3d';
+import { piezas3d } from '../engine/ductos3dPiezas';
 import { opcionesNodo, ejesGiro, textoGiro, textoSentido, arbolRueda } from '../engine/ductos3dNodo';
 import type { AccionRueda } from '../engine/ductos3dNodo';
 import { RuedaNodo } from './RuedaNodo';
@@ -357,17 +358,31 @@ export function Editor3d() {
   const cr = (id: string, txt: string, tip: string, fn: (b: DuctRow) => void) => tb(id, txt, tip, () => sel && fn(sel), false, !sel);
   // Árbol de especificaciones estilo CATIA: raíz, nodos con líneas de unión, casillas +/− y un icono por tramo
   const [plegados, setPlegados] = useState<Set<string>>(new Set());
+  // Componentes de cada tramo, en orden de aguas arriba a aguas abajo, numerados «código-n» (codo o reducción de entrada, bridas, tubo, puntos y piezas de derivación)
+  const pzA = piezas3d([...lay.values()]);
+  const compsDe = (r: DuctRow): string[] => { const t = lay.get(r.uid), L: string[] = [], dm = (x: { forma: string; d: number; a: number; h: number }) => (x.forma === 'circ' ? `Ø${x.d}` : `${x.a}x${x.h}`);
+    for (const c of pzA.codos) if (c.uid === r.uid) L.push(`Codo ${Math.round(c.theta * 180 / Math.PI)}°${c.tipo === 'recto' ? ' (tramos rectos)' : c.tipo === 'dosRadios' ? ' (dos radios)' : ''}`);
+    for (const q of pzA.reductores) if (q.uid === r.uid) L.push(`Reducción ${dm(q.A)} → ${dm(q.B)}`);
+    for (const q of pzA.derivs) if (q.uid === r.uid) L.push(`Derivación ${q.tipo === 'zapato' ? 'zapato' : 'en T con radio'}`);
+    for (const q of pzA.pantalones) if (q.uid === r.uid) L.push('Pantalón');
+    if (r.bridaIni) L.push(`Brida ${r.bridaIni}`);
+    L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
+    for (const q of [...(r.puntos ?? [])].sort((x, y) => x.d - y.d)) L.push(`${q.nombre} (a ${Math.round(q.d)} mm)`);
+    if (r.bridaFin) L.push(`Brida ${r.bridaFin}`);
+    return L; };
   const arb = (() => { const hijos = new Map<string, DuctRow[]>(); const raices: DuctRow[] = []; for (const r of D) { const e = r.continuaDe || r.padre; if (e && D.some(x => x.uid === e)) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } else raices.push(r); }
     const caja = (pleg: boolean | null, f?: () => void) => <span onClick={f} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 13, height: 13, fontSize: 12, fontWeight: 700, borderRadius: 7, border: pleg === null ? 'none' : '1px solid #e0e0e0', background: pleg === null ? 'transparent' : 'linear-gradient(#cfd0d6,#8d8f9a)', color: '#10123a', cursor: pleg === null ? 'default' : 'pointer', marginRight: 4, flexShrink: 0, textShadow: 'none', lineHeight: 1 }}>{pleg === null ? '' : pleg ? '+' : '−'}</span>;
-    const fl = (r: DuctRow, vis: Set<string>): React.ReactNode => { if (vis.has(r.uid)) return null; vis.add(r.uid); const on = r.uid === selUid || multi.has(r.uid), av = avisosSet.has(r.uid), hs = hijos.get(r.uid) ?? [], pleg = plegados.has(r.uid), ai = infoAire(r.aire);
+    const fl = (r: DuctRow, vis: Set<string>): React.ReactNode => { if (vis.has(r.uid)) return null; vis.add(r.uid); const on = r.uid === selUid || multi.has(r.uid), av = avisosSet.has(r.uid), hs = hijos.get(r.uid) ?? [], pleg = plegados.has(r.uid), ai = infoAire(r.aire), cps = compsDe(r);
       return <div key={r.uid}>
         <div data-testid={`arb-${r.uid}`} onClick={e => clic(r.uid, e.ctrlKey || e.metaKey)} onContextMenu={e => { e.preventDefault(); if (!multi.has(r.uid)) clic(r.uid); else setSelected(C, r.uid); setMenu({ uid: r.uid, x: e.clientX, y: e.clientY }); }} title={av ? 'Tiene avisos' : undefined} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 13, whiteSpace: 'nowrap', padding: '1px 0' }}>
-          <span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 2, flexShrink: 0 }} />{caja(hs.length ? pleg : null, () => setPlegados(o => { const n = new Set(o); if (n.has(r.uid)) n.delete(r.uid); else n.add(r.uid); return n; }))}
+          <span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 2, flexShrink: 0 }} />{caja(hs.length || cps.length ? pleg : null, () => setPlegados(o => { const n = new Set(o); if (n.has(r.uid)) n.delete(r.uid); else n.add(r.uid); return n; }))}
           <input type="checkbox" data-testid={`arb-act-${r.uid}`} checked={!r.inactivo} title="Línea activa (desmarcada: no entra en el spooleado; Ctrl+clic = solo este tramo)" onClick={e => e.stopPropagation()} onChange={() => { }} onClickCapture={e => { e.stopPropagation(); const nuevo = !!r.inactivo ? false : true, st = useStore.getState(); const us = e.ctrlKey || e.metaKey ? [r.uid] : [r.uid, ...descendientes(D, r.uid)]; us.forEach(u => st.update(C, u, { inactivo: nuevo })); }} style={{ margin: '0 4px 0 0', flexShrink: 0, cursor: 'pointer' }} />
           <svg width="20" height="20" viewBox="0 0 20 20" style={{ marginRight: 5, flexShrink: 0 }}><title>{ai.nombre}</title><rect x="1" y="1" width="18" height="18" rx="2" fill="#dfe6f5" opacity="0.9" />{r.comp ? <><rect x="4" y="5" width="12" height="10" fill="#0d9488" stroke="#10123a" /><path d="M10 5v10" stroke="#fff" /></> : <><path d="M2 8h16v6H2z" fill={`#${ai.color.toString(16).padStart(6, '0')}`} stroke="#10123a" />{r.continuaDe ? <path d="M12 8v6" stroke="#10123a" /> : <path d="M6 8v-4h4" fill="none" stroke="#10123a" />}</>}</svg>
           <span style={{ padding: '0 4px', borderRadius: 3, textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#ff8a80' : '#fff', outline: on ? undefined : undefined }}>{r.linea || r.codigo}{r.linea && r.codigo ? ` · ${r.codigo}` : ''} <span style={{ opacity: 0.65 }}>{ai.abr}</span>{r.comp && <span title={`Componente de ficha: ${r.comp.nombre}`} style={{ marginLeft: 6, padding: '0 5px', borderRadius: 8, fontSize: 11, background: '#0d9488', color: '#fff' }}>{r.comp.nombre}</span>}</span>
         </div>
-        {hs.length > 0 && !pleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #cfd8dc' }}>{hs.map(h => fl(h, vis))}</div>}
+        {!pleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #cfd8dc' }}>
+          {cps.map((x, i) => <div key={i} data-testid={`arb-comp-${r.uid}-${i + 1}`} onClick={() => clic(r.uid, false)} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', opacity: 0.85, paddingLeft: 4 }}><span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 4, flexShrink: 0 }} /><b style={{ marginRight: 5 }}>{(r.codigo || r.linea || '') + '-' + (i + 1)}</b>{x}</div>)}
+          {hs.map(h => fl(h, vis))}</div>}
       </div>; };
     const vis = new Set<string>(); const sub = raices.map(r => fl(r, vis)); const rootPleg = plegados.has('#raiz');
     return <div style={{ fontSize: 12 }}>
@@ -590,8 +605,8 @@ export function Editor3d() {
         <Button size="small" data-testid="spl-pdf" disabled={!spl.spools.length} onClick={async () => { const { exportarSpoolsPdf } = await import('../io/exportaSpools'); exportarSpoolsPdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), D: spl.D2, lay: spl.lay2, res: spl }); }}>Isométrico PDF</Button>
         <Button size="small" data-testid="spl-dxf" disabled={!spl.spools.length} onClick={async () => { const { dxfSpools } = await import('../io/exportaSpools'); const b = new Blob([dxfSpools(spl.D2, spl.lay2, spl)], { type: 'application/dxf' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `spools_${new Date().toISOString().slice(0, 10)}.dxf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }}>Isométrico DXF</Button>
       </div>
-      <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}><thead><tr style={{ textAlign: 'left' }}><th>Spool</th><th>Línea</th><th>Medidas</th><th>Long.</th><th>kg</th></tr></thead><tbody>
-        {spl.spools.map(s => <tr key={s.id} data-testid={`spl-${s.id}`} style={{ cursor: 'pointer', background: s.uids.some(u => u.split('#')[0] === selUid) ? '#dbeafe' : undefined }} title="Clic: selecciona el primer tramo del spool" onClick={() => { setSelected(C, s.uids[0].split('#')[0]); }}><td><b>{s.id}</b></td><td>{s.linea}</td><td>{s.medidas}</td><td>{s.largo}</td><td>{s.peso}</td></tr>)}</tbody></table>
+      <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}><thead><tr style={{ textAlign: 'left' }}><th>Spool</th><th>Línea</th><th>Medidas</th><th>Long.</th><th>kg</th><th>Componentes</th></tr></thead><tbody>
+        {spl.spools.map(s => <tr key={s.id} data-testid={`spl-${s.id}`} style={{ cursor: 'pointer', background: s.uids.some(u => u.split('#')[0] === selUid) ? '#dbeafe' : undefined }} title="Clic: selecciona el primer tramo del spool" onClick={() => { setSelected(C, s.uids[0].split('#')[0]); }}><td><b>{s.id}</b></td><td>{s.linea}</td><td>{s.medidas}</td><td>{s.largo}</td><td>{s.peso}</td><td title="Número de componente: código del tramo, guion y número">{[...new Set(s.uids.map(u => u.split('#')[0]))].map(u => { const r = D.find(x => x.uid === u); if (!r) return ''; const n = compsDe(r).length; return `${r.codigo || r.linea}-1${n > 1 ? `…${n}` : ''}`; }).join(', ')}</td></tr>)}</tbody></table>
       {spl.accesorios.length > 0 && <><div style={{ fontWeight: 700, margin: '8px 0 2px', fontSize: 12 }}>Accesorios</div>
         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}><tbody>{spl.accesorios.map(a => <tr key={a.uid} style={{ cursor: 'pointer' }} onClick={() => setSelected(C, a.uid)}><td>{a.codigo}</td><td>{a.nombre}</td><td>{a.spoolAntes ?? '—'} → {a.spoolDespues ?? '—'}</td></tr>)}</tbody></table></>}
     </Flotante>}

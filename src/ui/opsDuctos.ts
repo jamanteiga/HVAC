@@ -22,7 +22,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo, aire: b.aire, espesor3d: b.espesor3d } : {});
   // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.
-  const heredarCont = (b: DuctRow) => ({ ...heredar(b), velTeorica: b.velTeorica ?? null, dhDiagrama: b.dhDiagrama ?? null, plenum: b.plenum, elemento: b.elemento, funcional: b.funcional, detalle: b.detalle, soportado: b.soportado });
+  const heredarCont = (b: DuctRow) => ({ ...heredar(b), eDiam: b.eDiam, eAncho: b.eAncho, eAlto: b.eAlto, fDiam: b.fDiam, fAncho: b.fAncho, fAlto: b.fAlto, velTeorica: b.velTeorica ?? null, dhDiagrama: b.dhDiagrama ?? null, plenum: b.plenum, elemento: b.elemento, funcional: b.funcional, detalle: b.detalle, soportado: b.soportado });
   const ramal = (base: DuctRow | undefined, nombre = '', q: number | null = null) => {
     if (!base) return; const D = filas(), nv = (nivelesDuctos(D).get(base.uid) ?? 1) + 1, ds = descendientes(D, base.uid), ult = ds.length ? D.filter(r => ds.includes(r.uid)).pop()! : base;
     crear({ uid: ult.uid, where: 'below' }, { padre: base.uid, linea: nombre, codigo: nuevaLinea(D, nv), eCaudal: q, ...heredar(base) });

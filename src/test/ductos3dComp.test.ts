@@ -209,3 +209,13 @@ describe('Aislamiento por tramo', () => {
     expect(tipoBaseDeFilaT(D[0])).toBe('espiroAis'); expect(tipoBaseDeFilaT(D[3])).toBe('espiro');
   });
 });
+
+describe('Continuación', () => {
+  it('hereda las medidas del tramo y no genera reducción', async () => {
+    const { piezas3d } = await import('../engine/ductos3dPiezas');
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0, forma: 'Rectangular', fAncho: 400, fAlto: 200 } as never)]);
+    const ops = crearOps('ducts3d', () => {}); ops.continuacion(useStore.getState().project.ducts3d![0] as DuctRow);
+    const R = useStore.getState().project.ducts3d as DuctRow[]; expect(R.length).toBe(2); expect(R[1].fAncho).toBe(400); expect(R[1].fAlto).toBe(200);
+    expect(piezas3d([...layout3d(R).values()]).reductores.length).toBe(0);
+  });
+});
