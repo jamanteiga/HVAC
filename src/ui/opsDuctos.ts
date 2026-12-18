@@ -100,7 +100,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Parte el tramo a d mm de su inicio. La pieza nueva es continuación suya, con las mismas medidas, y recibe lo que colgaba del final. Devuelve el motivo si no se puede. */
   const partir = (uid: string, d: number): string | null => {
-    const D = filas(), lay = layout3d(D), plan = planPartir(D, lay, uid, d); if (typeof plan === 'string') return plan;
+    const D = filas(), lay = layout3d(D), r0 = D.find(x => x.uid === uid), minP = r0?.forma === 'Circular-espiro' ? 80 : 100, L0 = lay.get(uid)?.long ?? 0; if (r0 && (d < minP || L0 - d < minP)) return `Cada parte debe medir al menos ${minP} mm`; const plan = planPartir(D, lay, uid, d); if (typeof plan === 'string') return plan;
     const r = D.find(x => x.uid === uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
     const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza nueva';
     const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, t = lay.get(uid)!;

@@ -385,15 +385,15 @@ export function Editor3d() {
   /** Alarga (d>0) o encoge (d<0) un lado del tramo seleccionado (1 = inicio, 2 = final). Si el cambio hace que se corte con otro elemento, se deshace. */
   const ajustaLado = (lado: 1 | 2, d: number) => {
     if (!sel || !Number.isFinite(d) || !d) return; const f0 = useStore.getState().project[C] as DuctRow[], r = f0.find(x => x.uid === sel.uid), t = lay.get(sel.uid); if (!r || !t) return;
-    const cont = f0.find(x => x.continuaDe === r.uid), prev = r.continuaDe ? f0.find(x => x.uid === r.continuaDe) : undefined, MIN = 50, L = r.longitud ?? t.long;
+    const cont = f0.find(x => x.continuaDe === r.uid), prev = r.continuaDe ? f0.find(x => x.uid === r.continuaDe) : undefined, minDe = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100), MIN = minDe(r), L = r.longitud ?? t.long;
     const cambios: { uid: string; antes: Partial<DuctRow>; despues: Partial<DuctRow> }[] = [], pon = (x: DuctRow, p: Partial<DuctRow>) => { const antes: Partial<DuctRow> = {}; for (const k of Object.keys(p) as (keyof DuctRow)[]) (antes as Record<string, unknown>)[k] = x[k]; cambios.push({ uid: x.uid, antes, despues: p }); };
     if (lado === 2) {
       if (L + d < MIN) { avisar(`El tramo no puede quedar a menos de ${MIN} mm`); return; }
       pon(r, { longitud: L + d });
-      if (cont) { const Lc = cont.longitud ?? lay.get(cont.uid)?.long ?? 0; if (Lc - d < MIN) { avisar(`El tramo siguiente (${cont.codigo ?? ''}) no puede quedar a menos de ${MIN} mm`); return; } pon(cont, { longitud: Lc - d }); }
+      if (cont) { const Lc = cont.longitud ?? lay.get(cont.uid)?.long ?? 0; if (Lc - d < minDe(cont)) { avisar(`El tramo siguiente (${cont.codigo ?? ''}) no puede quedar a menos de ${minDe(cont)} mm`); return; } pon(cont, { longitud: Lc - d }); }
     } else {
       if (L + d < MIN) { avisar(`El tramo no puede quedar a menos de ${MIN} mm`); return; }
-      if (prev) { const Lp = prev.longitud ?? lay.get(prev.uid)?.long ?? 0; if (Lp - d < MIN) { avisar(`El tramo anterior (${prev.codigo ?? ''}) no puede quedar a menos de ${MIN} mm`); return; } pon(r, { longitud: L + d }); pon(prev, { longitud: Lp - d }); }
+      if (prev) { const Lp = prev.longitud ?? lay.get(prev.uid)?.long ?? 0; if (Lp - d < minDe(prev)) { avisar(`El tramo anterior (${prev.codigo ?? ''}) no puede quedar a menos de ${minDe(prev)} mm`); return; } pon(r, { longitud: L + d }); pon(prev, { longitud: Lp - d }); }
       else if (!r.padre) pon(r, { longitud: L + d, x0: Math.round((r.x0 ?? 0) - t.v[0] * d), y0: Math.round((r.y0 ?? 0) - t.v[1] * d), z0: Math.round((r.z0 ?? 0) - t.v[2] * d) });
       else { avisar('El inicio de un ramal nace del final de su tramo padre: ajusta el padre o usa Mover'); return; }
     }
@@ -815,7 +815,7 @@ export function Editor3d() {
         onAccion={(id, ang) => { cerrar(); if (id === 'cont') ops.continuacion(r); else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo', d: ang }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' }); }} />; }
       if (dlg.k === 'partir') {
         const cont = D.find(x => x.continuaDe === r.uid), izq = r.continuaDe ? planUnir(D, lay, r.uid) : 'No hay elemento recto a la izquierda', der = cont ? planUnir(D, lay, cont.uid) : 'No hay elemento recto a la derecha';
-        return <PartirDialog key={`${r.uid}|${dlg.d ?? ''}`} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} dIni={dlg.d} codigo={r.codigo ?? ''} izq={typeof izq === 'string' ? izq : null} der={typeof der === 'string' ? der : null} onClose={cerrar}
+        return <PartirDialog minP={r.forma === 'Circular-espiro' ? 80 : 100} key={`${r.uid}|${dlg.d ?? ''}`} long={lay.get(r.uid)?.long ?? r.longitud ?? 0} dIni={dlg.d} codigo={r.codigo ?? ''} izq={typeof izq === 'string' ? izq : null} der={typeof der === 'string' ? der : null} onClose={cerrar}
           onPunto={() => { cerrar(); setSelected(C, r.uid); setModo('partir'); }} onDividir={d => { cerrar(); partir(r.uid, d); }} onUnir={lado => { cerrar(); unir(lado === 'izq' ? r.uid : cont!.uid); }} />;
       }
       if (dlg.k === 'sentido') { const prin = !r.padre && !r.continuaDe; return <DialogoDir3d key={r.uid} titulo="Modificar sentido y longitud ·" r={r} principal={prin} dirIni={r.dir ?? '+X'} vIni={lay.get(r.uid)?.libre ? lay.get(r.uid)!.v : null} xyzIni={[r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0]} onOk={p => { update(C, r.uid, p); cerrar(); }} onSaltar={cerrar} />; }
@@ -918,9 +918,9 @@ function TransDialog({ codigo, deCirc, onOk, onClose }: { codigo: string; deCirc
 }
 
 /** Ventana «Dividir este elemento recto»: acción (dividir o unir), deslizador y distancias a ambos lados; por defecto, el punto medio. */
-function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto, onClose }: { long: number; dIni?: number; codigo: string; /** motivo por el que no se puede unir por la izquierda / derecha (null = se puede) */ izq: string | null; der: string | null; onDividir: (d: number) => void; onUnir: (lado: 'izq' | 'der') => void; onPunto: () => void; onClose: () => void }) {
+function PartirDialog({ minP = 100, long, dIni, codigo, izq, der, onDividir, onUnir, onPunto, onClose }: { minP?: number; long: number; dIni?: number; codigo: string; /** motivo por el que no se puede unir por la izquierda / derecha (null = se puede) */ izq: string | null; der: string | null; onDividir: (d: number) => void; onUnir: (lado: 'izq' | 'der') => void; onPunto: () => void; onClose: () => void }) {
   const f2 = (x: number) => String(Math.round(x * 100) / 100), [acc, setAcc] = useState<'dividir' | 'unir'>('dividir'), [lado, setLado] = useState<'izq' | 'der'>(izq === null ? 'izq' : 'der');
-  const [a, setA] = useState(f2(dIni ?? long / 2)), [b, setB] = useState(f2(long - (dIni ?? long / 2))), da = num(a), okD = Number.isFinite(da) && da >= 50 && long - da >= 50;
+  const [a, setA] = useState(f2(dIni ?? long / 2)), [b, setB] = useState(f2(long - (dIni ?? long / 2))), da = num(a), okD = Number.isFinite(da) && da >= minP && long - da >= minP;
   const puedeUnir = izq === null || der === null, ladoOk = lado === 'izq' ? izq === null : der === null, rad: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, margin: '5px 0', fontSize: 13 }, grupo: React.CSSProperties = { border: '1px solid #bbb', borderRadius: 4, padding: '4px 10px 8px', position: 'relative', flex: 1 }, tit: React.CSSProperties = { position: 'absolute', top: -9, left: 8, background: 'Canvas', padding: '0 4px', fontSize: 12 };
   const ponA = (t: string) => { setA(t); const n = num(t); if (Number.isFinite(n)) setB(f2(long - n)); }, ponB = (t: string) => { setB(t); const n = num(t); if (Number.isFinite(n)) setA(f2(long - n)); };
   const acepta = () => { if (acc === 'dividir') { if (okD) onDividir(Math.round(da * 100) / 100); } else if (ladoOk) onUnir(lado); };
@@ -943,7 +943,7 @@ function PartirDialog({ long, dIni, codigo, izq, der, onDividir, onUnir, onPunto
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>Distancias:
           <input data-testid="partir-a" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={a} onChange={e => ponA(e.target.value)} onFocus={e => e.currentTarget.select()} />mm
           <input data-testid="partir-b" disabled={acc !== 'dividir'} style={{ width: 110, padding: '3px 6px', fontSize: 13 }} value={b} onChange={e => ponB(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</div>
-        {acc === 'dividir' && !okD && <div style={{ fontSize: 12, color: '#c62828', marginTop: 6 }}>Cada parte debe medir al menos 50 mm.</div>}
+        {acc === 'dividir' && !okD && <div style={{ fontSize: 12, color: '#c62828', marginTop: 6 }}>Cada parte debe medir al menos {minP} mm.</div>}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 14 }}><Button data-testid="partir-ok" appearance="primary" disabled={acc === 'dividir' ? !okD : !ladoOk} onClick={acepta}>Aceptar</Button><Button onClick={onClose}>Cancelar</Button></div>
     </div>
