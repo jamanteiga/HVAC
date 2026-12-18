@@ -37,6 +37,8 @@ export interface Api3d {
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
   /** animación de cámara; con grabar se graba un vídeo webm */ anima: (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => void; hayHistorial: () => [boolean, boolean];
   /** ratón 3D: 6 ejes (tx, ty, tz, rx, ry, rz) en −1…1 y sensibilidad */ espacio: (v: number[], sens: number) => void;
+  /** tramo bajo el puntero (coordenadas de pantalla) con la distancia d (mm) de su inicio al punto proyectado sobre su eje, o null */ sondea: (cx: number, cy: number) => { uid: string; d: number; long: number; p: [number, number, number] } | null;
+  /** marca de imán en el modelo (null la quita); r = radio en mm */ fantasma: (p: [number, number, number] | null, r?: number) => void;
 }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor' | 'spool';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
@@ -351,7 +353,7 @@ export function Ductos3dPanel(props: Props3d) {
       pintar();
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo, previa: () => {}, quitaPrevia: () => {} };
-    const apiObj: Api3d = {
+    const apiObj: Api3d = { sondea: () => null, fantasma: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = calc(bbTodo(), dir); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -384,6 +386,15 @@ export function Ductos3dPanel(props: Props3d) {
         spAnim = requestAnimationFrame(paso);
       },
     };
+    const fan = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.85, depthTest: false })); fan.renderOrder = 999; fan.visible = false; scene.add(fan);
+    apiObj.sondea = (cx, cy) => {
+      const b = renderer.domElement.getBoundingClientRect(); if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return null;
+      rc.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1), cam); const hit = rc.intersectObjects(mallas, false)[0]; if (!hit) return null;
+      const uid = hit.object.userData.uid as string, t = tramosAct.find(x => x.uid === uid); if (!t) return null;
+      const a = new THREE.Vector3(...t.p0), v = new THREE.Vector3(...t.p1).sub(a), L = v.length(); if (L < 1e-6) return null; const u = v.clone().normalize(), d = Math.max(0, Math.min(L, hit.point.clone().sub(a).dot(u)));
+      const q = a.clone().add(u.multiplyScalar(d)); return { uid, d, long: L, p: [q.x, q.y, q.z] };
+    };
+    apiObj.fantasma = (q, r = 120) => { if (!q) fan.visible = false; else { fan.position.set(q[0], q[1], q[2]); fan.scale.setScalar(r); fan.visible = true; } pintar(); };
     if (pr.current.apiRef) pr.current.apiRef.current = apiObj;
     // Solo para pruebas de verificación (Playwright): posición en pantalla del centro de un tramo y del extremo
     const w2 = window as unknown as { __d3Pos?: (u: string, fin?: boolean) => [number, number] | null };

@@ -612,4 +612,12 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Cruce", "Cruce", "Cross", "Cruzamento", "십자"],
   ["Cerrar (Esc)", "Pechar (Esc)", "Close (Esc)", "Fechar (Esc)", "닫기 (Esc)"],
   ["Tramo seleccionado", "Tramo seleccionado", "Selected section", "Troço selecionado", "선택한 구간"],
+  ["Componentes (arrastra al ducto)", "Compoñentes (arrastra ao ducto)", "Components (drag onto the duct)", "Componentes (arraste para o duto)", "부품 (덕트로 끌어다 놓기)"],
+  ["Fijar", "Fixar", "Dock", "Fixar", "고정"],
+  ["Flotante", "Flotante", "Floating", "Flutuante", "플로팅"],
+  ["Paleta de componentes del apartado 7 (flotante o fija): se arrastran al ducto y se imantan al tramo", "Paleta de compoñentes do apartado 7 (flotante ou fixa): arrástranse ao ducto e imántanse ao tramo", "Component palette of section 7 (floating or docked): drag onto the duct and they snap to the section", "Paleta de componentes do apartado 7 (flutuante ou fixa): arrastam-se para o duto e ficam imantados ao troço", "7절 부품 팔레트(플로팅 또는 고정): 덕트로 끌어다 놓으면 구간에 자석처럼 붙습니다"],
+  ["Poner al final del tramo seleccionado", "Poñer ao final do tramo seleccionado", "Put at the end of the selected section", "Colocar no final do troço selecionado", "선택한 구간 끝에 놓기"],
+  ["Suelta el componente sobre un tramo del ducto", "Solta o compoñente sobre un tramo do ducto", "Drop the component on a duct section", "Solte o componente sobre um troço do duto", "부품을 덕트 구간 위에 놓으세요"],
+  ["Selecciona un tramo para poner el componente al final", "Selecciona un tramo para poñer o compoñente ao final", "Select a section to put the component at its end", "Selecione um troço para colocar o componente no final", "끝에 부품을 놓으려면 구간을 선택하세요"],
+  ["Arrástrala al visor: se imanta al tramo", "Arrástrala ao visor: imántase ao tramo", "Drag it to the viewer: it snaps to the section", "Arraste-a para o visor: fica imantada ao troço", "뷰어로 끌어다 놓으면 구간에 붙습니다"],
 ];

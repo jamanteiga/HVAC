@@ -9,7 +9,7 @@ import { numVista } from './numVista';
 import { arbolFichas, estadoFicha, itemsDeFicha, itemGenerico, BRIDAS } from './fichas3d';
 import type { NodoFicha, AccionNodo } from './fichas3d';
 
-const miniatura = (sub: string, hijos?: NodoFicha[]) => { const n = RENDER3D[sub] ?? (hijos?.length ? RENDER3D[hijos[0].sub] : undefined); return n ? `./img/t3d/${n}.png` : null; };
+export const miniatura = (sub: string, hijos?: NodoFicha[]) => { const n = RENDER3D[sub] ?? (hijos?.length ? RENDER3D[hijos[0].sub] : undefined); return n ? `./img/t3d/${n}.png` : null; };
 const num = (t: string) => Number(t.replace(',', '.'));
 const CAT: Record<PuntoFicha['cat'], string> = { pen: 'Penetración', tapa: 'Tapa de acceso', sonda: 'Sonda' };
 
