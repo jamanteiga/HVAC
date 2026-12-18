@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { penetracion2De, bridaDeSub } from '../engine/bridas3d';
+import { penetracion2De, bridaDeSub, type BridaGeo, type UnionBrida } from '../engine/bridas3d';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
@@ -45,7 +45,7 @@ interface Ent { tipo: 'ext' | 'dib'; uid: string; p0: [number, number, number]; 
 const nu = (t: string) => Number(String(t).replace(',', '.'));
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
-  /** tramos cuyo final se une con brida a otro: llevan junta de 3 mm */ juntas?: Set<string>;
+  /** uniones bridadas por uid del tramo que continúa (contrabrida en su inicio y junta de 3 mm) */ uniones?: Map<string, UnionBrida>;
   /** animación de partículas que siguen el sentido del aire, y velocidad de cada tramo (m/s) */ flujo?: boolean; velocidades?: Map<string, number>;
   /** medida terminada entre dos puntos (para guardarla) */ onMedida?: (a: [number, number, number], b: [number, number, number]) => void;
   /** paso de la malla del plano XY en mm (0 = sin malla) */ malla?: number; tramos: Tramo3d[]; etiquetas: Map<string, string>; seleccionado: string | null; seleccionados?: Set<string>;
@@ -186,14 +186,17 @@ export function Ductos3dPanel(props: Props3d) {
             else if (t.comp === 'acoplamiento') put(circ ? new THREE.CylinderGeometry(rad + 14, rad + 14, Lr * 0.8, 28, 1, true) : new THREE.BoxGeometry(dw + 28, dh + 28, Lr * 0.8), [0, 0, 0], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
             else if (t.comp === 'tapon') put(circ ? new THREE.CircleGeometry(rad + 10, 28) : new THREE.PlaneGeometry(dw + 20, dh + 20), [0, 0, Lr / 2 + 1]);
           }
-          if (!simb && (t.brIni || t.brFin || t.pts?.length) && (!lod || esSel)) {
+          if (!simb && (t.brIni || t.brFin || t.pts?.length || P.uniones?.has(t.uid)) && (!lod || esSel)) {
             // Bridas en los extremos y penetraciones / tapas / sondas a su distancia del inicio
             const circ = t.forma === 'circ', rad = Math.max(dw, dh) / 2, mk = (col2: number, op2 = 1) => getMat(`pf|${col2}|${op2}|${ok}`, () => new THREE.MeshStandardMaterial({ color: col2, metalness: 0.3, roughness: 0.55, transparent: !ok || op2 < 1, opacity: ok ? op2 : 0.12, side: THREE.DoubleSide, depthWrite: op2 >= 1 }));
             const at = (d: number, lp: [number, number, number], g: THREE.BufferGeometry, m: THREE.Material, eu?: THREE.Euler) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); if (eu) me.quaternion.multiply(new THREE.Quaternion().setFromEuler(eu)); me.position.copy(a).add(u.clone().multiplyScalar(d)).add(new THREE.Vector3(...lp).applyQuaternion(q)); grupo.add(me); };
-            // Brida real (taladros, esquinas redondeadas, color del ducto) y seleccionable como su tramo; entre dos bridas, la junta de 3 mm en otro color
-            const JG = 1.5, brida = (d: number, sub: string) => { const bg = bridaDeSub(t, sub), me = new THREE.Mesh(geoBrida(bg), mat); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = mat; grupo.add(me); if (ok) mallas.push(me); return bg.t; };
-            if (t.brIni) { const e = bridaDeSub(t, t.brIni).t; brida(e / 2 + JG, t.brIni); }
-            if (t.brFin) { const e = bridaDeSub(t, t.brFin).t; brida(L - e / 2 - JG, t.brFin); if (P.juntas?.has(t.uid)) { const bg = bridaDeSub(t, t.brFin), me = new THREE.Mesh(geoBrida(bg, 2 * JG), mk(0x111111)); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(L)); me.userData.uid = t.uid; me.userData.mat0 = mk(0x111111); grupo.add(me); if (ok) mallas.push(me); } }
+            // Bridas reales (taladros, esquinas redondeadas, color del ducto), seleccionables como su tramo, en los extremos visibles del tubo (descontando codos y transiciones).
+            // En una unión bridada, el tramo que continúa lleva la contrabrida en su inicio y, entre las dos caras, la junta de 3 mm en otro color.
+            const JG = 1.5, un = P.uniones?.get(t.uid), ini = t.brIni ? bridaDeSub(t, t.brIni) : un ? un.caraB : null, fin = t.brFin ? bridaDeSub(t, t.brFin) : null;
+            const ponBr = (bg: BridaGeo, d: number, g = geoBrida(bg), m: THREE.Material = mat) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
+            if (ini) ponBr(ini, trm[0] + ini.t / 2 + JG);
+            if (fin) ponBr(fin, L - trm[1] - fin.t / 2 - JG);
+            if (un && !t.brIni && trm[0] < 1e-6 && (pz?.trim.get(un.a)?.[1] ?? 0) < 1e-6) ponBr(un.caraA, 0, geoBrida(un.caraA, 2 * JG), mk(0x111111));
             for (const p of t.pts ?? []) {
               if (p.cat === 'pen') {
                 // Anillo según 8.2 (tipo 2, estanco) a partir de las medidas del ducto, con brida estanca a ≥100 mm de la estructura
@@ -554,7 +557,7 @@ export function Ductos3dPanel(props: Props3d) {
     // se reencuadra al añadir/quitar tramos o mover una línea principal (no al seleccionar)
     const f = `${tramos.length}|${tramos.filter(t => t.uid).map(t => t.p0.join(',')).slice(0, 1).join('')}|${tramos.reduce((n, t) => n + t.p1[0] + t.p1[1] + t.p1[2], 0)}`;
     if (tramos.length && f !== firma.current) { firma.current = f; st.current?.fit(); }
-  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas, props.nodoSel, props.spoolDe, props.estados, props.parpadeo, props.inactivos, props.fondo, props.explosion, props.etiquetasSpool, props.marcados, props.flujo, props.velocidades, props.juntas]);
+  }, [tramos, etiquetas, seleccionado, seleccionados, malla, colorPor, filtro, opac, planos, cotas, avisos, props.flechasMal, props.modoVis, props.material, props.aislante, props.sombras, props.ao, props.piezas, props.detalle, props.filtroSel, props.notas, props.nodoSel, props.spoolDe, props.estados, props.parpadeo, props.inactivos, props.fondo, props.explosion, props.etiquetasSpool, props.marcados, props.flujo, props.velocidades, props.uniones]);
   useEffect(() => { if (ajustar) st.current?.fit(); }, [ajustar]);
   useEffect(() => { st.current?.setGizmo(props.gizmo ?? null); }, [props.gizmo?.uid, props.gizmo?.p.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { st.current?.quitaPrevia?.(); if (modo !== 'medir') { (st.current as { limpiarMedida?: () => void } | null)?.limpiarMedida?.(); if (modo === 'normal') setTip(null); } if (modo === 'medir') setTip('Medir: elige el primer punto (se ajusta a extremos y centro)'); if (modo === 'punto') setTip('Designa el punto: haz clic sobre un tramo (se ajusta a extremos y centro)'); if (modo === 'dibujo') setTip('Dibujar: arrastra desde un tramo para crear un ramal (teclea la longitud para precisarla)'); if (modo === 'nota') setTip('Nota: haz clic en un punto de un tramo'); }, [modo]);
