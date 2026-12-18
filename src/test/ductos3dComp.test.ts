@@ -260,3 +260,13 @@ describe('Spoolear repetido en una red con ramales y bifurcaciones', () => {
     expect(ops.spoolear({ maxL: 1e9, maxP: 0 })).toBe('Ningún spool supera los límites'); expect(S().length).toBe(n0);
   });
 });
+
+describe('codo solicitado', () => {
+  it('solo inserta el codo: el tramo nuevo mide lo justo para alojarlo', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1500, x0: 0, y0: 0, z0: 0, forma: 'Rectangular', fAncho: 300, fAlto: 200, eCaudal: 2270 })] as DuctRow[]);
+    const ops = crearOps('ducts3d' as any, () => {});
+    expect(ops.codo('a', 90, '+Y')).toBeNull();
+    const D = useStore.getState().project.ducts3d as DuctRow[], n = D.find(x => x.continuaDe === 'a')!;
+    expect(D.length).toBe(2); expect(n.longitud).toBeLessThan(400); expect(n.elemento).toBe('Codo 90°');
+  });
+});

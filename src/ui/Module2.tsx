@@ -21,7 +21,7 @@ import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
 import { CalculoFlotante, type DatosFila } from './Calculo3dPanel';
 import { abrirVisor3dPestana } from './sync3d';
-import { layout3d, DIRS, dirPorDefecto, nombreDir } from '../engine/ductos3d';
+import { layout3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
@@ -86,6 +86,15 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     { field: 'codigo', headerName: 'Ref.', width: 55, minWidth: 45, editable: false, headerTooltip: 'Posición en el árbol (1, 2A, 2B, 3A…); no editable' },
     { field: 'linea', headerName: 'Nº línea', width: 110, minWidth: 60, editable: true, headerTooltip: 'Denotación de la línea según diagrama (p. ej. 400ACON5564)' },
     selCol('forma', 'Tipo conducto', ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'], 140),
+    ...(modo3d ? [
+      numCol('longitud', 'Longitud (mm)', { d: 0, width: 92, minWidth: 60, headerTooltip: 'Longitud del tramo en el visor 3D' }),
+      { headerName: 'Sentido', width: 88, editable: false, valueGetter: (x: any) => { const dd = x.data?.dir; return dd ? nombreDir(dd) : ''; }, headerTooltip: 'Sentido del tramo (proa +X, babor +Y, arriba +Z…)' },
+      { headerName: 'Tipo de aire', width: 112, editable: false, valueGetter: (x: any) => infoAire(x.data?.aire).nombre, cellStyle: (x: any) => ({ color: '#' + infoAire(x.data?.aire).color.toString(16).padStart(6, '0'), fontWeight: 700 }) },
+      { headerName: 'Pieza de entrada', width: 150, editable: false, valueGetter: (x: any) => x.data?.elemento ?? '', headerTooltip: 'Codo, derivación, reducción… con que nace el tramo' },
+      { headerName: 'Componente en línea', width: 170, editable: false, valueGetter: (x: any) => x.data?.comp?.nombre ?? '' },
+      { headerName: 'Bridas (ini / fin)', width: 120, editable: false, valueGetter: (x: any) => [x.data?.bridaIni, x.data?.bridaFin].filter(Boolean).join(' / ') },
+      { headerName: 'Puntos', width: 75, editable: false, type: 'numericColumn', valueGetter: (x: any) => x.data?.puntos?.length ?? 0, headerTooltip: 'Penetraciones, tapas de acceso y sondas' },
+    ] as ColDef[] : []),
     numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110, editable: (x: any) => dhDeLinea(x.data?.linea) == null, headerTooltip: 'Automático: cifras iniciales del Nº de línea (400ACON5564 → 400). Solo se edita a mano si el Nº de línea no empieza por cifras' }),
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125, editable: (x: any) => !hijosRef.current.has(x.data?.uid), headerTooltip: 'Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos' }),

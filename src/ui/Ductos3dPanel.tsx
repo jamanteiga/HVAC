@@ -89,7 +89,7 @@ export function Ductos3dPanel(props: Props3d) {
   const st = useRef<{ fit: () => void; dibujar: () => void; irA: (d: [number, number, number]) => void; setGizmo: (g: Props3d['gizmo']) => void; previa: (p0: [number, number, number], L: number, az: number, el: number) => void; quitaPrevia: () => void } | null>(null), cubeRef = useRef<((m: number[]) => void) | null>(null), regCubo = useCallback((fn: (m: number[]) => void) => { cubeRef.current = fn; }, []);
   const pr = useRef(props); pr.current = props;
   const [ent, setEntS] = useState<Ent | null>(null), entRef = useRef<Ent | null>(null), entLong = useRef<HTMLInputElement>(null), setEnt = (e: Ent | null) => { entRef.current = e; setEntS(e); };
-  const [ley, setLey] = useState<[string, string][]>([]), [tip, setTip] = useState<string | null>(null), [hov, setHov] = useState<{ uid: string; x: number; y: number } | null>(null);
+  const [ley, setLey] = useState<[string, string][]>([]), [leyPos, setLeyPos] = useState<{ x: number; y: number } | null>(null), [tip, setTip] = useState<string | null>(null), [hov, setHov] = useState<{ uid: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const el = host.current!; const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.autoClear = false;
@@ -578,14 +578,14 @@ export function Ductos3dPanel(props: Props3d) {
         <b>{ent.tipo === 'ext' ? 'Tramo' : 'Nuevo ramal'}</b>{campo('long', 'Longitud', 'mm', entLong)}{campo('az', 'Acimut', '°')}{campo('el', 'Elevación', '°')}
         <span style={{ color: '#555' }} title="Acimut: 0° = proa (+X), 90° = babor (+Y). Elevación: +90° = arriba (+Z)">Tab: siguiente · Intro: aplicar · Esc: cancelar</span></div>;
     })()}
-    <div data-testid="leyenda-aire" style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '4px 8px', fontSize: 11, color: '#000', pointerEvents: 'none', maxHeight: '60%', overflow: 'hidden' }}>
+    <div data-testid="leyenda-aire" style={{ position: 'absolute', ...(leyPos ? { left: leyPos.x, top: leyPos.y } : { bottom: 8, right: 8 }), background: 'rgba(255,255,255,.92)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '6px 10px', fontSize: 14.3, color: '#000', cursor: 'move', touchAction: 'none', userSelect: 'none', maxHeight: '75%', overflow: 'hidden', zIndex: 5 }} title="Arrastra para mover la leyenda" onPointerDown={e => { const el = e.currentTarget, r = el.getBoundingClientRect(), pr = el.parentElement!.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; el.setPointerCapture(e.pointerId); const mv = (ev: PointerEvent) => setLeyPos({ x: Math.max(0, Math.min(pr.width - 40, ev.clientX - pr.left - dx)), y: Math.max(0, Math.min(pr.height - 30, ev.clientY - pr.top - dy)) }); const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); }}>
       <div style={{ fontWeight: 700, marginBottom: 2 }}>Sentido del aire</div>
-      {AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
+      {AIRES.map(a => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 10, background: hex(a.color), display: 'inline-block', borderRadius: 2 }} /><span style={{ color: hex(a.color), fontWeight: 700 }}>➔</span>{a.nombre} ({a.abr})</div>)}
       {props.estados && props.estados.size > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Comprobación (ØDh / velocidad)</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#e53935', display: 'inline-block' }} />Rojo parpadeante: no cumple</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: '#9cc8f0', display: 'inline-block' }} />Azul: de acuerdo a Cliente</div></>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#e53935', display: 'inline-block' }} />Rojo parpadeante: no cumple</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#9cc8f0', display: 'inline-block' }} />Azul: de acuerdo a Cliente</div></>}
       {ley.length > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Color por {colorPor === 'diam' ? 'diámetro' : colorPor === 'linea' ? 'línea' : colorPor === 'spool' ? 'spool' : 'espesor'}</div>
-        {ley.map(([n, c]) => <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, background: c, display: 'inline-block', borderRadius: 2 }} />{n}</div>)}</>}
+        {ley.map(([n, c]) => <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: c, display: 'inline-block', borderRadius: 2 }} />{n}</div>)}</>}
     </div>
   </div>;
 }

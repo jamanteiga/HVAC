@@ -5,16 +5,17 @@ import { ESPIRO_DIAMETROS } from '../engine/components';
 import { DuctRow, ESTADOS_LINEA } from '../engine/types';
 
 /** Editar (datos y medidas de la línea) / Modificar (de qué línea sale) una línea de la tabla de ductos. */
-export function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void }) {
+export function DuctDialog({ r, modo, todos, onSave, onClose, incrustado }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void; /** sin fondo ni marco: se dibuja dentro de otra ventana */ incrustado?: boolean }) {
   const [v, setV] = useState<Partial<DuctRow>>({ ...r });
   const set = (k: keyof DuctRow, x: any) => setV(o => ({ ...o, [k]: x }));
   const num = (k: keyof DuctRow) => (e: any) => set(k, e.target.value === '' ? null : Number(String(e.target.value).replace(',', '.')));
   const prohibidos = new Set([r.uid, ...descendientes(todos, r.uid)]);
-  const fila = (t: string, c: React.ReactNode) => <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}><span style={{ width: 170, fontSize: 13 }}>{t}</span>{c}</label>;
+  const fila = (t: string, c: React.ReactNode) => <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}><span style={{ width: incrustado ? 120 : 170, fontSize: 13 }}>{t}</span>{c}</label>;
   const inp: React.CSSProperties = { flex: 1, padding: '3px 6px', fontSize: 13 };
-  return <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
-    <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 440, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <Subtitle2>{modo === 'editar' ? 'Editar' : 'Modificar'} línea {r.codigo} {r.linea}</Subtitle2>
+  const env = (children: React.ReactNode) => incrustado ? <div data-testid="ficha-inc">{children}</div> : <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>{children}</div>;
+  return env(<>
+    <div onClick={e => e.stopPropagation()} style={incrustado ? { padding: 0 } : { background: 'var(--surface, #fff)', color: 'inherit', borderRadius: 10, padding: 16, width: 440, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
+      {!incrustado && <Subtitle2>{modo === 'editar' ? 'Editar' : 'Modificar'} línea {r.codigo} {r.linea}</Subtitle2>}
       {fila('Nº línea', <input style={inp} value={v.linea ?? ''} onChange={e => { const el = e.target, pos = el.selectionStart; set('linea', el.value.toUpperCase()); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }} />)}
       {modo === 'modificar' && fila('Sale de', <select style={inp} value={v.padre ?? ''} onChange={e => set('padre', e.target.value || null)}>
         <option value="">— principal —</option>
@@ -39,7 +40,7 @@ export function DuctDialog({ r, modo, todos, onSave, onClose }: { r: DuctRow; mo
         <div style={{ maxHeight: 160, overflow: 'auto', marginTop: 4 }}>{[...r.hist!].reverse().map((h, i) => <div key={i} style={{ borderBottom: '1px solid var(--border, #ddd)', padding: '2px 0' }}>
           <span style={{ color: 'var(--subtle)' }}>{new Date(h.t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · {h.autor}</span><br /><b>{h.campo}</b>: {h.de || '—'} → {h.a || '—'}</div>)}</div></details>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-        <Button onClick={onClose}>Cancelar</Button><Button appearance="primary" onClick={() => onSave(v)}>Aceptar</Button></div>
+        {!incrustado && <Button onClick={onClose}>Cancelar</Button>}<Button appearance="primary" data-testid="ficha-ok" onClick={() => onSave(v)}>{incrustado ? 'Aplicar ficha' : 'Aceptar'}</Button></div>
     </div>
-  </div>;
+  </>);
 }

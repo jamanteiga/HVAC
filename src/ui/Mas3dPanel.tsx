@@ -32,6 +32,12 @@ const SECC = ['Uniones', 'Codos', 'Grupo', 'Sugerencias', 'Producción', 'Revisi
 const txt: React.CSSProperties = { fontSize: 12, lineHeight: 1.45 }, fila: React.CSSProperties = { ...txt, padding: '2px 4px', cursor: 'pointer', borderBottom: '1px solid #eee' };
 const blob = (s: string, tipo: string) => URL.createObjectURL(new Blob([s], { type: tipo }));
 
+/** Guarda la red 3D en el formato pedido (dxf, ifc, gltf, obj). */
+export function guardaRed3d(f: string, D: DuctRow[], lay: Map<string, import('../engine/ductos3d').Tramo3d>, proyecto: string, descarga: (url: string, nombre: string) => void) {
+  const m = malla3d(D, lay), base = `red_ductos_${new Date().toISOString().slice(0, 10)}`;
+  if (f === 'dxf') descarga(blob(aDxf3d(m, lay), 'application/dxf'), `${base}.dxf`); else if (f === 'ifc') descarga(blob(aIfc(D, lay, proyecto || 'HVAC'), 'application/x-step'), `${base}.ifc`);
+  else if (f === 'gltf') descarga(blob(aGltf(m), 'model/gltf+json'), `${base}.gltf`); else descarga(blob(aObj(m), 'text/plain'), `${base}.obj`);
+}
 export function Mas3dPanel(p: Props) {
   const { D, lay, spl, selUid } = p, [sec, setSec] = useState<(typeof SECC)[number]>('Uniones'), [maxAsp, setMaxAsp] = useState('3.5'), [velMax, setVelMax] = useState('12'), [cada, setCada] = useState('6'), [kRad, setKRad] = useState('1'), [alN, setAlN] = useState('2'), [alPos, setAlPos] = useState(''), [angPan, setAngPan] = useState('30'), [eje, setEje] = useState<'x' | 'y' | 'z'>('z'), [grados, setGrados] = useState('90'), [pivOrigen, setPivOrigen] = useState(false), [kDef, setKDef] = useState(String(p.radioKDef)), [lT, setLT] = useState('200');
   const [revs, setRevs] = useLocal<Instantanea[]>('hvac.d3.revs', []), [vistas, setVistas] = useLocal<VistaG[]>('hvac.d3.vistas', []), [nombre, setNombre] = useState(''), [rSel, setRSel] = useState(0);
