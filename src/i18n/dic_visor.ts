@@ -568,4 +568,11 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Ø{} fuera de las series de la ficha: longitud orientativa", "Ø{} fóra das series da ficha: lonxitude orientativa", "Ø{} outside the datasheet series: indicative length", "Ø{} fora das séries da ficha: comprimento orientativo", "Ø{}은(는) 시트 규격 범위 밖: 참고 길이"],
   ["L {} (orientativa)", "L {} (orientativa)", "L {} (indicative)", "L {} (orientativo)", "L {} (참고)"],
   ["Cobertura parcial: {}", "Cobertura parcial: {}", "Partial coverage: {}", "Cobertura parcial: {}", "부분 적용: {}"],
+  ["Junta circular macho (male socket)", "Xunta circular macho (male socket)", "Circular joint, male socket", "Junta circular macho (male socket)", "원형 조인트, 수 소켓"],
+  ["Junta circular hembra (female socket)", "Xunta circular femia (female socket)", "Circular joint, female socket", "Junta circular fêmea (female socket)", "원형 조인트, 암 소켓"],
+  ["Junta circular con espirotubo flexible y abrazadera", "Xunta circular con espirotubo flexible e abrazadeira", "Circular joint with flexible spiral duct and clamp", "Junta circular com espiro flexível e abraçadeira", "플렉시블 스파이럴 덕트와 클램프를 사용한 원형 조인트"],
+  ["junta 2A-1", "xunta 2A-1", "joint 2A-1", "junta 2A-1", "조인트 2A-1"],
+  ["junta 2A-2", "xunta 2A-2", "joint 2A-2", "junta 2A-2", "조인트 2A-2"],
+  ["junta 2A-4", "xunta 2A-4", "joint 2A-4", "junta 2A-4", "조인트 2A-4"],
+  ["macho aislado", "macho illado", "insulated male", "macho isolado", "단열 수형"],
 ];

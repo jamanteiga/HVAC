@@ -1,5 +1,5 @@
 import { DuctRow } from './types';
-import { ESPIRO_DIAMETROS, ESPIRO_AIS_DN, ESPIRO_AC_DN, DUCTO_ESTANCO_DN, DAMPER, damper, DamperTipo, VALVULA_MAR, REDUC_HH, reduccionHH, reduccionNWT, NWT_DN, TAPON_MACHO, ACOP_HEMBRA, ACOPLAMIENTO_A, JUNTA_DN } from './components';
+import { ESPIRO_DIAMETROS, ESPIRO_AIS_DN, ESPIRO_AC_DN, DUCTO_ESTANCO_DN, DAMPER, damper, DamperTipo, VALVULA_MAR, REDUC_HH, reduccionHH, reduccionNWT, NWT_DN, TAPON_MACHO, ACOP_HEMBRA, ACOP_MACHO, ACOPLAMIENTO_A, JUNTA_DN } from './components';
 import { KINDS, KindEl, TipoId, validarLinea, COMPONENTES } from './compat';
 import { tipoBaseDeFila } from './componentesLinea';
 
@@ -42,6 +42,8 @@ function catalogoGenerico(r: DuctRow, tipo: TipoId, d: number | null): CompItem[
   for (const dt of DAMPERS_TIPO[tipo] ?? []) add(`damper:${dt}`, 'damper', DAMPER[dt].nombre, 'Dampers');
   // la válvula de mariposa solo existe en su serie de ND: no se ofrece con otro Ø
   add('junta', 'junta', d == null ? 'Junta rectangular no acústica' : 'Junta circular no acústica', 'Juntas y acoplamientos');
+  if (d != null) { add('junta:macho', 'junta', 'Junta circular macho (male socket)', 'Juntas y acoplamientos'); add('junta:hembra', 'junta', 'Junta circular hembra (female socket)', 'Juntas y acoplamientos'); }
+  if (d != null && tipo === 'espiroAis') add('acop:macho', 'acoplamiento', 'Acoplamiento macho aislado', 'Juntas y acoplamientos');
   add('juntaFlex', 'juntaFlex', 'Junta flexible', 'Juntas y acoplamientos'); add('acop', 'acoplamiento', 'Acoplamiento', 'Juntas y acoplamientos');
   if (tipo === 'espiroAis') { add('tapon:macho', 'tapon', 'Tapón macho aislado', 'Tapones'); add('tapon:hembra', 'tapon', 'Tapón hembra aislado', 'Tapones'); }
   return out;
@@ -60,8 +62,10 @@ export function catalogoComp(r: DuctRow): CompItem[] {
   };
   for (const dt of DAMPERS_TIPO[tipo] ?? []) { const x = damper(dt, d); if (x) add(`damper:${dt}`, 'damper', DAMPER[dt].nombre, `hoja ${DAMPER[dt].hoja} · L ${x.L}`, x.L); }
   const vm = VALVULA_MAR.find(x => x[0] === d); if (vm) add('valvula', 'valvula', 'Válvula de mariposa', `ND ${d} · C ${vm[7]}`, vm[7]);
-  if (JUNTA_DN.includes(d) || tipo === 'espiro') add('junta', 'junta', 'Junta circular no acústica', 'junta 2D', largoBase('junta'));
+  // juntas circulares: con espirotubo flexible y abrazadera (2A-2), macho (2A-1) y hembra (2A-4)
+  if (JUNTA_DN.includes(d) || tipo === 'espiro') { add('junta', 'junta', 'Junta circular con espirotubo flexible y abrazadera', 'junta 2A-2', largoBase('junta')); add('junta:macho', 'junta', 'Junta circular macho (male socket)', 'junta 2A-1', largoBase('junta')); add('junta:hembra', 'junta', 'Junta circular hembra (female socket)', 'junta 2A-4', largoBase('junta')); }
   add('juntaFlex', 'juntaFlex', 'Junta flexible', 'hoja 13', largoBase('juntaFlex'));
+  const am = ACOP_MACHO.find(x => x[0] === d); if (tipo === 'espiroAis' && am) add('acop:macho', 'acoplamiento', 'Acoplamiento macho aislado', 'macho aislado', largoBase('acoplamiento'));
   const ah = ACOP_HEMBRA.find(x => x[0] === d); if (tipo === 'espiroAis' && ah) add('acop:hembra', 'acoplamiento', 'Acoplamiento hembra aislado', `L ${ah[1]}`, ah[1]);
   else if (tipo === 'espiro') add('acop', 'acoplamiento', 'Acoplamiento', `L ${2 * ACOPLAMIENTO_A + 10}`, 2 * ACOPLAMIENTO_A + 10);
   const tm = TAPON_MACHO.find(x => x[0] === d); if (tm) add('tapon:macho', 'tapon', 'Tapón macho aislado', `L ${tm[1]}`, tm[1]);

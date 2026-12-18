@@ -16,7 +16,7 @@ export type Colocacion =
 
 const LINEA: Record<string, string[]> = {
   dmpReg: ['damper:reg'], dmpEst: ['damper:est'], dmpAnti: ['damper:anti'], dmpRegAis: ['damper:regAis'], dmpEstAis: ['damper:estAis'], dmpAntiAis: ['damper:antiAis'],
-  vmValvula: ['valvula'], jnFlex: ['junta'], jnMacho: ['junta'], jnHembra: ['junta'], jfCirc: ['juntaFlex'], jfRect: ['juntaFlex'], jfEstCirc: ['juntaFlex'], jfEstRect: ['juntaFlex'],
+  vmValvula: ['valvula'], jnFlex: ['junta'], jnMacho: ['junta:macho'], jnHembra: ['junta:hembra'], acopMacho: ['acop:macho'], jfCirc: ['juntaFlex'], jfRect: ['juntaFlex'], jfEstCirc: ['juntaFlex'], jfEstRect: ['juntaFlex'],
   acoplamiento: ['acop', 'acop:hembra'], acopHembra: ['acop:hembra'], taponM: ['tapon:macho'], taponH: ['tapon:hembra'], redHH: ['red:hh:*'], reducciones: ['red:nwt:*'],
 };
 const CODOS: Record<string, number> = { ce0: 15, ce1: 30, ce2: 45, ce5: 90, cAis15: 15, cAis30: 30, cAis45: 45, cAis60: 60, cAis90: 90, ce3: 60, ce4: 90, cSold45: 45, cSold90: 90 };
