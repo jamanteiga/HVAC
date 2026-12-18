@@ -281,3 +281,14 @@ describe('spoolear un ducto rectangular largo', () => {
     expect(D.length).toBeGreaterThan(1);
   });
 });
+
+describe('tipo de aire de una línea', () => {
+  it('lo manda la línea principal y pasa a todo lo unido a ella', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0, aire: 'impulsion' }), fila({ uid: 'b', id: 2, codigo: '1B', continuaDe: 'a', dir: '+X', longitud: 500, aire: 'exhaustacion' }), fila({ uid: 'c', id: 3, codigo: '1A', padre: 'a', dir: '+Y', longitud: 500, aire: 'recirculacion' }), fila({ uid: 'z', id: 4, codigo: '2', dir: '+X', longitud: 500, x0: 0, y0: 2000, z0: 0, aire: 'exhaustacion' })] as DuctRow[]);
+    const g = () => Object.fromEntries((useStore.getState().project.ducts3d as DuctRow[]).map(r => [r.uid, r.aire]));
+    useStore.getState().update('ducts3d', 'b', { linea: 'X' }); // cualquier cambio normaliza
+    expect(g()).toEqual({ a: 'impulsion', b: 'impulsion', c: 'impulsion', z: 'exhaustacion' });
+    useStore.getState().update('ducts3d', 'a', { aire: 'exhaustacion' });
+    expect(g()).toEqual({ a: 'exhaustacion', b: 'exhaustacion', c: 'exhaustacion', z: 'exhaustacion' });
+  });
+});

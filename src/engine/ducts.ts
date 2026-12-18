@@ -155,9 +155,14 @@ export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
     en.delete(r.uid); memo.set(r.uid, q); return q;
   };
   let cambio = false;
+  const porUid = new Map(rows.map(r => [r.uid, r]));
+  /** Línea principal de la que cuelga el tramo (por continuación o ramal). */
+  const raizAire = (r: DuctRow) => { let x = r, n = 0; while (n++ < 1000) { const e = enlace(x), p = e ? porUid.get(e) : undefined; if (!p || p === x) break; x = p; } return x; };
   const out = rows.map(r => {
     const linea = r.linea != null ? r.linea.toUpperCase() : r.linea, dh = dhDeLinea(linea), q = Q(r);
     const patch: Partial<DuctRow> = {};
+    // Todo lo que está unido a la línea principal lleva el mismo tipo de aire que ella (impulsión, exhaustación…)
+    const rz = raizAire(r); if (rz !== r && (rz.aire ?? 'impulsion') !== (r.aire ?? 'impulsion')) patch.aire = rz.aire ?? 'impulsion';
     if (linea !== r.linea) patch.linea = linea;
     if (dh != null && r.dhDiagrama !== dh) patch.dhDiagrama = dh;
     if (q !== (r.eCaudal ?? null) && !(q == null && r.eCaudal == null)) patch.eCaudal = q;

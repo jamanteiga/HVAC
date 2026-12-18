@@ -231,7 +231,8 @@ export function Editor3d() {
   const resumen = (a: DuctRow[], b: DuctRow[]) => { const ma = new Map(a.map(r => [r.uid, r])); let nuevos = 0, camb = 0; for (const r of b) { const o = ma.get(r.uid); if (!o) nuevos++; else if (o !== r) camb++; } const quit = a.filter(r => !b.some(x => x.uid === r.uid)).length; return [nuevos && `+${nuevos} tramo${nuevos > 1 ? 's' : ''}`, quit && `−${quit} tramo${quit > 1 ? 's' : ''}`, camb && `${camb} modificado${camb > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'sin cambios'; };
   // Tramos a los que se aplican los cambios de tipo, medidas, espesor y aire: la selección múltiple y, si se quiere, todo lo que cuelga de ellos
   const objetivos = useMemo(() => { const base = multi.size > 1 ? [...multi].filter(u => D.some(r => r.uid === u)) : sel ? [sel.uid] : [], o = new Set(base); if (prop) base.forEach(u => descendientes(D, u).forEach(x => o.add(x))); return [...o]; }, [multi, sel, prop, D]);
-  const setT = (patch: Partial<DuctRow>, solo?: (r: DuctRow) => boolean) => { const q: Record<string, Record<string, unknown>> = {}; for (const u of objetivos) { const r = D.find(x => x.uid === u); if (r && (!solo || solo(r))) q[u] = patch; } if (Object.keys(q).length) useStore.getState().patchMany(C, q); };
+  // el tipo de aire se fija en la línea principal y pasa a todo lo unido a ella
+  const setT = (patch: Partial<DuctRow>, solo?: (r: DuctRow) => boolean) => { const q: Record<string, Record<string, unknown>> = {}; for (const u of objetivos) { const r = D.find(x => x.uid === u); if (r && (!solo || solo(r))) q[patch.aire ? (raizDe(D, u)?.uid ?? u) : u] = patch; } if (Object.keys(q).length) useStore.getState().patchMany(C, q); };
   const cambiarForma = (forma: NonNullable<DuctRow['forma']>, fila: DuctRow | undefined = sel) => {
     if (!fila) return; const sel = fila, set = (p: Partial<DuctRow>) => update(C, fila.uid, p); const circ = forma === 'Circular' || forma === 'Circular-espiro', patch: Partial<DuctRow> = { forma };
     if (circ && sel.fDiam == null) patch.fDiam = (sel.eDiam ?? Math.max(sel.fAncho ?? 0, sel.fAlto ?? 0, sel.eAncho ?? 0, sel.eAlto ?? 0)) || 200;
@@ -448,6 +449,7 @@ export function Editor3d() {
     const kd = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const l = document.querySelectorAll('[data-testid^="dlg-"]'), el = l[l.length - 1]; if (!el || el.contains(e.target as Node)) return; e.stopPropagation(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
     window.addEventListener('keydown', kd, true); return () => window.removeEventListener('keydown', kd, true);
   }, []);
+  useEffect(() => { useStore.getState().patchMany(C, {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- al abrir, unifica el tipo de aire de cada línea con el de su principal
   const barraJsx = <>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
       {tb('ajuste', 'Ajustar extremos', 'Alarga o encoge el tramo seleccionado por el lado 1 (inicio) o el 2 (final), sin chocar con otros elementos', () => setWin(w => ({ ...w, ajuste: !w.ajuste })), win.ajuste, !sel)}
@@ -550,7 +552,7 @@ export function Editor3d() {
     {win.lote && (() => { const n = objetivos.length, ap = () => { const st = useStore.getState(), p: Partial<DuctRow> = {}; const N = (x: string) => Number(x.replace(',', '.'));
         if (lote.d && N(lote.d) > 0) p.fDiam = N(lote.d); if (lote.a && N(lote.a) > 0) p.fAncho = N(lote.a); if (lote.h && N(lote.h) > 0) p.fAlto = N(lote.h); if (lote.aire) p.aire = lote.aire as TipoAire;
         if (lote.aislado) p.aislado = lote.aislado === 'si'; if (lote.ais && N(lote.ais) > 0) { p.aisMm = N(lote.ais); p.aislado = true; }
-        let k = 0; for (const u of objetivos) { const r = D.find(x => x.uid === u); if (!r || r.comp) continue; const q: Partial<DuctRow> = { ...p }; const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro'; if (circ) { delete q.fAncho; delete q.fAlto; } else delete q.fDiam; st.update(C, u, q); k++; }
+        let k = 0; for (const u of objetivos) { const r = D.find(x => x.uid === u); if (!r || r.comp) continue; const q: Partial<DuctRow> = { ...p }; const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro'; if (circ) { delete q.fAncho; delete q.fAlto; } else delete q.fDiam; if (q.aire) { st.update(C, raizDe(D, u)?.uid ?? u, { aire: q.aire }); delete q.aire; } if (Object.keys(q).length) st.update(C, u, q); k++; }
         avisar(`${k} tramo(s) modificados`); };
       return <Flotante id="ed3-lote" titulo={`Edición en lote · ${n} tramo${n === 1 ? '' : 's'}`} x={window.innerWidth - 400} y={120} ancho={370} onClose={() => setWin(w => ({ ...w, lote: false }))}>
         <div style={{ fontSize: 12, marginBottom: 6 }}>Se aplica a los tramos seleccionados (Ctrl+clic en el visor o en el árbol). Deja en blanco lo que no quieras cambiar.</div>
