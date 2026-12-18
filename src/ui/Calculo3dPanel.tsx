@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@fluentui/react-components';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 
 /** Relación máxima entre el lado mayor y el menor de un ducto rectangular. */
 export const ASPECTO_MAX = 3.5;
+/** Espesores de chapa disponibles para conducto rectangular (mm). */
+export const ESPESORES_RECT = ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'];
 const inp = { width: 70 } as const, fila = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' } as const;
 type Tipo = 'Circular' | 'Circular-espiro' | 'Rectangular';
 const num = (s: string) => Number(String(s).replace(',', '.')) || 0, r1 = (x: number) => Math.round(x * 10) / 10, r2 = (x: number) => Math.round(x * 100) / 100;
@@ -48,8 +50,8 @@ export function Calculo3dPanel() {
     setRes(out);
   };
   return <div style={{ fontSize: 12 }}>
-    <div style={fila}>Tipo de conducto <select data-testid="calc-tipo" value={tipo} onChange={e => { setTipo(e.target.value as Tipo); setRes([]); }}><option value="Circular">Circular</option><option value="Circular-espiro">Espirotubo</option><option value="Rectangular">Rectangular</option></select>
-      Espesor chapa (mm) <input data-testid="calc-esp" style={inp} value={esp} onChange={e => setEsp(e.target.value)} /></div>
+    <div style={fila}>Tipo de conducto <select data-testid="calc-tipo" value={tipo} onChange={e => { const t = e.target.value as Tipo; setTipo(t); setRes([]); if (t === 'Rectangular' && !ESPESORES_RECT.includes(esp)) setEsp('0.8'); }}><option value="Circular">Circular</option><option value="Circular-espiro">Espirotubo</option><option value="Rectangular">Rectangular</option></select>
+      Espesor chapa (mm) {tipo === 'Rectangular' ? <select data-testid="calc-esp" value={esp} onChange={e => setEsp(e.target.value)}>{ESPESORES_RECT.map(n => <option key={n} value={n}>{n}</option>)}</select> : <input data-testid="calc-esp" style={inp} value={esp} onChange={e => setEsp(e.target.value)} />}</div>
     <div style={fila}>Velocidad (m/s) <input data-testid="calc-v" style={inp} value={v} onChange={e => setV(e.target.value)} /> Caudal (m³/h) <input data-testid="calc-q" style={inp} value={q} onChange={e => setQ(e.target.value)} /></div>
     {tipo === 'Circular' && <div style={fila}>Ø actual (mm) <input data-testid="calc-dia" style={inp} value={dia} onChange={e => setDia(e.target.value)} /></div>}
     {tipo === 'Circular-espiro' && <div style={fila}>Ø actual (mm) <select data-testid="calc-desp" value={dEsp} onChange={e => setDEsp(e.target.value)}>{ESPIRO_DIAMETROS.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
@@ -61,4 +63,17 @@ export function Calculo3dPanel() {
     {res.map((t, i) => <div key={i} data-testid={`calc-res-${i}`} style={{ margin: '3px 0', fontWeight: i === 1 ? 700 : 400, color: t.startsWith('⚠') ? '#b45309' : undefined }}>{t}</div>)}
     <div style={{ opacity: 0.65, marginTop: 6 }}>Las medidas se redondean hacia arriba para no superar la velocidad indicada (rectangular a 10 mm, circular a 5 mm, espirotubo a la lista). Peso de chapa con acero 7850 kg/m³.</div>
   </div>;
+}
+
+/** Ventana flotante y movible (arrastrando la barra de título) con la calculadora; no bloquea la pestaña. */
+export function CalculoFlotante({ onClose }: { onClose: () => void }) {
+  const [pos, setPos] = useState({ x: Math.max(20, window.innerWidth / 2 - 235), y: 90 }), arr = useRef<{ dx: number; dy: number } | null>(null);
+  return <div data-testid="calc-flotante" style={{ position: 'fixed', left: pos.x, top: pos.y, width: 470, zIndex: 1000, background: 'var(--colorNeutralBackground1, #fff)', border: '1px solid #888', borderRadius: 6, boxShadow: '0 6px 24px rgba(0,0,0,.35)' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', background: 'var(--colorBrandBackground, #0f6cbd)', color: '#fff', borderRadius: '6px 6px 0 0', cursor: 'move', userSelect: 'none', touchAction: 'none' }}
+      title="Arrastra para mover la ventana"
+      onPointerDown={e => { if ((e.target as HTMLElement).closest('button')) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); arr.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }; }}
+      onPointerMove={e => { if (arr.current) setPos({ x: Math.min(window.innerWidth - 80, Math.max(-380, e.clientX - arr.current.dx)), y: Math.min(window.innerHeight - 40, Math.max(0, e.clientY - arr.current.dy)) }); }}
+      onPointerUp={() => { arr.current = null; }}>
+      <b>Cálculo rápido de sección</b><button data-testid="calc-cerrar" onClick={onClose} style={{ background: 'none', border: 0, color: '#fff', cursor: 'pointer', fontSize: 16 }}>✕</button></div>
+    <div style={{ padding: 10 }}><Calculo3dPanel /></div></div>;
 }

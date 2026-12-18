@@ -19,8 +19,7 @@ import { Ventana3d } from './Ventana3d';
 import { crearOps } from './opsDuctos';
 import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
-import { Calculo3dPanel } from './Calculo3dPanel';
-import { Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, DialogActions } from '@fluentui/react-components';
+import { CalculoFlotante } from './Calculo3dPanel';
 import { abrirVisor3dPestana } from './sync3d';
 import { layout3d, DIRS, dirPorDefecto, nombreDir } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
@@ -283,7 +282,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
       {lote && (() => { const vis = D.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))); const objetivo = multi.length > 1 ? D.filter(r => multi.includes(r.uid)) : vis;
         return <DialogoLote filas={objetivo} ambito={multi.length > 1 ? 'selección' : 'líneas visibles'} grilles={p.grilles} onClose={() => setLote(false)} onApply={pa => { patchMany(C, pa); setLote(false); setMsg(`Cambios en lote aplicados · líneas: ${objetivo.length}`); }} />; })()}
       {sel && (() => { const av = avisosComponentes(sel); return av.length > 0 && <div data-testid="avisos-comp" style={{ fontSize: 12, color: '#8a6d00', background: '#fff3cd', padding: '2px 8px', borderRadius: 4 }}>{'Apartado 6 · '}{av.join(' · ')}</div>; })()}
-      {calcR && <Dialog open onOpenChange={(_, d) => !d.open && setCalcR(false)}><DialogSurface style={{ maxWidth: 520 }}><DialogBody><DialogTitle>Cálculo rápido de sección</DialogTitle><DialogContent><Calculo3dPanel /></DialogContent><DialogActions><Button onClick={() => setCalcR(false)}>Cerrar</Button></DialogActions></DialogBody></DialogSurface></Dialog>}
+      {calcR && <CalculoFlotante onClose={() => setCalcR(false)} />}
       {comp && sel && <DialogoComponentes ducts={D} uid={sel.uid} onClose={() => setComp(false)} />}
       {redim && <DialogoRedim ducts={D} design={d} uidsSel={multi} uidsVisibles={D.filter(r => !ocultas.has(r.uid) && (!pasan || pasan.has(r.uid))).map(r => r.uid)} onClose={() => setRedim(false)}
         onApply={(rowsNew, n) => { replaceRows(C, rowsNew); setRedim(false); setMsg(`Redimensionadas por velocidad · líneas: ${n}`); }} />}
