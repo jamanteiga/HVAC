@@ -14,6 +14,8 @@ import { catalogoComp, motivoNoInsertar, diamDeFila } from '../engine/ductos3dCo
 import { arbolFichas, estadoFicha, itemsDeFicha, itemGenerico } from '../ui/fichas3d';
 import type { NodoFicha } from '../ui/fichas3d';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
+import { geoTramo } from '../engine/snap3d';
+import { infoPieza } from '../engine/moverPieza3d';
 import type { DuctRow, Dir3 } from '../engine/types';
 
 const C = 'ducts3d' as const, S = () => useStore.getState(), F = () => S().project.ducts3d as DuctRow[];
@@ -95,6 +97,16 @@ describe('simulación 100 ductos · 5 niveles · todas las fichas', () => {
     // ───────── exportaciones
     const ifc = intenta('ifc', () => aIfc(D, lay))!, stp = intenta('step', () => aStep(D, lay))!; if (/NaN|undefined/.test(ifc + stp)) fallos.push('IFC/STEP con NaN/undefined'); expect((ifc.match(/IFCDUCT(SEGMENT|FITTING)\(/g) ?? []).length).toBe([...lay.values()].filter(t => t.long > 0).length);
     intenta('inv3d', () => redParaInv3d(D, lay, calcularSpoolsLim(D, lay, null)));
+    // ───────── geometría seleccionable (vértices, aristas, caras, osnap) y mover piezas
+    for (const t of lay.values()) { const g = intenta(`geoTramo ${t.uid}`, () => geoTramo(t, pz.trim.get(t.uid) ?? [0, 0])); if (!g) continue; for (const m of [...g.snaps, ...g.vertices]) if (m.p.some(x => !Number.isFinite(x))) fallos.push(`snap no finito ${t.uid}`); for (const a of g.aristas) if (a.pts.some(q => q.some(x => !Number.isFinite(x))) || !Number.isFinite(a.long)) fallos.push(`arista no finita ${t.uid}`); for (const c of g.caras) if (c.c.some(x => !Number.isFinite(x)) || !Number.isFinite(c.area)) fallos.push(`cara no finita ${t.uid}`); }
+    let movidas = 0; for (const r of F().filter(x => x.comp || x.bridaFin).slice(0, 60)) {
+      const sel = r.comp ? ({ tipo: 'comp', uid: r.uid } as const) : ({ tipo: 'brida', uid: r.uid } as const), antes = F().length, lAntes = [...layout3d(F()).values()].filter(t => !t.comp).reduce((a, t) => a + t.long, 0);
+      for (const d of [150, -90, 400, -1200]) { const m = intenta('moverPieza', () => ops.moverPieza(sel, d, pick(['inicio', 'centro', 'fin'] as const))); if (m === null) movidas++; else rechaza('moverPieza', m); }
+      const l2 = layout3d(F()); for (const t of l2.values()) if ([...t.p0, ...t.p1].some(x => !Number.isFinite(x)) || t.long < 1) fallos.push(`moverPieza deja tramo inválido ${t.uid}`);
+      if (sel.tipo === 'comp' && typeof infoPieza(F(), l2, sel) === 'string' && F().find(x => x.uid === r.uid)) fallos.push(`infoPieza falla tras mover ${r.codigo}`);
+      void antes; void lAntes;
+    }
+    process.stdout.write(`MOVIDAS ${movidas}\n`);
     // ───────── medición entre todos los pares de una línea
     const tr = [...lay.values()].slice(0, 40); for (let i = 0; i < tr.length; i++) for (let j = i + 1; j < tr.length; j++) { const g = anguloEntre(tr[i], tr[j]), d = distanciaMin(tr[i], tr[j]); if (!Number.isFinite(g.entre) || !Number.isFinite(d.libre)) fallos.push(`medida NaN ${tr[i].uid}/${tr[j].uid}`); }
     // ───────── edición sobre ramas de nivel alto

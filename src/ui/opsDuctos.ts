@@ -1,4 +1,5 @@
 import { useStore } from '../store';
+import { planMoverPieza, type PiezaSel, type RefPieza } from '../engine/moverPieza3d';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
 import { layout3d, riteMin, raizDe, DIRS, AJUSTES3D } from '../engine/ductos3d';
@@ -307,9 +308,15 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     st.remove(C, eliminar); st.setSelected(C, pl.a); return null;
   };
   /** Desplaza el cuerpo de un tramo por un eje (0 = X, 1 = Y, 2 = Z) y estira los vecinos. Devuelve el motivo si no se puede. */
+  /** Desliza una pieza (componente o brida del final de un tramo) `delta` mm a lo largo de su línea (+ hacia el final). Devuelve el motivo si no se puede. */
+  const moverPieza = (sel: PiezaSel, delta: number, ref: RefPieza = 'inicio'): string | null => {
+    const D = filas(), plan = planMoverPieza(D, layout3d(D), sel, delta, ref); if (typeof plan === 'string') return plan;
+    if (plan.partir) { const m = partir(plan.partir.uid, plan.partir.d); if (m) return m; }
+    const st = useStore.getState(); for (const [u, p] of Object.entries(plan.patches)) st.update(C, u, p as Record<string, unknown>); st.setSelected(C, sel.uid); return null;
+  };
   const arrastrar = (uid: string, k: number, delta: number): string | null => {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }
