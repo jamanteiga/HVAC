@@ -564,4 +564,8 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Arandelas {} DIN 125 ({} ud)", "Arandelas {} DIN 125 ({} ud)", "Washers {} DIN 125 ({} pcs)", "Arruelas {} DIN 125 ({} un)", "와셔 {} DIN 125 ({}개)"],
   ["Remaches Ø4 ({} ud)", "Remaches Ø4 ({} ud)", "Rivets Ø4 ({} pcs)", "Rebites Ø4 ({} un)", "리벳 Ø4 ({}개)"],
   ["Caudal del tramo (m³/h por defecto). Si las medidas las puso el asistente, se reescalan para mantener la velocidad", "Caudal do tramo (m³/h por defecto). Se as medidas as puxo o asistente, reescálanse para manter a velocidade", "Run flow rate (m³/h by default). If the sizes were set by the assistant, they are rescaled to keep the velocity", "Vazão do trecho (m³/h por padrão). Se as medidas foram definidas pelo assistente, são reescaladas para manter a velocidade", "구간 풍량(기본 m³/h). 치수가 도우미에 의해 설정된 경우 속도를 유지하도록 다시 조정됩니다"],
+  ["sin tabla de longitudes para ducto rectangular/oval: longitud orientativa", "sen táboa de lonxitudes para ducto rectangular/oval: lonxitude orientativa", "no length table for rectangular/oval duct: indicative length", "sem tabela de comprimentos para duto retangular/oval: comprimento orientativo", "직사각형/타원형 덕트용 길이표 없음: 참고 길이"],
+  ["Ø{} fuera de las series de la ficha: longitud orientativa", "Ø{} fóra das series da ficha: lonxitude orientativa", "Ø{} outside the datasheet series: indicative length", "Ø{} fora das séries da ficha: comprimento orientativo", "Ø{}은(는) 시트 규격 범위 밖: 참고 길이"],
+  ["L {} (orientativa)", "L {} (orientativa)", "L {} (indicative)", "L {} (orientativo)", "L {} (참고)"],
+  ["Cobertura parcial: {}", "Cobertura parcial: {}", "Partial coverage: {}", "Cobertura parcial: {}", "부분 적용: {}"],
 ];

@@ -15,8 +15,10 @@ describe('Ductos 3D · componentes en el final del tramo', () => {
     const c = catalogoComp(fila({ uid: 'a' })), ids = c.map(i => i.clave);
     expect(ids).toContain('damper:reg'); expect(ids).toContain('valvula'); expect(ids).toContain('juntaFlex'); expect(ids.some(i => i.startsWith('red:nwt:'))).toBe(true);
     expect(c.find(i => i.clave === 'damper:reg')!.largo).toBe(100);
-    expect(catalogoComp(fila({ uid: 'a', fDiam: 333 }))).toHaveLength(0);                       // Ø fuera de serie
-    expect(catalogoComp(fila({ uid: 'a', forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null }))).toHaveLength(0);
+    const fuera = catalogoComp(fila({ uid: 'a', fDiam: 333 }));                                    // Ø fuera de serie: piezas orientativas con aviso, sin válvula (solo existe en su serie de ND)
+    expect(fuera.map(i => i.clave)).toContain('juntaFlex'); expect(fuera.map(i => i.clave)).not.toContain('valvula'); expect(fuera.every(i => i.avisos.length > 0)).toBe(true);
+    const rc = catalogoComp(fila({ uid: 'a', forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null }));
+    expect(rc.map(i => i.clave)).toEqual(expect.arrayContaining(['juntaFlex', 'junta'])); expect(rc.map(i => i.clave)).not.toContain('valvula');
   });
   it('filtra por texto sin tildes y por familia', () => {
     const c = catalogoComp(fila({ uid: 'a' }));
@@ -64,7 +66,7 @@ describe('Ductos 3D · menú inteligente del nodo', () => {
     const conCont = [...base, fila({ uid: 'b', id: 2, continuaDe: 'a', longitud: 500 })] as DuctRow[];
     expect(on(conCont, 'codo').motivo).toMatch(/continuación/); expect(on(conCont, 'te').motivo).toMatch(/continuación/); expect(on(conCont, 'ramal').motivo).toBeNull();
     const rect = [fila({ uid: 'a', id: 1, forma: 'Rectangular', fAncho: 400, fAlto: 300, fDiam: null, dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0 })] as DuctRow[];
-    expect(on(rect, 'd45').motivo).toMatch(/circular/); expect(on(rect, 'comp').motivo).toBeTruthy(); expect(on(rect, 'trans').nombre).toMatch(/rectangular → circular/);
+    expect(on(rect, 'd45').motivo).toMatch(/circular/); expect(on(rect, 'comp').motivo).toBeNull(); expect(on(rect, 'trans').nombre).toMatch(/rectangular → circular/);
     const tapon = [fila({ uid: 'a', id: 1, dir: '+X', longitud: 100, x0: 0, y0: 0, z0: 0, comp: { kind: 'tapon', nombre: 'Tapón', ficha: 'tapones' } })] as DuctRow[];
     expect(on(tapon, 'ramal').motivo).toMatch(/tapón/);
   });

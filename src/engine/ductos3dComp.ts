@@ -1,6 +1,6 @@
 import { DuctRow } from './types';
 import { ESPIRO_DIAMETROS, ESPIRO_AIS_DN, ESPIRO_AC_DN, DUCTO_ESTANCO_DN, DAMPER, damper, DamperTipo, VALVULA_MAR, REDUC_HH, reduccionHH, reduccionNWT, NWT_DN, TAPON_MACHO, ACOP_HEMBRA, ACOPLAMIENTO_A, JUNTA_DN } from './components';
-import { KINDS, KindEl, TipoId, validarLinea } from './compat';
+import { KINDS, KindEl, TipoId, validarLinea, COMPONENTES } from './compat';
 import { tipoBaseDeFila } from './componentesLinea';
 
 /**
@@ -31,10 +31,26 @@ export const diamDeFila = (r: DuctRow): number | null => {
   if (r.forma === 'Rectangular' || r.forma === 'Oval') return null; const d = r.fDiam ?? r.eDiam; return d != null && d > 0 ? d : null;
 };
 
+/** Piezas para tramos rectangulares / ovales o circulares con un Ø fuera de las series de las fichas: la matriz de compatibilidad dice si existe la pieza para ese tipo de ducto,
+ *  pero no hay dimensiones por Ø, así que entra con la longitud base del tipo de pieza (orientativa, editable) y un aviso. */
+function catalogoGenerico(r: DuctRow, tipo: TipoId, d: number | null): CompItem[] {
+  const out: CompItem[] = [], motivo = d == null ? 'sin tabla de longitudes para ducto rectangular/oval: longitud orientativa' : `Ø${d} fuera de las series de la ficha: longitud orientativa`;
+  const add = (clave: string, kind: KindEl, nombre: string, familia: string) => {
+    const k = KINDS.find(x => x.id === kind)!, celda = COMPONENTES.find(c => c.id === k.comp)?.celdas[tipo]; if (!celda || celda[0] === 'no') return;
+    out.push({ clave, kind, familia, nombre, detalle: `L ${k.largo} (orientativa)`, largo: k.largo, dSal: null, ficha: celda[1], copic: '', masa: null, avisos: [motivo, ...(celda[0] === 'parcial' ? [`Cobertura parcial: ${celda[1]}`] : [])], cierra: kind === 'tapon' });
+  };
+  for (const dt of DAMPERS_TIPO[tipo] ?? []) add(`damper:${dt}`, 'damper', DAMPER[dt].nombre, 'Dampers');
+  // la válvula de mariposa solo existe en su serie de ND: no se ofrece con otro Ø
+  add('junta', 'junta', d == null ? 'Junta rectangular no acústica' : 'Junta circular no acústica', 'Juntas y acoplamientos');
+  add('juntaFlex', 'juntaFlex', 'Junta flexible', 'Juntas y acoplamientos'); add('acop', 'acoplamiento', 'Acoplamiento', 'Juntas y acoplamientos');
+  if (tipo === 'espiroAis') { add('tapon:macho', 'tapon', 'Tapón macho aislado', 'Tapones'); add('tapon:hembra', 'tapon', 'Tapón hembra aislado', 'Tapones'); }
+  return out;
+}
+
 /** Componentes que existen para el tipo de ducto y el Ø del tramo (los que no hay ficha para él no se ofrecen). */
 export function catalogoComp(r: DuctRow): CompItem[] {
   const tipo = tipoBaseDeFila(r), d = diamDeFila(r), out: CompItem[] = [];
-  if (d == null || ![...ESPIRO_DIAMETROS, ...ESPIRO_AIS_DN, ...ESPIRO_AC_DN, ...DUCTO_ESTANCO_DN].includes(d)) return out;   // sin Ø de la serie no hay ficha
+  if (d == null || ![...ESPIRO_DIAMETROS, ...ESPIRO_AIS_DN, ...ESPIRO_AC_DN, ...DUCTO_ESTANCO_DN].includes(d)) return catalogoGenerico(r, tipo, d);   // sin Ø de la serie: piezas con longitud orientativa
   const dim = String(d);
   const add = (clave: string, kind: KindEl, nombre: string, detalle: string, largo: number, dSal: number | null = null) => {
     const v = validarLinea(tipo, [{ kind, dim, dim2: dSal != null ? String(dSal) : '', largo }]).filas[0];
