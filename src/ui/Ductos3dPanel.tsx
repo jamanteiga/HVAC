@@ -31,7 +31,7 @@ export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
   /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
-  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; captura: () => string | null;
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
@@ -359,7 +359,7 @@ export function Ductos3dPanel(props: Props3d) {
       pintar();
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), setGizmo, previa: () => {}, quitaPrevia: () => {} };
-    const apiObj: Api3d = { sondea: () => null, fantasma: () => {},
+    const apiObj: Api3d = { sondea: () => null, fantasma: () => {}, previaSegs: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = (ponFov(dir), calc(bbTodo(), dir)); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -399,6 +399,8 @@ export function Ductos3dPanel(props: Props3d) {
       },
     };
     const fan = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.85, depthTest: false })); fan.renderOrder = 999; fan.visible = false; scene.add(fan);
+    const prevL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef, depthTest: false, transparent: true, opacity: 0.9 })); prevL.renderOrder = 998; prevL.visible = false; prevL.frustumCulled = false; scene.add(prevL);
+    apiObj.previaSegs = (segs, color = 0xd946ef) => { if (!segs?.length) { prevL.visible = false; pintar(); return; } prevL.geometry.dispose(); prevL.geometry = new THREE.BufferGeometry().setFromPoints(segs.flatMap(([a, b]) => [new THREE.Vector3(...a), new THREE.Vector3(...b)])); (prevL.material as THREE.LineBasicMaterial).color.setHex(color); prevL.visible = true; pintar(); };
     apiObj.sondea = (cx, cy) => {
       const b = renderer.domElement.getBoundingClientRect(); if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return null;
       rc.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1), cam); const hit = rc.intersectObjects(mallas, false)[0]; if (!hit) return null;
@@ -530,8 +532,11 @@ export function Ductos3dPanel(props: Props3d) {
         const q = r.intersectPlane(plano, new THREE.Vector3()); if (!q) return; const dl = q.clone().sub(s0), ab = [Math.abs(dl.x), Math.abs(dl.y), Math.abs(dl.z)];
         // los ejes en el plano elegido: fuera del plano la componente es ~0, así que gana el eje que se mueve
         const k = ab.indexOf(Math.max(...ab)); let L = Math.round(ab[k] / pasoSnap()) * pasoSnap(); if (L < 50) L = 50; const sg = [dl.x, dl.y, dl.z][k] >= 0 ? '+' : '-';
+        // imán: alinea el extremo con la coordenada de otros nodos de la red (guía verde)
+        let guiaE: THREE.Vector3 | null = null; { const cand = s0.getComponent(k) + (sg === '+' ? 1 : -1) * ab[k], tol = cam.position.distanceTo(ctl.target) * Math.tan(cam.fov * Math.PI / 360) / Math.tan(20 * Math.PI / 180) * 0.011; let mejor = tol;
+          for (const t of tramosAct) { if (t.uid === arr.uid) continue; for (const pp of [t.p0, t.p1]) { const dd = Math.abs(pp[k] - cand); if (dd < mejor && Math.abs(pp[k] - s0.getComponent(k)) >= 50) { mejor = dd; guiaE = new THREE.Vector3(...pp); } } } if (guiaE) L = Math.round(Math.abs(guiaE.getComponent(k) - s0.getComponent(k))); }
         arr.long = L; arr.dir = (sg + 'XYZ'[k]) as Dir3; const uu = new THREE.Vector3(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).multiplyScalar(sg === '+' ? 1 : -1); limpiar(ghost);
-        lineaG(ghost, s0, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 14); punto(ghost, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 45); setTip(`${arr.dir !== arr.dir0 ? `Nuevo sentido ${arr.dir} · ` : ''}Longitud ${L} mm${vert || e.shiftKey ? '' : '  (Shift: plano vertical)'}`); pintar();
+        lineaG(ghost, s0, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 14); punto(ghost, s0.clone().add(uu.clone().multiplyScalar(L)), 0xf59e0b, 45); if (guiaE) { lineaG(ghost, guiaE, s0.clone().add(uu.clone().multiplyScalar(L)), 0x16a34a, 5); punto(ghost, guiaE, 0x16a34a, 30); } setTip(`${arr.dir !== arr.dir0 ? `Nuevo sentido ${arr.dir} · ` : ''}Longitud ${L} mm${guiaE ? ' · alineado con un nodo' : ''}${vert || e.shiftKey ? '' : '  (Shift: plano vertical)'}`); pintar();
       } else {
         const plano = new THREE.Plane(), s = arr.p0;
         if (e.shiftKey) { const f = cam.getWorldDirection(new THREE.Vector3()); f.z = 0; if (f.lengthSq() < 1e-6) f.set(0, 1, 0); plano.setFromNormalAndCoplanarPoint(f.normalize(), s); } else plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), s);

@@ -117,7 +117,7 @@ export function dirPorDefecto(base: DuctRow | undefined, continuacion: boolean):
 }
 
 // ───────── Utilidades del visor 3D: avisos, colores y espejo ─────────
-export interface Aviso3d { uid: string; tipo: 'cruce' | 'seccion' | 'medidas' | 'longitud' | 'flecha'; texto: string }
+export interface Aviso3d { uid: string; tipo: 'cruce' | 'seccion' | 'medidas' | 'longitud' | 'flecha' | 'abierto' | 'mantenimiento'; texto: string }
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Distancia mínima entre dos segmentos (Ericson, Real-Time Collision Detection). */
