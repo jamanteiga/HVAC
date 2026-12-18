@@ -369,6 +369,8 @@ export function Editor3d() {
     L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
     for (const q of [...(r.puntos ?? [])].sort((x, y) => x.d - y.d)) L.push(`${q.nombre} (a ${Math.round(q.d)} mm)`);
     if (r.bridaFin) L.push(`Brida ${r.bridaFin}`);
+    // unión circular sin brida con su continuación: remaches de Ø4 cada ~150 mm de perímetro (solo se cuentan, no se dibujan)
+    if (!r.bridaFin && t?.forma === 'circ' && D.some(x => x.continuaDe === r.uid)) L.push(`Remaches Ø4 (${Math.max(4, Math.ceil(Math.PI * t.d / 150))} ud)`);
     // unión embridada con el tramo siguiente: junta y un juego de tornillería por taladro (tornillo, tuerca y 2 arandelas)
     for (const u of unionesMap.values()) if (u.a === r.uid) { const q = tornilleriaDe(u.caraA, 3); L.push(`Junta ${3} mm`, `Tornillos ${q.m}×${q.largo} DIN 933 (${q.n} ud)`, `Tuercas ${q.m} DIN 934 (${q.n} ud)`, `Arandelas ${q.m} DIN 125 (${2 * q.n} ud)`); }
     return L; };
