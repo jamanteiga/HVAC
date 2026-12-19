@@ -7,7 +7,7 @@ const t = (s: string) => s; // el traductor global del DOM (dic_visor) traduce e
 const inp: React.CSSProperties = { width: 56, padding: '2px 4px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12.5 };
 const fila: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', marginTop: 5, flexWrap: 'wrap', fontSize: 12.5 };
 const num = (s: string) => { const x = parseFloat(s.replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
-const HERRS: Herr[] = ['plancha', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'bandeja', 'ducto', 'equipo'];
+const HERRS: Herr[] = ['plancha', 'planchaInc', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'bandeja', 'ducto', 'equipo'];
 const DIRS: [string, V3][] = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]], ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]]];
 
 /** Barra flotante para dibujar obstáculos en el visor: elegir herramienta, tomar puntos con osnap (o dar la distancia con ±X/±Y/±Z), Intro para terminar una poligonal y Esc para cancelar. */
@@ -32,7 +32,7 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, pr
   useEffect(() => () => { previa(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof ParamsObst, v: string | boolean) => setP({ ...R.current.p, [k]: typeof v === 'string' && k !== 'material' && k !== 'nombre' ? (num(v) >= 0 ? num(v) : 0) : v });
   const F = (k: keyof ParamsObst, et: string, w = 56) => <label key={k}>{t(et)} <input data-testid={`bo-${k}`} style={{ ...inp, width: w }} inputMode="decimal" defaultValue={String(R.current.p[k])} key={`${herr}-${k}`} onKeyDown={e => e.stopPropagation()} onChange={e => set(k, e.target.value)} /></label>;
-  const acero = herr === 'plancha' || herr === 'refuerzo' || herr === 'perfil';
+  const acero = herr === 'plancha' || herr === 'planchaInc' || herr === 'refuerzo' || herr === 'perfil';
   const porDist = (d: V3) => { const l = R.current.pts, a = l[l.length - 1], L = num(dist); if (!a || !(L > 0)) { avisar('Primero un punto con el ratón; después se puede dar la distancia'); return; } add([a[0] + d[0] * L, a[1] + d[1] * L, a[2] + d[2] * L]); };
   const copia = () => { if (!ult) return; const n = Math.round(num(nCop)), s = num(paso); if (!(n >= 1) || !(s > 0)) { avisar('Indica nº de copias y separación'); return; } const nuevos = copiaGrupo(obst, ult, n, s, DIRS[dCop][1]); setObst(o => [...o, ...nuevos]); avisar(`${nuevos.length} elemento${nuevos.length === 1 ? '' : 's'} copiado${nuevos.length === 1 ? '' : 's'}`); };
   const elegirEn3d = () => { para(); pedir(q => { let mejor: Obstaculo3d | null = null, dm = Infinity; for (const o of OB.current) { const d = distCajas({ lo: q, hi: q }, cajaDe(o)); if (d < dm) { dm = d; mejor = o; } } if (mejor && dm < 300) { setEdId(mejor.id); avisar(`Elegido: ${mejor.nombre}`); } else avisar('No hay ningún obstáculo cerca de ese punto'); }); };
@@ -45,7 +45,7 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, pr
     <div style={fila} title="Si en el clic no hay ninguna marca de objeto cerca, el punto se coloca en este plano, ajustado a la rejilla">{t('Plano libre: Z')} <input data-testid="bo-z" style={inp} key={plano.z} defaultValue={String(plano.z)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const z = num(e.target.value); if (Number.isFinite(z)) setPlano({ ...plano, z }); }} /> mm · {t('rejilla')} <input data-testid="bo-paso-rej" style={inp} defaultValue={String(plano.paso)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const v = num(e.target.value); if (v >= 1) setPlano({ ...plano, paso: v }); }} /> mm</div>
     {herr ? <>
       <div style={fila}>{acero && <label>{t('Acero')} <select data-testid="bo-material" value={R.current.p.material} onChange={e => set('material', e.target.value)}>{ACEROS.map(a => <option key={a}>{a}</option>)}</select></label>}
-        {(herr === 'plancha' || herr === 'cenefa') && F('esp', 'Espesor mm')}
+        {(herr === 'plancha' || herr === 'planchaInc' || herr === 'cenefa') && F('esp', 'Espesor mm')}
         {herr === 'refuerzo' && <>{F('almaH', 'Alma alto')}{F('almaE', 'esp.')}{F('alaW', 'Ala ancho')}{F('alaE', 'esp.')}</>}
         {herr === 'perfil' && <>{F('alaW', 'Ancho mm')}{F('alaE', 'Espesor mm')}</>}
         {herr === 'tuberia' && <>{F('d', 'Ø mm')}{F('ais', 'Aislante mm')}</>}

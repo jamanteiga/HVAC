@@ -20,6 +20,12 @@ describe('dibujo de obstáculos', () => {
     const [o] = generaObstaculos('plancha', [[0, 0, 100], [2000, 1000, 100]], { ...P, esp: 12 });
     expect(o.a).toEqual([0, 0, 94]); expect(o.b).toEqual([2000, 1000, 106]); expect(o.material).toBe('AH36'); expect(o.tipo).toBe('estructura'); expect(o.atravesable).toBe(true);
   });
+  it('plancha inclinada: 3 puntos dan plano, ancho y espesor', () => {
+    const [o] = generaObstaculos('planchaInc', [[0, 0, 0], [2000, 0, 0], [1000, 1000, 1000]], { ...P, esp: 12 });
+    expect(o.or!.L).toBeCloseTo(2000); expect(o.or!.W).toBeCloseTo(Math.hypot(1000, 1000)); expect(o.or!.H).toBe(12); expect(o.inclinado).toBe(true); expect(o.material).toBe('AH36');
+    expect(o.or!.c[0]).toBeCloseTo(1000); expect(o.or!.c[1]).toBeCloseTo(500); expect(o.or!.c[2]).toBeCloseTo(500);
+    expect(generaObstaculos('planchaInc', [[0, 0, 0], [2000, 0, 0], [500, 0, 0]], P)).toEqual([]); // tres puntos alineados: sin plano
+  });
   it('refuerzo: alma de 8 mm que cuelga bajo la línea y ala a 90° debajo', () => {
     const r = generaObstaculos('refuerzo', [[0, 0, 0], [3000, 0, 0]], { ...P, almaH: 200, almaE: 8, alaW: 100, alaE: 10, material: 'DH36' });
     expect(r).toHaveLength(2); expect(r[0].a).toEqual([0, -4, -200]); expect(r[0].b).toEqual([3000, 4, 0]); expect(r[1].a).toEqual([0, -50, -210]); expect(r[1].b).toEqual([3000, 50, -200]); expect(r[0].material).toBe('DH36');

@@ -1,7 +1,7 @@
 // Herramientas de dibujo de obstáculos: convierten los puntos que da el usuario (osnap) en obstáculos del trazado.
 import { envolventeGirada, type CajaGirada, type Obstaculo3d, type V3 } from './obstaculos3d';
 
-export type Herr = 'plancha' | 'cenefa' | 'refuerzo' | 'perfil' | 'tuberia' | 'bandeja' | 'ducto' | 'equipo';
+export type Herr = 'plancha' | 'planchaInc' | 'cenefa' | 'refuerzo' | 'perfil' | 'tuberia' | 'bandeja' | 'ducto' | 'equipo';
 export const ACEROS = ['AH36', 'DH36'] as const;
 export interface ParamsObst {
   material: string; atravesable: boolean; fuego: boolean; nombre: string;
@@ -11,8 +11,8 @@ export interface ParamsObst {
 }
 export const PARAMS_DEF: ParamsObst = { material: 'AH36', atravesable: true, fuego: false, nombre: '', esp: 10, almaH: 200, almaE: 8, alaW: 100, alaE: 10, d: 100, ais: 0, ancho: 300, alto: 60 };
 /** Puntos que necesita cada herramienta: 2 (fijo) o 0 (poligonal: se termina a mano) */
-export const PUNTOS: Record<Herr, number> = { plancha: 2, cenefa: 2, refuerzo: 2, perfil: 2, equipo: 2, tuberia: 0, bandeja: 0, ducto: 0 };
-export const NOM_HERR: Record<Herr, string> = { plancha: 'Plancha / cubierta', cenefa: 'Cenefa', refuerzo: 'Refuerzo (alma + ala)', perfil: 'Perfil', tuberia: 'Tubería', bandeja: 'Bandeja eléctrica', ducto: 'Otro ducto', equipo: 'Equipo' };
+export const PUNTOS: Record<Herr, number> = { plancha: 2, planchaInc: 3, cenefa: 2, refuerzo: 2, perfil: 2, equipo: 2, tuberia: 0, bandeja: 0, ducto: 0 };
+export const NOM_HERR: Record<Herr, string> = { plancha: 'Plancha / cubierta', planchaInc: 'Plancha inclinada (3 puntos)', cenefa: 'Cenefa', refuerzo: 'Refuerzo (alma + ala)', perfil: 'Perfil', tuberia: 'Tubería', bandeja: 'Bandeja eléctrica', ducto: 'Otro ducto', equipo: 'Equipo' };
 
 const caja = (lo: V3, hi: V3): { a: V3; b: V3 } => ({ a: [Math.min(lo[0], hi[0]), Math.min(lo[1], hi[1]), Math.min(lo[2], hi[2])], b: [Math.max(lo[0], hi[0]), Math.max(lo[1], hi[1]), Math.max(lo[2], hi[2])] });
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -39,6 +39,13 @@ export function generaObstaculos(h: Herr, pts: V3[], p: ParamsObst, existentes =
   if (h === 'plancha' || h === 'cenefa') { // 2 esquinas opuestas sobre un plano; el espesor se aplica al eje en que está más plana
     const d = sub(B, A).map(Math.abs), k = (d[0] <= d[1] && d[0] <= d[2] ? 0 : d[1] <= d[2] ? 1 : 2), c = caja(A, B), lo = [...c.a] as V3, hi = [...c.b] as V3, m = (A[k] + B[k]) / 2; lo[k] = m - p.esp / 2; hi[k] = m + p.esp / 2;
     return [base(h === 'cenefa' ? 'cenefa' : 'estructura', nom(h === 'cenefa' ? 'Cenefa' : 'Plancha'), { a: lo, b: hi, material: h === 'cenefa' ? 'Aluminio' : acero, atravesable: p.atravesable, fuego: fu })];
+  }
+  if (h === 'planchaInc') { // arista A–B y un tercer punto C que da el plano y el ancho (distancia de C a la arista)
+    if (pts.length < 3) return [];
+    const d = sub(B, A), L = Math.hypot(d[0], d[1], d[2]), u: V3 = [d[0] / L, d[1] / L, d[2] / L], v = sub(pts[2], A), k = v[0] * u[0] + v[1] * u[1] + v[2] * u[2], pe: V3 = [v[0] - k * u[0], v[1] - k * u[1], v[2] - k * u[2]], W = Math.hypot(...pe);
+    if (L < 1 || W < 1) return [];
+    const w: V3 = [pe[0] / W, pe[1] / W, pe[2] / W], or: CajaGirada = { c: [A[0] + u[0] * L / 2 + w[0] * W / 2, A[1] + u[1] * L / 2 + w[1] * W / 2, A[2] + u[2] * L / 2 + w[2] * W / 2], u, w, L, W, H: p.esp }, env = envolventeGirada(or);
+    return [base('estructura', nom('Plancha inclinada'), { a: env.a, b: env.b, or, material: acero, atravesable: p.atravesable, fuego: fu, inclinado: true })];
   }
   if (h === 'perfil') { const r = barra(A, B, p.alaW, p.alaE); return [base('refuerzo', nom('Perfil'), { a: r.a, b: r.b, or: r.or, material: acero, atravesable: false, fuego: fu, inclinado: r.inclinado || undefined })]; }
   if (h === 'refuerzo') { // alma: plancha vertical que cuelga bajo la línea; ala: perfil a 90° debajo del alma
