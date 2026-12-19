@@ -246,6 +246,7 @@ export function Editor3d() {
   const [medidasG, setMedidasG] = useLocal<MedidaG[]>('hvac.d3.medidas', []), [fabColor, setFabColor] = useState(false);
   // Selección geométrica (vértice / arista / cara / punto con osnap) y mover piezas
   const [geoModo, setGeoModo] = useState<null | 'punto' | 'vertice' | 'arista' | 'cara'>(null), [geoSnaps, setGeoSnaps] = useState<SnapTipo[]>(['extremo', 'medio', 'centro', 'cuadrante']), [geoUso, setGeoUso] = useState<'info' | 'medir' | 'mover'>('info'), [geoUlt, setGeoUlt] = useState<GeoRes | null>(null), [geoA, setGeoA] = useState<GeoRes | null>(null);
+  const [aireSub, setAireSub] = useState(false);
   const [obst, setObst] = useLocal<Obstaculo3d[]>('hvac.d3.obstaculos', []), [pickCb, setPickCb] = useState<{ f: (p: V3o) => void } | null>(null);
   const pedir = (f: (p: V3o) => void) => { setPickCb({ f }); setGeoUso('info'); setGeoA(null); setGeoModo('punto'); setWin(w => ({ ...w, geo: true })); avisar('Elige el punto en el visor (osnap)'); };
   const holgLista = useMemo(() => (obst.length ? holguras(D, lay, obst, 50) : []), [D, lay, obst]);
@@ -296,6 +297,7 @@ export function Editor3d() {
   // Nodo imantado seleccionado (inicio de una línea principal o final de un tramo) y su menú de inserción
   const [rueda, setRueda] = useState<{ uid: string; x: number; y: number } | null>(null), [nodoSel, setNodoSel] = useState<{ uid: string; inicio: boolean; p: [number, number, number] } | null>(null), [nodoPop, setNodoPop] = useState<{ x: number; y: number } | null>(null);
   const filaMenu = menu ? D.find(r => r.uid === menu.uid) : undefined;
+  useEffect(() => { if (!menu) setAireSub(false); }, [menu]);
   /** Ventana movible "Eliminar": elemento (deja el resto en su sitio) o tramo completo (con lo que cuelga). */
   const [elim, setElim] = useState<{ uid: string } | null>(null);
   const eliminar = (r: DuctRow) => setElim({ uid: r.uid });
@@ -1125,6 +1127,10 @@ export function Editor3d() {
         <div ref={el => ajustaMenu(el, x, y)} onMouseLeave={() => { if (menu.hov) setMenu(null); }} style={{ pointerEvents: 'auto', position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#555' }}>Tramo {filaMenu.codigo} {filaMenu.linea}</div>{sep}
           {item('Añadir rama', () => ops.ramalAuto(filaMenu))}
+          {!filaMenu.padre && !filaMenu.continuaDe && <div onMouseEnter={() => setAireSub(true)} style={{ position: 'relative' }}>
+            <div data-testid="m3-tipo-ducto" onClick={e => { e.stopPropagation(); setAireSub(true); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Tipo de ducto <span>▸</span></div>
+            {aireSub && <div style={{ marginLeft: 8, borderLeft: '2px solid #1565c0' }}>{AIRES.map(a => item(`${infoAire(filaMenu.aire).id === a.id ? '✓ ' : '   '}${a.nombre}`, () => { update(C, filaMenu.uid, { aire: a.id }); avisar(`Línea ${filaMenu.linea || filaMenu.codigo}: tipo de ducto «${a.nombre}» (lo heredan todos sus ramales y continuaciones)`); }, { padding: '5px 14px' }))}</div>}
+          </div>}
           {item('Continuación', () => ops.continuacion(filaMenu))}
           <div onMouseEnter={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ position: 'relative' }}>
             <div data-testid="m3-cont-tipo" onClick={() => setMenu(m => (m ? { ...m, sub: true } : m))} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Continuación con otro tipo <span>▸</span></div>
