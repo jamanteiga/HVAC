@@ -55,7 +55,7 @@ import { esCirc, descendientes, moverRama, dhDeLinea } from '../engine/ducts';
 import type { ModoMover } from '../engine/ducts';
 import { DuctDialog } from './DuctDialog';
 import { PaletaComp3d } from './PaletaComp3d';
-import { guardarEstructura3d } from './sync3d';
+import { guardarEstructura3d, alRecibirInsertar3d } from './sync3d';
 import { comprobacionesExtra, anguloEntre, distanciaMin, planAlinear, planDistribuir, planGiroLibre, parcheProps, segsRama, type Eje3, type CampoProp } from '../engine/edicion3d';
 import { estadoFicha, itemsDeFicha, itemGenerico, arbolFichas, nivelComponentes } from './fichas3d';
 interface PropioComp { sub?: string; id: string; nombre: string; kind: string; familia: string; ficha: string; copic?: string; masa?: number | null; largo: number }
@@ -670,6 +670,9 @@ export function Editor3d() {
     const mot = motivoNoInsertar(f(), uid, it); if (mot) { avisar(mot); return; }
     const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh); else { const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu); if (rn?.comp && !rn.comp.sub) update(C, rn.uid, { comp: { ...rn.comp, sub: n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub)?.sub : n.sub } }); }
   };
+  const [pendiente, setPendiente] = useState<NodoFicha | null>(null);
+  useEffect(() => { alRecibirInsertar3d(sub => { const n = [...arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t]))].find(x => x.sub === sub); if (n?.col) { setPendiente(n); avisar(`«${n.titulo}»: haz clic sobre el tramo donde colocarla (Esc cancela)`); } }); return () => alRecibirInsertar3d(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!pendiente) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPendiente(null); apiRef.current?.fantasma(null); setIman(''); avisar('Inserción cancelada'); } }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [pendiente]); // eslint-disable-line react-hooks/exhaustive-deps
   const aniadeAlFinal = (n: NodoFicha) => { if (!sel) { avisar('Selecciona un tramo para poner el componente al final'); return; } colocaFicha(n, { uid: sel.uid, modo: n.col?.t === 'punto' ? 'medio' : 'fin', d: n.col?.t === 'punto' ? Math.round(lay.get(sel.uid)?.long ?? 1000) : 0 }); };
   const [fant, setFant] = useState<{ x: number; y: number; txt: string; vuelve: boolean } | null>(null), origenDrag = useRef<{ x: number; y: number } | null>(null), rechazado = useRef(false);
   /** Inicio/fin del arrastre de una ficha: la pieza que se ve es propia (sigue al ratón y, si no se puede insertar, vuelve «en el aire» al sitio de origen). */
@@ -826,7 +829,7 @@ export function Editor3d() {
     <style>{'[data-testid^="dlg-"] > * { pointer-events: auto; }'}</style>
     {barraFlot ? <Flotante id="ed3-barra" titulo="Barra de herramientas (arrastra para mover)" x={80} y={140} ancho={Math.min(760, window.innerWidth - 40)} onClose={() => setBarraFlot(false)}>{barraJsx}</Flotante> : barraJsx}
     <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }} onDragOver={e => { if (!dragFicha.current && e.dataTransfer.types.includes('text/hvac-cmd')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; return; } const n = dragFicha.current; if (!n) return; if (rechazado.current) { e.dataTransfer.dropEffect = 'none'; return; } e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, n) : null; const mot = im ? motivoColoca(n, im) : null;
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', cursor: pendiente ? 'crosshair' : undefined }} onPointerMove={e => { if (!pendiente) return; const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, pendiente) : null; apiRef.current?.fantasma(im ? im.p : null, im?.rad); setIman(im?.texto ?? ''); }} onClickCapture={e => { if (!pendiente) return; e.stopPropagation(); e.preventDefault(); const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, pendiente) : null; if (!im) { avisar('Haz clic sobre un tramo del ducto (Esc cancela)'); return; } const n = pendiente; setPendiente(null); apiRef.current?.fantasma(null); setIman(''); colocaFicha(n, im); }} onDragOver={e => { if (!dragFicha.current && e.dataTransfer.types.includes('text/hvac-cmd')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; return; } const n = dragFicha.current; if (!n) return; if (rechazado.current) { e.dataTransfer.dropEffect = 'none'; return; } e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const h = apiRef.current?.sondea(e.clientX, e.clientY), im = h ? imanDe(h, n) : null; const mot = im ? motivoColoca(n, im) : null;
           if (im && mot) { rechazado.current = true; apiRef.current?.fantasma(null); setIman(''); avisar(`No se puede insertar: ${mot}`); const o = origenDrag.current; if (o) setFant(p => (p ? { ...p, x: o.x, y: o.y, vuelve: true } : p)); e.dataTransfer.dropEffect = 'none'; return; }
           apiRef.current?.fantasma(im ? im.p : null, im?.rad); setIman(im?.texto ?? ''); }}
         onDragLeave={e => { if (e.currentTarget.contains(e.relatedTarget as Node)) return; apiRef.current?.fantasma(null); setIman(''); }}

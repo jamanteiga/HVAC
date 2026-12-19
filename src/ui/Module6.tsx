@@ -1,3 +1,5 @@
+import { arbolFichas } from './fichas3d';
+import { enviarInsertar3d, ES_VISOR } from './sync3d';
 import React, { Suspense } from 'react';
 import { useEffect } from 'react';
 import { Button, Card, Input, Text, Title3 } from '@fluentui/react-components';
@@ -391,6 +393,12 @@ function ImprimirVarias({ onImprimir }: { onImprimir: (subs: SubM6[]) => void })
 }
 
 if (typeof window !== 'undefined') (window as unknown as { __seccionesM6?: typeof SECCIONES }).__seccionesM6 = SECCIONES; // para scripts/miniaturas.mjs
+function BotonInsertar3d({ sub }: { sub: string }) {
+  const [env, setEnv] = React.useState(false);
+  const n = React.useMemo(() => arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t])).find(x => x.sub === sub), [sub]);
+  if (!n || !n.col || ES_VISOR) return null;
+  return <Button size="small" appearance="primary" data-testid="ins3d" title="Abre el visor 3D y te deja colocar esta pieza con un clic sobre el tramo (se imanta al inicio, al final o al punto que marques)" onClick={() => { enviarInsertar3d(sub); setEnv(true); window.setTimeout(() => setEnv(false), 1800); }}>{env ? 'Enviada al visor ✓' : 'Insertar en 3D'}</Button>;
+}
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const favs = useFavM6(); const esFav = favs.fav.includes(sub); const [lote, setLote] = React.useState<SubM6[] | null>(null);
   useEffect(() => () => fijarFicha(''), []);
@@ -417,7 +425,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} />
       <Card style={{ flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Migas sub={sub} ir={ir} />
-        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><CasoJson sub={sub} num={SECCIONES.find(x => x.sub === sub)?.num ?? ''} titulo={SECCIONES.find(x => x.sub === sub)?.titulo ?? ''} /><HerramientasFicha sub={sub} titulo={tituloPag} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 7)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
+        <div className="no-print" style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}><CasoJson sub={sub} num={SECCIONES.find(x => x.sub === sub)?.num ?? ''} titulo={SECCIONES.find(x => x.sub === sub)?.titulo ?? ''} /><HerramientasFicha sub={sub} titulo={tituloPag} /><BotonInsertar3d sub={sub} /><Button size="small" data-testid="fav-btn" title="Añadir o quitar de favoritos (aparecen en la portada del apartado 7)" onClick={() => favs.toggle(sub)}>{esFav ? '★ Favorito' : '☆ Favorito'}</Button><Button size="small" data-testid="imprimir-btn" title="Imprime esta ficha (o guárdala como PDF) con foto, tablas y valores" onClick={() => window.print()}>Imprimir ficha</Button></div></div>
         {(() => { const rel = subsRelacionados(sub).map(x => SECCIONES.find(y => y.sub === x)).filter(Boolean) as typeof SECCIONES; return rel.length > 0 && <div className="no-print" data-testid="se-usa-con" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}><Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Se usa con:</Text>{rel.map(r => <button key={r.sub} type="button" data-testid={`rel-${r.sub}`} title={r.titulo} onClick={() => ir?.(r.num)} style={{ border: '1px solid #9bb', background: '#f4f8fb', color: '#0b4a7a', borderRadius: 12, padding: '1px 10px', font: 'inherit', fontSize: 12, cursor: 'pointer' }}>{`${r.num} · ${r.titulo.length > 38 ? r.titulo.slice(0, 36) + '…' : r.titulo}`}</button>)}</div>; })()}
         <AvisoResp />
         {<Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo{esPen ? '' : ' intermedio · amarillo: medidas finales'}. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>}

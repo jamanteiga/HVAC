@@ -7,21 +7,32 @@ export const ES_FICHA = typeof location !== 'undefined' && location.hash.startsW
 export const FICHA_PARAMS = (() => { if (!ES_FICHA) return null; const q = new URLSearchParams(location.hash.slice(1)); return { sub: q.get('ficha') ?? '', d: q.get('d') ?? '', a: q.get('a') ?? '', b: q.get('b') ?? '' }; })();
 export const ES_VISOR = typeof location !== 'undefined' && location.hash === '#visor3d';
 const NOMBRE = 'hvac-ductos3d';
+let esperandoDatos = ES_VISOR; // el visor, al abrirse, no envía su tabla (aún vacía o antigua) hasta recibir la de la principal
 let canal: BroadcastChannel | null = null, remoto = false, ultima: unknown = null, ultSel: string | null = null;
 
 /** Sincroniza la tabla de Ductos 3D entre pestañas del mismo navegador: cada cambio local se envía a las demás, que lo aplican sin reenviarlo. */
 export function iniciarSync3d() {
   if (typeof BroadcastChannel === 'undefined' || canal) return;
+  if (ES_VISOR) window.setTimeout(() => { esperandoDatos = false; ultima = useStore.getState().project.ducts3d; }, 1500);
   const c = canal = new BroadcastChannel(NOMBRE); ultima = useStore.getState().project.ducts3d; ultSel = useStore.getState().selected.ducts3d;
-  useStore.subscribe(s => { const sl = s.selected.ducts3d; if (sl !== ultSel) { ultSel = sl; if (!remoto) c.postMessage({ t: 'sel', uid: sl }); } const r = s.project.ducts3d; if (r === ultima) return; ultima = r; if (!remoto) c.postMessage({ t: 'rows', rows: r }); });
+  useStore.subscribe(s => { const sl = s.selected.ducts3d; if (sl !== ultSel) { ultSel = sl; if (!remoto) c.postMessage({ t: 'sel', uid: sl }); } const r = s.project.ducts3d; if (r === ultima) return; ultima = r; if (!remoto && !esperandoDatos) c.postMessage({ t: 'rows', rows: r }); });
   c.onmessage = e => {
     const m = e.data as { t: string; rows?: any[]; uid?: string | null; ok?: boolean; n?: number };
-    if (m.t === 'rows' && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
+    if (m.t === 'rows' && m.rows) { esperandoDatos = false; remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
     else if (m.t === 'sel') { remoto = true; try { useStore.getState().setSelected('ducts3d', m.uid ?? null); } finally { remoto = false; ultSel = useStore.getState().selected.ducts3d; } }
     else if (m.t === 'guardar' && !ES_VISOR && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } c.postMessage({ t: 'guardado', ok: guardaAhora(), n: m.rows!.length }); }
+    else if (m.t === 'insertar' && ES_VISOR && (m as { sub?: string }).sub) { const f = alInsertar; f?.((m as unknown as { sub: string }).sub); }
     else if (m.t === 'guardado') { const f = esperaG; esperaG = null; f?.(m as unknown as { ok: boolean; n: number }); }
     else if (m.t === 'pedir' && !ES_VISOR) { c.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); c.postMessage({ t: 'sel', uid: useStore.getState().selected.ducts3d }); }
   };
+}
+let alInsertar: ((sub: string) => void) | null = null;
+/** El visor registra qué hacer cuando una ficha del apartado 7 le envía una pieza para insertar. */
+export function alRecibirInsertar3d(f: ((sub: string) => void) | null) { iniciarSync3d(); alInsertar = f; }
+/** Desde una ficha: abre (o reutiliza) el visor 3D y le envía la pieza para que el usuario la coloque con un clic. */
+export function enviarInsertar3d(sub: string): boolean {
+  const ok = abrirVisor3dPestana(); const env = () => canal?.postMessage({ t: 'insertar', sub });
+  env(); window.setTimeout(env, 1500); return ok;
 }
 let esperaG: ((r: { ok: boolean; n: number }) => void) | null = null;
 /** Guarda la estructura de ductos en la tabla «Ductos 3D» del proyecto (y en el almacenamiento local). En la pestaña del visor la guarda la pestaña principal. */
@@ -35,6 +46,6 @@ export function guardarEstructura3d(): Promise<string> {
   });
 }
 /** La pestaña del visor pide a la principal los datos más recientes. */
-export const pedirDatos3d = () => { iniciarSync3d(); if (St.VISOR_RESTAURADO) { canal?.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); return; } canal?.postMessage({ t: 'pedir' }); };
+export const pedirDatos3d = () => { iniciarSync3d(); if (St.VISOR_RESTAURADO) { esperandoDatos = false; canal?.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); return; } canal?.postMessage({ t: 'pedir' }); };
 /** Abre (o reutiliza) la pestaña del visor. Devuelve false si el navegador bloqueó la ventana. */
 export function abrirVisor3dPestana(): boolean { iniciarSync3d(); const w = window.open(location.href.split('#')[0] + '#visor3d', 'hvac-visor3d'); w?.focus(); return !!w; }
