@@ -2,14 +2,14 @@
 // Comprueba lo que NO debe romperse: spooleado (ventana de resultado), cambio de longitud de un componente (ventana «qué tramo cede») y giro sobre un punto.
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
-const URL = 'http://localhost:4173/';
-const vivo = async () => { try { return (await fetch(URL)).ok; } catch { return false; } };
+const BASE = 'http://localhost:4173/';
+const vivo = async () => { try { return (await fetch(BASE)).ok; } catch { return false; } };
 let srv = null; if (!(await vivo())) { srv = spawn('npx', ['vite', 'preview', '--port', '4173'], { stdio: 'ignore' }); for (let i = 0; i < 40 && !(await vivo()); i++) await new Promise(r => setTimeout(r, 500)); }
 const fallos = []; const ok = (c, m) => { console.log(c ? '  ✔' : '  ✗', m); if (!c) fallos.push(m); };
 const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } }), pg = await ctx.newPage(); pg.on('dialog', d => d.accept());
-  await pg.goto(URL); await pg.waitForTimeout(800);
+  await pg.goto(BASE); await pg.waitForTimeout(800);
   await pg.evaluate(() => { localStorage.clear(); window.__nav.getState().setModule('D3'); }); await pg.reload(); await pg.waitForTimeout(800);
   await pg.evaluate(() => window.__nav.getState().setModule('D3'));
   await pg.getByRole('button', { name: '+ Principal', exact: true }).click(); await pg.getByTestId('d3-long').fill('5000'); await pg.getByTestId('d3-ok').dispatchEvent('click');
@@ -36,6 +36,10 @@ try {
     st.replaceRows('ducts3d', [{ ...b, uid: 'P', codigo: '1', dir: '+X', longitud: 3000, y0: 0 }, { ...b, uid: 'Q', codigo: '2', dir: '+Y', longitud: 2000, x0: 1500, y0: -1000 }]); }); await v.waitForTimeout(800);
   await v.getByTestId('tb3-interf').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.getByTestId('int-fila-0').count() === 1, 'detecta el cruce de dos ductos'); await v.getByTestId('int-fila-0').dispatchEvent('click'); await v.waitForTimeout(300);
   ok((await pg.evaluate(() => window.__store.getState().selected.ducts3d)) !== null, 'al pulsar la fila se selecciona un ducto implicado');
+  console.log('Carga del .cpv de prueba (>100 ductos)');
+  await v.getByTestId('tb3-cpv').dispatchEvent('click'); await v.waitForTimeout(400);
+  await v.getByTestId('cpv-cargar').setInputFiles(new URL('../src/test/fixtures/prueba3d_100.cpv', import.meta.url).pathname); await v.waitForTimeout(2500);
+  ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) > 200, 'el .cpv carga la red completa'); await v.getByTestId('tb3-interf').dispatchEvent('click').catch(() => {}); await v.waitForTimeout(500);
   console.log('Spooleado');
   await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 300, eDiam: 300, dir: '+X', x0: 0, y0: 0, z0: 0, uid: 'S', codigo: '9', linea: 'L9', longitud: 9000, padre: null, continuaDe: null }]); st.setSelected('ducts3d', 'S'); }); await v.waitForTimeout(800);
   await v.getByTestId('tb3-spools').dispatchEvent('click'); await v.waitForTimeout(600);

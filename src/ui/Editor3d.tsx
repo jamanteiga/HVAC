@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
+import { normalizarDuctos } from '../engine/ducts';
 import { planLongComp, integridad3d } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
 import { VentanaInterferencias } from './Interferencias3d';
@@ -462,7 +463,7 @@ export function Editor3d() {
     setBarrasP(b => [...b, { id: `${Date.now().toString(36)}`, nombre: `Barra ${b.length + 1}`, x: Math.max(0, x - 20), y: Math.max(0, y - 14), cmds: [id] }]); avisar('Barra personalizada creada: arrastra más botones sobre ella; clic derecho en un botón lo quita');
   };
   const exportaCpv = () => { const cfg = { cpv: 1, barras: barrasP, atajos, paletaModo, propios, variantes: leeVariantes(), obstaculos: obst }; const u = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 1)], { type: 'application/json' })); const a = document.createElement('a'); a.href = u; a.download = 'visor.cpv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); avisar('Configuración guardada en visor.cpv'); };
-  const importaCpv = async (f: File) => { try { const c = JSON.parse(await f.text()); if (c?.cpv !== 1) throw new Error('formato'); if (Array.isArray(c.barras)) setBarrasP(c.barras); if (c.atajos && typeof c.atajos === 'object') guardaAtajos({ ...ATAJOS0, ...c.atajos }); if (c.paletaModo === 'flot' || c.paletaModo === 'fijo') setPaletaModo(c.paletaModo); if (Array.isArray(c.propios)) guardaPropios(c.propios); if (Array.isArray(c.variantes)) { guardaVariantes(c.variantes); setVarsV(v => v + 1); } if (Array.isArray(c.obstaculos)) setObst(c.obstaculos); avisar(`Configuración cargada de ${f.name}`); } catch { avisar('El archivo no es una configuración .cpv válida'); } };
+  const importaCpv = async (f: File) => { try { const c = JSON.parse(await f.text()); if (c?.cpv !== 1) throw new Error('formato'); if (Array.isArray(c.barras)) setBarrasP(c.barras); if (c.atajos && typeof c.atajos === 'object') guardaAtajos({ ...ATAJOS0, ...c.atajos }); if (c.paletaModo === 'flot' || c.paletaModo === 'fijo') setPaletaModo(c.paletaModo); if (Array.isArray(c.propios)) guardaPropios(c.propios); if (Array.isArray(c.variantes)) { guardaVariantes(c.variantes); setVarsV(v => v + 1); } if (Array.isArray(c.obstaculos)) setObst(c.obstaculos); if (Array.isArray(c.ductos3d) && c.ductos3d.length) { useStore.getState().replaceRows(C, normalizarDuctos(c.ductos3d as DuctRow[]) as DuctRow[]); } avisar(`Configuración cargada de ${f.name}`); } catch { avisar('El archivo no es una configuración .cpv válida'); } };
   /** Marcadores de vista 1-9: Alt+Mayús+n guarda la vista actual, Alt+n vuelve a ella. */
   const [marcas, setMarcas] = useLocal<({ p: [number, number, number]; t: [number, number, number] } | null)[]>('hvac.d3.marcas', Array(9).fill(null));
   const guardaMarca = (i: number) => { const c = apiRef.current?.getCam(); if (!c) return; setMarcas(m => Array.from({ length: 9 }, (_, k) => (k === i ? c : m[k] ?? null))); avisar(`Marcador de vista ${i + 1} guardado`); };
