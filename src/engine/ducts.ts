@@ -143,6 +143,30 @@ export const esContenedor = (rows: DuctRow[], uid: string) => rows.some(h => h.u
  *  · Caudal de un tramo con ramales/continuaciones = suma de los suyos (de abajo arriba, a cualquier profundidad).
  * Devuelve las mismas filas (misma referencia) si no hay nada que cambiar.
  */
+const DIMS = ['fDiam', 'fAncho', 'fAlto', 'eDiam', 'eAncho', 'eAlto'] as const;
+const mismas = (a: DuctRow, b: DuctRow, ks: readonly (typeof DIMS[number])[]) => ks.every(k => (a[k] ?? null) === (b[k] ?? null));
+/**
+ * Cuando cambian las medidas de un tramo, lo que sigue en su línea (continuaciones, penetraciones, bridas y demás componentes en línea)
+ * adopta las nuevas medidas si tenía las mismas que él tenía antes: así toda la línea queda coherente. Una transición o reducción
+ * (medidas distintas) corta la propagación, y los ramales no se tocan.
+ */
+export function propagaMedidas(nuevas: DuctRow[], viejas: DuctRow[]): DuctRow[] {
+  const old = new Map(viejas.map(r => [r.uid, r])), cur = new Map(nuevas.map(r => [r.uid, r]));
+  const hijos = new Map<string, string[]>(); for (const r of nuevas) if (r.continuaDe) { const a = hijos.get(r.continuaDe); if (a) a.push(r.uid); else hijos.set(r.continuaDe, [r.uid]); }
+  const cola = nuevas.filter(r => { const o = old.get(r.uid); return o && !mismas(o, r, DIMS); }).map(r => r.uid), vistos = new Set(cola);
+  while (cola.length) {
+    const u = cola.shift()!, p = cur.get(u)!, po = old.get(u)!;
+    for (const h of hijos.get(u) ?? []) {
+      if (vistos.has(h)) continue; const c = cur.get(h)!;
+      if (!mismas(c, po, ['fDiam', 'fAncho', 'fAlto'])) continue;
+      const patch: Partial<DuctRow> = { fDiam: p.fDiam, fAncho: p.fAncho, fAlto: p.fAlto };
+      for (const k of ['eDiam', 'eAncho', 'eAlto'] as const) if ((c[k] ?? null) === (po[k] ?? null)) patch[k] = p[k];
+      cur.set(h, { ...c, ...patch }); old.set(h, c); vistos.add(h); cola.push(h);
+    }
+  }
+  return nuevas.map(r => cur.get(r.uid) ?? r);
+}
+
 export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
   const hijos = new Map<string, DuctRow[]>();
   for (const r of rows) { const e = enlace(r); if (e && e !== r.uid) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } }

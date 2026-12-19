@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { DuctRow, GrilleRow, LossRow, Project, DesignData, CambioLinea, CAMPOS_TRAZA } from './engine/types';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from './engine/defaults';
-import { renumber, normalizarDuctos } from './engine/ducts';
+import { renumber, normalizarDuctos, propagaMedidas } from './engine/ducts';
 import { renumberG } from './engine/grilles';
 
 export const newDuct = (): DuctRow => ({ uid: uid(), id: 0, sistema: 5141, tipo: 3, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: 1000, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, forma: 'Circular', linea: '', codigo: '', continuaDe: null, dhDiagrama: null, padre: null, velTeorica: null });
@@ -55,8 +55,8 @@ export const useStore = create<S>((set) => ({
   setDesign: p => set(s => ({ project: { ...s.project, design: { ...s.project.design, ...p }, updatedAt: Date.now() } })),
   setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []), ducts3d: normalizarDuctos(p.ducts3d ?? []) } }),
   reset: () => set({ project: newProject() }),
-  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => (c === 'ducts' || c === 'ducts3d') ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
-  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => (c === 'ducts' || c === 'ducts3d') ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
+  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
+  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {

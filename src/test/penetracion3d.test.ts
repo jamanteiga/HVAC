@@ -38,3 +38,13 @@ describe('penetración: piezas y tornillería', () => {
     expect(tornilleriaDe(bridaDeSub(t, 'brRect1'))).toMatchObject({ m: 'M10', largo: 25 }); expect(tornilleriaDe(bridaDeSub(t, 'brRect2')).largo).toBe(25); expect(tornilleriaDe(bridaDeSub(t, 'brRect3')).largo).toBe(30);
   });
 });
+describe('cambio de medidas en la línea', () => {
+  it('al cambiar las medidas del tramo, penetración y continuaciones las adoptan; una reducción corta la propagación', () => {
+    useStore.getState().replaceRows('ducts3d', [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0, eCaudal: 2200 }), fila({ uid: 'b', id: 2, codigo: '1B', continuaDe: 'a', dir: '+X', longitud: 1000 }), fila({ uid: 'c', id: 3, codigo: '1C', continuaDe: 'b', dir: '+X', longitud: 500, fAncho: 300, fAlto: 200, eAncho: 300, eAlto: 200 })]);
+    const ops = crearOps('ducts3d' as never, () => {}); ops.insertarPen('a', 1000, 8, 'penetra2', 'Penetraciones tipo 2');
+    useStore.getState().update('ducts3d', 'a', { fAncho: 800, fAlto: 500 });
+    const D = F(), lay = layout3d(D);
+    for (const r of D.filter(x => x.uid !== 'c')) { expect(r.fAncho).toBe(800); expect(r.fAlto).toBe(500); expect(lay.get(r.uid)!.a).toBe(800); }
+    expect(D.find(r => r.uid === 'c')!.fAncho).toBe(300);
+  });
+});

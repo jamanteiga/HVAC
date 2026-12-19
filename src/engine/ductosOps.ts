@@ -1,5 +1,5 @@
 import { DesignData, DuctRow, ESTADOS_LINEA } from './types';
-import { calcDuct, descendientes, nivelesDuctos, nuevaLinea, codigoContinuacion, esCirc, normalizarDuctos } from './ducts';
+import { calcDuct, descendientes, nivelesDuctos, nuevaLinea, codigoContinuacion, esCirc, normalizarDuctos, propagaMedidas } from './ducts';
 import { sizeDuct } from './sizing';
 import { ESPIRO_DIAMETROS } from './components';
 import { uid } from './defaults';
@@ -116,7 +116,7 @@ export function propuestaRedimension(rows: DuctRow[], d: DesignData, o: Opciones
 /** Aplica las propuestas elegidas (solo cambian las medidas fAlto / fAncho / fDiam). */
 export function aplicarRedimension(rows: DuctRow[], elegidas: PropuestaRedim[]): DuctRow[] {
   const m = new Map(elegidas.filter(p => p.cambia).map(p => [p.uid, p.despues]));
-  return normalizarDuctos(rows.map(r => (m.has(r.uid) ? { ...r, ...m.get(r.uid)! } : r)));
+  return normalizarDuctos(propagaMedidas(rows.map(r => (m.has(r.uid) ? { ...r, ...m.get(r.uid)! } : r)), rows));
 }
 
 /* ----------------------------------- Filtros de la tabla ----------------------------------- */

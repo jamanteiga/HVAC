@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { penetracion2De, bridaDeSub, type BridaGeo, type UnionBrida } from '../engine/bridas3d';
+import { penetracion2De, bridaDeSub, taladros, tornilleriaDe, type BridaGeo, type UnionBrida } from '../engine/bridas3d';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
@@ -19,6 +19,17 @@ import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReducto
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
 import type { Tramo3d } from '../engine/ductos3d';
+
+const cacheTor = new Map<string, THREE.BufferGeometry>();
+const geoTor = (k: string, f: () => THREE.BufferGeometry) => { let g = cacheTor.get(k); if (!g) { g = f(); cacheTor.set(k, g); } return g; };
+/** Tornillería de una unión embridada (tabla 6A-1): un tornillo hexagonal con su tuerca por cada taladro, atravesando el paquete brida-junta-brida. `origen` = centro del paquete en el eje, `q` = orientación del tramo, `u` = su eje; la cabeza va hacia +u. */
+function ponTornillos(grupo: THREE.Group, bg: BridaGeo, origen: THREE.Vector3, q: THREE.Quaternion, grosor: number, mat: THREE.Material) {
+  const tor = tornilleriaDe(bg), m = parseFloat(tor.m.replace(/\D/g, '')) || 10, pts = taladros(bg); if (!pts.length) return;
+  const r = m / 2, hh = m * 0.65, hn = m * 0.8, af = m * 0.9, largo = Math.max(tor.largo, grosor + hn), rx = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), qq = q.clone().multiply(rx);
+  const gV = geoTor(`v${m}|${largo}`, () => new THREE.CylinderGeometry(r, r, largo, 10)), gH = geoTor(`h${m}`, () => new THREE.CylinderGeometry(af, af, hh, 6)), gN = geoTor(`n${m}`, () => new THREE.CylinderGeometry(af, af, hn, 6));
+  const mk = (g: THREE.BufferGeometry, zl: number) => { const im = new THREE.InstancedMesh(g, mat, pts.length), M = new THREE.Matrix4(); pts.forEach(([tx, ty], i) => { M.compose(origen.clone().add(new THREE.Vector3(tx, ty, zl).applyQuaternion(q)), qq, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; im.userData.tornillo = true; grupo.add(im); };
+  mk(gV, 0); mk(gH, grosor / 2 + hh / 2); mk(gN, -grosor / 2 - hn / 2);
+}
 import type { Dir3 } from '../engine/types';
 
 const COL = { normal: 0x8fb4d9, sel: 0xd946ef, hijo: 0x5b8fc4 };
@@ -204,7 +215,8 @@ export function Ductos3dPanel(props: Props3d) {
               const pon = (id: string, g: THREE.BufferGeometry, dz: number, m: THREE.Material) => { if (qt.has(id)) return; const me = new THREE.Mesh(g, resalta(m, id)); me.quaternion.copy(q); me.position.copy(cen).add(new THREE.Vector3(0, 0, dz).applyQuaternion(q)); me.userData.uid = t.uid; me.userData.pieza = id; me.userData.mat0 = me.material; grupo.add(me); if (ok) mallas.push(me); };
               pon('anillo', geoAnilloPen(circP, cE, dE, pn?.e ?? 8, pn?.R ?? 0, Lp), 0, mc);
               if (bg) { const gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mB = getMat(`penB|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.3, roughness: 0.55, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide })), mJ = getMat(`penJ|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x111111, transparent: !ok, opacity: ok ? 1 : 0.12 }));
-                [-1, 1].forEach((sg, k) => { pon(`br${k + 1}`, gb, sg * (Lp / 2 - bt / 2), mB); pon(`ju${k + 1}`, gj, sg * (Lp / 2 + 1.5), mJ); pon(`bd${k + 1}`, gb, sg * (Lp / 2 + 3 + bt / 2), mat); }); }
+                [-1, 1].forEach((sg, k) => { pon(`br${k + 1}`, gb, sg * (Lp / 2 - bt / 2), mB); pon(`ju${k + 1}`, gj, sg * (Lp / 2 + 1.5), mJ); pon(`bd${k + 1}`, gb, sg * (Lp / 2 + 3 + bt / 2), mat); }); 
+                if (ok && (!lod || esSel)) [-1, 1].forEach((sg, k) => { if (!qt.has(`br${k + 1}`) && !qt.has(`ju${k + 1}`) && !qt.has(`bd${k + 1}`)) ponTornillos(grupo, bg, cen.clone().add(u.clone().multiplyScalar(sg * (Lp / 2 + 1.5))), sg > 0 ? q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0)) : q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI)), 2 * bt + 3, getMat('tornillo', () => new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.35 }))); }); }
             } else { flr(-Lr / 2 + bgc.t / 2); flr(Lr / 2 - bgc.t / 2); }
             if (t.comp === 'damper' || t.comp === 'valvula') { const ang = t.comp === 'damper' ? 0.6 : 0.35; put(circ ? new THREE.CircleGeometry(rad * 0.94, 28) : new THREE.PlaneGeometry(dw * 0.94, dh * 0.94), [0, 0, 0], new THREE.Euler(circ ? ang : ang, 0, 0)); put(new THREE.CylinderGeometry(7, 7, rad + 90, 10), [0, (rad + 90) / 2, 0]); put(new THREE.BoxGeometry(t.comp === 'valvula' ? 90 : 50, 24, 24), [0, rad + 100, 0]); }
             else if (t.comp === 'junta' || t.comp === 'juntaFlex') { const n = t.comp === 'juntaFlex' ? 5 : 3; for (let i = 0; i < n; i++) put(circ ? new THREE.CylinderGeometry(rad + 12, rad + 12, 6, 24) : new THREE.BoxGeometry(dw + 24, dh + 24, 6), [0, 0, -Lr / 2 + 18 + (i * (Lr - 36)) / Math.max(1, n - 1)], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
@@ -224,6 +236,7 @@ export function Ductos3dPanel(props: Props3d) {
             if (ini) ponBr(ini, trm[0] + ini.t / 2 + JG);
             if (fin) ponBr(fin, L - trm[1] - fin.t / 2 - JG);
             if (un && !t.brIni && trm[0] < 1e-6 && (pz?.trim.get(un.a)?.[1] ?? 0) < 1e-6) ponBr(un.caraA, 0, geoBrida(alBorde(un.caraA), 2 * JG), mk(0x111111));
+            if (un && (!lod || esSel)) ponTornillos(grupo, alBorde(un.caraB), a.clone().add(u.clone().multiplyScalar((un.caraB.t - un.caraA.t) / 2)), q, un.caraA.t + un.caraB.t + 2 * JG, getMat('tornillo', () => new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.35 })));
             for (const p of t.pts ?? []) {
               if (p.cat === 'pen') {
                 // Penetración tipo 2 (7.14.3 y 8.2): anillo estanco (rectangular con esquinas redondeadas) con una brida estanca real en cada extremo y,
@@ -235,6 +248,7 @@ export function Ductos3dPanel(props: Props3d) {
                 if (bg) {
                   const mB = mk(0x1e3a8a), gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mJ = mk(p.junta === 'fibra' ? 0xf5f5f4 : 0x111111);
                   for (const sg of [-1, 1]) { pon(gb, p.d + sg * (Lp / 2 - bt / 2), mB); pon(gj, p.d + sg * (Lp / 2 + 1.5), mJ); pon(gb, p.d + sg * (Lp / 2 + 3 + bt / 2), mat); }
+                  if (!lod || esSel) for (const sg of [-1, 1]) ponTornillos(grupo, bg, a.clone().add(u.clone().multiplyScalar(p.d + sg * (Lp / 2 + 1.5))), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg > 0 ? 0 : Math.PI)), 2 * bt + 3, getMat('tornillo', () => new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.35 })));
                 }
               }
               else if (p.cat === 'tapa') at(p.d, [0, dh / 2 + 16, 0], new THREE.BoxGeometry(Math.min(260, dw * 0.8 + 80), 32, 160), mk(0x2563eb));
