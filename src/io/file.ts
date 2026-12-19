@@ -19,6 +19,12 @@ const FILETYPES = [{ description: 'Proyecto HVAC (.json)', accept: { 'applicatio
 /** Valida y completa un proyecto leído de fichero. */
 export function parseProject(text: string): Project {
   const raw = JSON.parse(text);
+  // Archivo de configuración del visor 3D (.cpv / .json con `cpv: 1` y `ductos3d`): se admite también como proyecto con esa red y el resto vacío
+  // Si el archivo trae obstáculos del visor 3D (`obstaculos`), se dejan para cuando se abra el visor
+  try { if (raw && Array.isArray(raw.obstaculos) && typeof localStorage !== 'undefined') localStorage.setItem('hvac.d3.obstaculos', JSON.stringify(raw.obstaculos)); } catch { /* sin almacenamiento */ }
+  if (raw && raw.cpv === 1 && Array.isArray(raw.ductos3d)) {
+    return parseProject(JSON.stringify({ app: 'HVAC', version: 1, project: { design: {}, ducts: [], grilles: [], losses: [], ducts3d: raw.ductos3d } }));
+  }
   const p = raw && raw.project ? raw.project : raw;
   if (!p || typeof p !== 'object' || !p.design || !Array.isArray(p.ducts) || !Array.isArray(p.grilles) || !Array.isArray(p.losses)) throw new Error('El fichero no es un proyecto HVAC válido.');
   return migrarVelocidades({ ...p, id: p.id || uid(), design: { ...defaultDesign(), ...p.design }, accessories: p.accessories ?? DEFAULT_ACCESSORIES.map(a => ({ ...a })), materials: p.materials ?? DEFAULT_MATERIALS.map(m => ({ ...m })), updatedAt: Date.now() });
