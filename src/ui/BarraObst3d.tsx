@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@fluentui/react-components';
+import { useLocal } from './Mas3dPanel';
+import type { Obstaculo3d, V3 } from '../engine/obstaculos3d';
+import { ACEROS, NOM_HERR, PARAMS_DEF, PUNTOS, copiaGrupo, generaObstaculos, type Herr, type ParamsObst } from '../engine/dibujoObst3d';
+const t = (s: string) => s; // el traductor global del DOM (dic_visor) traduce estos textos
+const inp: React.CSSProperties = { width: 56, padding: '2px 4px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12.5 };
+const fila: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', marginTop: 5, flexWrap: 'wrap', fontSize: 12.5 };
+const num = (s: string) => { const x = parseFloat(s.replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
+const HERRS: Herr[] = ['plancha', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'bandeja', 'ducto', 'equipo'];
+const DIRS: [string, V3][] = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]], ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]]];
+
+/** Barra flotante para dibujar obstáculos en el visor: elegir herramienta, tomar puntos con osnap (o dar la distancia con ±X/±Y/±Z), Intro para terminar una poligonal y Esc para cancelar. */
+export function BarraObst3d({ obst, setObst, pedir, cancela, previa, avisar }: { obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
+  const [p, setP] = useLocal<ParamsObst>('hvac.d3.barraObst', PARAMS_DEF), [herr, setHerr] = useState<Herr | null>(null), [pts, setPts] = useState<V3[]>([]), [dist, setDist] = useState('500');
+  const [ult, setUlt] = useState<string | null>(null), [nCop, setNCop] = useState('3'), [paso, setPaso] = useState('600'), [dCop, setDCop] = useState(0);
+  const R = useRef({ herr, pts, p, nObst: obst.length }); R.current = { herr, pts, p: { ...PARAMS_DEF, ...p }, nObst: obst.length };
+  const pintar = (l: V3[]) => previa(l.length > 1 ? l.slice(1).map((q, i) => [l[i] as number[], q as number[]] as [number[], number[]]) : null, 0xf59e0b);
+  const siguiente = () => pedir(q => add(q));
+  const fin = () => {
+    const { herr: h, pts: l, p: pr, nObst } = R.current; if (!h) return;
+    const g = generaObstaculos(h, l, pr, nObst); if (!g.length) { avisar('Faltan puntos para crear el elemento'); return; }
+    setObst(o => [...o, ...g]); setUlt(g[0].grupo ?? null); avisar(`${g.length} elemento${g.length === 1 ? '' : 's'} añadido${g.length === 1 ? '' : 's'} (${NOM_HERR[h]})`);
+    R.current.pts = []; setPts([]); pintar([]); siguiente(); // la herramienta sigue activa para dibujar el siguiente
+  };
+  const add = (q: V3) => { const h = R.current.herr; if (!h) return; const l = [...R.current.pts, q]; R.current.pts = l; setPts(l); pintar(l); if (PUNTOS[h] && l.length >= PUNTOS[h]) fin(); else siguiente(); };
+  const elige = (h: Herr) => { setHerr(h); R.current.herr = h; R.current.pts = []; setPts([]); pintar([]); siguiente(); };
+  const para = () => { setHerr(null); R.current.herr = null; R.current.pts = []; setPts([]); previa(null); cancela(); };
+  useEffect(() => { if (!herr) return; const k = (e: KeyboardEvent) => { const tg = e.target as HTMLElement; if (/INPUT|SELECT|TEXTAREA/.test(tg?.tagName ?? '')) return; if (e.key === 'Enter') { e.preventDefault(); if (!PUNTOS[herr] || R.current.pts.length >= 2) fin(); } else if (e.key === 'Escape') para(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { previa(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (k: keyof ParamsObst, v: string | boolean) => setP({ ...R.current.p, [k]: typeof v === 'string' && k !== 'material' && k !== 'nombre' ? (num(v) >= 0 ? num(v) : 0) : v });
+  const F = (k: keyof ParamsObst, et: string, w = 56) => <label key={k}>{t(et)} <input data-testid={`bo-${k}`} style={{ ...inp, width: w }} inputMode="decimal" defaultValue={String(R.current.p[k])} key={`${herr}-${k}`} onKeyDown={e => e.stopPropagation()} onChange={e => set(k, e.target.value)} /></label>;
+  const acero = herr === 'plancha' || herr === 'refuerzo' || herr === 'perfil';
+  const porDist = (d: V3) => { const l = R.current.pts, a = l[l.length - 1], L = num(dist); if (!a || !(L > 0)) { avisar('Primero un punto con el ratón; después se puede dar la distancia'); return; } add([a[0] + d[0] * L, a[1] + d[1] * L, a[2] + d[2] * L]); };
+  const copia = () => { if (!ult) return; const n = Math.round(num(nCop)), s = num(paso); if (!(n >= 1) || !(s > 0)) { avisar('Indica nº de copias y separación'); return; } const nuevos = copiaGrupo(obst, ult, n, s, DIRS[dCop][1]); setObst(o => [...o, ...nuevos]); avisar(`${nuevos.length} elemento${nuevos.length === 1 ? '' : 's'} copiado${nuevos.length === 1 ? '' : 's'}`); };
+  const borra = () => { if (!ult) return; setObst(o => o.filter(x => x.grupo !== ult)); setUlt(null); };
+  return <div data-testid="bo-barra" style={{ fontSize: 12.5 }}>
+    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{HERRS.map(h => <Button key={h} size="small" data-testid={`bo-${h}`} appearance={herr === h ? 'primary' : 'secondary'} onClick={() => elige(h)}>{t(NOM_HERR[h])}</Button>)}</div>
+    {herr ? <>
+      <div style={fila}>{acero && <label>{t('Acero')} <select data-testid="bo-material" value={R.current.p.material} onChange={e => set('material', e.target.value)}>{ACEROS.map(a => <option key={a}>{a}</option>)}</select></label>}
+        {(herr === 'plancha' || herr === 'cenefa') && F('esp', 'Espesor mm')}
+        {herr === 'refuerzo' && <>{F('almaH', 'Alma alto')}{F('almaE', 'esp.')}{F('alaW', 'Ala ancho')}{F('alaE', 'esp.')}</>}
+        {herr === 'perfil' && <>{F('alaW', 'Ancho mm')}{F('alaE', 'Espesor mm')}</>}
+        {herr === 'tuberia' && <>{F('d', 'Ø mm')}{F('ais', 'Aislante mm')}</>}
+        {(herr === 'bandeja' || herr === 'ducto') && <>{F('ancho', 'Ancho mm')}{F('alto', 'Alto mm')}</>}</div>
+      <div style={fila}>{(acero || herr === 'cenefa') && <label><input type="checkbox" data-testid="bo-atr" checked={R.current.p.atravesable} onChange={e => set('atravesable', e.target.checked)} /> {t('Atravesable (penetración estanca)')}</label>}
+        <label><input type="checkbox" data-testid="bo-fuego" checked={R.current.p.fuego} onChange={e => set('fuego', e.target.checked)} /> {t('Zona de fuego')}</label>{F('nombre', 'Nombre', 110)}</div>
+      <div style={fila}><b>{pts.length}</b> {t('punto(s)')} · {PUNTOS[herr] ? `${t('necesita')} ${PUNTOS[herr]}` : t('poligonal: Intro o «Terminar»')}
+        {!PUNTOS[herr] && <Button size="small" data-testid="bo-fin" disabled={pts.length < 2} onClick={fin}>{t('Terminar')}</Button>}
+        <Button size="small" data-testid="bo-undo" disabled={!pts.length} onClick={() => { const l = pts.slice(0, -1); R.current.pts = l; setPts(l); pintar(l); }}>{t('Quitar punto')}</Button>
+        <Button size="small" data-testid="bo-stop" onClick={para}>{t('Salir (Esc)')}</Button></div>
+      <div style={fila}>{t('Siguiente punto a')} <input data-testid="bo-dist" style={inp} value={dist} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => setDist(e.target.value)} /> mm {DIRS.map(([n, v]) => <Button key={n} size="small" data-testid={`bo-d${n}`} onClick={() => porDist(v)}>{n}</Button>)}</div>
+    </> : <div style={{ ...fila, color: '#555' }}>{t('Elige una herramienta y toma los puntos en el visor (osnap). Los elementos inclinados se representan por su caja envolvente.')}</div>}
+    <div style={{ ...fila, borderTop: '1px solid #e2e8f0', paddingTop: 6 }}>{t('Último dibujo')}: <Button size="small" data-testid="bo-del" disabled={!ult} onClick={borra}>{t('Borrar')}</Button>
+      <input data-testid="bo-ncop" style={{ ...inp, width: 34 }} value={nCop} onKeyDown={e => e.stopPropagation()} onChange={e => setNCop(e.target.value)} />× {t('cada')} <input data-testid="bo-paso" style={inp} value={paso} onKeyDown={e => e.stopPropagation()} onChange={e => setPaso(e.target.value)} /> mm
+      <select data-testid="bo-dcop" value={dCop} onChange={e => setDCop(Number(e.target.value))}>{DIRS.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select><Button size="small" data-testid="bo-copiar" disabled={!ult} onClick={copia}>{t('Copiar')}</Button></div>
+  </div>;
+}

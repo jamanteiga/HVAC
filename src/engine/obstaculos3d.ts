@@ -3,15 +3,16 @@ import type { Tramo3d } from './ductos3d';
 import type { DuctRow, Dir3 } from './types';
 
 export type V3 = [number, number, number];
-export type TipoObst = 'estructura' | 'cubierta' | 'cenefa' | 'tuberia' | 'bandeja' | 'equipo' | 'ducto';
+export type TipoObst = 'estructura' | 'refuerzo' | 'cubierta' | 'cenefa' | 'tuberia' | 'bandeja' | 'equipo' | 'ducto';
 export interface Obstaculo3d {
+  /** acero estructural (AH36 / DH36), aluminio… */ material?: string; /** dibujo del que procede (para copiar o borrar de una vez) */ grupo?: string; /** elemento inclinado: se representa por su caja envolvente */ inclinado?: boolean;
   id: string; tipo: TipoObst; nombre: string; forma: 'caja' | 'cilindro';
   /** caja: dos esquinas opuestas · cilindro: extremos del eje */ a: V3; b: V3;
   /** cilindro: diámetro exterior (mm) */ d?: number; /** tubería: espesor de aislante (mm) */ ais?: number;
   /** el ducto puede atravesarlo (siempre perpendicular al elemento y con penetración estanca) */ atravesable: boolean; /** zona de fuego (junta de fibra de vidrio en lugar de goma) */ fuego?: boolean;
 }
 export const TIPO_OBST: Record<TipoObst, { nombre: string; color: number; material: string }> = {
-  estructura: { nombre: 'Estructura', color: 0x8b1e3f, material: 'Acero' }, cubierta: { nombre: 'Cubierta / refuerzos', color: 0x8b1e3f, material: 'Acero' }, cenefa: { nombre: 'Cenefa de habilitación', color: 0xbcc6d0, material: 'Aluminio' },
+  estructura: { nombre: 'Estructura', color: 0x8b1e3f, material: 'Acero' }, refuerzo: { nombre: 'Refuerzo / perfil', color: 0xa3294d, material: 'Acero' }, cubierta: { nombre: 'Cubierta / refuerzos', color: 0x8b1e3f, material: 'Acero' }, cenefa: { nombre: 'Cenefa de habilitación', color: 0xbcc6d0, material: 'Aluminio' },
   tuberia: { nombre: 'Tubería', color: 0x2563eb, material: 'Tubería' }, bandeja: { nombre: 'Bandeja eléctrica', color: 0xf59e0b, material: 'Bandeja' }, equipo: { nombre: 'Equipo', color: 0x475569, material: 'Equipo' }, ducto: { nombre: 'Otro ducto', color: 0x16a34a, material: 'Ducto' },
 };
 export interface Caja { lo: V3; hi: V3 }
