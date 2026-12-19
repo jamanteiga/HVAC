@@ -56,7 +56,7 @@ export interface UnionBrida { a: string; b: string; caraA: BridaGeo; caraB: Brid
 export function unionesBridadas(D: { uid: string; bridaFin?: string; padre?: string | null; continuaDe?: string | null; codigo?: string }[], lay: Map<string, Tramo3d>): UnionBrida[] {
   const out: UnionBrida[] = [], porUid = new Map(D.map(r => [r.uid, r]));
   for (const rb of D) {
-    const ua = rb.continuaDe || rb.padre; if (!ua) continue; const ra = porUid.get(ua), A = lay.get(ua), B = lay.get(rb.uid); if (!ra?.bridaFin || !A || !B) continue;
+    const ua = rb.continuaDe || rb.padre; if (!ua) continue; const ra = porUid.get(ua), A = lay.get(ua), B = lay.get(rb.uid); if (!ra?.bridaFin || !A || !B || B.toma) continue;
     const ca = bridaDeSub(A, ra.bridaFin); let cb = bridaDeSub(B, B.forma === 'circ' ? 'brCirc1' : 'brRect1'), ad = false;
     if (ca.forma === cb.forma && (ca.estanca !== cb.estanca || diferenciasPar(ca, cb).length)) { cb = contrabridaDe(ca, cb); ad = true; }
     out.push({ a: ua, b: rb.uid, caraA: ca, caraB: cb, estanca: ca.estanca, adaptada: ad, dif: diferenciasPar(ca, cb) });

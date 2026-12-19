@@ -20,7 +20,7 @@ const dif = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ' ? Math.abs(A.d - B.d
 
 export function piezas3d(tr: Tramo3d[]): Piezas {
   const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], hijos = new Map<string, Tramo3d[]>();
-  for (const t of tr) { trim.set(t.uid, [0, 0]); const up = t.cont || t.padre; if (up) { const a = hijos.get(up); if (a) a.push(t); else hijos.set(up, [t]); } }
+  for (const t of tr) { trim.set(t.uid, [0, 0]); const up = t.cont || t.padre; if (up && !t.toma) { const a = hijos.get(up); if (a) a.push(t); else hijos.set(up, [t]); } }
   for (const A of tr) {
     const cs = hijos.get(A.uid); if (!cs?.length) continue; const uA = dirV(A);
     if (cs.length === 1) {

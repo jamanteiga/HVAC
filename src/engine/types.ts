@@ -82,6 +82,8 @@ export interface DuctRow {
   /** Ductos 3D: revisión de un tramo a menos de 50 mm de un obstáculo: visto bueno del diseñador / le da igual / el diseñador es consciente */ holgura50?: 'vb' | 'igual' | 'consciente';
   bridaIni?: string; bridaFin?: string;        // Ductos 3D: brida en el inicio (solo línea principal) y en el final del tramo (id de la ficha: brCirc1, brRect2…)
   puntos?: PuntoFicha[];                       // Ductos 3D: penetraciones, tapas de acceso y sondas a una distancia del inicio del tramo
+  /** Ductos 3D: toma lateral. El ramal arranca en el punto medio de una cara del tramo padre, a `d` mm de su inicio, formando `ang`° con el eje (hacia = +1 inclinado hacia el final del padre, −1 hacia su inicio). */
+  toma?: { d: number; cara: Dir3; ang: 30 | 45 | 60 | 90; hacia: 1 | -1 };
   deriv?: '45' | '90' | 'cono';                // Ductos 3D: el ramal sale con una derivación comercial (45°, 90° o cónica)
   comp?: { kind: string; nombre: string; ficha: string; copic?: string; masa?: number | null; /** apartado de la ficha (dmpReg, jnFlex…) */ sub?: string; /** la longitud no sale de la ficha: es orientativa y editable */ orient?: boolean }; // Ductos 3D: la fila es un componente del apartado Componentes (damper, válvula, junta, reducción, tapón…) con la longitud de su ficha
   dirV?: [number, number, number] | null;       // Ductos 3D: sentido libre (vector unitario); si existe, manda sobre `dir`, que guarda el eje más cercano

@@ -41,7 +41,7 @@ export const nombreServicio = (s: 'ACON' | 'VENT' | null) => (s === 'ACON' ? 'Ai
 
 /** Ajustes globales del visor (radio de codo por defecto, en múltiplos del ancho o Ø). */
 export const AJUSTES3D = { radioK: 1 };
-export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number; e1?: number; junta?: "goma" | "fibra"; contra?: "estanca" | "no" }[]; /** eje del ancho de la sección (unitario, perpendicular al sentido): se arrastra de un tramo al siguiente al girar */ ex?: [number, number, number]; /** espesor del aislamiento (mm) si el tramo está aislado */ ais?: number; /** radio del codo de entrada en múltiplos del ancho/Ø */ radK?: number; /** tipo de codo de entrada */ codoTipo?: 'arco' | 'recto' | 'dosRadios'; /** pieza de derivación del ramal */ derivTipo?: 'zapato' | 'tRadio' | 'pantalon'; /** álabes puestos a mano en el codo de entrada */ alabes?: { n: number; pos?: number[] }; }
+export interface Tramo3d { uid: string; p0: [number, number, number]; p1: [number, number, number]; dir: Dir3; /** vector unitario del sentido (coincide con el eje de `dir` salvo en sentido libre) */ v: [number, number, number]; /** sentido libre (no ortogonal) */ libre: boolean; long: number; forma: 'circ' | 'rect' | 'oval'; /** espirotubo (circular con costura helicoidal) */ espiro?: boolean; d: number; a: number; h: number; /** espesor de chapa (mm) */ pared: number; aire: TipoAire; /** +1: el aire va de p0 a p1; −1: de p1 a p0 */ flujo: 1 | -1; linea: string; /** tramo del que cuelga como ramal (padre) o del que es continuación (cont) */ padre?: string | null; cont?: string | null; /** sale de una cara del padre (toma lateral), no de su final */ toma?: boolean; /** componente de ficha (damper, valvula, junta, reduccion, tapon…) */ comp?: string; /** bridas en el inicio y en el final, y puntos (penetración, tapa, sonda) a una distancia del inicio */ brIni?: string; brFin?: string; pts?: { id: string; cat: string; d: number; e1?: number; junta?: "goma" | "fibra"; contra?: "estanca" | "no" }[]; /** eje del ancho de la sección (unitario, perpendicular al sentido): se arrastra de un tramo al siguiente al girar */ ex?: [number, number, number]; /** espesor del aislamiento (mm) si el tramo está aislado */ ais?: number; /** radio del codo de entrada en múltiplos del ancho/Ø */ radK?: number; /** tipo de codo de entrada */ codoTipo?: 'arco' | 'recto' | 'dosRadios'; /** pieza de derivación del ramal */ derivTipo?: 'zapato' | 'tRadio' | 'pantalon'; /** álabes puestos a mano en el codo de entrada */ alabes?: { n: number; pos?: number[] }; }
 const LONG_DEF = 1000, DIAM_DEF = 200;
 
 /** Perfil del tramo: rectangular si la fila lo es (Alto/Ancho), circular en otro caso; usa las medidas de conducto y, si faltan, las del esquema. */
@@ -90,6 +90,20 @@ export function ejeAnchoSigue(ex: readonly number[], u0: readonly number[], u1: 
   const d = e[0] * u1[0] + e[1] * u1[1] + e[2] * u1[2]; e = [e[0] - d * u1[0], e[1] - d * u1[1], e[2] - d * u1[2]]; const n = Math.hypot(...e);
   return n < 1e-6 ? ejeAnchoBase(u1) : [e[0] / n, e[1] / n, e[2] / n];
 }
+/** Caras (normales) por las que se puede sacar una toma lateral de un tramo: las que son perpendiculares a su eje. */
+export function carasToma(v: readonly number[]): Dir3[] { const c: [Dir3, number[]][] = [['+Z', [0, 0, 1]], ['-Z', [0, 0, -1]], ['+Y', [0, 1, 0]], ['-Y', [0, -1, 0]], ['+X', [1, 0, 0]], ['-X', [-1, 0, 0]]]; return c.filter(([, n]) => Math.abs(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) < 0.3).map(([k]) => k); }
+/** Geometría de una toma lateral: punto medio de la cara `cara` del tramo A a `d` mm de su inicio, eje del ramal (ang° respecto al eje de A) y su eje del ancho. */
+export function tomaGeom(A: Tramo3d, tm: NonNullable<DuctRow['toma']>): { p0: [number, number, number]; v: [number, number, number]; ex: [number, number, number] } | null {
+  if (!carasToma(A.v).includes(tm.cara)) return null;
+  const n = vecDir(tm.cara), u = A.v, d = Math.max(0, Math.min(A.long, tm.d)), ex = A.ex ?? ejeAnchoBase(u);
+  const half = A.forma === 'circ' ? A.d / 2 : Math.abs(n[0] * ex[0] + n[1] * ex[1] + n[2] * ex[2]) > 0.7 ? A.a / 2 : A.h / 2;
+  const th = tm.ang * Math.PI / 180, cs = Math.cos(th) * tm.hacia, sn = Math.sin(th);
+  const v: [number, number, number] = [n[0] * sn + u[0] * cs, n[1] * sn + u[1] * cs, n[2] * sn + u[2] * cs];
+  // eje del ancho del ramal: el que va a lo largo del tramo padre (en el plano del giro), perpendicular al eje del ramal
+  const k = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; let e: [number, number, number] = [u[0] - k * v[0], u[1] - k * v[1], u[2] - k * v[2]]; const l = Math.hypot(...e);
+  e = l < 1e-6 ? ejeAnchoBase(v) : [e[0] / l, e[1] / l, e[2] / l];
+  return { p0: [A.p0[0] + u[0] * d + n[0] * half, A.p0[1] + u[1] * d + n[1] * half, A.p0[2] + u[2] * d + n[2] * half], v, ex: e };
+}
 export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
   const por = new Map(rows.map(r => [r.uid, r])); const out = new Map<string, Tramo3d>(); const en = new Set<string>();
   const calc = (r: DuctRow): Tramo3d => {
@@ -100,11 +114,13 @@ export function layout3d(rows: DuctRow[]): Map<string, Tramo3d> {
       en.add(r.uid); const o = calc(origen); en.delete(r.uid); p0 = [...o.p1] as [number, number, number]; exO = o.ex ?? null; vO = o.v; if (!r.dir && !r.dirV && r.continuaDe) { dir = o.dir; if (o.libre) heredaV = o.v; }
       if (r.reducExc && !r.padre) { const o2 = calc(origen), pf = perfil3d(r), off = offsetExcentrico(o2, pf, r.reducExc); if (off) p0 = [p0[0] + off[0], p0[1] + off[1], p0[2] + off[2]]; }
     } else p0 = [r.x0 ?? 0, r.y0 ?? 0, r.z0 ?? 0];
-    const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
+    let vToma: [number, number, number] | null = null, exToma: [number, number, number] | null = null;
+    if (r.toma && r.padre && !r.continuaDe && origen && !en.has(origen.uid)) { const tm = tomaGeom(calc(origen), r.toma); if (tm) { p0 = tm.p0; vToma = tm.v; exToma = tm.ex; } }
+    const long = r.longitud && r.longitud > 0 ? r.longitud : LONG_DEF; const vl = vToma ?? unitario(r.dirV) ?? heredaV, v = vl ?? vecDir(dir); if (vl) dir = ejeCercano(vl);
     const ai = infoAire(r.aire), flujo: 1 | -1 = (ai.haciaFin ? 1 : -1) * (r.aireInv ? -1 : 1) as 1 | -1;
-    const t: Tramo3d = { alabes: r.alabes, radK: r.radioK && r.radioK > 0 ? r.radioK : AJUSTES3D.radioK !== 1 ? AJUSTES3D.radioK : undefined, codoTipo: r.codoTipo && r.codoTipo !== 'arco' ? r.codoTipo : undefined, derivTipo: r.derivTipo === 'zapato' || r.derivTipo === 'tRadio' || r.derivTipo === 'pantalon' ? r.derivTipo : undefined, uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, comp: r.comp?.kind, brIni: r.bridaIni, brFin: r.bridaFin, pts: r.puntos?.map(q => ({ id: q.id, cat: q.cat, d: q.d, e1: q.e1 ?? undefined, junta: q.junta, contra: q.contra })) };
+    const t: Tramo3d = { alabes: r.alabes, radK: r.radioK && r.radioK > 0 ? r.radioK : AJUSTES3D.radioK !== 1 ? AJUSTES3D.radioK : undefined, codoTipo: r.codoTipo && r.codoTipo !== 'arco' ? r.codoTipo : undefined, derivTipo: r.derivTipo === 'zapato' || r.derivTipo === 'tRadio' || r.derivTipo === 'pantalon' ? r.derivTipo : undefined, uid: r.uid, p0, p1: [p0[0] + v[0] * long, p0[1] + v[1] * long, p0[2] + v[2] * long], dir, v: [v[0], v[1], v[2]], libre: !!vl, long, ...perfil3d(r), aire: ai.id, flujo, linea: r.linea ?? '', padre: r.padre ?? null, cont: r.continuaDe ?? null, toma: vToma ? true : undefined, comp: r.comp?.kind, brIni: r.bridaIni, brFin: r.bridaFin, pts: r.puntos?.map(q => ({ id: q.id, cat: q.cat, d: q.d, e1: q.e1 ?? undefined, junta: q.junta, contra: q.contra })) };
     if (r.aislado) t.ais = r.aisMm && r.aisMm > 0 ? r.aisMm : espesorAislamiento(t);
-    t.ex = exO && vO ? ejeAnchoSigue(exO, vO, t.v) : ejeAnchoBase(t.v);
+    t.ex = exToma ?? (exO && vO ? ejeAnchoSigue(exO, vO, t.v) : ejeAnchoBase(t.v));
     out.set(r.uid, t); return t;
   };
   rows.forEach(calc); return out;
