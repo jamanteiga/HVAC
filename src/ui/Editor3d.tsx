@@ -226,13 +226,15 @@ export function Editor3d() {
     }, 700);
   }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
-  const [confSp, setConfSp] = useState(false), [resSp, setResSp] = useState<{ ok: boolean; txt: string } | null>(null);
+  const [confSp, setConfSp] = useState(false), [resSp, setResSp0] = useState<{ ok: boolean; txt: string } | null>(null), [popSp, setPopSp] = useState<{ ok: boolean; txt: string } | null>(null);
+  /** Resultado del spooleado: queda en la ventana Spools y además sale en una ventana emergente (éxito o fallo). */
+  const setResSp = (v: { ok: boolean; txt: string } | null) => { setResSp0(v); if (v) setPopSp(v); };
   const spooleaConBarra = async () => {
     setConfSp(false); setResSp(null); ocupadoSp.current = true; setProg(0);
     try {
       const g = opsSil.spoolearGen({ maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) });
       let r = g.next(); while (!r.done) { setProg(r.value); await new Promise(res => setTimeout(res, 30)); r = g.next(); } setProg(100); await new Promise(res => setTimeout(res, 250));
-      const m = r.value, txt = typeof m === 'string' ? m : `Spoolear: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}`; setResSp({ ok: typeof m !== 'string' && m.n > 0, txt }); avisar(txt);
+      const m = r.value, txt = typeof m === 'string' ? m : `Spoolear: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}`; setResSp({ ok: typeof m !== 'string' && m.n > 0, txt: typeof m === 'string' ? `No se ha insertado ninguna brida: ${m}` : m.n > 0 ? `Spooleado correcto: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}.` : 'No se ha insertado ninguna brida.' }); avisar(txt);
     } catch (e) { const txt = `El spooleado ha fallado: ${(e as Error).message}`; setResSp({ ok: false, txt }); avisar(txt); }
     finally { ocupadoSp.current = false; prevLong.current = new Map((useStore.getState().project[C] ?? VACIO).map(x => [x.uid, x.longitud ?? null])); setProg(null); }
   };
@@ -1127,6 +1129,7 @@ export function Editor3d() {
     {win.avisos && <Flotante id="ed3-avisos" titulo={`Avisos (${avisos.length})`} x={window.innerWidth - 420} y={130} ancho={380} onClose={() => setWin(w => ({ ...w, avisos: false }))}>
       {avisos.length ? avisos.map((a, i) => <div key={i} data-testid="ed3-aviso" onClick={() => clic(a.uid)} style={{ fontSize: 12, cursor: 'pointer', margin: '3px 0', color: '#d32f2f' }}>{D.find(r => r.uid === a.uid)?.codigo}: {a.texto}</div>) : <Text size={200}>Sin avisos</Text>}
     </Flotante>}
+    {popSp && <div data-testid="spl-pop" role="dialog" onClick={() => setPopSp(null)} style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#111', borderRadius: 8, padding: '16px 20px', maxWidth: 440, boxShadow: '0 8px 30px rgba(0,0,0,.4)', borderTop: `6px solid ${popSp.ok ? '#16a34a' : '#dc2626'}` }}><div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{popSp.ok ? '✔ Spooleado realizado' : '✖ Spooleado no realizado'}</div><div style={{ fontSize: 13.5, marginBottom: 14 }}>{popSp.txt}</div><div style={{ textAlign: 'right' }}><Button appearance="primary" data-testid="spl-pop-ok" autoFocus onClick={() => setPopSp(null)}>Aceptar</Button></div></div></div>}
     {menu && filaMenu && (() => {
       const item = (t: string, f: () => void, extra?: React.CSSProperties) => <div key={t} data-testid={`m3-${t}`} onClick={() => { setMenu(null); f(); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', ...extra }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;
       const sep = <div style={{ borderTop: '1px solid rgba(128,128,128,.4)', margin: '4px 0' }} />;
@@ -1135,8 +1138,8 @@ export function Editor3d() {
         <div ref={el => ajustaMenu(el, x, y)} onMouseLeave={() => { if (menu.hov) setMenu(null); }} style={{ pointerEvents: 'auto', position: 'fixed', left: x, top: y, background: 'Canvas', color: 'CanvasText', border: '1px solid #bbb', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.3)', padding: 4, fontSize: 13, minWidth: 230 }} onClick={e => e.stopPropagation()}>
           <div style={{ padding: '4px 14px', fontWeight: 700, color: '#555' }}>Tramo {filaMenu.codigo} {filaMenu.linea}</div>{sep}
           {item('Añadir rama', () => ops.ramalAuto(filaMenu))}
-          {item('Spoolear esta línea', () => { const r = opsSil.respoolLinea(filaMenu.uid, { maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); avisar(typeof r === 'string' ? r : `Spooleado de la línea: ${r.n} brida${r.n === 1 ? '' : 's'} insertada${r.n === 1 ? '' : 's'} (máx. ${limSp.maxL} mm / ${limSp.maxP} kg)`); })}
-          {item('Quitar el spooleado de la línea', () => { const n = opsSil.quitaSpoolLinea(filaMenu.uid); avisar(`Spooleado quitado: ${n} fila${n === 1 ? '' : 's'} unida${n === 1 ? '' : 's'}`); })}
+          {item('Spoolear esta línea', () => { const r = opsSil.respoolLinea(filaMenu.uid, { maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) }); if (typeof r === 'string') setResSp({ ok: false, txt: r }); else setResSp(r.n ? { ok: true, txt: `Spooleado de la línea correcto: ${r.n} brida${r.n === 1 ? '' : 's'} insertada${r.n === 1 ? '' : 's'} (máx. ${limSp.maxL} mm / ${limSp.maxP} kg)` } : { ok: false, txt: `No se ha insertado ninguna brida: ningún spool de esta línea supera ${limSp.maxL} mm ni ${limSp.maxP} kg.` }); })}
+          {item('Quitar el spooleado de la línea', () => { const n = opsSil.quitaSpoolLinea(filaMenu.uid); setResSp({ ok: n > 0, txt: n ? `Spooleado quitado: ${n} brida${n === 1 ? '' : 's'} automática${n === 1 ? '' : 's'} eliminada${n === 1 ? '' : 's'}.` : 'Esta línea no tenía bridas de spooleado automático que quitar.' }); })}
           {!filaMenu.padre && !filaMenu.continuaDe && <div onMouseEnter={() => setAireSub(true)} style={{ position: 'relative' }}>
             <div data-testid="m3-tipo-ducto" onClick={e => { e.stopPropagation(); setAireSub(true); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>Tipo de ducto <span>▸</span></div>
             {aireSub && <div style={{ marginLeft: 8, borderLeft: '2px solid #1565c0' }}>{AIRES.map(a => item(`${infoAire(filaMenu.aire).id === a.id ? '✓ ' : '   '}${a.nombre}`, () => { update(C, filaMenu.uid, { aire: a.id }); avisar(`Línea ${filaMenu.linea || filaMenu.codigo}: tipo de ducto «${a.nombre}» (lo heredan todos sus ramales y continuaciones)`); }, { padding: '5px 14px' }))}</div>}
