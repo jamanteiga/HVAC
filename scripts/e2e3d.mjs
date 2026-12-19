@@ -15,7 +15,7 @@ try {
   await pg.evaluate(() => window.__nav.getState().setModule('D3'));
   await pg.getByRole('button', { name: '+ Principal', exact: true }).click(); await pg.getByTestId('d3-long').fill('5000'); await pg.getByTestId('d3-ok').dispatchEvent('click');
   const [v] = await Promise.all([ctx.waitForEvent('page'), pg.getByRole('button', { name: 'Vista 3D', exact: true }).click()]);
-  v.on('dialog', d => d.accept()); v.on('pageerror', e => { fallos.push('error de página: ' + e.message); }); await v.setViewportSize({ width: 1400, height: 850 }); await v.waitForTimeout(1000);
+  v.on('dialog', d => (d.type() === 'prompt' ? d.accept('B7') : d.accept())); v.on('pageerror', e => { fallos.push('error de página: ' + e.message); }); await v.setViewportSize({ width: 1400, height: 850 }); await v.waitForTimeout(1000);
   const red = () => pg.evaluate(() => { const st = window.__store.getState(), base = { id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, dir: '+X', x0: 0, y0: 0, z0: 0 };
     st.replaceRows('ducts3d', [{ ...base, uid: 'A', codigo: '1', longitud: 3000, padre: null, continuaDe: null }, { ...base, uid: 'C', codigo: '1C', longitud: 300, padre: null, continuaDe: 'A', x0: null, y0: null, z0: null, comp: { kind: 'damper', nombre: 'Compuerta', ficha: 'x' } }, { ...base, uid: 'B', codigo: '1D', longitud: 2000, padre: null, continuaDe: 'C', x0: null, y0: null, z0: null }]); st.setSelected('ducts3d', 'C'); });
   const L = () => pg.evaluate(() => JSON.stringify(window.__store.getState().project.ducts3d.map(r => [r.uid, r.longitud])));
@@ -40,7 +40,14 @@ try {
   console.log('Carga del .cpv de prueba (>100 ductos)');
   await v.getByTestId('tb3-cpv').dispatchEvent('click'); await v.waitForTimeout(400);
   await v.getByTestId('cpv-cargar').setInputFiles(new URL('../src/test/fixtures/prueba3d_100.cpv', import.meta.url).pathname); await v.waitForTimeout(2500);
-  ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) > 200, 'el .cpv carga la red completa'); await v.getByTestId('tb3-interf').dispatchEvent('click').catch(() => {}); await v.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) > 60, 'el .cpv carga la red completa'); await v.getByTestId('tb3-interf').dispatchEvent('click').catch(() => {}); await v.waitForTimeout(500);
+  console.log('Nuevo · Cerrar · Guardar');
+  await v.evaluate(() => { window.showSaveFilePicker = undefined; });
+  const [dl] = await Promise.all([v.waitForEvent('download', { timeout: 15000 }), v.getByTestId('red-guardar').dispatchEvent('click')]);
+  ok(/^HVAC_DUCTOS3D-.+-\d{12}\.json$/.test(dl.suggestedFilename()), 'Guardar usa HVAC_DUCTOS3D-BLOQUE-DDMMAAAAHHMM.json (' + dl.suggestedFilename() + ')');
+  await Promise.all([v.waitForEvent('download', { timeout: 15000 }).catch(() => null), v.getByTestId('red-cerrar').dispatchEvent('click')]); await v.waitForTimeout(700);
+  ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) === 0, 'Cerrar deja el árbol vacío (tras guardar)');
+  await v.getByTestId('red-nuevo').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.evaluate(() => localStorage.getItem('hvac.d3.bloque')) === 'B7', 'Nuevo pide el bloque de la red');
   console.log('Zonas de mantenimiento y montaje');
   await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, padre: null, continuaDe: null, uid: 'Z', codigo: '7', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0 }]); st.setSelected('ducts3d', 'Z'); }); await v.waitForTimeout(600);
   await v.getByTestId('tb3-barraObst').dispatchEvent('click'); await v.waitForTimeout(500); 

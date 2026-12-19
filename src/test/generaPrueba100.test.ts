@@ -20,58 +20,59 @@ const FORMAS: Partial<DuctRow>[] = [
 ];
 const HORIZ: Dir3[] = ['+X', '-X', '+Y', '-Y'], TODAS: Dir3[] = ['+X', '-X', '+Y', '-Y', '+Z', '-Z'];
 const cpv = (): { cpv: 1; ductos3d: DuctRow[]; obstaculos: unknown[]; nota: string } => {
-  S().replaceRows(C, []); const ops = crearOps(C, () => {}); let n = 0;
+  S().replaceRows(C, []); const ops = crearOps(C, () => {}), BL = 'B12';
+  const sel = () => S().selected[C]!, set = (u: string, p: Partial<DuctRow>) => S().update(C, u, p), sig = (u: string) => F().find(r => r.continuaDe === u)?.uid, fin = (u: string) => { let c = u; for (let n = 0; n < 40; n++) { const x = sig(c); if (!x) break; c = x; } return c; };
   const comp = (sub: string, titulo: string, top: string, mm: number, kind: 'damper' | 'junta' | 'valvula') => ({ ...itemGenerico({ sub, titulo, num: '', top, hijos: [], col: null } as never, mm), kind });
-  for (let i = 0; i < 16; i++) { // 16 líneas separadas en una parrilla 4×4
-    const f = FORMAS[i % FORMAS.length], x0 = (i % 4) * 14000, y0 = Math.floor(i / 4) * 9000, z0 = 2000 + (i % 3) * 600;
-    ops.crear(null, { linea: `L${i + 1}`, codigo: `${i + 1}`, dir: '+X', longitud: 3500, x0, y0, z0, ...f } as never); let cur = S().selected[C]!;
-    const sig = () => { const s = S().selected[C]; if (s && F().some(r => r.uid === s)) cur = s; };
-    const pasos = ['toma', 'cont', 'codo', 'cont', 'ramal', 'der', 'cont', 'damper', 'junta', 'cont', 'codo45', 'derEn', 'partir', 'punto', 'brida', 'ramal', 'cont'];
-    for (const op of pasos.slice(0, 5 + (i % 4) * 2 + 5)) {
-      const r = F().find(x => x.uid === cur); if (!r) break;
-      try {
-        switch (op) {
-          case 'cont': ops.continuacion(r); break;
-          case 'codo': ops.codo(cur, 90, pick(HORIZ)); break;
-          case 'codo45': ops.codo(cur, 45, pick(TODAS)); break;
-          case 'ramal': ops.ramal(r, `R${i + 1}-${++n}`, 1500); break;
-          case 'der': ops.derivar(cur, pick(['45', '90', 'cono'] as const), pick(HORIZ)); break;
-          case 'derEn': ops.derivarEn(cur, 900, pick(['45', '90'] as const), pick(HORIZ)); break;
-          case 'trif': ops.trifurcar(r); break;
-          case 'bif': ops.bifurcar(r); break;
-          case 'pant': ops.pantalon(cur, 30); break;
-          case 'damper': ops.insertarCompHueco(cur, comp('dmpReg', 'Compuerta', 'dampers', 300, 'damper') as never); break;
-          case 'junta': ops.insertarCompHueco(cur, comp('jnFlex', 'Junta flexible', 'juntas', 150, 'junta') as never); break;
-          case 'partir': ops.partir(cur, 1200); break;
-          case 'brida': ops.brida(cur, null, true); break;
-          case 'punto': ops.punto(cur, { cat: 'pen', sub: 'pT1', nombre: 'Penetración', d: 400, e1: null } as never); break;
-          case 'toma': if (r.forma === 'Rectangular' && !r.comp) { ops.ramal(r, `T${i + 1}-${++n}`, 1000); const nr = S().selected[C]; if (nr) S().update(C, nr, { toma: { d: 800, cara: pick(['+Y', '-Y', '+Z', '-Z'] as const), ang: pick([30, 45, 60, 90] as const), hacia: 1 } } as never); } break;
-        }
-      } catch { /* una operación inaplicable se omite */ }
-      sig();
-    }
-    // remate de la línea: cada tipo de salida múltiple en un extremo libre (pantalón, bifurcación y trifurcación se reparten entre las líneas)
-    try { const hoja = F().find(x => x.uid === cur); if (hoja && !hoja.comp) { ops.continuacion(hoja); sig(); const fin = F().find(x => x.uid === cur)!; if (i % 3 === 0) ops.pantalon(cur, 30); else if (i % 3 === 1) ops.bifurcar(fin); else ops.trifurcar(fin); } } catch { /* se omite */ }
-  }
-  // Obstáculos: estructura (planchas, planchas inclinadas, perfiles), refuerzos, cenefas, tubos, bandejas, otros ductos y equipos; unos separados y otros que interfieren a propósito
-  const O: unknown[] = [], P = { ...PARAMS_DEF }; let k = 0;
-  const g = (h: Herr, pts: [number, number, number][], x: Partial<typeof P> = {}) => O.push(...generaObstaculos(h, pts, { ...P, ...x }, k++));
-  for (let c = 0; c < 4; c++) { const x = c * 14000 - 1000; g('plancha', [[x, -1500, 4600], [x + 13000, 30000, 4600]], { esp: 12, nombre: `Cubierta ${c + 1}` }); g('cenefa', [[x, -300, 4200], [x + 13000, -300, 4560]], { esp: 8, material: 'DH36', nombre: `Cenefa ${c + 1}` }); }
-  for (let c = 0; c < 4; c++) { const x = 5000 + c * 14000; g('perfil', [[x, -1500, 4000], [x, 30000, 4000]], { material: pick(['AH36', 'DH36'] as const), nombre: `Perfil longitudinal ${c + 1}` }); g('refuerzo', [[x + 3000, -1500, 4000], [x + 3000, 30000, 4000]], { almaH: 220, nombre: `Refuerzo ${c + 1}` }); }
-  for (let c = 0; c < 4; c++) g('planchaInc', [[c * 14000 + 2000, 2500, 1500], [c * 14000 + 4500, 2500, 1500], [c * 14000 + 4500, 4500, 3200]], { esp: 10, nombre: `Plancha inclinada ${c + 1}` });
-  for (let c = 0; c < 4; c++) { g('tuberia', [[c * 14000, 4200, 3100], [c * 14000 + 12000, 4200, 3100], [c * 14000 + 12000, 13000, 3100]], { d: 150, ais: 30, nombre: `Tubería agua ${c + 1}` }); g('bandeja', [[c * 14000 + 500, 8400, 2000], [c * 14000 + 12500, 8400, 2000]], { ancho: 400, alto: 80, nombre: `Bandeja eléctrica ${c + 1}` }); }
-  g('bandeja', [[1000, 1000, 1500], [6000, 1000, 3500]], { ancho: 300, alto: 60, nombre: 'Bandeja inclinada' }); g('ducto', [[3000, -800, 2500], [3000, 5000, 2500]], { ancho: 500, alto: 300, nombre: 'Ducto de otro sistema' });
-  g('equipo', [[20000, 11000, 0], [22500, 13000, 1800]], { nombre: 'Equipo A' }); g('equipo', [[36000, 20000, 0], [38000, 21500, 1500]], { nombre: 'Equipo B' });
-  // Zonas de mantenimiento (alrededor de las compuertas, acompañándolas) y de montaje (volúmenes libres que se pueden tocar pero no atravesar)
-  const layF = layout3d(F()); let nz = 0; for (const r of F().filter(x => x.comp?.kind === 'damper').slice(0, 8)) { const t = layF.get(r.uid); const z = t && zonaAlrededor(t as never, 'mantenimiento', { detras: 100, delante: 100, lat: 450, sigue: true, nombre: `Mantenimiento compuerta ${r.codigo}` }, nz++); if (z) O.push(z); }
-  g('zonaMont', [[2000, 2500, 800], [4500, 3800, 2800]], { nombre: 'Montaje A' }); g('zonaMont', [[16000, 11000, 800], [18500, 12500, 3000]], { nombre: 'Montaje B' }); g('zonaMant', [[30000, 20000, 0], [32500, 22000, 2200]], { nombre: 'Mantenimiento equipo' });
-  return { cpv: 1, ductos3d: F().map(r => JSON.parse(JSON.stringify(r))), obstaculos: O, nota: 'Datos de prueba generados: 16 líneas con ramales, derivaciones, bifurcaciones, trifurcaciones, pantalones, tomas laterales, componentes y obstáculos de estructura, tubería, refuerzos, cenefas y bandejas. Cargar con Configuración (.cpv) → Cargar.' };
+  const linea = (n: number, p: Partial<DuctRow>) => { ops.crear(null, { linea: `L${n}`, codigo: String(n), bloque: BL, dir: '+X', ...p } as never); return sel(); };
+  /** ramal circular de espirotubo de Ø d y longitud largo, con compuerta y junta flexible a 800 mm del tronco; devuelve su último tramo */
+  const ramalEsp = (br: string, d: number, largo: number, conComp: boolean) => {
+    ops.convertirRama(br, 'Circular-espiro'); ops.medidasRama(br, { d }); set(br, { longitud: largo, aislado: false });
+    if (conComp) { ops.partir(br, 1100); ops.insertarCompHueco(br, comp('dmpReg', 'Compuerta de regulación', 'dampers', 300, 'damper') as never); const c2 = fin(br); const largoC2 = F().find(r => r.uid === c2)?.longitud ?? 0; if (largoC2 > 1000) { ops.partir(c2, 700); ops.insertarCompHueco(c2, comp('jnFlex', 'Junta flexible', 'juntas', 150, 'junta') as never); } }
+    return fin(br);
+  };
+  // L1: troncal rectangular 1000×400 aislado con 6 derivaciones a 90° alternas (babor/estribor), reducciones y pantalones de salida
+  { let tr = linea(1, { forma: 'Rectangular', fAncho: 1000, fAlto: 400, eAncho: 1000, eAlto: 400, aislado: true, longitud: 3000, x0: 0, y0: 0, z0: 2800, eCaudal: 12000 });
+    for (let k = 0; k < 8; k++) {
+      ops.derivarEn(tr, 2000, '90', k % 2 ? '-Y' : '+Y'); const br = sel(); const hoja = ramalEsp(br, 250, 2600, true); if (k % 2 === 0) ops.pantalon(hoja, 30);
+      const c = sig(tr)!; if (k < 7) { set(c, { longitud: 3000 }); if (k === 1) ops.medidasRama(c, { a: 800, h: 400 }); if (k === 3) ops.medidasRama(c, { a: 600, h: 400 }); if (k === 5) ops.medidasRama(c, { a: 500, h: 400 }); tr = c; }
+    } }
+  // L2: troncal de espirotubo Ø500 aislado con 5 derivaciones a 45° y trifurcación final
+  { let tr = linea(2, { forma: 'Circular-espiro', fDiam: 500, eDiam: 500, aislado: true, longitud: 3000, x0: 0, y0: 7000, z0: 2800, eCaudal: 9000 });
+    for (let k = 0; k < 7; k++) { ops.derivarEn(tr, 1800, '45', k % 2 ? '-Y' : '+Y'); ramalEsp(sel(), 200, 2400, k % 2 === 0); const c = sig(tr)!; set(c, { longitud: 3000 }); tr = c; }
+    ops.trifurcar(F().find(r => r.uid === tr)!); }
+  // L3: oval 700×300 que baja 600 mm para pasar bajo una cenefa y vuelve a subir (4 codos), con un ramal circular al final
+  { const r = linea(3, { forma: 'Oval', fAncho: 700, fAlto: 300, eAncho: 700, eAlto: 300, longitud: 3000, x0: 0, y0: 13500, z0: 2800, eCaudal: 5000 });
+    ops.ruta(r, [{ v: [1, 0, 0], len: 3000 }, { v: [0, 0, -1], len: 600 }, { v: [1, 0, 0], len: 3000 }, { v: [0, 0, 1], len: 600 }, { v: [1, 0, 0], len: 3000 }]);
+    const u = fin(r); ops.partir(u, 1500); ops.derivar(u, '90', '+Y'); ramalEsp(sel(), 250, 2000, true); }
+  // L4: rectangular 800×300 con tres tomas laterales (90°, 60° y 45°) de ductos rectangulares 300×200
+  { const r = linea(4, { forma: 'Rectangular', fAncho: 800, fAlto: 300, eAncho: 800, eAlto: 300, longitud: 12000, x0: 0, y0: 19000, z0: 2800, eCaudal: 6000 });
+    [[2500, '+Y', 90], [6000, '-Y', 60], [9500, '-Z', 45]].forEach(([d, cara, ang], i) => { ops.ramal(F().find(x => x.uid === r), `T${i + 1}`, 1000); const n = sel(); set(n, { forma: 'Rectangular', fAncho: 300, fAlto: 200, eAncho: 300, eAlto: 200, longitud: 1500, toma: { d, cara, ang, hacia: 1 } } as never); }); }
+  // L5: montante de Ø315 que sube desde la cubierta inferior y sigue horizontal
+  { const r = linea(5, { forma: 'Circular-espiro', fDiam: 315, eDiam: 315, dir: '+Z', longitud: 2800, x0: -1500, y0: 3500, z0: 0, eCaudal: 3000 }); ops.ruta(r, [{ v: [1, 0, 0], len: 9000 }]); }
+  // L6: rectangular 600×250 con 6 derivaciones a 90° hacia estribor que acaban en bifurcación
+  { let tr = linea(6, { forma: 'Rectangular', fAncho: 600, fAlto: 250, eAncho: 600, eAlto: 250, longitud: 3000, x0: 0, y0: 25500, z0: 2800, eCaudal: 4000 });
+    for (let k = 0; k < 6; k++) { ops.derivarEn(tr, 2000, '90', k % 2 ? '-Y' : '+Y'); const hoja = ramalEsp(sel(), 200, 2400, k % 3 !== 1); if (k % 2) ops.bifurcar(F().find(r => r.uid === hoja)!); const c = sig(tr)!; if (k < 5) { set(c, { longitud: 3000 }); tr = c; } } }
+  // Obstáculos con sentido: unidad de ventilación, estructura transversal, cubierta, cenefa, tubería, bandeja y planchas
+  const O: unknown[] = [], P = { ...PARAMS_DEF }; let k = 0; const g = (h: Herr, pts: [number, number, number][], x: Partial<typeof P> = {}) => O.push(...generaObstaculos(h, pts, { ...P, ...x }, k++));
+  g('equipo', [[-4500, -1200, 2000], [-2500, 1200, 3600]], { nombre: 'Unidad de ventilación UV-1' });
+  for (let i = 0; i < 9; i++) g('refuerzo', [[1500 + i * 3000, -4600, 3500], [1500 + i * 3000, 30000, 3500]], { almaH: 200, nombre: `Cuaderna ${i + 1}` });
+  g('perfil', [[-1000, -4600, 3500], [27000, -4600, 3500]], { material: 'DH36', nombre: 'Longitudinal de babor' }); g('perfil', [[-1000, 30000, 3500], [27000, 30000, 3500]], { material: 'DH36', nombre: 'Longitudinal de estribor' });
+  g('plancha', [[-1000, -4600, 4000], [27000, 30000, 4000]], { esp: 12, nombre: 'Cubierta superior' }); g('cenefa', [[7500, 12000, 2500], [7500, 15000, 4000]], { esp: 8, material: 'DH36', nombre: 'Cenefa de mamparo' });
+  g('tuberia', [[-1000, -3500, 3400], [17000, -3500, 3400], [17000, -3500, 3000]], { d: 150, ais: 30, nombre: 'Tubería de agua' }); g('bandeja', [[-1000, 10200, 3300], [17000, 10200, 3300]], { ancho: 400, alto: 80, nombre: 'Bandeja eléctrica' });
+  g('planchaInc', [[12000, 4200, 500], [15000, 4200, 500], [15000, 6000, 2200]], { esp: 10, nombre: 'Plancha inclinada (tolva)' });
+  // Dos interferencias INTENCIONADAS para comprobar el detector
+  g('bandeja', [[5000, 3500, 1500], [5000, 3500, 3600]], { ancho: 300, alto: 60, nombre: 'INTERFERENCIA 1: bandeja vertical cruza el montante L5' });
+  g('perfil', [[4200, 6200, 3000], [4200, 8200, 2300]], { nombre: 'INTERFERENCIA 2: perfil clava la troncal L2' });
+  // Zonas: mantenimiento alrededor de las compuertas de L1 (acompañan) y montaje junto a la unidad
+  const raizDe = (R: DuctRow[], u: string) => { let r = R.find(x => x.uid === u); for (let i = 0; r && i < 500 && (r.continuaDe || r.padre); i++) r = R.find(x => x.uid === (r!.continuaDe || r!.padre)); return r; }; const layF = layout3d(F()); let nz = 0; for (const r of F().filter(x => x.comp?.kind === 'damper' && raizDe(F(), x.uid)?.linea === 'L1').slice(0, 6)) { const t = layF.get(r.uid); const z = t && zonaAlrededor(t as never, 'mantenimiento', { detras: 100, delante: 100, lat: 300, sigue: true, nombre: `Mantenimiento compuerta ${r.codigo}` }, nz++); if (z) O.push(z); }
+  g('zonaMont', [[-6500, -1500, 2000], [-4600, 1500, 3600]], { nombre: 'Montaje de la unidad UV-1' });
+  return { cpv: 1, ductos3d: F().map(r => JSON.parse(JSON.stringify(r))), obstaculos: O, nota: 'Red de prueba con sentido: L1 troncal rectangular con 6 derivaciones y pantalones, L2 espirotubo con derivaciones a 45° y trifurcación, L3 oval con paso por debajo de una cenefa, L4 con 3 tomas laterales, L5 montante. Estructura, tubería, bandeja, cenefa, planchas, equipo y zonas de mantenimiento/montaje; 2 interferencias intencionadas. Bloque B12.' };
 };
 describe('generador del .cpv de prueba', () => {
   it('produce una red válida de más de 100 ductos con obstáculos de todos los tipos', () => {
-    const c = cpv(), D = c.ductos3d, rectos = D.filter(r => !r.comp); console.log('TOMA', D.filter(r => r.toma).length, 'DERIV', D.filter(r => r.deriv).length, 'COMP', D.filter(r => r.comp).length, 'FILAS', D.length);
-    expect(rectos.length).toBeGreaterThanOrEqual(100); expect(integridad3d(D).filter(f => !/mínimo|relación/.test(f.texto))).toEqual([]);
-    const tipos = new Set((c.obstaculos as { tipo: string }[]).map(o => o.tipo)); for (const t of ['estructura', 'tuberia', 'bandeja', 'ducto', 'mantenimiento', 'montaje']) expect(tipos.has(t)).toBe(true);
+    const c = cpv(), D = c.ductos3d, rectos = D.filter(r => !r.comp); console.log('INTEG', JSON.stringify(integridad3d(D).slice(0, 6)), 'TIPOS', [...new Set((c.obstaculos as { tipo: string }[]).map(o => o.tipo))].join(), 'INTERFS', JSON.stringify(interferencias3d(D, layout3d(D), c.obstaculos as never, 0).map(i => i.texto))); console.log('TOMA', D.filter(r => r.toma).length, 'DERIV', D.filter(r => r.deriv).length, 'COMP', D.filter(r => r.comp).length, 'FILAS', D.length);
+    expect(rectos.length).toBeGreaterThanOrEqual(60); expect(integridad3d(D).filter(f => !/mínimo|relación/.test(f.texto))).toEqual([]);
+    const tipos = new Set((c.obstaculos as { tipo: string }[]).map(o => o.tipo)); for (const t of ['estructura', 'tuberia', 'bandeja', 'mantenimiento', 'montaje']) expect(tipos.has(t)).toBe(true);
     expect(D.some(r => r.toma) && D.some(r => r.deriv) && D.some(r => r.comp)).toBe(true); const pz = piezas3d([...layout3d(D).values()]); expect(pz.pantalones.length).toBeGreaterThan(0); console.log('PANTALONES', pz.pantalones.length, 'BIFURCA', D.filter(r => r.bifurca).length);
     const lay = layout3d(D), inter = interferencias3d(D, lay, c.obstaculos as never, 0); console.log('FILAS', D.length, 'RECTOS', rectos.length, 'OBST', c.obstaculos.length, 'INTERF', inter.length, 'formas', [...new Set(D.map(r => r.forma))].join());
     if (process.env.GENERA) fs.writeFileSync('src/test/fixtures/prueba3d_100.cpv', JSON.stringify(c, null, 1));

@@ -59,7 +59,10 @@ const radio = (t: Tramo3d) => (t.forma === 'circ' ? t.d / 2 : Math.max(t.a, t.h)
 /** Pares de tramos no conectados cuya distancia libre entre superficies (con aislamiento) es menor que `holgura` mm. Negativa = se atraviesan. */
 export function colisiones3d(D: DuctRow[], lay: Map<string, Tramo3d>, holgura = 0): Colision[] {
   const ts = [...lay.values()], cod = new Map(D.map(r => [r.uid, r])), out: Colision[] = [];
-  const unidos = (a: string, b: string) => { const ra = cod.get(a), rb = cod.get(b); if (!ra || !rb) return false; const ea = enlace(ra), eb = enlace(rb); return ea === b || eb === a || (ea && ea === eb); };
+  // dos tramos separados solo por un componente (compuerta, junta…) o por un tramo muy corto (≤ 1 m, codo/desvío) son el mismo ducto: no se comparan entre sí
+  const ady = new Map<string, string[]>(); for (const r of D) { const e = enlace(r); if (e) { ady.set(r.uid, [...(ady.get(r.uid) ?? []), e]); ady.set(e, [...(ady.get(e) ?? []), r.uid]); } }
+  const viaComp = (a: string, b: string) => (ady.get(a) ?? []).some(x => (cod.get(x)?.comp || (cod.get(x)?.longitud ?? 1e9) <= 1000) && (ady.get(x) ?? []).includes(b));
+  const unidos = (a: string, b: string) => { const ra = cod.get(a), rb = cod.get(b); if (!ra || !rb) return false; const ea = enlace(ra), eb = enlace(rb); return ea === b || eb === a || (!!ea && ea === eb) || viaComp(a, b); };
   for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
     const A = ts[i], B = ts[j]; if (unidos(A.uid, B.uid)) continue;
     const m = holgura + radio(A) + radio(B); let fuera = false;

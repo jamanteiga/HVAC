@@ -5,6 +5,8 @@ import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
 import { sigueAncla } from '../engine/dibujoObst3d';
+import { BarraRed3d } from './BarraRed3d';
+import { bloqueActual } from '../io/redDuctos3d';
 import { planLongComp, integridad3d, vecinosLongComp } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
 import { VentanaInterferencias } from './Interferencias3d';
@@ -343,7 +345,7 @@ export function Editor3d() {
   };
   const r0 = cola.length ? D.find(x => x.uid === cola[0]) : undefined;
   if (cola.length && !r0) queueMicrotask(() => setCola(c => c.slice(1)));
-  const nuevaPrincipal = () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(r => r.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(r => !antes.has(r.uid)); if (n) { setSelected(C, n.uid); setCola(c => [...c, n.uid]); } };
+  const nuevaPrincipal = () => { const antes = new Set((useStore.getState().project[C] ?? VACIO).map(r => r.uid)); useStore.getState().add(C, null); const n = (useStore.getState().project[C] ?? VACIO).find(r => !antes.has(r.uid)); if (n) { if (!n.bloque && bloqueActual()) useStore.getState().update(C, n.uid, { bloque: bloqueActual() }); setSelected(C, n.uid); setCola(c => [...c, n.uid]); } };
   const repetir = (b: DuctRow) => { opsSil.continuacion(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: lay.get(b.uid)?.dir ?? b.dir, dirV: lay.get(b.uid)?.libre ? lay.get(b.uid)!.v : null, longitud: b.longitud, fDiam: b.fDiam, fAncho: b.fAncho, fAlto: b.fAlto, espesor3d: b.espesor3d, aire: b.aire, aireInv: b.aireInv }); };
   const onDibujo = (i: { uid: string | null; dir: Dir3; long: number; v?: [number, number, number] | null }) => { const b = D.find(r => r.uid === i.uid); if (!b) return; opsSil.ramal(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: i.dir, dirV: i.v ?? null, longitud: i.long }); };
   // Avisos breves sobre el área gráfica, partir / unir / recortar / arrastrar
@@ -730,6 +732,7 @@ export function Editor3d() {
       {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
       {cr('bif', `Bifurcación (${ke('bif')})`, 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
       {cr('trif', `Trifurcación (${ke('trif')})`, 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
+      <BarraRed3d avisar={avisar} />
       {tb('principal', `Línea principal (${ke('principal')})`, 'Nueva línea principal', nuevaPrincipal)}
       <span style={{ width: 8 }} />
       {cr('rep', `Repetir tramo (${ke('repetir')})`, 'Otro tramo igual a continuación, con mismo sentido, longitud, medidas y aire', b => repetir(b))}

@@ -1,3 +1,4 @@
+import { bloqueActual } from '../io/redDuctos3d';
 import { useStore } from '../store';
 import { planMoverPieza, type PiezaSel, type RefPieza } from '../engine/moverPieza3d';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
@@ -19,7 +20,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   const filas = () => (useStore.getState().project[C] ?? VACIO);
   const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
     const st = useStore.getState(), antes = new Set(filas().map(r => r.uid)); st.add(C, at);
-    const nueva = filas().find(r => !antes.has(r.uid)); if (nueva) { useStore.getState().update(C, nueva.uid, patch); useStore.getState().setSelected(C, nueva.uid); onNueva(nueva.uid); }
+    const nueva = filas().find(r => !antes.has(r.uid)); if (nueva) { useStore.getState().update(C, nueva.uid, C === 'ducts3d' && !patch.bloque && bloqueActual() ? { bloque: bloqueActual(), ...patch } : patch); useStore.getState().setSelected(C, nueva.uid); onNueva(nueva.uid); }
   };
   const heredar = (b?: DuctRow) => (b ? { bloque: b.bloque, sistema: b.sistema, equipo: b.equipo, forma: b.forma, tipo: b.tipo, aire: b.aire, espesor3d: b.espesor3d } : {});
   // Una continuación es la misma línea en otra zona: además hereda velocidad teórica, ØDh del diagrama, plenum, elemento y marcas.

@@ -16,6 +16,7 @@ import { SECCIONES } from './seccionesM6';
 import { avisosElemento } from '../engine/cumplimiento';
 import { DataGrid, calcCol, numCol, COLORS, parseNum, fmt, paint } from './DataGrid';
 import { Ventana3d } from './Ventana3d';
+import { BarraRed3d } from './BarraRed3d';
 import { crearOps } from './opsDuctos';
 import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
@@ -232,6 +233,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
       <Card ref={arbolRef as any} className="hvac-arbol" onScroll={scrollArbol} style={{ width: anchoArbol, flex: `0 0 ${anchoArbol}px`, overflowX: 'auto', overflowY: 'scroll', padding: 8, maxHeight: '100%' }}>
         <Subtitle2>Árbol de conductos</Subtitle2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '6px 0' }}>
+          {modo3d && <BarraRed3d />}
           <Button size="small" appearance="primary" onClick={() => principal()}>+ Principal</Button>
           <Button size="small" disabled={!sel} onClick={() => ramal()} title="Ramal de la línea seleccionada">+ Ramal</Button>
           <Button size="small" disabled={!sel} onClick={() => continuacion()} title="Continuación de la línea seleccionada (mismo nivel)">+ Contin.</Button>

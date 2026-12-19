@@ -868,4 +868,10 @@ export const VISOR: [string, string, string, string, string][] = [
   ['Acompaña al elemento', 'Acompaña o elemento', 'Follows the element', 'Acompanha o elemento', '요소를 따라감'],
   ['Crear zona', 'Crear zona', 'Create zone', 'Criar zona', '구역 생성'],
   ['Zona alrededor del elemento seleccionado', 'Zona arredor do elemento seleccionado', 'Zone around the selected element', 'Zona em redor do elemento selecionado', '선택한 요소 주변 구역'],
+  ["Nuevo", "Novo", "New", "Novo", "새로 만들기"],
+  ["Crea desde cero una nueva red de ductos 3D", "Crea desde cero unha nova rede de condutos 3D", "Creates a new 3D duct network from scratch", "Cria do zero uma nova rede de condutas 3D", "새 3D 덕트 네트워크를 처음부터 만듭니다"],
+  ["Cierra el árbol actual (pregunta si quieres guardarlo)", "Pecha a árbore actual (pregunta se queres gardala)", "Closes the current tree (asks whether to save it)", "Fecha a árvore atual (pergunta se quer guardá-la)", "현재 트리를 닫습니다 (저장 여부를 묻습니다)"],
+  ["¿Continuar SIN guardar? Se perderá la red abierta.", "¿Continuar SEN gardar? Perderase a rede aberta.", "Continue WITHOUT saving? The open network will be lost.", "Continuar SEM guardar? A rede aberta será perdida.", "저장하지 않고 계속하시겠습니까? 열린 네트워크가 사라집니다."],
+  ["Bloque de la nueva red (para el nombre del archivo)", "Bloque da nova rede (para o nome do arquivo)", "Block of the new network (for the file name)", "Bloco da nova rede (para o nome do ficheiro)", "새 네트워크의 블록 (파일 이름용)"],
+  ["Red cerrada", "Rede pechada", "Network closed", "Rede fechada", "네트워크를 닫았습니다"],
 ];
