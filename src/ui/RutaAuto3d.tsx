@@ -90,6 +90,18 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar
   useEffect(() => () => rutas?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const dibuja = (_al: Alternativa | undefined) => { /* el dibujo de todas las rutas lo hace el efecto de «rutas» */ };
   const seccionOk = (s: Sec, nombre: string): string | null => { const m = medSec(s); if (!(m.a > 0) || !(m.h > 0)) return `${nombre}: medidas no válidas`; if (s.forma === 'rect' && Math.max(m.a, m.h) / Math.min(m.a, m.h) > 3.5 + 1e-9) return `${nombre}: rectangular con ancho ≤ 3,5 × alto`; return null; };
+  const [recalc, setRecalc] = useState(0);
+  useEffect(() => { if (recalc > 0) calcula(); }, [recalc]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Longitud de arco, a lo largo de la ruta, del punto de ella más cercano a p */
+  const arco = (pts: V3[], p: V3) => { let acc = 0, best = { d: Infinity, s: 0 }; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], L = Math.sqrt(L2), f = L2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / L2)), q = [a[0] + d[0] * f, a[1] + d[1] * f, a[2] + d[2] * f], dist = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (dist < best.d) best = { d: dist, s: acc + L * f }; acc += L; } return best.s; };
+  /** Fuerza que el trazado pase por un vértice de la ruta elegida y recalcula las alternativas */
+  const pasarPor = (al: Alternativa, k: number) => {
+    const pts = puntosDe(al), P = pts[k]; if (!P) return; const sP = arco(pts, P);
+    if (vias.some(v => { const q = v3(v.p); return ok3(q) && Math.hypot(q[0] - P[0], q[1] - P[1], q[2] - P[2]) < 1; })) { avisar('Ya hay un punto intermedio ahí'); return; }
+    const nuevo: ViaUi = { p: P.map(fq), sec: false, dir: 1, s: { ...s0 }, exc: '' };
+    setVias(l => { const pos = l.map(v => arco(pts, v3(v.p))); let i = pos.findIndex(x => x > sP); if (i < 0) i = l.length; return [...l.slice(0, i), nuevo, ...l.slice(i)]; });
+    setRecalc(n => n + 1); avisar(`Recalculando para que pase por el vértice ${k + 1}`);
+  };
   const calcula = () => {
     const O = v3(o), Dt = v3(dst), V = vias.map(v => v3(v.p)), ae = ais ? Math.max(0, n0(aisMm) || 0) : 0;
     if (![O, Dt, ...V].every(ok3)) { avisar('Revisa las coordenadas'); return; }
@@ -173,6 +185,7 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar
         <div style={{ color: '#475569' }}>{t('Vértices de la ruta (se pueden mover, añadir o quitar; cualquier ángulo)')}</div>
         {puntosDe(al).map((pt, k, arr) => { const fijo = k === 0 && !!desde, setP = (j: number, val: string) => { const base = puntosDe(al).map(q => [...q] as V3); base[k][j] = n0(val.replace(',', '.')); aplica(al, base); };
           return <div key={k} style={fila}><b style={{ width: 16 }}>{k + 1}</b>{[0, 1, 2].map(j => <input key={`${k}-${j}-${fq(pt[j])}`} data-testid={`ruta-vx-${k}-${j}`} style={{ ...inp, width: 66 }} disabled={fijo} defaultValue={fq(pt[j])} onKeyDown={e => e.stopPropagation()} onBlur={e => { if (Number.isFinite(n0(e.target.value))) setP(j, e.target.value); else e.target.value = fq(pt[j]); }} />)}
+            <Button size="small" data-testid={`ruta-pasar-${k}`} title={t('Recalcular las alternativas obligando a pasar por este vértice')} disabled={k === 0 || k === arr.length - 1} onClick={() => pasarPor(al, k)}>{t('Pasar por aquí')}</Button>
             <Button size="small" title={t('Añadir un vértice a medio camino hacia el siguiente')} disabled={k + 1 >= arr.length} onClick={() => { const base = puntosDe(al).map(q => [...q] as V3), a = base[k], b = base[k + 1]; base.splice(k + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as V3); aplica(al, base); }}>＋</Button>
             <Button size="small" title={t('Quitar el vértice')} disabled={k === 0 || k === arr.length - 1} onClick={() => { const base = puntosDe(al).map(q => [...q] as V3); base.splice(k, 1); aplica(al, base); }}>✕</Button></div>; })}
         {ed[al.clave] && <div style={fila}><Button size="small" data-testid="ruta-vx-reset" onClick={() => { setEd(m => { const { [al.clave]: _x, ...r } = m; return r; }); setMk(m => { const { [al.clave]: _x, ...r } = m; return r; }); }}>{t('Restablecer la ruta propuesta')}</Button></div>}

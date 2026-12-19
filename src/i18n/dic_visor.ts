@@ -892,4 +892,6 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Bifurcación Y", "Bifurcación Y", "Y bifurcation", "Bifurcação Y", "Y 분기"],
   ["pantalón", "pantalón", "breeches", "calças", "바지형"],
   ["continuación + ramal", "continuación + ramal", "continuation + branch", "continuação + ramal", "연속 + 분기"],
+  ['Pasar por aquí', 'Pasar por aquí', 'Route through here', 'Passar por aqui', '여기를 통과'],
+  ['Recalcular las alternativas obligando a pasar por este vértice', 'Recalcular as alternativas obrigando a pasar por este vértice', 'Recalculate the alternatives forcing the route through this vertex', 'Recalcular as alternativas forçando a passagem por este vértice', '이 꼭짓점을 반드시 지나도록 대안을 다시 계산'],
 ];
