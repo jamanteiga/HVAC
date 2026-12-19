@@ -5,7 +5,7 @@ import type { DuctRow, TipoAire } from '../engine/types';
 import type { Tramo3d } from '../engine/ductos3d';
 import { TIPO_OBST, cajaTramo, type Obstaculo3d, type TipoObst, type V3, type Incumple } from '../engine/obstaculos3d';
 import { buscarRutas, legsConMarcas, type Alternativa, type PedidoRuta } from '../engine/autoruta3d';
-import { revisaRuta, reubicaMarcas, type OpcionesRevision } from '../engine/rutaEdicion3d';
+import { revisaRuta, reubicaMarcas, ajustaVertice, type OpcionesRevision } from '../engine/rutaEdicion3d';
 import { layout3d, infoAire } from '../engine/ductos3d';
 import { ESPIRO_DIAMETROS, PEN_E1 } from '../engine/components';
 import type { CompItem } from '../engine/ductos3dComp';
@@ -65,7 +65,7 @@ export interface ReglaAire { hol: number; ais: boolean; aisMm: number }
 export const REGLAS_AIRE_DEF: Record<string, ReglaAire> = { impulsion: { hol: 50, ais: false, aisMm: 30 }, recirculacion: { hol: 50, ais: false, aisMm: 30 }, exhaustacion: { hol: 50, ais: false, aisMm: 30 }, desenfumaje: { hol: 100, ais: false, aisMm: 30 }, natural: { hol: 50, ais: false, aisMm: 30 }, nbq: { hol: 50, ais: false, aisMm: 30 } };
 interface CfgRuta { solo: boolean; secs: Sec[]; marcas: { p: V3; i: number }[]; exc: string[]; ais: number; contra: boolean; rev: OpcionesRevision; pant: number | null; aire: TipoAire; linea: string }
 
-export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar }: { D: DuctRow[]; lay: Map<string, Tramo3d>; obst: Obstaculo3d[]; selUid: string | null; pedir: (cb: (p: V3) => void) => void; rutas?: (g: { puntos: number[][]; color: number; sel: boolean }[] | null, mover?: (k: number, p: [number, number, number]) => void) => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
+export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar }: { D: DuctRow[]; lay: Map<string, Tramo3d>; obst: Obstaculo3d[]; selUid: string | null; pedir: (cb: (p: V3) => void) => void; rutas?: (g: { puntos: number[][]; color: number; sel: boolean }[] | null, mover?: (k: number, p: [number, number, number], vert: boolean, libre: boolean) => void) => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
   const [o, setO] = useState(['0', '0', '0']), [dst, setDst] = useState(['5000', '0', '0']), [vias, setVias] = useState<ViaUi[]>([]);
   const [dO, setDO] = useState(0), [dD, setDD] = useState(0), [s0, setS0] = useState<Sec>({ forma: 'rect', a: '400', h: '300' }), [aire, setAire] = useState<TipoAire>('impulsion'), [linea, setLinea] = useState('');
   const [hol, setHol] = useState('50'), [minT, setMinT] = useState('100'), [mpen, setMpen] = useState('200'), [desde, setDesde] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar
   const crucesDe = (al: Alternativa) => revisiones[al.clave]?.cruces ?? al.cruces;
   const stats = (pts: V3[]) => { let L = 0, codos = 0; for (let i = 0; i + 1 < pts.length; i++) { L += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]); if (i + 2 < pts.length) { const a = [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]], b = [pts[i + 2][0] - pts[i + 1][0], pts[i + 2][1] - pts[i + 1][1], pts[i + 2][2] - pts[i + 1][2]], la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]); if (la > 1e-6 && lb > 1e-6 && (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb) < 1 - 1e-9) codos++; } } return { L, codos }; };
   const PAL = [0x16a34a, 0x2563eb, 0xea580c, 0x9333ea, 0xdc2626];
-  useEffect(() => { if (!rutas) return; rutas(alts.length ? alts.map((al, i) => ({ puntos: puntosDe(al), color: PAL[i % PAL.length], sel: i === sel })) : null, (k, p) => { const al = alts[sel]; if (!al || (k === 0 && desde)) return; const base = puntosDe(al).map(q => [...q] as V3); if (!base[k]) return; base[k] = [...p] as V3; aplica(al, base); }); }, [res, sel, ed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!rutas) return; rutas(alts.length ? alts.map((al, i) => ({ puntos: puntosDe(al), color: PAL[i % PAL.length], sel: i === sel })) : null, (k, p, vert, libre) => { const al = alts[sel]; if (!al || (k === 0 && desde)) return; const base = puntosDe(al).map(q => [...q] as V3); if (!base[k]) return; base[k] = libre ? ([...p] as V3) : ajustaVertice(base, k, p as V3, vert); aplica(al, base); }); }, [res, sel, ed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rutas?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const dibuja = (_al: Alternativa | undefined) => { /* el dibujo de todas las rutas lo hace el efecto de «rutas» */ };
   const seccionOk = (s: Sec, nombre: string): string | null => { const m = medSec(s); if (!(m.a > 0) || !(m.h > 0)) return `${nombre}: medidas no válidas`; if (s.forma === 'rect' && Math.max(m.a, m.h) / Math.min(m.a, m.h) > 3.5 + 1e-9) return `${nombre}: rectangular con ancho ≤ 3,5 × alto`; return null; };
@@ -182,7 +182,7 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, rutas, previa, avisar
       {al.avisos.map((x, k) => <div key={k} style={{ color: '#b45309' }}>⚠ {x}</div>)}
       {(revisiones[al.clave]?.avisos ?? []).map((x, k) => <div key={`r${k}`} data-testid="ruta-aviso" style={{ color: x.tipo === 'choque' ? '#b91c1c' : '#b45309' }}>⚠ {x.texto}</div>)}
       {sel === i && <div data-testid="ruta-vertices" onClick={e => e.stopPropagation()} style={{ marginTop: 6, borderTop: '1px dashed #cbd5e1', paddingTop: 4 }}>
-        <div style={{ color: '#475569' }}>{t('Vértices de la ruta (se pueden mover, añadir o quitar; cualquier ángulo)')}</div><div style={{ color: '#64748b' }}>{t('También se arrastran las esferas en el 3D (Mayús = en vertical)')}</div>
+        <div style={{ color: '#475569' }}>{t('Vértices de la ruta (se pueden mover, añadir o quitar; cualquier ángulo)')}</div><div style={{ color: '#64748b' }}>{t('También se arrastran las esferas en el 3D (Mayús = vertical, Ctrl = ángulo libre)')}</div>
         {puntosDe(al).map((pt, k, arr) => { const fijo = k === 0 && !!desde, setP = (j: number, val: string) => { const base = puntosDe(al).map(q => [...q] as V3); base[k][j] = n0(val.replace(',', '.')); aplica(al, base); };
           return <div key={k} style={fila}><b style={{ width: 16 }}>{k + 1}</b>{[0, 1, 2].map(j => <input key={`${k}-${j}-${fq(pt[j])}`} data-testid={`ruta-vx-${k}-${j}`} style={{ ...inp, width: 66 }} disabled={fijo} defaultValue={fq(pt[j])} onKeyDown={e => e.stopPropagation()} onBlur={e => { if (Number.isFinite(n0(e.target.value))) setP(j, e.target.value); else e.target.value = fq(pt[j]); }} />)}
             <Button size="small" data-testid={`ruta-pasar-${k}`} title={t('Recalcular las alternativas obligando a pasar por este vértice')} disabled={k === 0 || k === arr.length - 1} onClick={() => pasarPor(al, k)}>{t('Pasar por aquí')}</Button>

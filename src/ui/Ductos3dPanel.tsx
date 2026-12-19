@@ -49,7 +49,7 @@ export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
   /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
-  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** varias rutas candidatas a la vez, cada una de un color; la elegida más gruesa y con sus vértices numerados; null las quita */ previaRutas: (g: { puntos: number[][]; color: number; sel: boolean }[] | null, mover?: (k: number, p: [number, number, number]) => void) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** varias rutas candidatas a la vez, cada una de un color; la elegida más gruesa y con sus vértices numerados; null las quita */ previaRutas: (g: { puntos: number[][]; color: number; sel: boolean }[] | null, mover?: (k: number, p: [number, number, number], vert: boolean, libre: boolean) => void) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
@@ -449,7 +449,7 @@ export function Ductos3dPanel(props: Props3d) {
     const fan = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.85, depthTest: false })); fan.renderOrder = 999; fan.visible = false; scene.add(fan);
     const prevL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef, depthTest: false, transparent: true, opacity: 0.9 })); prevL.renderOrder = 998; prevL.visible = false; prevL.frustumCulled = false; scene.add(prevL);
     const rutasG = new THREE.Group(); rutasG.renderOrder = 997; scene.add(rutasG);
-    const rutaMan: THREE.Mesh[] = []; let rutaCb: ((k: number, p: [number, number, number]) => void) | undefined, rutaPts: THREE.Vector3[] = [];
+    const rutaMan: THREE.Mesh[] = []; let rutaCb: ((k: number, p: [number, number, number], vert: boolean, libre: boolean) => void) | undefined, rutaPts: THREE.Vector3[] = [];
     apiObj.previaRutas = (g, mover) => {
       rutaMan.length = 0; rutaCb = mover; rutaPts = [];
       for (const ch of [...rutasG.children]) { rutasG.remove(ch); (ch as THREE.Mesh).geometry?.dispose?.(); const m = (ch as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m && !Array.isArray(m)) { (m as THREE.SpriteMaterial & { map?: THREE.Texture }).map?.dispose?.(); m.dispose(); } }
@@ -606,16 +606,16 @@ export function Ductos3dPanel(props: Props3d) {
     window.addEventListener('keydown', teclas, true);
     // arrastre de los vértices de la ruta elegida (Trazado auto): en horizontal; con Mayús, en vertical
     { let rvx: { i: number; plano: THREE.Plane; vert: boolean; id: number } | null = null;
-      const alt = (v: number) => Math.round(v / 10) * 10;
+      const alt = (v: number) => Math.round(v / 5) * 5;
       renderer.domElement.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !rutaCb || !rutaMan.length || pr.current.geo) return; rayo(e); const h = rc.intersectObjects(rutaMan, false)[0]; if (!h) return;
         const i = h.object.userData.rvx as number, p = rutaPts[i]; if (!p) return; const pl = new THREE.Plane();
         if (e.shiftKey) { const n = new THREE.Vector3(cam.position.x - p.x, cam.position.y - p.y, 0); if (n.lengthSq() < 1e-9) n.set(1, 0, 0); pl.setFromNormalAndCoplanarPoint(n.normalize(), p); } else pl.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), p);
-        rvx = { i, plano: pl, vert: e.shiftKey, id: e.pointerId }; ctl.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* */ } setTip(e.shiftKey ? `Vértice ${i + 1}: moviendo en vertical` : `Vértice ${i + 1}: moviendo en horizontal (Mayús = vertical)`); e.preventDefault(); e.stopImmediatePropagation();
+        rvx = { i, plano: pl, vert: e.shiftKey, id: e.pointerId }; ctl.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* */ } setTip(e.shiftKey ? `Vértice ${i + 1}: en vertical · codos a 15/30/45/60/90° (Ctrl = libre)` : `Vértice ${i + 1}: en horizontal (Mayús = vertical) · codos a 15/30/45/60/90° (Ctrl = libre)`); e.preventDefault(); e.stopImmediatePropagation();
       }, true);
       renderer.domElement.addEventListener('pointermove', e => {
         if (!rvx) return; e.stopImmediatePropagation(); rayo(e); const q = new THREE.Vector3(); if (!rc.ray.intersectPlane(rvx.plano, q)) return; const p = rutaPts[rvx.i]; if (!p) return;
-        rutaCb?.(rvx.i, rvx.vert ? [p.x, p.y, alt(q.z)] : [alt(q.x), alt(q.y), p.z]);
+        rutaCb?.(rvx.i, rvx.vert ? [p.x, p.y, alt(q.z)] : [alt(q.x), alt(q.y), p.z], rvx.vert, e.ctrlKey || e.metaKey);
       }, true);
       const fin = (e: PointerEvent) => { if (!rvx) return; try { renderer.domElement.releasePointerCapture(rvx.id); } catch { /* */ } rvx = null; ctl.enabled = true; setTip(null); down = null; e.stopImmediatePropagation(); };
       renderer.domElement.addEventListener('pointerup', fin, true); renderer.domElement.addEventListener('pointercancel', fin, true); }

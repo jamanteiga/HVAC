@@ -894,5 +894,5 @@ export const VISOR: [string, string, string, string, string][] = [
   ["continuación + ramal", "continuación + ramal", "continuation + branch", "continuação + ramal", "연속 + 분기"],
   ['Pasar por aquí', 'Pasar por aquí', 'Route through here', 'Passar por aqui', '여기를 통과'],
   ['Recalcular las alternativas obligando a pasar por este vértice', 'Recalcular as alternativas obrigando a pasar por este vértice', 'Recalculate the alternatives forcing the route through this vertex', 'Recalcular as alternativas forçando a passagem por este vértice', '이 꼭짓점을 반드시 지나도록 대안을 다시 계산'],
-  ['También se arrastran las esferas en el 3D (Mayús = en vertical)', 'Tamén se arrastran as esferas no 3D (Maiús = en vertical)', 'You can also drag the spheres in the 3D view (Shift = vertical)', 'Também se arrastam as esferas no 3D (Shift = na vertical)', '3D에서 구를 끌어도 됩니다 (Shift = 수직)'],
+  ['También se arrastran las esferas en el 3D (Mayús = vertical, Ctrl = ángulo libre)', 'Tamén se arrastran as esferas no 3D (Maiús = vertical, Ctrl = ángulo libre)', 'You can also drag the spheres in the 3D view (Shift = vertical, Ctrl = free angle)', 'Também se arrastam as esferas no 3D (Shift = vertical, Ctrl = ângulo livre)', '3D에서 구를 끌어도 됩니다 (Shift = 수직, Ctrl = 자유 각도)'],
 ];

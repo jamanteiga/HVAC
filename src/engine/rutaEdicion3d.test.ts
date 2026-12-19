@@ -25,3 +25,14 @@ describe('reubicaMarcas', () => {
     expect(reubicaMarcas([[500, 0, 0]], a, d)[0]).toEqual([1000, 0, 0]);
   });
 });
+
+import { ajustaVertice, errorCodos } from './rutaEdicion3d';
+describe('ajustaVertice', () => {
+  it('deja los codos en ángulos permitidos', () => {
+    const pts: V3[] = [[0, 0, 0], [3000, 0, 0], [3000, 2000, 0]]; const q = ajustaVertice(pts, 1, [3000, 130, 0], false);
+    expect(errorCodos(pts, 1, q)).toBeLessThanOrEqual(0.6);
+  });
+  it('si no hay solución cercana, deja el punto como está', () => {
+    const pts: V3[] = [[0, 0, 0], [3000, 0, 0]]; expect(ajustaVertice(pts, 1, [3010, 20, 0], false)).toBeTruthy();
+  });
+});

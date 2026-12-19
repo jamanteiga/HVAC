@@ -65,3 +65,22 @@ export function reubicaMarcas(marcas: V3[], antes: V3[], despues: V3[]): V3[] {
     return best.q;
   });
 }
+
+/** Ángulos de desvío permitidos en un codo (grados) */
+export const ANGULOS_CODO = [0, 15, 30, 45, 60, 90];
+const desvio = (a: V3, b: V3, c: V3): number | null => { const u = sub(b, a), v = sub(c, b), lu = norma(u), lv = norma(v); if (lu < 1 || lv < 1) return null; return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)))) * 180 / Math.PI; };
+const errAng = (d: number) => Math.min(...ANGULOS_CODO.map(a => Math.abs(d - a)));
+/** Error angular máximo (°) en los codos que afecta mover el vértice k a q */
+export function errorCodos(pts: V3[], k: number, q: V3): number {
+  const t = pts.map((x, i) => (i === k ? q : x)); let m = 0;
+  for (const j of [k - 1, k, k + 1]) { if (j < 1 || j > t.length - 2) continue; const d = desvio(t[j - 1], t[j], t[j + 1]); if (d !== null) m = Math.max(m, errAng(d)); }
+  return m;
+}
+/** Ajusta la posición de un vértice arrastrado para que los codos que lo rodean queden en 15/30/45/60/90°: el punto de la malla (10 mm) más cercano al cursor que lo cumpla; en vertical solo varía Z */
+export function ajustaVertice(pts: V3[], k: number, p: V3, vert: boolean, tol = 0.6, radio = 400, malla = 5): V3 {
+  const redondea = (v: number) => Math.round(v / malla) * malla; let mejor: { q: V3; err: number; d: number } | null = null;
+  const prueba = (q: V3) => { const err = errorCodos(pts, k, q), d = norma(sub(q, p)), ok = err <= tol; if (!mejor || (ok ? (mejor.err > tol || d < mejor.d) : mejor.err > tol && (err < mejor.err - 1e-9 || (Math.abs(err - mejor.err) < 1e-9 && d < mejor.d)))) mejor = { q, err, d }; };
+  if (vert) for (let z = redondea(p[2]) - radio; z <= p[2] + radio; z += malla) prueba([p[0], p[1], z]);
+  else for (let x = redondea(p[0]) - radio; x <= p[0] + radio; x += malla) for (let y = redondea(p[1]) - radio; y <= p[1] + radio; y += malla) prueba([x, y, p[2]]);
+  const r = mejor as { q: V3; err: number; d: number } | null; return r && r.err <= tol ? r.q : p;
+}
