@@ -127,10 +127,11 @@ const PERFILES: { clave: Alternativa['clave']; nombre: string; prm: Param }[] = 
 export function buscarRutas(p: PedidoRuta): ResultadoRuta {
   const alt: Alternativa[] = []; let error: string | undefined, nodos: number | undefined;
   for (const pf of PERFILES) {
-    let hol = p.holgura, r = buscaConHolgura(p, hol, { ...pf.prm, minTramo: p.minTramo }); const aviso: string[] = [];
-    if (typeof r === 'string' && p.holgura > 0 && /No hay recorrido/.test(r)) { const r0 = buscaConHolgura(p, 0, { ...pf.prm, minTramo: p.minTramo }); if (typeof r0 !== 'string') { r = r0; hol = 0; aviso.push(`No hay paso con ${p.holgura} mm de holgura: se ha trazado sin holgura y algunos tramos incumplirán`); } }
+    const mt = Math.max(p.minTramo, Math.ceil(0.6 * Math.max(p.a, p.h) + 30)); // entre dos codos el tramo debe alojar ambas curvas (radio reducido ≥ 0,3·sección)
+    let hol = p.holgura, r = buscaConHolgura(p, hol, { ...pf.prm, minTramo: mt }); const aviso: string[] = [];
+    if (typeof r === 'string' && p.holgura > 0 && /No hay recorrido/.test(r)) { const r0 = buscaConHolgura(p, 0, { ...pf.prm, minTramo: mt }); if (typeof r0 !== 'string') { r = r0; hol = 0; aviso.push(`No hay paso con ${p.holgura} mm de holgura: se ha trazado sin holgura y algunos tramos incumplirán`); } }
     if (typeof r === 'string') { error ??= r; continue; } nodos = r.nodos;
-    const legs = aLegs(r.puntos), cortos = legs.filter(l => l.len < p.minTramo - EPS); if (cortos.length) aviso.push(`${cortos.length} tramo(s) de menos de ${p.minTramo} mm (${cortos.map(c => Math.round(c.len)).join(', ')} mm): ajusta origen, destino o puntos intermedios`);
+    const legs = aLegs(r.puntos), cortos = legs.filter(l => l.len < mt - EPS); if (cortos.length) aviso.push(`${cortos.length} tramo(s) de menos de ${mt} mm (${cortos.map(c => Math.round(c.len)).join(', ')} mm): ajusta origen, destino o puntos intermedios`);
     const key = legs.map(l => `${l.v.join(',')}:${Math.round(l.len)}`).join('|'); if (alt.some(a => a.legs.map(l => `${l.v.join(',')}:${Math.round(l.len)}`).join('|') === key)) continue;
     alt.push({ clave: pf.clave, nombre: pf.nombre, puntos: r.puntos, legs, codos: Math.max(0, legs.length - 1), longitud: Math.round(legs.reduce((s, l) => s + l.len, 0)), cruces: crucesDe(r.puntos, p), holguraUsada: hol, avisos: aviso });
   }

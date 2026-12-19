@@ -246,7 +246,7 @@ export function Ductos3dPanel(props: Props3d) {
           grupo.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1565c0 })));
           const inp = document.createElement('input'); inp.value = String(Math.round(t.long)); inp.title = 'Longitud (mm). Edítala aquí y pulsa Intro'; inp.dataset.testid = `cota-${t.uid}`; inp.setAttribute('data-testid', `cota-${t.uid}`);
           Object.assign(inp.style, { position: 'absolute', left: '0', top: '0', width: '58px', fontSize: '11px', padding: '0 2px', textAlign: 'center', border: '1px solid #1565c0', borderRadius: '3px', background: '#fff', color: '#000', pointerEvents: 'auto' });
-          const conf = () => { const n = Number(inp.value.replace(',', '.')); if (Number.isFinite(n) && n > 0 && Math.round(n) !== Math.round(t.long)) pr.current.onLong?.(t.uid, n); else inp.value = String(Math.round(t.long)); };
+          const conf = () => { const n = Number(inp.value.replace(',', '.')); if (Number.isFinite(n) && n > 0 && Math.round(n) !== Math.round(t.long)) { pr.current.onLong?.(t.uid, n); window.setTimeout(() => { if (inp.isConnected) inp.value = String(Math.round(t.long)); }, 50); } else inp.value = String(Math.round(t.long)); };
           inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') inp.blur(); else if (ev.key === 'Escape') { inp.value = String(Math.round(t.long)); inp.blur(); } }); inp.addEventListener('blur', conf); inp.addEventListener('pointerdown', ev => ev.stopPropagation());
           ov.current?.appendChild(inp); cotasEls.push({ el: inp, pos: c0.clone().add(c1).multiplyScalar(0.5) });
         }
