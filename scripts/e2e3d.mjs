@@ -1,4 +1,5 @@
 // Prueba de extremo a extremo del visor 3D (Playwright). Uso: npm run build && npm run e2e:3d
+// Requiere Playwright instalado en local (npm i --no-save playwright); no está en package.json para no desincronizar package-lock.json (npm ci en GitHub Actions).
 // Comprueba lo que NO debe romperse: spooleado (ventana de resultado), cambio de longitud de un componente (ventana «qué tramo cede») y giro sobre un punto.
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
