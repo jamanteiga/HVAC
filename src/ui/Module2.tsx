@@ -22,7 +22,7 @@ import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
 import { CalculoFlotante, type DatosFila } from './Calculo3dPanel';
 import { abrirVisor3dPestana } from './sync3d';
-import { layout3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire, raizDe } from '../engine/ductos3d';
+import { layout3d, type Tramo3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire, raizDe } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
@@ -79,6 +79,8 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
   const cat = useMemo(() => catalogoTerminales(p.grilles), [p.grilles]);
   const rows = useMemo(() => D.map(r => { const ct = cuelloDe(r, cat); return { ...r, _c: calcDuct(r, d), _n: niveles.get(r.uid) ?? 1, _t: ct ? { nombre: ct.op.nombre, con: concordancia(r, ct.cuello, !!ct.op.comercial) } : null }; }), [D, d, niveles, cat]);
   const hijosRef = useRef<Set<string>>(new Set());
+  const layRef = useRef<Map<string, Tramo3d>>(new Map()); // posición y orientación de cada tramo (se lee en las columnas ocultas por defecto)
+  layRef.current = useMemo(() => (modo3d ? layout3d(D) : new Map<string, Tramo3d>()), [modo3d, D]);
   const cols: ColDef[] = useMemo(() => ([
     { field: 'id', headerName: 'ID', width: 48, minWidth: 40, pinned: 'left', editable: false },
     { field: 'bloque', headerName: 'Bloque', width: 68, minWidth: 45, editable: true },
@@ -94,6 +96,9 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
       { headerName: 'Pieza de entrada', width: 150, editable: false, valueGetter: (x: any) => x.data?.elemento ?? '', headerTooltip: 'Codo, derivación, reducción… con que nace el tramo' },
       { headerName: 'Componente en línea', width: 170, editable: false, valueGetter: (x: any) => x.data?.comp?.nombre ?? '' },
       { headerName: 'Bridas (ini / fin)', width: 120, editable: false, valueGetter: (x: any) => [x.data?.bridaIni, x.data?.bridaFin].filter(Boolean).join(' / ') },
+      ...([['X', 0], ['Y', 1], ['Z', 2]] as [string, number][]).map(([n, k]) => ({ colId: `ins${n}`, headerName: `Inserción ${n} (mm)`, width: 96, hide: true, editable: false, type: 'numericColumn', valueGetter: (x: any) => { const t = layRef.current.get(x.data?.uid); return t ? Math.round(t.p0[k] * 10) / 10 : null; }, headerTooltip: 'Punto de inserción (inicio del tramo o componente) en el modelo: proa +X, babor +Y, arriba +Z' } as ColDef)),
+      { colId: 'orient', headerName: 'Orientación (vector)', width: 150, hide: true, editable: false, valueGetter: (x: any) => { const t = layRef.current.get(x.data?.uid); return t ? `(${t.v.map((q: number) => Math.round(q * 1000) / 1000).join('; ')})` : ''; }, headerTooltip: 'Vector unitario del eje del tramo o componente (hacia dónde apunta)' },
+      { colId: 'ejeSec', headerName: 'Orientación de la sección', width: 150, hide: true, editable: false, valueGetter: (x: any) => { const t = layRef.current.get(x.data?.uid); return t?.ex && t.forma !== 'circ' ? `(${t.ex.map((q: number) => Math.round(q * 1000) / 1000).join('; ')})` : ''; }, headerTooltip: 'Dirección del ancho de la sección (solo rectangulares)' },
       { headerName: 'Puntos', width: 75, editable: false, type: 'numericColumn', valueGetter: (x: any) => x.data?.puntos?.length ?? 0, headerTooltip: 'Penetraciones, tapas de acceso y sondas' },
     ] as ColDef[] : []),
     numCol('dhDiagrama', 'ØDh diagrama (mm)', { d: 1, width: 110, editable: (x: any) => dhDeLinea(x.data?.linea) == null, headerTooltip: 'Automático: cifras iniciales del Nº de línea (400ACON5564 → 400). Solo se edita a mano si el Nº de línea no empieza por cifras' }),
