@@ -229,6 +229,7 @@ export function Editor3d() {
     }, 700);
   }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
+  const [cede, setCede] = useState<{ uid: string; mm: number } | null>(null);
   const [confSp, setConfSp] = useState(false), [resSp, setResSp0] = useState<{ ok: boolean; txt: string } | null>(null), [popSp, setPopSp] = useState<{ ok: boolean; txt: string } | null>(null);
   /** Resultado del spooleado: queda en la ventana Spools y además sale en una ventana emergente (éxito o fallo). */
   const setResSp = (v: { ok: boolean; txt: string } | null) => { setResSp0(v); if (v) setPopSp(v); };
@@ -512,10 +513,12 @@ export function Editor3d() {
   const pzA = piezas3d([...lay.values()]);
   /** Cota editada: no se admite una longitud con la que un codo ya no cabe (sin codo el ducto queda abierto y descolocado) */
   /** Cambia la longitud de un componente (damper, junta, reducción…) y readapta el resto del ducto: los tramos rectos contiguos (anterior y siguiente) ceden o recuperan esa longitud a partes iguales para que la línea no se alargue ni se acorte. Devuelve true si lo ha resuelto (aplicado o rechazado). */
-  const longComp = (r: DuctRow, mm: number): boolean => {
+  const longComp = (r: DuctRow, mm: number, modo?: string): boolean => {
     const t = lay.get(r.uid); if (!t || !Number.isFinite(mm)) return false; const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return true;
     const rectoCon = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
-    const vec = [rectoCon(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), rectoCon(D.find(x => x.continuaDe === r.uid))].filter((x): x is DuctRow => !!x);
+    const vec0 = [rectoCon(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), rectoCon(D.find(x => x.continuaDe === r.uid))].filter((x): x is DuctRow => !!x);
+    if (vec0.length === 2 && !modo) { setCede({ uid: r.uid, mm }); return true; } // dos vecinos: se pregunta cuál cede
+    const vec = modo && modo !== 'mitad' ? vec0.filter(x => x.uid === modo) : vec0;
     if (!vec.length) { update(C, r.uid, { longitud: mm }); avisar(`Longitud del componente cambiada; no hay tramo recto contiguo que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm`); return true; }
     const minDe = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100), len = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, cap = (x: DuctRow) => Math.max(0, Math.floor(len(x) - minDe(x)));
     const nuevo: Record<string, number> = { [r.uid]: mm };
@@ -1169,6 +1172,24 @@ export function Editor3d() {
     {win.avisos && <Flotante id="ed3-avisos" titulo={`Avisos (${avisos.length})`} x={window.innerWidth - 420} y={130} ancho={380} onClose={() => setWin(w => ({ ...w, avisos: false }))}>
       {avisos.length ? avisos.map((a, i) => <div key={i} data-testid="ed3-aviso" onClick={() => clic(a.uid)} style={{ fontSize: 12, cursor: 'pointer', margin: '3px 0', color: '#d32f2f' }}>{D.find(r => r.uid === a.uid)?.codigo}: {a.texto}</div>) : <Text size={200}>Sin avisos</Text>}
     </Flotante>}
+    {cede && (() => {
+      const r = D.find(x => x.uid === cede.uid), t = r && lay.get(r.uid); if (!r || !t) return null;
+      const old = r.longitud ?? t.long, dl = Math.round(cede.mm - old), L = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, mn = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100);
+      const rc = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
+      const ant = rc(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), sig = rc(D.find(x => x.continuaDe === r.uid)); if (!ant || !sig) return null;
+      const ops: { id: string; txt: string; ok: boolean }[] = [
+        { id: ant.uid, txt: `Cede el anterior (${ant.codigo ?? ''}): ${Math.round(L(ant))} → ${Math.round(L(ant) - dl)} mm`, ok: L(ant) - dl >= mn(ant) },
+        { id: sig.uid, txt: `Cede el siguiente (${sig.codigo ?? ''}): ${Math.round(L(sig))} → ${Math.round(L(sig) - dl)} mm`, ok: L(sig) - dl >= mn(sig) },
+        { id: 'mitad', txt: `A partes iguales (${ant.codigo ?? ''} y ${sig.codigo ?? ''}): ${Math.round(L(ant) - dl / 2)} y ${Math.round(L(sig) - dl / 2)} mm`, ok: L(ant) - dl / 2 >= mn(ant) && L(sig) - dl / 2 >= mn(sig) }];
+      const cierra = () => { setCede(null); setCotaV(v => v + 1); };
+      return <div data-testid="cede-pop" role="dialog" style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: '#fff', borderRadius: 8, padding: 16, width: 460, boxShadow: '0 8px 30px rgba(0,0,0,.3)' }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>¿Qué tramo cede? Componente {old} → {Math.round(cede.mm)} mm</div>
+          <div style={{ fontSize: 12.5, color: '#555', marginBottom: 8 }}>{dl > 0 ? 'El componente se alarga: el tramo elegido se acorta' : 'El componente se acorta: el tramo elegido se alarga'} para que la línea mantenga su longitud.</div>
+          {ops.map(o => <div key={o.id} style={{ marginTop: 6 }}><Button size="small" data-testid={`cede-${o.id === 'mitad' ? 'mitad' : o.id === ant.uid ? 'ant' : 'sig'}`} disabled={!o.ok} style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { const m = cede; setCede(null); longComp(r, m.mm, o.id); }}>{o.txt}{o.ok ? '' : ' (no cabe)'}</Button></div>)}
+          <div style={{ marginTop: 10, textAlign: 'right' }}><Button size="small" data-testid="cede-cancel" onClick={cierra}>Cancelar</Button></div>
+        </div></div>;
+    })()}
     {popSp && <div data-testid="spl-pop" role="dialog" onClick={() => setPopSp(null)} style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div onClick={e => e.stopPropagation()} style={{ background: '#fff', color: '#111', borderRadius: 8, padding: '16px 20px', maxWidth: 440, boxShadow: '0 8px 30px rgba(0,0,0,.4)', borderTop: `6px solid ${popSp.ok ? '#16a34a' : '#dc2626'}` }}><div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{popSp.ok ? '✔ Spooleado realizado' : '✖ Spooleado no realizado'}</div><div style={{ fontSize: 13.5, marginBottom: 14 }}>{popSp.txt}</div><div style={{ textAlign: 'right' }}><Button appearance="primary" data-testid="spl-pop-ok" autoFocus onClick={() => setPopSp(null)}>Aceptar</Button></div></div></div>}
     {menu && filaMenu && (() => {
       const item = (t: string, f: () => void, extra?: React.CSSProperties) => <div key={t} data-testid={`m3-${t}`} onClick={() => { setMenu(null); f(); }} style={{ padding: '6px 14px', cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', ...extra }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(128,128,128,.2)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{t}</div>;

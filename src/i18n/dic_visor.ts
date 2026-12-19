@@ -845,4 +845,9 @@ export const VISOR: [string, string, string, string, string][] = [
   ['Girar', 'Xirar', 'Rotate', 'Rodar', '회전'],
   ['Gira el ducto (y lo que cuelga de él) alrededor del centro de un extremo o de una cara, de un vértice o de un cuadrante de arista circular (Shift+R)', 'Xira o ducto (e o que colga del) arredor do centro dun extremo ou dunha cara, dun vértice ou dun cuadrante de aresta circular (Shift+R)', 'Rotates the duct (and what hangs from it) about the centre of an end or face, a vertex or a quadrant of a circular edge (Shift+R)', 'Roda o duto (e o que dele depende) em torno do centro de uma extremidade ou face, de um vértice ou de um quadrante de aresta circular (Shift+R)', '덕트(및 연결된 요소)를 끝단/면 중심, 꼭짓점 또는 원형 모서리 사분점 기준으로 회전 (Shift+R)'],
   ['Girar ducto sobre un punto', 'Xirar ducto sobre un punto', 'Rotate duct about a point', 'Rodar duto sobre um ponto', '덕트를 점 기준으로 회전'],
+  ['El componente se alarga: el tramo elegido se acorta', 'O compoñente alóngase: o tramo elixido acórtase', 'The component gets longer: the chosen section is shortened', 'O componente alonga-se: o troço escolhido encurta', '구성품이 길어집니다: 선택한 구간이 짧아집니다'],
+  ['El componente se acorta: el tramo elegido se alarga', 'O compoñente acórtase: o tramo elixido alóngase', 'The component gets shorter: the chosen section is lengthened', 'O componente encurta: o troço escolhido alonga-se', '구성품이 짧아집니다: 선택한 구간이 길어집니다'],
+  ['para que la línea mantenga su longitud.', 'para que a liña manteña a súa lonxitude.', 'so the line keeps its length.', 'para que a linha mantenha o seu comprimento.', '라인 길이가 유지되도록 합니다.'],
+  ['¿Qué tramo cede?', 'Que tramo cede?', 'Which section yields?', 'Que troço cede?', '어느 구간이 조정됩니까?'],
+  [' (no cabe)', ' (non cabe)', ' (does not fit)', ' (não cabe)', ' (들어가지 않음)'],
 ];
