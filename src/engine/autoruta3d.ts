@@ -5,6 +5,7 @@ export interface BloqueExtra { id: string; nombre: string; caja: Caja }
 export interface PedidoRuta {
   origen: V3; /** sentido en que sale el ducto (null = libre) */ dirOrigen?: V3 | null; destino: V3; /** sentido con el que llega (null = libre) */ dirDestino?: V3 | null; via: V3[];
   /** sección: ancho y alto (circular: ambos = Ø) */ a: number; h: number; /** holgura mínima a todo obstáculo (mm) */ holgura: number; /** tramo mínimo (mm) */ minTramo: number; /** recto antes y después de atravesar un obstáculo (mm, medido desde su cara) */ margenPen: number;
+  /** puntos intermedios con tramo recto forzado (cambio de sección): sentido de paso y recto mínimo antes/después (mm); null = punto de paso normal */ viaRecto?: ({ v: V3; antes: number; despues: number } | null)[];
   obst: Obstaculo3d[]; /** otros ductos existentes u objetos ya como cajas (no atravesables) */ extra?: BloqueExtra[]; maxNodos?: number;
 }
 export interface Cruce { obst: string; nombre: string; eje: 0 | 1 | 2; entra: V3; sale: V3 }
@@ -36,7 +37,7 @@ function construir(p: PedidoRuta, hol: number): { m: Malla; bloques: Bloq[] } | 
   for (const e of p.extra ?? []) caja(e.id, e.nombre, e.caja, false);
   const xs: number[][] = [[], [], []]; const add = (e: number, x: number) => xs[e].push(Math.round(x * 100) / 100);
   for (const b of bloques) for (let e = 0; e < 3; e++) { add(e, b.caja.lo[e]); add(e, b.caja.hi[e]); }
-  const pts = [p.origen, p.destino, ...p.via]; for (const q of pts) for (let e = 0; e < 3; e++) add(e, q[e]);
+  const pts = [p.origen, p.destino, ...p.via]; p.via.forEach((v, k) => { const vr = p.viaRecto?.[k]; if (vr) pts.push([v[0] - vr.v[0] * vr.antes, v[1] - vr.v[1] * vr.antes, v[2] - vr.v[2] * vr.antes], [v[0] + vr.v[0] * vr.despues, v[1] + vr.v[1] * vr.despues, v[2] + vr.v[2] * vr.despues]); }); for (const q of pts) for (let e = 0; e < 3; e++) add(e, q[e]);
   for (let e = 0; e < 3; e++) { const mn = Math.min(...xs[e]), mx = Math.max(...xs[e]); add(e, mn - 1500); add(e, mx + 1500); xs[e] = [...new Set(xs[e])].sort((q, w) => q - w); }
   const nx = xs[0].length, ny = xs[1].length, nz = xs[2].length, nn = nx * ny * nz; if (nn > (p.maxNodos ?? 1_400_000)) return `Demasiados obstáculos para esta zona (${nn.toLocaleString('es')} nodos): reduce la zona o agrupa obstáculos`;
   const m: Malla = { xs, nx, ny, nz, bloqueo: [new Uint8Array(nn), new Uint8Array(nn), new Uint8Array(nn)], zona: new Int8Array(nn), nb: bloques.length };
@@ -87,11 +88,20 @@ function unePuntos(pts: V3[]): V3[] { // quita puntos intermedios colineales y d
 
 function buscaConHolgura(p: PedidoRuta, hol: number, prm: Param): { puntos: V3[]; nodos: number } | string {
   const c = construir(p, hol); if (typeof c === 'string') return c; const { m, bloques } = c, nn = m.nx * m.ny * m.nz, tablas = { gs: new Float32Array(nn * 6), par: new Int32Array(nn * 6), cerr: new Uint8Array(nn * 6) };
-  const pts = [p.origen, ...p.via, p.destino], todos: V3[] = [pts[0]]; let dIni = p.dirOrigen ? dirIdx(p.dirOrigen) : -1;
-  for (let q = 0; q < pts.length - 1; q++) {
-    const ult = q === pts.length - 2, g = pts[q + 1]; let dFin = ult && p.dirDestino ? dirIdx(p.dirDestino) : -1, ejes: number[] = [];
-    if (!ult) { const ni = [0, 1, 2].map(e => idxEn(m.xs[e], g[e])), z = m.zona[nodo(m, ni[0], ni[1], ni[2])]; if (z) ejes = [z - 1]; } // punto intermedio dentro de un obstáculo atravesable: pasa recto por su eje fino
-    const r = buscar(m, pts[q], g, dIni, dFin, ejes, prm, tablas); if (!r) return `No hay recorrido ${q === 0 ? 'desde el origen' : `desde el punto intermedio ${q}`} ${ult ? 'hasta el destino' : `hasta el punto intermedio ${q + 1}`} con ${hol} mm de holgura`;
+  // lista de puntos a visitar: un punto con recto forzado se expande en antes · punto · después (mismo sentido de paso)
+  interface Pt { g: V3; ejes: number[]; salida: number }
+  const lista: Pt[] = [{ g: p.origen, ejes: [], salida: p.dirOrigen ? dirIdx(p.dirOrigen) : -1 }];
+  p.via.forEach((v, k) => {
+    const vr = p.viaRecto?.[k]; if (vr) { const e = vr.v.findIndex(x => Math.abs(x) > 0.5), u = vr.v, di = dirIdx(u);
+      lista.push({ g: [v[0] - u[0] * vr.antes, v[1] - u[1] * vr.antes, v[2] - u[2] * vr.antes], ejes: [], salida: di }, { g: v, ejes: [e], salida: di }, { g: [v[0] + u[0] * vr.despues, v[1] + u[1] * vr.despues, v[2] + u[2] * vr.despues], ejes: [e], salida: di }); return; }
+    lista.push({ g: v, ejes: [], salida: -1 }); });
+  lista.push({ g: p.destino, ejes: [], salida: -1 });
+  const todos: V3[] = [lista[0].g]; let dIni = lista[0].salida;
+  for (let q = 0; q < lista.length - 1; q++) {
+    const sig = lista[q + 1], ult = q === lista.length - 2, g = sig.g, dFin = ult && p.dirDestino ? dirIdx(p.dirDestino) : -1; let ejes = sig.ejes;
+    if (!ult && !ejes.length) { const ni = [0, 1, 2].map(e => idxEn(m.xs[e], g[e])), z = m.zona[nodo(m, ni[0], ni[1], ni[2])]; if (z) ejes = [z - 1]; } // punto intermedio dentro de un obstáculo atravesable: pasa recto por su eje fino
+    if (lista[q].salida >= 0) dIni = lista[q].salida;
+    const r = buscar(m, lista[q].g, g, dIni, dFin, ejes, prm, tablas); if (!r) return `No hay recorrido ${q === 0 ? 'desde el origen' : `desde el punto intermedio ${q}`} ${ult ? 'hasta el destino' : `hasta el punto intermedio ${q + 1}`} con ${hol} mm de holgura`;
     for (const n of r.nodos.slice(1)) todos.push(coord(m, n)); dIni = ejes.length ? r.dirs[r.dirs.length - 1] : -1; void dFin; void bloques;
   }
   return { puntos: unePuntos(todos), nodos: nn };
@@ -125,4 +135,17 @@ export function buscarRutas(p: PedidoRuta): ResultadoRuta {
     alt.push({ clave: pf.clave, nombre: pf.nombre, puntos: r.puntos, legs, codos: Math.max(0, legs.length - 1), longitud: Math.round(legs.reduce((s, l) => s + l.len, 0)), cruces: crucesDe(r.puntos, p), holguraUsada: hol, avisos: aviso });
   }
   return alt.length ? { alternativas: alt, nodos } : { alternativas: [], error: error ?? 'Sin recorrido', nodos };
+}
+
+/** Parte la ruta en tramos y marca los que acaban en un punto marcado (p. ej. cambio de sección). `marcas[k].p` debe estar sobre la ruta. */
+export function legsConMarcas<T>(puntos: V3[], marcas: { p: V3; tag: T }[]): { v: V3; len: number; finTag?: T }[] {
+  const out: { v: V3; len: number; finTag?: T }[] = []; const usadas = new Set<number>();
+  for (let i = 0; i + 1 < puntos.length; i++) {
+    const a = puntos[i], b = puntos[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]); if (L < EPS) continue; const u = d.map(x => x / L) as V3, v = u.map(Math.round) as V3;
+    const en: { t: number; tag: T; k: number }[] = []; marcas.forEach((m, k) => { if (usadas.has(k)) return; const w = [m.p[0] - a[0], m.p[1] - a[1], m.p[2] - a[2]], t = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], perp = Math.hypot(w[0] - u[0] * t, w[1] - u[1] * t, w[2] - u[2] * t); if (perp < 0.5 && t > EPS && t < L + EPS) en.push({ t, tag: m.tag, k }); });
+    en.sort((x, y) => x.t - y.t); let t0 = 0;
+    for (const e of en) { usadas.add(e.k); out.push({ v, len: Math.round((e.t - t0) * 100) / 100, finTag: e.tag }); t0 = e.t; }
+    if (L - t0 > EPS) out.push({ v, len: Math.round((L - t0) * 100) / 100 });
+  }
+  return out;
 }

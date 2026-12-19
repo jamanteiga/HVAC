@@ -3,7 +3,10 @@ import { Button } from '@fluentui/react-components';
 import type { DuctRow, TipoAire } from '../engine/types';
 import type { Tramo3d } from '../engine/ductos3d';
 import { TIPO_OBST, cajaTramo, type Obstaculo3d, type TipoObst, type V3, type Incumple } from '../engine/obstaculos3d';
-import { buscarRutas, type Alternativa, type PedidoRuta } from '../engine/autoruta3d';
+import { buscarRutas, legsConMarcas, type Alternativa, type PedidoRuta } from '../engine/autoruta3d';
+import { layout3d, infoAire } from '../engine/ductos3d';
+import { ESPIRO_DIAMETROS, PEN_E1 } from '../engine/components';
+import type { CompItem } from '../engine/ductos3dComp';
 import { useStore } from '../store';
 import { parcheSentido } from '../engine/ductos3dNodo';
 import { crearOps } from './opsDuctos';
@@ -47,49 +50,97 @@ export function VentanaObstaculos({ obst, setObst, pedir, enfoca }: { obst: Obst
 
 /* ───────────── Trazado automático ───────────── */
 const DIRS_TXT: [string, V3 | null][] = [['libre', null], ['+X proa', [1, 0, 0]], ['−X popa', [-1, 0, 0]], ['+Y babor', [0, 1, 0]], ['−Y estribor', [0, -1, 0]], ['+Z arriba', [0, 0, 1]], ['−Z abajo', [0, 0, -1]]];
-const AIRES: [TipoAire, string][] = [['impulsion', 'Impulsión'], ['recirculacion', 'Recirculación'], ['exhaustacion', 'Extracción'], ['desenfumaje', 'Desenfumaje'], ['natural', 'Natural'], ['nbq', 'NBQ']];
+const AIRES_UI: [TipoAire, string][] = [['impulsion', 'Impulsión'], ['recirculacion', 'Recirculación'], ['exhaustacion', 'Exhaustación'], ['desenfumaje', 'Desenfumaje (smoke duct)'], ['natural', 'Ventilación natural'], ['nbq', 'Protección NBQ']];
+const EXC: [string, string][] = [['', 'Concéntrica'], ['arriba', 'Excéntrica: pared de arriba alineada'], ['abajo', 'Excéntrica: pared de abajo alineada'], ['babor', 'Excéntrica: pared de babor alineada'], ['estribor', 'Excéntrica: pared de estribor alineada']];
+interface Sec { forma: 'rect' | 'circ'; a: string; h: string }
+interface ViaUi { p: string[]; sec: boolean; dir: number; s: Sec; exc: string }
+/** Ø comercial de espirotubo igual o superior al pedido */
+const espiroDe = (d: number) => { const l = [...ESPIRO_DIAMETROS].sort((x, y) => x - y); return l.find(x => x >= d - 1e-6) ?? Math.ceil(d / 5) * 5; };
+const medSec = (s: Sec) => (s.forma === 'circ' ? { a: espiroDe(n0(s.a)), h: espiroDe(n0(s.a)) } : { a: n0(s.a), h: n0(s.h) });
+const parcheSec = (s: Sec): Partial<DuctRow> => { const m = medSec(s); return s.forma === 'rect' ? { forma: 'Rectangular', eAncho: m.a, eAlto: m.h, fAncho: m.a, fAlto: m.h, eDiam: null, fDiam: null } : { forma: 'Circular-espiro', eDiam: m.a, fDiam: m.a, eAncho: null, eAlto: null, fAncho: null, fAlto: null }; };
+interface CfgRuta { secs: Sec[]; marcas: { p: V3; i: number }[]; exc: string[]; ais: number; contra: boolean; pant: number | null; aire: TipoAire; linea: string }
 
 export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D: DuctRow[]; lay: Map<string, Tramo3d>; obst: Obstaculo3d[]; selUid: string | null; pedir: (cb: (p: V3) => void) => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
-  const [o, setO] = useState(['0', '0', '0']), [dst, setDst] = useState(['5000', '0', '0']), [vias, setVias] = useState<string[][]>([]);
-  const [dO, setDO] = useState(0), [dD, setDD] = useState(0), [forma, setForma] = useState<'rect' | 'circ'>('rect'), [a, setA] = useState('400'), [h, setH] = useState('300'), [aire, setAire] = useState<TipoAire>('impulsion'), [linea, setLinea] = useState('');
+  const [o, setO] = useState(['0', '0', '0']), [dst, setDst] = useState(['5000', '0', '0']), [vias, setVias] = useState<ViaUi[]>([]);
+  const [dO, setDO] = useState(0), [dD, setDD] = useState(0), [s0, setS0] = useState<Sec>({ forma: 'rect', a: '400', h: '300' }), [aire, setAire] = useState<TipoAire>('impulsion'), [linea, setLinea] = useState('');
   const [hol, setHol] = useState('50'), [minT, setMinT] = useState('100'), [mpen, setMpen] = useState('200'), [desde, setDesde] = useState<string | null>(null);
-  const [res, setRes] = useState<{ alts: Alternativa[]; error?: string } | null>(null), [sel, setSel] = useState(0);
+  const [ais, setAis] = useState(false), [aisMm, setAisMm] = useState('30'), [contra, setContra] = useState(true), [pant, setPant] = useState(false), [pantAng, setPantAng] = useState('30'), [pend, setPend] = useState<string[]>([]);
+  const [res, setRes] = useState<{ alts: Alternativa[]; error?: string; cfg: CfgRuta } | null>(null), [sel, setSel] = useState(0);
   useEffect(() => () => previa(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const alts = res?.alts ?? [];
   const dibuja = (al: Alternativa | undefined) => previa(al ? al.puntos.slice(1).map((p, i) => [al.puntos[i], p] as [number[], number[]]) : null, 0x16a34a);
+  const seccionOk = (s: Sec, nombre: string): string | null => { const m = medSec(s); if (!(m.a > 0) || !(m.h > 0)) return `${nombre}: medidas no válidas`; if (s.forma === 'rect' && Math.max(m.a, m.h) / Math.min(m.a, m.h) > 3.5 + 1e-9) return `${nombre}: rectangular con ancho ≤ 3,5 × alto`; return null; };
   const calcula = () => {
-    const O = v3(o), Dt = v3(dst), V = vias.map(v3), A = forma === 'circ' ? n0(a) : n0(a), H = forma === 'circ' ? n0(a) : n0(h);
-    if (![O, Dt, ...V].every(ok3) || !(A > 0) || !(H > 0)) { avisar('Revisa las coordenadas y la sección'); return; }
-    if (forma === 'rect' && Math.max(A, H) / Math.min(A, H) > 3.5 + 1e-9) { avisar('Sección rectangular: ancho ≤ 3,5 × alto'); return; }
-    const extra = Array.from(lay.values()).filter(tr => tr.uid && !(desde && tr.uid === desde)).map(tr => ({ id: tr.uid, nombre: `Ducto ${tr.uid.slice(0, 4)}`, caja: cajaTramo(tr) })).filter(b => ![O, Dt].some(p => [0, 1, 2].every(i => p[i]! >= b.caja.lo[i]! - Math.max(A, H) && p[i] <= b.caja.hi[i] + Math.max(A, H))));
-    const p: PedidoRuta = { origen: O, dirOrigen: DIRS_TXT[dO][1], destino: Dt, dirDestino: DIRS_TXT[dD][1], via: V, a: A, h: H, holgura: n0(hol) >= 0 ? n0(hol) : 50, minTramo: n0(minT) > 0 ? n0(minT) : 100, margenPen: n0(mpen) >= 0 ? n0(mpen) : 200, obst, extra };
-    const r = buscarRutas(p); setRes({ alts: r.alternativas, error: r.error }); setSel(0); dibuja(r.alternativas[0]);
+    const O = v3(o), Dt = v3(dst), V = vias.map(v => v3(v.p)), ae = ais ? Math.max(0, n0(aisMm) || 0) : 0;
+    if (![O, Dt, ...V].every(ok3)) { avisar('Revisa las coordenadas'); return; }
+    const secs: Sec[] = [s0, ...vias.filter(v => v.sec).map(v => v.s)]; for (let i = 0; i < secs.length; i++) { const e = seccionOk(secs[i], i ? `Sección ${i + 1}` : 'Sección inicial'); if (e) { avisar(e); return; } }
+    const meds = secs.map(medSec), A = Math.max(...meds.map(m => m.a)) + 2 * ae, H = Math.max(...meds.map(m => m.h)) + 2 * ae; // la ruta se holgura con la mayor sección (y su aislamiento)
+    const avisosCfg: string[] = []; if (secs.some(s => s.forma === 'circ' && Math.abs(espiroDe(n0(s.a)) - n0(s.a)) > 1e-6)) avisosCfg.push('Ø de espirotubo ajustado a la serie comercial');
+    if (!infoAire(aire).haciaFin) avisosCfg.push(`${infoAire(aire).nombre}: el aire va hacia el origen; el origen debe ser el lado del equipo`);
+    const viaRecto = vias.map((v, k) => { if (!v.sec) return null; const dir = DIRS_TXT[v.dir]?.[1]; if (!dir) return null; const i = vias.slice(0, k + 1).filter(x => x.sec).length, A0 = meds[i - 1], B0 = meds[i], cambia = secs[i - 1].forma !== secs[i].forma, dif = secs[i].forma === 'circ' ? Math.abs(A0.a - B0.a) : Math.max(Math.abs(A0.a - B0.a), Math.abs(A0.h - B0.h)); return cambia ? { v: dir, antes: 200, despues: 200 } : { v: dir, antes: 100, despues: 100 + Math.max(120, 3 * dif) }; });
+    if (vias.some((v, k) => v.sec && !viaRecto[k])) { avisar('Elige el sentido de paso en los cambios de sección'); return; }
+    const extra = Array.from(lay.values()).filter(tr => tr.uid && !(desde && tr.uid === desde)).map(tr => ({ id: tr.uid, nombre: `Ducto ${tr.uid.slice(0, 4)}`, caja: cajaTramo(tr) })).filter(b => ![O, Dt].some(p => [0, 1, 2].every(i => p[i]! >= b.caja.lo[i]! - Math.max(A, H) && p[i]! <= b.caja.hi[i]! + Math.max(A, H))));
+    const p: PedidoRuta = { origen: O, dirOrigen: DIRS_TXT[dO][1], destino: Dt, dirDestino: DIRS_TXT[dD][1], via: V, viaRecto, a: A, h: H, holgura: n0(hol) >= 0 ? n0(hol) : 50, minTramo: n0(minT) > 0 ? n0(minT) : 100, margenPen: n0(mpen) >= 0 ? n0(mpen) : 200, obst, extra };
+    const r = buscarRutas(p), cfg: CfgRuta = { secs, marcas: vias.map((v, k) => ({ p: V[k], i: k })).filter((_, k) => vias[k].sec), exc: vias.filter(v => v.sec).map(v => v.exc), ais: ae, contra, pant: pant ? n0(pantAng) || 30 : null, aire, linea: linea.trim() };
+    r.alternativas.forEach(a => a.avisos.push(...avisosCfg)); setRes({ alts: r.alternativas, error: r.error, cfg }); setSel(0); dibuja(r.alternativas[0]);
     avisar(r.alternativas.length ? `${r.alternativas.length} alternativa(s) de trazado` : r.error ?? 'Sin trazado posible');
   };
+  /** Da por buena la alternativa elegida: se descartan las otras y se añade al árbol */
   const crea = () => {
-    const al = alts[sel]; if (!al || !al.legs.length) return; const st = useStore.getState(); const C = 'ducts3d' as const;
-    const rect = forma === 'rect', A = n0(a), H = rect ? n0(h) : A, med = rect ? { eAncho: A, eAlto: H, fAncho: A, fAlto: H, forma: 'Rectangular' as const } : { eDiam: A, fDiam: A, forma: 'Circular-espiro' as const };
-    const l0 = al.legs[0]; let uid = desde;
+    const al = alts[sel]; if (!al || !al.legs.length || !res) return; const { cfg } = res, st = useStore.getState(), C = 'ducts3d' as const, ops = crearOps(C, () => {}), filas = () => useStore.getState().project[C] ?? [];
+    const legs = legsConMarcas(al.puntos, cfg.marcas.map(m => ({ p: m.p, tag: m.i }))); if (!legs.length) return;
+    const segDe: number[] = []; let seg = 0; legs.forEach(l => { segDe.push(seg); if (l.finTag !== undefined) seg++; });
+    const med = (i: number) => ({ ...parcheSec(cfg.secs[segDe[i]]), ...(cfg.ais > 0 ? { aislado: true, aisMm: cfg.ais } : { aislado: false, aisMm: undefined }) });
+    let uid = desde; const avisos: string[] = [];
     if (!uid) {
-      const antes = new Set((st.project[C] ?? []).map(r => r.uid)); st.add(C, null); const n = (useStore.getState().project[C] ?? []).find(r => !antes.has(r.uid)); if (!n) return;
-      st.update(C, n.uid, { padre: null, codigo: nuevaLinea(st.project[C] ?? [], 1), ...parcheSentido(l0.v), ...med, x0: al.puntos[0][0], y0: al.puntos[0][1], z0: al.puntos[0][2], longitud: l0.len, aire, linea: linea.trim(), elemento: 'Trazado automático' }); uid = n.uid;
-      const err = al.legs.length > 1 ? crearOps('ducts3d', () => {}).ruta(uid, al.legs.slice(1)) : null; if (err) { avisar(err); return; }
-    } else { const err = crearOps('ducts3d', () => {}).ruta(uid, al.legs); if (err) { avisar(err); return; } }
-    previa(null); avisar(`Ruta creada: ${al.legs.length} tramo(s), ${al.codos} codo(s)`); setRes(null);
+      const antes = new Set(filas().map(r => r.uid)); st.add(C, null); const n = filas().find(r => !antes.has(r.uid)); if (!n) return;
+      st.update(C, n.uid, { padre: null, codigo: nuevaLinea(filas(), 1), ...parcheSentido(legs[0].v), ...med(0), x0: al.puntos[0][0], y0: al.puntos[0][1], z0: al.puntos[0][2], longitud: legs[0].len, aire: cfg.aire, linea: cfg.linea, elemento: 'Trazado automático' }); uid = n.uid;
+      const err = legs.length > 1 ? ops.ruta(uid, legs.slice(1)) : null; if (err) { avisar(err); return; }
+    } else { const err = ops.ruta(uid, legs); if (err) { avisar(err); return; } }
+    // filas de la ruta (en orden): la 0 es la raíz (o el tramo de partida si se parte de uno existente)
+    const cadena: string[] = []; { let cur = desde ? filas().find(x => x.continuaDe === desde)?.uid : uid; if (!desde && cur) cadena.push(cur), cur = filas().find(x => x.continuaDe === cur)?.uid; while (cur) { cadena.push(cur); cur = filas().find(x => x.continuaDe === cur)?.uid; } }
+    cadena.forEach((u, i) => { if (i < legs.length) { const patch = med(i); if (i > 0 && segDe[i] !== segDe[i - 1]) { const ex = cfg.exc[segDe[i] - 1]; if (ex) (patch as Partial<DuctRow>).reducExc = ex as DuctRow['reducExc']; } st.update(C, u, patch); } });
+    // transiciones circular ↔ rectangular (pieza en la línea, sin alargarla) y cambios de forma
+    legs.forEach((l, i) => { if (l.finTag === undefined || i + 1 >= legs.length) return; const a = cfg.secs[segDe[i]], b = cfg.secs[segDe[i + 1]]; if (a.forma === b.forma) return;
+      const deCirc = a.forma === 'circ', it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: deCirc ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: 200, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false };
+      const m = ops.insertarCompHueco(cadena[i], it, parcheSec(b)); if (m) avisos.push(m); });
+    // penetraciones estancas en cada obstáculo atravesado: anillo tipo 2 con brida estanca a cada lado, junta y contrabrida
+    const L = layout3d(filas()), enCadena = new Set(cadena);
+    for (const c of al.cruces) {
+      const ob = obst.find(x => x.id === c.obst), cen = c.entra.map((x, k) => (x + c.sale[k]) / 2) as V3, esp = Math.hypot(c.sale[0] - c.entra[0], c.sale[1] - c.entra[1], c.sale[2] - c.entra[2]);
+      let puesto = false; for (const r of filas()) { if (!enCadena.has(r.uid) || r.comp) continue; const t = L.get(r.uid); if (!t) continue; const w = [cen[0] - t.p0[0], cen[1] - t.p0[1], cen[2] - t.p0[2]], d = w[0] * t.v[0] + w[1] * t.v[1] + w[2] * t.v[2], perp = Math.hypot(w[0] - t.v[0] * d, w[1] - t.v[1] * d, w[2] - t.v[2] * d);
+        if (perp > 1 || d < 0 || d > t.long) continue; const e1 = PEN_E1.find(x => x >= esp - 1e-6) ?? PEN_E1[PEN_E1.length - 1];
+        const m = ops.punto(r.uid, { cat: 'pen', sub: 'pT2', nombre: `Penetración estanca · ${c.nombre}`, d: Math.round(d * 10) / 10, e1, junta: ob?.fuego ? 'fibra' : 'goma', contra: cfg.contra ? 'estanca' : 'no' }); if (m) avisos.push(m); else puesto = true; break; }
+      if (!puesto) avisos.push(`No se pudo colocar la penetración en ${c.nombre} (cae sobre un componente)`);
+    }
+    const ult = cadena[Math.min(cadena.length, legs.length) - 1] ?? uid; let pendientes: string[] = [];
+    if (cfg.pant) { const m = ops.pantalon(filas().filter(r => enCadena.has(r.uid)).pop()?.uid ?? ult, cfg.pant); if (m) avisos.push(m); else pendientes = filas().filter(r => r.padre === (filas().filter(x => enCadena.has(x.uid)).pop()?.uid)).map(r => r.uid); }
+    setPend(pendientes); previa(null); setRes(null); setDesde(null);
+    avisar(`Ruta añadida al árbol: ${legs.length} tramo(s), ${al.codos} codo(s), ${al.cruces.length} penetración(es)${avisos.length ? ` · ${avisos.join(' · ')}` : ''}${pendientes.length ? ' · traza ahora cada salida del pantalón' : ''}`);
   };
-  const delSel = () => { const r = selUid ? D.find(x => x.uid === selUid) : null, tr = selUid ? lay.get(selUid) : null; if (!r || !tr) { avisar('Selecciona el tramo del que partir'); return; } if (D.some(x => x.continuaDe === r.uid)) { avisar('El final de ese tramo ya tiene continuación'); return; }
-    setDesde(r.uid); setO(tr.p1.map(fq)); setDO(Math.max(0, DIRS_TXT.findIndex(([, v]) => v && v.every((x, i) => Math.abs(x - tr.v[i]) < 1e-6)))); if (r.forma === 'Rectangular' || r.fAncho) { setForma('rect'); setA(String(r.fAncho ?? r.eAncho ?? a)); setH(String(r.fAlto ?? r.eAlto ?? h)); } else if (r.fDiam ?? r.eDiam) { setForma('circ'); setA(String(r.fDiam ?? r.eDiam)); } };
+  const parte = (uid: string | null) => { const r = uid ? D.find(x => x.uid === uid) : null, tr = uid ? lay.get(uid) : null; if (!r || !tr) { avisar('Selecciona el tramo del que partir'); return; } if (D.some(x => x.continuaDe === r.uid)) { avisar('El final de ese tramo ya tiene continuación'); return; }
+    setDesde(r.uid); setO(tr.p1.map(fq)); setDO(Math.max(0, DIRS_TXT.findIndex(([, v]) => v && v.every((x, i) => Math.abs(x - tr.v[i]) < 1e-6)))); if (r.aire) setAire(r.aire);
+    if (r.forma === 'Rectangular' || r.fAncho) setS0({ forma: 'rect', a: String(r.fAncho ?? r.eAncho ?? s0.a), h: String(r.fAlto ?? r.eAlto ?? s0.h) }); else if (r.fDiam ?? r.eDiam) setS0({ forma: 'circ', a: String(r.fDiam ?? r.eDiam), h: s0.h }); if (r.aislado) { setAis(true); if (r.aisMm) setAisMm(String(r.aisMm)); } };
+  const setVia = (i: number, f: (v: ViaUi) => ViaUi) => setVias(l => l.map((q, k) => (k === i ? f(q) : q)));
+  const SecUi = ({ s, set, id }: { s: Sec; set: (s: Sec) => void; id: string }) => <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}><select data-testid={`${id}-forma`} value={s.forma} onChange={e => set({ ...s, forma: e.target.value as 'rect' | 'circ' })}><option value="rect">{t('Rectangular')}</option><option value="circ">{t('Circular espirotubo')}</option></select>
+    <label>{s.forma === 'rect' ? t('Ancho') : 'Ø'} <input data-testid={`${id}-a`} style={inp} value={s.a} onKeyDown={e => e.stopPropagation()} onChange={e => set({ ...s, a: e.target.value })} /></label>{s.forma === 'rect' && <label>{t('Alto')} <input data-testid={`${id}-h`} style={inp} value={s.h} onKeyDown={e => e.stopPropagation()} onChange={e => set({ ...s, h: e.target.value })} /></label>}</span>;
   return <div data-testid="ruta-win" style={{ fontSize: 12.5 }}>
     <div style={fila}><b>{t('Origen')}</b><Xyz id="ruta-o" v={o} set={setO} pedir={pedir} /><select data-testid="ruta-do" value={dO} onChange={e => setDO(+e.target.value)}>{DIRS_TXT.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select></div>
-    <div style={fila}><Button size="small" data-testid="ruta-desde" onClick={delSel}>{desde ? t('Partir del final del tramo elegido ✓') : t('Partir del final del tramo seleccionado')}</Button>{desde && <Button size="small" onClick={() => setDesde(null)}>✕</Button>}</div>
-    {vias.map((v, i) => <div key={i} style={fila}><b>{t('Paso')} {i + 1}</b><Xyz id={`ruta-v${i}`} v={v} set={x => setVias(l => l.map((q, k) => (k === i ? x : q)))} pedir={pedir} nota={t('Penetración estanca o punto de paso')} /><Button size="small" onClick={() => setVias(l => l.filter((_, k) => k !== i))}>✕</Button></div>)}
-    <div style={fila}><Button size="small" data-testid="ruta-addvia" onClick={() => setVias(l => [...l, ['0', '0', '0']])}>{t('+ Punto intermedio (penetración)')}</Button></div>
+    <div style={fila}><Button size="small" data-testid="ruta-desde" onClick={() => parte(selUid)}>{desde ? t('Partir del final del tramo elegido ✓') : t('Partir del final del tramo seleccionado')}</Button>{desde && <Button size="small" onClick={() => setDesde(null)}>✕</Button>}
+      {pend.length > 0 && <Button size="small" data-testid="ruta-pant-sig" onClick={() => { const u = pend[0]; setPend(l => l.slice(1)); parte(u); }}>{t('Trazar la siguiente salida del pantalón')} ({pend.length})</Button>}</div>
+    <div style={fila}><b>{t('Sección inicial')}</b><SecUi s={s0} set={setS0} id="ruta" /></div>
+    {vias.map((v, i) => <div key={i} style={{ ...fila, borderTop: '1px solid #e2e8f0', paddingTop: 4 }}><b>{v.sec ? t('Cambio de sección') : t('Paso')} {i + 1}</b><Xyz id={`ruta-v${i}`} v={v.p} set={x => setVia(i, q => ({ ...q, p: x }))} pedir={pedir} nota={t('Penetración estanca o punto de paso')} />
+      <label><input type="checkbox" data-testid={`ruta-v${i}-sec`} checked={v.sec} onChange={e => setVia(i, q => ({ ...q, sec: e.target.checked }))} /> {t('cambia la sección')}</label><Button size="small" onClick={() => setVias(l => l.filter((_, k) => k !== i))}>✕</Button>
+      {v.sec && <><span>{t('Sentido de paso')}</span><select data-testid={`ruta-v${i}-dir`} value={v.dir} onChange={e => setVia(i, q => ({ ...q, dir: +e.target.value }))}>{DIRS_TXT.slice(1).map(([n], k) => <option key={n} value={k + 1}>{n}</option>)}</select><SecUi s={v.s} set={x => setVia(i, q => ({ ...q, s: x }))} id={`ruta-v${i}`} />
+        <select data-testid={`ruta-v${i}-exc`} value={v.exc} onChange={e => setVia(i, q => ({ ...q, exc: e.target.value }))}>{EXC.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></>}</div>)}
+    <div style={fila}><Button size="small" data-testid="ruta-addvia" onClick={() => setVias(l => [...l, { p: ['0', '0', '0'], sec: false, dir: 1, s: { ...s0 }, exc: '' }])}>{t('+ Punto intermedio (penetración / cambio de sección)')}</Button></div>
     <div style={fila}><b>{t('Destino')}</b><Xyz id="ruta-d" v={dst} set={setDst} pedir={pedir} /><select data-testid="ruta-dd" value={dD} onChange={e => setDD(+e.target.value)}>{DIRS_TXT.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select></div>
-    <div style={fila}><select data-testid="ruta-forma" value={forma} onChange={e => setForma(e.target.value as 'rect' | 'circ')}><option value="rect">{t('Rectangular')}</option><option value="circ">{t('Circular espirotubo')}</option></select>
-      <label>{forma === 'rect' ? t('Ancho') : 'Ø'} <input data-testid="ruta-a" style={inp} value={a} onKeyDown={e => e.stopPropagation()} onChange={e => setA(e.target.value)} /></label>{forma === 'rect' && <label>{t('Alto')} <input data-testid="ruta-h" style={inp} value={h} onKeyDown={e => e.stopPropagation()} onChange={e => setH(e.target.value)} /></label>}</div>
-    <div style={fila}><label>{t('Aire')} <select value={aire} onChange={e => setAire(e.target.value as TipoAire)}>{AIRES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label><label>{t('Línea')} <input style={{ ...inp, width: 90 }} value={linea} onKeyDown={e => e.stopPropagation()} onChange={e => setLinea(e.target.value)} /></label></div>
+    <div style={fila}><label>{t('Aire')} <select data-testid="ruta-aire" value={aire} onChange={e => setAire(e.target.value as TipoAire)}>{AIRES_UI.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label><label>{t('Línea')} <input style={{ ...inp, width: 90 }} value={linea} onKeyDown={e => e.stopPropagation()} onChange={e => setLinea(e.target.value)} /></label></div>
+    <div style={fila}><label><input type="checkbox" data-testid="ruta-ais" checked={ais} onChange={e => setAis(e.target.checked)} /> {t('Aislado')}</label>{ais && <label><input data-testid="ruta-aismm" style={inp} value={aisMm} onKeyDown={e => e.stopPropagation()} onChange={e => setAisMm(e.target.value)} /> mm</label>}
+      <label><input type="checkbox" data-testid="ruta-contra" checked={contra} onChange={e => setContra(e.target.checked)} /> {t('Contrabrida estanca en penetraciones')}</label></div>
+    <div style={fila}><label><input type="checkbox" data-testid="ruta-pant" checked={pant} onChange={e => setPant(e.target.checked)} /> {t('Terminar en pantalón (dos salidas)')}</label>{pant && <label>{t('Ángulo')} <input style={inp} value={pantAng} onKeyDown={e => e.stopPropagation()} onChange={e => setPantAng(e.target.value)} />°</label>}</div>
     <div style={fila}><label>{t('Holgura')} <input data-testid="ruta-hol" style={inp} value={hol} onKeyDown={e => e.stopPropagation()} onChange={e => setHol(e.target.value)} /></label><label>{t('Tramo mín.')} <input style={inp} value={minT} onKeyDown={e => e.stopPropagation()} onChange={e => setMinT(e.target.value)} /></label><label>{t('Recto en penetración')} <input style={inp} value={mpen} onKeyDown={e => e.stopPropagation()} onChange={e => setMpen(e.target.value)} /></label></div>
-    <div style={fila}><Button size="small" appearance="primary" data-testid="ruta-calc" onClick={calcula}>{t('Calcular trazado')}</Button>{alts.length > 0 && <Button size="small" appearance="primary" data-testid="ruta-crear" onClick={crea}>{t('Crear la alternativa elegida')}</Button>}</div>
+    <div style={fila}><Button size="small" appearance="primary" data-testid="ruta-calc" onClick={calcula}>{t('Calcular trazado')}</Button>{alts.length > 0 && <Button size="small" appearance="primary" data-testid="ruta-crear" onClick={crea}>{t('Dar por buena la elegida y añadir al árbol')}</Button>}</div>
     {res?.error && !alts.length && <div data-testid="ruta-error" style={{ marginTop: 6, color: '#b91c1c' }}>{res.error}</div>}
     {alts.map((al, i) => <div key={al.clave} data-testid={`ruta-alt-${al.clave}`} onClick={() => { setSel(i); dibuja(al); }} style={{ marginTop: 6, padding: 6, border: `2px solid ${sel === i ? '#16a34a' : '#e2e8f0'}`, borderRadius: 6, cursor: 'pointer' }}>
       <b>{al.nombre}</b> — {al.codos} {t('codos')} · {fq(al.longitud / 1000)} m · {al.cruces.length} {t('cruces')} · {t('holgura')} {al.holguraUsada} mm

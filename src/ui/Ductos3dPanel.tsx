@@ -217,6 +217,10 @@ export function Ductos3dPanel(props: Props3d) {
                 at(p.d, [0, 0, 0], circ ? new THREE.CylinderGeometry(cE / 2, cE / 2, Lp, 28, 1, true) : new THREE.BoxGeometry(cE, dE, Lp), mk(0x92400e), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
                 const bg = pn?.brida, bx = bg ? (circ ? bg.De! : bg.D!) : cE + 70, by = bg ? (circ ? bg.De! : bg.E!) : dE + 70, off = Math.max(Lp / 2, e1p / 2 + 100);
                 for (const sg of [-1, 1]) at(p.d + sg * off, [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 6, 32) : new THREE.BoxGeometry(bx, by, 6), mk(0x1e3a8a), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+                if (p.junta) for (const sg of [-1, 1]) { // junta entre la brida del anillo y la contrabrida del ducto
+                  const jd = off + 3 + 1.5; at(p.d + sg * jd, [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 3, 32) : new THREE.BoxGeometry(bx, by, 3), mk(p.junta === 'fibra' ? 0xf5f5f4 : 0x111111), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+                  if (p.contra === 'estanca') at(p.d + sg * (jd + 1.5 + 3), [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 6, 32) : new THREE.BoxGeometry(bx, by, 6), mk(0x3b82f6), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+                }
               }
               else if (p.cat === 'tapa') at(p.d, [0, dh / 2 + 16, 0], new THREE.BoxGeometry(Math.min(260, dw * 0.8 + 80), 32, 160), mk(0x2563eb));
               else at(p.d, [0, dh / 2 + 75, 0], new THREE.CylinderGeometry(7, 7, 150, 10), mk(0x16a34a));

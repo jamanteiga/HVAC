@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buscarRutas, type PedidoRuta } from '../engine/autoruta3d';
+import { buscarRutas, legsConMarcas, type PedidoRuta } from '../engine/autoruta3d';
 import { cajaDe, distCajas, ejeFino, holguras, obstaculoATramo, type Obstaculo3d, type Caja, type V3 } from '../engine/obstaculos3d';
 const caja = (id: string, a: V3, b: V3, o: Partial<Obstaculo3d> = {}): Obstaculo3d => ({ id, tipo: 'estructura', nombre: id, forma: 'caja', a, b, atravesable: false, ...o });
 const base = (o: Partial<PedidoRuta>): PedidoRuta => ({ origen: [0, 0, 0], destino: [5000, 3000, 0], via: [], a: 400, h: 400, holgura: 50, minTramo: 100, margenPen: 200, obst: [], ...o });
@@ -40,5 +40,11 @@ describe('trazado automático', () => {
     const { geoTramo } = await import('../engine/snap3d'), g = geoTramo(obstaculoATramo(caja('c', [0, 0, 0], [1000, 400, 200]))); expect(g.vertices.length).toBe(8); expect(g.caras.length).toBe(6);
     const x = g.vertices.map(v => v.p[0]); expect(Math.min(...x)).toBeCloseTo(0); expect(Math.max(...x)).toBeCloseTo(1000);
     const cil = geoTramo(obstaculoATramo({ id: 't', tipo: 'tuberia', nombre: 't', forma: 'cilindro', a: [0, 0, 0], b: [0, 3000, 0], d: 100, ais: 20, atravesable: false })); expect(cil.aristas.filter(a => a.kind === 'circulo').length).toBe(2);
+  });
+  it('cambio de sección: tramo recto forzado antes y después del punto', () => {
+    const via: V3 = [3000, 1000, 0], r = buscarRutas(base({ destino: [6000, 2500, 0], via: [via], viaRecto: [{ v: [1, 0, 0], antes: 200, despues: 300 }] })); expect(r.alternativas.length).toBeGreaterThan(0);
+    for (const a of r.alternativas) { const ls = legsConMarcas(a.puntos, [{ p: via, tag: 'sec' }]); const i = ls.findIndex(l => l.finTag === 'sec'); expect(i).toBeGreaterThan(-1);
+      expect(ls[i].v).toEqual([1, 0, 0]); expect(ls[i].len).toBeGreaterThanOrEqual(200 - 0.01); expect(ls[i + 1].v).toEqual([1, 0, 0]); expect(ls[i + 1].len).toBeGreaterThanOrEqual(300 - 0.01);
+      expect(ls.reduce((s, l) => s + l.len, 0)).toBeCloseTo(a.longitud, 0); }
   });
 });

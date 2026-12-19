@@ -89,7 +89,7 @@ export interface DuctRow {
   x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }
 /** Penetración, tapa de acceso o sonda situada a `d` mm del inicio del tramo; e1 = espesor de la estructura que atraviesa (penetraciones). */
-export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; sub: string; nombre: string; d: number; e1?: number | null }
+export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; sub: string; nombre: string; d: number; e1?: number | null; /** penetración: material de la junta entre brida y contrabrida (goma en zona sin fuego, fibra de vidrio en zona de fuego) */ junta?: 'goma' | 'fibra'; /** penetración: contrabrida estanca a cada lado (no indicada = sin contrabrida dibujada) */ contra?: 'estanca' | 'no' }
 export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural' | 'nbq';
 export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 
