@@ -49,7 +49,7 @@ export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
   /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
-  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** varias rutas candidatas a la vez, cada una de un color; la elegida más gruesa y con sus vértices numerados; null las quita */ previaRutas: (g: { puntos: number[][]; color: number; sel: boolean }[] | null) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** varias rutas candidatas a la vez, cada una de un color; la elegida más gruesa y con sus vértices numerados; null las quita */ previaRutas: (g: { puntos: number[][]; color: number; sel: boolean }[] | null, mover?: (k: number, p: [number, number, number]) => void) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
@@ -449,14 +449,17 @@ export function Ductos3dPanel(props: Props3d) {
     const fan = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.85, depthTest: false })); fan.renderOrder = 999; fan.visible = false; scene.add(fan);
     const prevL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef, depthTest: false, transparent: true, opacity: 0.9 })); prevL.renderOrder = 998; prevL.visible = false; prevL.frustumCulled = false; scene.add(prevL);
     const rutasG = new THREE.Group(); rutasG.renderOrder = 997; scene.add(rutasG);
-    apiObj.previaRutas = g => {
+    const rutaMan: THREE.Mesh[] = []; let rutaCb: ((k: number, p: [number, number, number]) => void) | undefined, rutaPts: THREE.Vector3[] = [];
+    apiObj.previaRutas = (g, mover) => {
+      rutaMan.length = 0; rutaCb = mover; rutaPts = [];
       for (const ch of [...rutasG.children]) { rutasG.remove(ch); (ch as THREE.Mesh).geometry?.dispose?.(); const m = (ch as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m && !Array.isArray(m)) { (m as THREE.SpriteMaterial & { map?: THREE.Texture }).map?.dispose?.(); m.dispose(); } }
       if (!g?.length) { pintar(); return; }
       const orden = [...g].sort((a, b) => Number(a.sel) - Number(b.sel)), R = Math.max(40, cam.position.distanceTo(ctl.target) * 0.012);
       for (const r of orden) {
         const pts = r.puntos.map(p => new THREE.Vector3(...(p as [number, number, number])));
         const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: r.color, depthTest: false, transparent: true, opacity: r.sel ? 1 : 0.55 })); ln.renderOrder = 997; ln.frustumCulled = false; rutasG.add(ln);
-        if (r.sel) pts.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R, 12, 8), new THREE.MeshBasicMaterial({ color: r.color, depthTest: false })); m.position.copy(p); m.renderOrder = 999; rutasG.add(m); const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d')!; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = '#fff'; x.strokeText(String(i + 1), 32, 34); x.fillStyle = '#111'; x.fillText(String(i + 1), 32, 34); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(R * 3, R * 3, 1); sp.position.copy(p).add(new THREE.Vector3(0, 0, R * 2.2)); sp.renderOrder = 1000; rutasG.add(sp); });
+        if (r.sel) rutaPts = pts;
+        if (r.sel) pts.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R, 12, 8), new THREE.MeshBasicMaterial({ color: r.color, depthTest: false })); m.position.copy(p); m.renderOrder = 999; m.userData.rvx = i; rutaMan.push(m); rutasG.add(m); const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d')!; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = '#fff'; x.strokeText(String(i + 1), 32, 34); x.fillStyle = '#111'; x.fillText(String(i + 1), 32, 34); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(R * 3, R * 3, 1); sp.position.copy(p).add(new THREE.Vector3(0, 0, R * 2.2)); sp.renderOrder = 1000; rutasG.add(sp); });
       }
       pintar();
     };
@@ -474,6 +477,7 @@ export function Ductos3dPanel(props: Props3d) {
     const w2 = window as unknown as { __d3Pos?: (u: string, fin?: boolean) => [number, number] | null };
     (w2 as unknown as { __d3Api?: Api3d }).__d3Api = apiObj;
     (window as unknown as { __d3Snap?: (u: string, tipo: string) => [number, number][] }).__d3Snap = (u, tipo) => { const g = geoTr().find(x => x.uid === u), b = renderer.domElement.getBoundingClientRect(); return (g?.snaps ?? []).filter(m => m.tipo === tipo).map(m => proyG(m.p)).filter((q): q is [number, number] => !!q).map(q => [b.left + q[0], b.top + q[1]] as [number, number]); };
+    (window as unknown as { __d3RutaVx?: (i: number) => [number, number] | null }).__d3RutaVx = i => { const p = rutaPts[i]; if (!p) return null; const v = p.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     w2.__d3Pos = (u, fin) => { const m = mallas.find(x => x.userData.uid === u); if (!m) return null; const p = fin ? new THREE.Vector3(...tramosAct.find(t => t.uid === u)!.p1) : m.position.clone(), v = p.project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     (w2 as unknown as { __d3Nodo?: (u: string, ini?: boolean) => [number, number] | null }).__d3Nodo = (u, ini) => { const n = puntos.find(x => x.uid === u && x.ini === !!ini); if (!n) return null; const v = n.p.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
     (w2 as unknown as { __d3Fl?: (u: string) => [number, number] | null }).__d3Fl = u => { const m = [...flechas].reverse().find(x => x.userData.flecha === u); if (!m) return null; const v = m.position.clone().project(cam), b = renderer.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; };
@@ -600,6 +604,21 @@ export function Ductos3dPanel(props: Props3d) {
       if (!ini) return; ev.preventDefault(); ev.stopPropagation(); if (arr) { arr = null; ctl.enabled = true; down = null; } abreEnt(ini.tipo, ini.uid, ini.p0, ini.v, ini.L, ev.key === ',' ? '.' : ev.key);
     };
     window.addEventListener('keydown', teclas, true);
+    // arrastre de los vértices de la ruta elegida (Trazado auto): en horizontal; con Mayús, en vertical
+    { let rvx: { i: number; plano: THREE.Plane; vert: boolean; id: number } | null = null;
+      const alt = (v: number) => Math.round(v / 10) * 10;
+      renderer.domElement.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || !rutaCb || !rutaMan.length || pr.current.geo) return; rayo(e); const h = rc.intersectObjects(rutaMan, false)[0]; if (!h) return;
+        const i = h.object.userData.rvx as number, p = rutaPts[i]; if (!p) return; const pl = new THREE.Plane();
+        if (e.shiftKey) { const n = new THREE.Vector3(cam.position.x - p.x, cam.position.y - p.y, 0); if (n.lengthSq() < 1e-9) n.set(1, 0, 0); pl.setFromNormalAndCoplanarPoint(n.normalize(), p); } else pl.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), p);
+        rvx = { i, plano: pl, vert: e.shiftKey, id: e.pointerId }; ctl.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* */ } setTip(e.shiftKey ? `Vértice ${i + 1}: moviendo en vertical` : `Vértice ${i + 1}: moviendo en horizontal (Mayús = vertical)`); e.preventDefault(); e.stopImmediatePropagation();
+      }, true);
+      renderer.domElement.addEventListener('pointermove', e => {
+        if (!rvx) return; e.stopImmediatePropagation(); rayo(e); const q = new THREE.Vector3(); if (!rc.ray.intersectPlane(rvx.plano, q)) return; const p = rutaPts[rvx.i]; if (!p) return;
+        rutaCb?.(rvx.i, rvx.vert ? [p.x, p.y, alt(q.z)] : [alt(q.x), alt(q.y), p.z]);
+      }, true);
+      const fin = (e: PointerEvent) => { if (!rvx) return; try { renderer.domElement.releasePointerCapture(rvx.id); } catch { /* */ } rvx = null; ctl.enabled = true; setTip(null); down = null; e.stopImmediatePropagation(); };
+      renderer.domElement.addEventListener('pointerup', fin, true); renderer.domElement.addEventListener('pointercancel', fin, true); }
     renderer.domElement.addEventListener('pointerdown', e => {
       down = [e.clientX, e.clientY]; movido = false; pulsado = e.button === 0; if (e.button !== 0) return;
       if (tc?.axis) return;
