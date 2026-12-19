@@ -79,6 +79,7 @@ export interface DuctRow {
   aireInv?: boolean;                            // Ductos 3D: invierte el sentido de la flecha del aire
   /** Ductos 3D: notas de revisión ancladas al tramo (t = posición 0…1 entre su inicio y su final) */ notas?: { id: string; t: number; texto: string; estado: 'abierta' | 'resuelta'; fecha: string; autor?: string; capa?: string; resuelta?: string }[];
   espesor3d?: number;                           // Ductos 3D: espesor de chapa (mm) para dibujar el conducto hueco; en espiro lo da el diámetro
+  /** Ductos 3D: revisión de un tramo a menos de 50 mm de un obstáculo: visto bueno del diseñador / le da igual / el diseñador es consciente */ holgura50?: 'vb' | 'igual' | 'consciente';
   bridaIni?: string; bridaFin?: string;        // Ductos 3D: brida en el inicio (solo línea principal) y en el final del tramo (id de la ficha: brCirc1, brRect2…)
   puntos?: PuntoFicha[];                       // Ductos 3D: penetraciones, tapas de acceso y sondas a una distancia del inicio del tramo
   deriv?: '45' | '90' | 'cono';                // Ductos 3D: el ramal sale con una derivación comercial (45°, 90° o cónica)
