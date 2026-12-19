@@ -10,6 +10,15 @@ describe('planLongComp', () => {
   it('rechaza si no cabe y no cambia nada', () => { const p = planLongComp(red(), 'C', 5000, 'B'); expect(p.error).toBeTruthy(); expect(p.nuevo).toEqual({}); });
   it('acortar devuelve la longitud al vecino elegido', () => expect(planLongComp(red(), 'C', 200, 'A').nuevo).toEqual({ A: 3100, C: 200 }));
 });
+describe('planLongComp con otros componentes alrededor', () => {
+  it('salta una junta contigua y readapta el tubo que hay más allá', () => {
+    const D = red(); D.splice(2, 0, { ...base, uid: 'J', codigo: '1J', longitud: 150, continuaDe: 'C', x0: null, y0: null, z0: null, comp: { kind: 'junta', nombre: 'J', ficha: 'x' } } as any); D[3].continuaDe = 'J';
+    const p = planLongComp(D, 'C', 500, 'B'); expect(p.nuevo).toEqual({ C: 500, B: 1800 }); expect(planLongComp(D, 'C', 500).elegir).toBe(true);
+  });
+  it('un codo corta la búsqueda: sin vecino recto la línea se alarga', () => {
+    const D = red(); D[2].dir = '+Y'; D[2].continuaDe = 'C'; const p = planLongComp(D, 'C', 500); expect(p.nuevo.C).toBe(500); expect(Object.keys(p.nuevo)).toEqual(['C', 'A']);
+  });
+});
 describe('integridad3d', () => {
   it('red correcta sin hallazgos; detecta huérfanos, duplicados y ciclos', () => {
     expect(integridad3d(red())).toEqual([]);

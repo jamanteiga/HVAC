@@ -4,7 +4,7 @@ import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
-import { planLongComp, integridad3d } from '../engine/longComp3d';
+import { planLongComp, integridad3d, vecinosLongComp } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
 import { VentanaInterferencias } from './Interferencias3d';
 import { VentanaGiroPivote } from './GiroPivote3d';
@@ -1171,8 +1171,7 @@ export function Editor3d() {
     {cede && (() => {
       const r = D.find(x => x.uid === cede.uid), t = r && lay.get(r.uid); if (!r || !t) return null;
       const old = r.longitud ?? t.long, dl = Math.round(cede.mm - old), L = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, mn = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100);
-      const rc = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
-      const ant = rc(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), sig = rc(D.find(x => x.continuaDe === r.uid)); if (!ant || !sig) return null;
+      const { ant, sig } = vecinosLongComp(D, r.uid, lay); if (!ant || !sig) return null;
       const ops: { id: string; txt: string; ok: boolean }[] = [
         { id: ant.uid, txt: `Cede el anterior (${ant.codigo ?? ''}): ${Math.round(L(ant))} → ${Math.round(L(ant) - dl)} mm`, ok: L(ant) - dl >= mn(ant) },
         { id: sig.uid, txt: `Cede el siguiente (${sig.codigo ?? ''}): ${Math.round(L(sig))} → ${Math.round(L(sig) - dl)} mm`, ok: L(sig) - dl >= mn(sig) },

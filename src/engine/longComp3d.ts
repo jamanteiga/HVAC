@@ -14,14 +14,22 @@ export interface PlanLongComp {
 }
 const minDe = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100);
 
+/** Tramos rectos que ceden o recuperan longitud al cambiar un componente: el primero hacia atrás y el primero hacia delante (se saltan otros componentes alineados; un codo o cambio de dirección corta). */
+export function vecinosLongComp(D: DuctRow[], uid: string, lay = layout3d(D)): { ant?: DuctRow; sig?: DuctRow; vec: DuctRow[] } {
+  const r = D.find(x => x.uid === uid), t = r && lay.get(uid); if (!r || !t) return { vec: [] };
+  const colin = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return !!x && !!tx && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999; };
+  // Vecino recto a cada lado: se salta otros componentes alineados (damper, junta…) hasta el primer tramo de ducto recto; un codo o un cambio de dirección corta la búsqueda
+  const atras = (): DuctRow | undefined => { let x = r.continuaDe ? D.find(y => y.uid === r.continuaDe) : undefined; for (let n = 0; x && colin(x) && n < 20; n++) { if (!x.comp) return x; x = x.continuaDe ? D.find(y => y.uid === x!.continuaDe) : undefined; } return undefined; };
+  const delante = (): DuctRow | undefined => { let u = r.uid; for (let n = 0; n < 20; n++) { const x = D.find(y => y.continuaDe === u && colin(y)); if (!x) return undefined; if (!x.comp) return x; u = x.uid; } return undefined; };
+  const ant = atras(), sig = delante(); return { ant, sig, vec: [ant, sig].filter((x): x is DuctRow => !!x) };
+}
 /** Cambia la longitud de un componente y readapta los tramos rectos contiguos (anterior/siguiente) para que la línea mantenga su longitud.
  *  modo: uid del vecino que cede, 'mitad' (ambos a partes iguales) o undefined (si hay dos vecinos devuelve `elegir`). Pura: no toca el almacén. */
 export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: string): PlanLongComp {
   const lay = layout3d(D), r = D.find(x => x.uid === uid), t = r && lay.get(uid);
   if (!r || !t || !Number.isFinite(mm)) return { nuevo: {}, error: 'Valor no válido' };
   const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return { nuevo: {} };
-  const rectoCon = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
-  const vec0 = [rectoCon(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), rectoCon(D.find(x => x.continuaDe === r.uid))].filter((x): x is DuctRow => !!x);
+  const vec0 = vecinosLongComp(D, uid, lay).vec;
   if (vec0.length === 2 && !modo) return { nuevo: {}, elegir: true };
   const vec = modo && modo !== 'mitad' ? vec0.filter(x => x.uid === modo) : vec0;
   if (!vec.length) return { nuevo: { [uid]: mm }, aviso: `Longitud del componente cambiada; no hay tramo recto contiguo que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm` };
