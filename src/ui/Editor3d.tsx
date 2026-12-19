@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D } from '../engine/ductos3d';
@@ -41,6 +41,7 @@ import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { unionesBridadas, tornilleriaDe, materialUnion } from '../engine/bridas3d';
 import { Calculo3dPanel, type DatosFila } from './Calculo3dPanel';
 import { VentanaObstaculos, VentanaRuta, VentanaHolgura } from './RutaAuto3d';
+const AyudaVisor = lazy(() => import('./AyudaVisor').then(m => ({ default: m.AyudaVisor })));
 import { holguras, type Obstaculo3d, type V3 as V3o } from '../engine/obstaculos3d';
 import { Mas3dPanel, guardaRed3d, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
@@ -71,7 +72,7 @@ const guardaRec = (c: string) => { try { localStorage.setItem('hvac.d3.compRec',
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
 /** Órdenes del visor con su atajo por defecto (formato «Ctrl+Alt+Shift+tecla», tecla en minúscula) */
 /** Órdenes adicionales que solo salen en el buscador (Ctrl+K) */
-const EXTRA: [string, string, string][] = [['ajuste', 'Ajustar extremos del tramo (1 / 2, + / −)', ''], ['spools', 'Spools: lista, bridas e isométrico', ''], ['mas', 'Más: uniones, codos, producción, revisiones, vistas, exportar', ''], ['vista', 'Vista: fondo, material, explosionada…', ''], ['avisos', 'Avisos', ''], ['captura', 'Captura / animación', ''], ['historial', 'Historial', ''], ['explosion', 'Vista explosionada de spools (activar/desactivar)', ''], ['bom', 'Lista de materiales por spool', ''], ['revision', 'Revisión: colisiones, datos que faltan, informe PDF', ''], ['lote', 'Edición en lote de los tramos seleccionados', ''], ['rama', 'Rama: derivación en el tubo, Ø, tipo, aislamiento RITE', ''], ['ruta', 'Ruta automática desde el final del tramo', '']];
+const EXTRA: [string, string, string][] = [['ayuda', 'Ayuda del visor 3D (manual con imágenes)', ''], ['ajuste', 'Ajustar extremos del tramo (1 / 2, + / −)', ''], ['spools', 'Spools: lista, bridas e isométrico', ''], ['mas', 'Más: uniones, codos, producción, revisiones, vistas, exportar', ''], ['vista', 'Vista: fondo, material, explosionada…', ''], ['avisos', 'Avisos', ''], ['captura', 'Captura / animación', ''], ['historial', 'Historial', ''], ['explosion', 'Vista explosionada de spools (activar/desactivar)', ''], ['bom', 'Lista de materiales por spool', ''], ['revision', 'Revisión: colisiones, datos que faltan, informe PDF', ''], ['lote', 'Edición en lote de los tramos seleccionados', ''], ['rama', 'Rama: derivación en el tubo, Ø, tipo, aislamiento RITE', ''], ['ruta', 'Ruta automática desde el final del tramo', '']];
 export const ORDENES: [string, string, string][] = [
   ['ramal', 'Ramal', 'r'], ['cont', 'Continuación', 'c'], ['bif', 'Bifurcación', 'b'], ['trif', 'Trifurcación', 't'], ['principal', 'Línea principal', 'p'], ['repetir', 'Repetir tramo', 'e'], ['copiar', 'Copiar rama', 'Ctrl+c'], ['pegar', 'Pegar rama', 'Ctrl+v'],
   ['editar', 'Editar tramo', 'Enter'], ['invertir', 'Invertir flecha del aire', 'i'], ['eliminar', 'Eliminar tramo', 'Delete'], ['dibujar', 'Dibujar ramal', 'd'], ['angulo', 'Ángulo: ortogonal / libre', 'l'], ['partir', 'Partir tramo', 'x'], ['comp', 'Añadir componente al final del tramo', 'k'], ['unir', 'Unir tramos', 'u'], ['recortar', 'Recortar / extender hasta otro tramo', 'q'], ['arrastrar', 'Arrastrar tramo', 'w'], ['medir', 'Medir', 'm'], ['mover', 'Mover / girar rama', 'g'],
@@ -244,7 +245,7 @@ export function Editor3d() {
   }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
   const [cede, setCede] = useState<{ uid: string; mm: number } | null>(null);
-  const [confSp, setConfSp] = useState(false), [expSp, setExpSp] = useState(false), [montAb, setMontAb] = useState(false), [accAb, setAccAb] = useState(false), [resSp, setResSp0] = useState<{ ok: boolean; txt: string } | null>(null), [popSp, setPopSp] = useState<{ ok: boolean; txt: string } | null>(null);
+  const [confSp, setConfSp] = useState(false), [manual, setManual] = useState(false), [expSp, setExpSp] = useState(false), [montAb, setMontAb] = useState(false), [accAb, setAccAb] = useState(false), [resSp, setResSp0] = useState<{ ok: boolean; txt: string } | null>(null), [popSp, setPopSp] = useState<{ ok: boolean; txt: string } | null>(null);
   /** Resultado del spooleado: queda en la ventana Spools y además sale en una ventana emergente (éxito o fallo). */
   const setResSp = (v: { ok: boolean; txt: string } | null) => { setResSp0(v); if (v) setPopSp(v); };
   const spooleaConBarra = async () => {
@@ -813,6 +814,7 @@ export function Editor3d() {
       {tb('nota', `Nota (${ke('nota')})`, 'Añade una nota de revisión anclada a un punto de un tramo', () => setModo(m => (m === 'nota' ? 'normal' : 'nota')), modo === 'nota')}
       {tb('notas', `Notas (${notasAll.filter(x => x.estado === 'abierta').length}/${notasAll.length})`, 'Lista de notas: abiertas / total', () => setWin(w => ({ ...w, notas: !w.notas })), win.notas)}
       {tb('matriz', 'Matriz / simetría', 'Copia la rama seleccionada en matriz o simétrica respecto a un plano', () => setWin(w => ({ ...w, matriz: !w.matriz })), win.matriz, !sel)}
+      {tb('ayuda', 'Ayuda', 'Manual del visor 3D con imágenes: primeros pasos, dibujo, trazado automático, spools…', () => setManual(true))}
       {tb('atajos', 'Atajos…', 'Personalizar los atajos de teclado del visor', () => setWin(w => ({ ...w, atajos: !w.atajos })), win.atajos)}
       {tb('historial', 'Historial', 'Lista de cambios: salta a cualquier paso anterior', () => setWin(w => ({ ...w, historial: !w.historial })), win.historial)}
       {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
@@ -1209,6 +1211,7 @@ export function Editor3d() {
         <Button size="small" data-testid="ed3-sim-crear" onClick={creaSimetria}>Crear simétrica</Button>
       </>}
     </Flotante>}
+    {manual && <Suspense fallback={null}><AyudaVisor onClose={() => setManual(false)} /></Suspense>}
     {win.atajos && <Flotante id="ed3-atajos" titulo="Atajos de teclado" x={Math.max(10, window.innerWidth / 2 - 220)} y={110} ancho={440} onClose={() => { setCaptura(null); setWin(w => ({ ...w, atajos: false })); }}
       extra={<Button size="small" data-testid="ed3-atajos-reset" onClick={() => guardaAtajos({ ...ATAJOS0 })}>Restablecer todos</Button>}>
       <Text size={100} style={{ display: 'block', opacity: 0.75, marginBottom: 4 }}>Pulsa el atajo de una orden y luego la nueva combinación (Esc cancela, Supr lo deja sin atajo).</Text>
