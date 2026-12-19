@@ -53,10 +53,11 @@ export function taladros(b: BridaGeo): [number, number][] {
 
 /** Unión embridada entre un tramo y lo que cuelga de su final: cara de A (brida elegida) y cara de B (la de su propio tipo de ducto, que se adapta a la de A si esta es estanca). */
 export interface UnionBrida { a: string; b: string; caraA: BridaGeo; caraB: BridaGeo; estanca: boolean; adaptada: boolean; dif: string[] }
-export function unionesBridadas(D: { uid: string; bridaFin?: string; padre?: string | null; continuaDe?: string | null; codigo?: string }[], lay: Map<string, Tramo3d>): UnionBrida[] {
+export function unionesBridadas(D: { uid: string; bridaFin?: string; padre?: string | null; continuaDe?: string | null; codigo?: string; elemento?: string }[], lay: Map<string, Tramo3d>): UnionBrida[] {
   const out: UnionBrida[] = [], porUid = new Map(D.map(r => [r.uid, r]));
   for (const rb of D) {
     const ua = rb.continuaDe || rb.padre; if (!ua) continue; const ra = porUid.get(ua), A = lay.get(ua), B = lay.get(rb.uid); if (!ra?.bridaFin || !A || !B || B.toma) continue;
+    if (/^codo/i.test(rb.elemento ?? '')) continue; // un codo no hereda la unión embridada del tramo anterior
     const ca = bridaDeSub(A, ra.bridaFin); let cb = bridaDeSub(B, B.forma === 'circ' ? 'brCirc1' : 'brRect1'), ad = false;
     if (ca.forma === cb.forma && (ca.estanca !== cb.estanca || diferenciasPar(ca, cb).length)) { cb = contrabridaDe(ca, cb); ad = true; }
     out.push({ a: ua, b: rb.uid, caraA: ca, caraB: cb, estanca: ca.estanca, adaptada: ad, dif: diferenciasPar(ca, cb) });
