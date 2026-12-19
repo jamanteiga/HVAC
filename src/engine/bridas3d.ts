@@ -68,13 +68,13 @@ export function unionesBridadas(D: { uid: string; bridaFin?: string; padre?: str
  * Anillo de una penetración tipo 2 (apartado 8.2) a partir de las medidas del ducto: C = ancho + 2·e1, D = alto + 2·e1 (circular: ØD2 = ØD + 2·e1),
  * L = máx(200 + e1, L introducida), estanca; con brida estanca (tipo 2) en cada extremo. e1 = espesor de la estructura que atraviesa.
  */
-export interface Pen2 { tipo: PenTipo; cExt: number; dExt: number; L: number; e: number; e1: number; lado: number; E: number | null; F: number | null; R: number | null; D3: number | null; estanca: true; brida: BridaGeo; aviso?: string }
-export function penetracion2De(t: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'espiro'>, e1: number | null | undefined, l?: number | null): Pen2 | null {
+export interface Pen2 { tipo: PenTipo; cExt: number; dExt: number; L: number; e: number; e1: number; lado: number; E: number | null; F: number | null; R: number | null; D3: number | null; estanca: boolean; brida: BridaGeo; aviso?: string }
+export function penetracion2De(t: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'espiro'>, e1: number | null | undefined, l?: number | null, estanca = true): Pen2 | null {
   const circ = t.forma === 'circ', tipo: PenTipo = circ ? 'circular' : t.forma === 'oval' ? 'oval' : 'rectangular', e1v = e1 && e1 > 0 ? e1 : 8;
   const c = circ ? t.d : t.a, d = circ ? t.d : t.h, r = penetracionTipo2({ tipo, c, d, e1: e1v, l: l ?? null }); if (r.cExt == null || r.dExt == null) return null;
   // la brida es la estanca (tipo 2) sobre las medidas EXTERIORES del anillo
   const ring: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'espiro'> = circ ? { forma: 'circ', d: r.cExt, a: r.cExt, h: r.cExt, espiro: false } : { forma: 'rect', d: 0, a: r.cExt, h: r.dExt, espiro: false };
-  return { tipo, cExt: r.cExt, dExt: r.dExt, L: r.L, e: r.e ?? e1v, e1: e1v, lado: r.lado ?? 0, E: r.E, F: r.F, R: r.R, D3: r.D3, estanca: true, brida: bridaDeSub(ring, circ ? 'brCirc2' : 'brRect2'), aviso: r.cMenorD ? 'C < D: en un anillo rectangular el ancho debe ser ≥ alto (gira el ducto 90°)' : undefined };
+  return { tipo, cExt: r.cExt, dExt: r.dExt, L: r.L, e: r.e ?? e1v, e1: e1v, lado: r.lado ?? 0, E: r.E, F: r.F, R: r.R, D3: r.D3, estanca, brida: bridaDeSub(ring, estanca ? (circ ? 'brCirc2' : 'brRect2') : (circ ? 'brCirc1' : 'brRect1')), aviso: r.cMenorD ? 'C < D: en un anillo rectangular el ancho debe ser ≥ alto (gira el ducto 90°)' : undefined };
 }
 
 /** Tornillería de una unión embridada: un juego (tornillo, tuerca y 2 arandelas) por taladro. Tornillo = métrica por el Ø del taladro (Ø7 → M6, Ø12 → M10);

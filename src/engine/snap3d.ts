@@ -32,9 +32,9 @@ export function marcoTramo3d(t: Tramo3d): { u: V3; ex: V3; ey: V3 } {
 }
 
 /** Geometría de un tramo. `trim` = [recorte al inicio, recorte al final] por codos, reducciones y derivaciones (la parte recta visible). */
-import { penetracion2De } from './bridas3d';
-const penetracionDe = (t: Tramo3d) => penetracion2De(t, t.pen?.e1 ?? null);
-export function geoTramo(t: Tramo3d, trim: [number, number] = [0, 0]): GeoTramo {
+import { penetracion2De, bridaDeSub, type UnionBrida } from './bridas3d';
+const penetracionDe = (t: Tramo3d) => penetracion2De(t, t.pen?.e1 ?? null, null, t.pen?.estanca !== false);
+export function geoTramo(t: Tramo3d, trim: [number, number] = [0, 0], un?: UnionBrida): GeoTramo {
   const { u, ex, ey } = marcoTramo3d(t), s0 = Math.max(0, trim[0]), s1 = Math.max(s0, t.long - Math.max(0, trim[1])), circ = t.forma !== 'rect', ra = (circ ? (t.forma === 'circ' ? t.d : t.a) : t.a) / 2, rb = (circ ? (t.forma === 'circ' ? t.d : t.h) : t.h) / 2;
   const e0 = add(t.p0, u, s0), e1 = add(t.p0, u, s1), cm = mid(e0, e1), L = s1 - s0, vertices: Marca[] = [], snaps: Marca[] = [], aristas: Arista[] = [], caras: Cara[] = [];
   const lab = (x: string) => x;
@@ -66,6 +66,11 @@ export function geoTramo(t: Tramo3d, trim: [number, number] = [0, 0]): GeoTramo 
     caras.push({ uid: t.uid, id: 'ini', c: e0, n: [-u[0], -u[1], -u[2]], area: ar, borde: [circ0], txt: `Cara del inicio · ${Math.round(ar / 100) / 100} dm²` }, { uid: t.uid, id: 'fin', c: e1, n: u, area: ar, borde: [circ1], txt: `Cara del final · ${Math.round(ar / 100) / 100} dm²` });
     const lat = per * L; caras.push({ uid: t.uid, id: 'lat', c: cm, n: ex, area: lat, borde: [circ0, circ1, ...[0, 1, 2, 3].map(k => [Q(e0, (k * Math.PI) / 2), Q(e1, (k * Math.PI) / 2)])], txt: `Superficie lateral · ${Math.round(lat / 100) / 100} dm²` });
   }
+  // Bridas, contrabridas y juntas de las uniones: punto central en cada una de sus dos caras
+  { const JG = 1.5, pq = new Set(t.pzQuita ?? []), pzf = (id: string, nom: string, d: number, th: number) => { if (pq.has(id)) return; sn('centro', add(t.p0, u, d - th / 2), `Centro de ${nom} · cara A`); sn('centro', add(t.p0, u, d + th / 2), `Centro de ${nom} · cara B`); };
+    if (t.brIni) { const b = bridaDeSub(t, t.brIni); pzf('brIni', 'la brida del inicio', trim[0] + b.t / 2 + JG, b.t); } else if (un) pzf('brIni', 'la contrabrida del inicio', trim[0] + un.caraB.t / 2 + JG, un.caraB.t);
+    if (un && !t.brIni && trim[0] < 1e-6) pzf('junta', 'la junta', 0, 2 * JG);
+    if (t.brFin) { const b = bridaDeSub(t, t.brFin); pzf('brFin', 'la brida del final', t.long - trim[1] - b.t / 2 - JG, b.t); } }
   // Penetración: punto central en las dos caras de cada pieza (anillo, bridas, juntas)
   if (t.pen) {
     const pn = penetracionDe(t), Lp = pn?.L ?? 208, bt = pn?.brida.t ?? 6, c = t.long / 2, qt = new Set(t.pen.quita ?? []);

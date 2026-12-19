@@ -160,13 +160,25 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Penetración tipo 2 (7.14.3 / 8.2) como pieza en línea: anillo + bridas estancas + juntas. `d` = distancia al inicio del tramo donde arranca la pieza (hacia el final);
    *  sin `d` (o en el final) se pone al final del tramo. Después se puede seguir con un ducto desde su brida. */
-  const insertarPen = (uid: string, d: number | null, e1: number | null, sub: string, nombre: string): string | null => {
+  const insertarPen = (uid: string, d: number | null, e1: number | null, sub: string, nombre: string, estanca = true): string | null => {
     const D = filas(), t = layout3d(D).get(uid); if (!t) return 'No existe el tramo';
-    const pn = penetracion2De(t, e1); if (!pn) return 'No se puede calcular la penetración para este tramo';
-    const largo = Math.ceil(pn.L + 2 * (3 + pn.brida.t)), it: CompItem = { clave: `gen:${sub}`, kind: 'generico', familia: 'penetraciones', nombre, detalle: 'penetración tipo 2', largo, dSal: null, ficha: 'penetraciones', copic: '', masa: null, avisos: [], cierra: false };
-    const extra: Partial<DuctRow> = { comp: { kind: 'generico', nombre, ficha: 'penetraciones', sub, pen: { e1 } } };
+    const pn = penetracion2De(t, e1, null, estanca); if (!pn) return 'No se puede calcular la penetración para este tramo';
+    const largo = Math.ceil(pn.L + 2 * (3 + pn.brida.t)), it: CompItem = { clave: `gen:${sub}`, kind: 'generico', familia: 'penetraciones', nombre, detalle: estanca ? 'penetración tipo 2' : 'penetración tipo 2 (bridas no estancas)', largo, dSal: null, ficha: 'penetraciones', copic: '', masa: null, avisos: [], cierra: false };
+    const extra: Partial<DuctRow> = { comp: { kind: 'generico', nombre, ficha: 'penetraciones', sub, pen: { e1, estanca } } };
     if (d != null && d > 0 && d < t.long - 0.5) { const m = partir(uid, d); if (m) return m; return insertarCompHueco(uid, it, extra, true); }
     return insertarCompHueco(uid, it, extra);
+  };
+  /** Convierte las penetraciones antiguas (puntos a una distancia del inicio) en piezas en línea: así cada brida, junta y anillo es un elemento propio del árbol. Devuelve cuántas ha convertido. */
+  const migraPenetraciones = (): number => {
+    let n = 0;
+    for (const r of filas().filter(x => x.puntos?.some(p => p.cat === 'pen'))) {
+      for (const p of (r.puntos ?? []).filter(q => q.cat === 'pen').sort((a, b) => b.d - a.d)) {
+        const cur = filas().find(x => x.uid === r.uid); if (!cur) break;
+        const L = layout3d(filas()).get(r.uid)?.long ?? 0; useStore.getState().update(C, r.uid, { puntos: (cur.puntos ?? []).filter(q => q.id !== p.id) });
+        if (!insertarPen(r.uid, p.d >= L - 0.5 ? null : p.d, p.e1 ?? null, p.sub, p.nombre, p.estanca !== false)) n++;
+      }
+    }
+    return n;
   };
   /** Pantalón (Y): del final del tramo salen dos ramales simétricos a ±ang del sentido del tramo (en el plano horizontal; si el tramo es vertical, en el plano XZ),
    *  con la mitad del caudal y la misma sección total (Ø/√2 en circular, mitad del lado que está en el plano en rectangular). Devuelve el motivo si no se puede. */
@@ -359,5 +371,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { insertarPen, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { insertarPen, migraPenetraciones, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

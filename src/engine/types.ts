@@ -52,6 +52,7 @@ export interface DuctRow {
   forma?: 'Circular' | 'Circular-espiro' | 'Rectangular' | 'Oval';  // tipo de conducto final
   /** las medidas las puso el asistente a partir del caudal (misma velocidad): al cambiar el caudal se reescalan; al editarlas a mano se desactiva */
   medAuto?: boolean;
+  /** piezas sueltas suprimidas del tramo: brIni (brida o contrabrida del inicio), junta, tor (tornillería de la unión), brFin */ pzQuita?: string[];
   bifurca?: boolean;            // tramo de bifurcación: sus ramales deben sumar su caudal
   linea?: string;               // Nº de línea (denotación según diagrama, p. ej. 400ACON5564)
   codigo?: string;              // posición automática en el árbol: 1, 2A, 2B, 3A… (no editable)
@@ -85,13 +86,13 @@ export interface DuctRow {
   /** Ductos 3D: toma lateral. El ramal arranca en el punto medio de una cara del tramo padre, a `d` mm de su inicio, formando `ang`° con el eje (hacia = +1 inclinado hacia el final del padre, −1 hacia su inicio). */
   toma?: { d: number; cara: Dir3; ang: 30 | 45 | 60 | 90; hacia: 1 | -1 };
   deriv?: '45' | '90' | 'cono';                // Ductos 3D: el ramal sale con una derivación comercial (45°, 90° o cónica)
-  comp?: { kind: string; nombre: string; ficha: string; copic?: string; masa?: number | null; /** apartado de la ficha (dmpReg, jnFlex…) */ sub?: string; /** la longitud no sale de la ficha: es orientativa y editable */ orient?: boolean; /** penetración tipo 2 (7.14.3 / 8.2): espesor de la estructura que atraviesa (mm; null = por defecto) */ pen?: { e1: number | null; /** piezas suprimidas por separado: anillo, br1/br2 (brida del anillo), ju1/ju2 (junta), bd1/bd2 (brida del ducto) */ quita?: string[] } }; // Ductos 3D: la fila es un componente del apartado Componentes (damper, válvula, junta, reducción, tapón…) con la longitud de su ficha
+  comp?: { kind: string; nombre: string; ficha: string; copic?: string; masa?: number | null; /** apartado de la ficha (dmpReg, jnFlex…) */ sub?: string; /** la longitud no sale de la ficha: es orientativa y editable */ orient?: boolean; /** penetración tipo 2 (7.14.3 / 8.2): espesor de la estructura que atraviesa (mm; null = por defecto) */ pen?: { e1: number | null; /** piezas suprimidas por separado: anillo, br1/br2 (brida del anillo), ju1/ju2 (junta), bd1/bd2 (brida del ducto) */ quita?: string[]; /** bridas estancas (tipo 2, por defecto) o no estancas (tipo 1) */ estanca?: boolean } }; // Ductos 3D: la fila es un componente del apartado Componentes (damper, válvula, junta, reducción, tapón…) con la longitud de su ficha
   dirV?: [number, number, number] | null;       // Ductos 3D: sentido libre (vector unitario); si existe, manda sobre `dir`, que guarda el eje más cercano
   dir?: Dir3;                                   // Ductos 3D: sentido del tramo desde su origen (proa +X, popa −X, babor +Y, estribor −Y, arriba +Z, abajo −Z)
   x0?: number | null; y0?: number | null; z0?: number | null; // Ductos 3D: origen (mm) de una línea principal
 }
 /** Penetración, tapa de acceso o sonda situada a `d` mm del inicio del tramo; e1 = espesor de la estructura que atraviesa (penetraciones). */
-export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; sub: string; nombre: string; d: number; e1?: number | null; /** penetración: material de la junta entre brida y contrabrida (goma en zona sin fuego, fibra de vidrio en zona de fuego) */ junta?: 'goma' | 'fibra'; /** penetración: contrabrida estanca a cada lado (no indicada = sin contrabrida dibujada) */ contra?: 'estanca' | 'no' }
+export interface PuntoFicha { id: string; cat: 'pen' | 'tapa' | 'sonda'; /** penetración: bridas estancas (por defecto) o no estancas */ estanca?: boolean; sub: string; nombre: string; d: number; e1?: number | null; /** penetración: material de la junta entre brida y contrabrida (goma en zona sin fuego, fibra de vidrio en zona de fuego) */ junta?: 'goma' | 'fibra'; /** penetración: contrabrida estanca a cada lado (no indicada = sin contrabrida dibujada) */ contra?: 'estanca' | 'no' }
 export type TipoAire = 'impulsion' | 'recirculacion' | 'exhaustacion' | 'desenfumaje' | 'natural' | 'nbq';
 export type Dir3 = '+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z';
 

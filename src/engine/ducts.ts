@@ -167,6 +167,14 @@ export function propagaMedidas(nuevas: DuctRow[], viejas: DuctRow[]): DuctRow[] 
   return nuevas.map(r => cur.get(r.uid) ?? r);
 }
 
+/** Sistemas de ventilación: 5141 = impulsión, 5121 = exhaustación. Cambiar uno de los dos campos de una línea actualiza el otro (el resto de tipos de aire no toca el sistema). */
+export const SISTEMA_AIRE: Record<number, 'impulsion' | 'exhaustacion'> = { 5141: 'impulsion', 5121: 'exhaustacion' };
+export function parcheAireSistema<T extends Record<string, unknown>>(patch: T): T {
+  const out: Record<string, unknown> = { ...patch };
+  if ('aire' in out && !('sistema' in out)) { if (out.aire === 'impulsion') out.sistema = 5141; else if (out.aire === 'exhaustacion') out.sistema = 5121; }
+  else if ('sistema' in out && !('aire' in out)) { const a = SISTEMA_AIRE[Number(out.sistema)]; if (a) out.aire = a; }
+  return out as T;
+}
 export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
   const hijos = new Map<string, DuctRow[]>();
   for (const r of rows) { const e = enlace(r); if (e && e !== r.uid) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } }
@@ -188,7 +196,7 @@ export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
     const linea = r.linea != null ? r.linea.toUpperCase() : r.linea, dh = dhDeLinea(linea), q = Q(r);
     const patch: Partial<DuctRow> = {};
     // Todo lo que está unido a la línea principal lleva el mismo tipo de aire que ella (impulsión, exhaustación…)
-    const rz = raizAire(r); if (rz !== r && (rz.aire ?? 'impulsion') !== (r.aire ?? 'impulsion')) patch.aire = rz.aire ?? 'impulsion';
+    const rz = raizAire(r); if (rz !== r && (rz.aire ?? 'impulsion') !== (r.aire ?? 'impulsion')) { patch.aire = rz.aire ?? 'impulsion'; if (rz.sistema != null && r.sistema !== rz.sistema) patch.sistema = rz.sistema; }
     if (linea !== r.linea) patch.linea = linea;
     if (dh != null && r.dhDiagrama !== dh) patch.dhDiagrama = dh;
     if (q !== (r.eCaudal ?? null) && !(q == null && r.eCaudal == null)) patch.eCaudal = q;

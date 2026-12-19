@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { DuctRow, GrilleRow, LossRow, Project, DesignData, CambioLinea, CAMPOS_TRAZA } from './engine/types';
 import { DEFAULT_ACCESSORIES, DEFAULT_MATERIALS, defaultDesign, migrarVelocidades, uid } from './engine/defaults';
-import { renumber, normalizarDuctos, propagaMedidas } from './engine/ducts';
+import { renumber, normalizarDuctos, propagaMedidas, parcheAireSistema } from './engine/ducts';
 import { renumberG } from './engine/grilles';
 
 export const newDuct = (): DuctRow => ({ uid: uid(), id: 0, sistema: 5141, tipo: 3, plenum: false, eAlto: null, eAncho: null, eDiam: null, eCaudal: null, fAlto: null, fAncho: null, fDiam: null, longitud: 1000, elemento: 'Conducto', equipo: '', bloque: '', funcional: false, detalle: false, soportado: false, forma: 'Circular', linea: '', codigo: '', continuaDe: null, dhDiagrama: null, padre: null, velTeorica: null });
@@ -55,8 +55,8 @@ export const useStore = create<S>((set) => ({
   setDesign: p => set(s => ({ project: { ...s.project, design: { ...s.project.design, ...p }, updatedAt: Date.now() } })),
   setProject: p => set({ project: { ...p, ducts: normalizarDuctos(p.ducts ?? []), ducts3d: normalizarDuctos(p.ducts3d ?? []) } }),
   reset: () => set({ project: newProject() }),
-  update: (c, id, patch) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } })),
-  patchMany: (c, parches) => set(s => ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } })),
+  update: (c, id, patch0) => set(s => { const patch = c === 'ducts3d' ? parcheAireSistema(patch0) : patch0; return ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => r.uid === id ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, patch, s.project.design.ingeniero) } : {}), ...patch } : r)), updatedAt: Date.now() } }); }),
+  patchMany: (c, parches0) => set(s => { const parches = c === 'ducts3d' ? Object.fromEntries(Object.entries(parches0).map(([u, p]) => [u, parcheAireSistema(p)])) : parches0; return ({ project: { ...s.project, [c]: ((x: any[]) => c === 'ducts3d' ? normalizarDuctos(propagaMedidas(x, s.project[c] as any[])) : c === 'ducts' ? normalizarDuctos(x) : x)((s.project[c] as any[]).map(r => parches[r.uid] ? { ...r, ...((c === 'ducts' || c === 'ducts3d') ? { hist: conTraza(r, parches[r.uid], s.project.design.ingeniero) } : {}), ...parches[r.uid] } : r)), updatedAt: Date.now() } }); }),
   add: (c, at) => set(s => {
     const rows = [...(s.project[c] as any[])]; const row = makers[c]();
     if (at) {
@@ -91,6 +91,12 @@ export const hayCambiosSinArchivo = (): boolean => {
 
 let t: any;
 useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []), ducts3d: normalizarDuctos(s.project.ducts3d ?? []) } }));
+const KV = 'hvac.visor.ducts3d'; // copia de seguridad de la red de ductos en la pestaña del visor: si la principal no responde (pestaña dormida), un Ctrl+F5 no pierde los cambios
+if (typeof location !== 'undefined' && location.hash === '#visor3d') {
+  try { const g = JSON.parse(localStorage.getItem(KV) ?? 'null') as { t: number; rows: DuctRow[] } | null; if (g && Array.isArray(g.rows) && g.t > (useStore.getState().project.updatedAt ?? 0)) useStore.setState(s => ({ project: { ...s.project, ducts3d: normalizarDuctos(g.rows) } })); } catch { /* */ }
+  let tv: ReturnType<typeof setTimeout>, ultV: unknown = useStore.getState().project.ducts3d;
+  useStore.subscribe(s => { const r = s.project.ducts3d; if (r === ultV) return; ultV = r; clearTimeout(tv); tv = setTimeout(() => { try { localStorage.setItem(KV, JSON.stringify({ t: Date.now(), rows: r })); } catch { /* */ } }, 300); });
+}
 const SOLO_VISOR = typeof location !== 'undefined' && (location.hash === '#visor3d' || location.hash.startsWith('#ficha=')); // la pestaña del visor 3D no autoguarda: lo hace la principal
 useStore.subscribe(s => { if (SOLO_VISOR) return; clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
 /** Guarda ahora mismo el proyecto en el almacenamiento local (sin esperar al autoguardado). */

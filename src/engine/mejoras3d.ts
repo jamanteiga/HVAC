@@ -30,7 +30,7 @@ export function fichasBridas(D: DuctRow[], lay: Map<string, Tramo3d>): FichaBrid
   const out: FichaBrida[] = [];
   for (const u of unionesBridadas(D, lay)) { const ref = `${cod(D, u.a)} → ${cod(D, u.b)}`; out.push(fichaDe(u.a, ref, 'Brida', u.caraA), fichaDe(u.b, ref, u.adaptada ? 'Contrabrida' : 'Brida', u.caraB)); }
   for (const t of lay.values()) for (const p of t.pts ?? []) if (p.cat === 'pen') {
-    const pn = penetracion2De(t, p.e1); if (!pn) continue;
+    const pn = penetracion2De(t, p.e1, null, p.estanca !== false); if (!pn) continue;
     out.push(fichaDe(t.uid, `${cod(D, t.uid)} · penetración @${Math.round(p.d)}`, `Anillo ${pn.cExt}×${pn.dExt} L${pn.L}`, pn.brida));
   }
   return out;

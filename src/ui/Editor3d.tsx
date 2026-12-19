@@ -63,8 +63,9 @@ import type { NodoFicha } from './fichas3d';
 import type { DuctRow, Dir3, TipoAire } from '../engine/types';
 
 const C = 'ducts3d' as const, VACIO: DuctRow[] = [];
-const NOM_PEN: Record<string, string> = { anillo: 'Anillo de la penetración', br1: 'Brida del anillo (inicio)', ju1: 'Junta (inicio)', bd1: 'Brida del ducto (inicio)', br2: 'Brida del anillo (final)', ju2: 'Junta (final)', bd2: 'Brida del ducto (final)' };
-const ORDEN_PEN = ['bd1', 'ju1', 'br1', 'anillo', 'br2', 'ju2', 'bd2'];
+const NOM_PIEZA: Record<string, string> = { brIni: 'Brida / contrabrida del inicio', junta: 'Junta', tor: 'Tornillería de la unión', brFin: 'Brida del final', tor1: 'Tornillería (inicio)', tor2: 'Tornillería (final)' };
+const NOM_PEN: Record<string, string> = { tor1: 'Tornillería (inicio)', tor2: 'Tornillería (final)', anillo: 'Anillo de la penetración', br1: 'Brida del anillo (inicio)', ju1: 'Junta (inicio)', bd1: 'Brida del ducto (inicio)', br2: 'Brida del anillo (final)', ju2: 'Junta (final)', bd2: 'Brida del ducto (final)' };
+const ORDEN_PEN = ['bd1', 'ju1', 'br1', 'tor1', 'anillo', 'tor2', 'br2', 'ju2', 'bd2'];
 const recC = (): string[] => { try { const v = JSON.parse(localStorage.getItem('hvac.d3.compRec') ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
 const guardaRec = (c: string) => { try { localStorage.setItem('hvac.d3.compRec', JSON.stringify([c, ...recC().filter(x => x !== c)].slice(0, 8))); } catch { /* sin almacenamiento */ } };
 const FORMAS: NonNullable<DuctRow['forma']>[] = ['Circular', 'Circular-espiro', 'Rectangular', 'Oval'];
@@ -220,6 +221,7 @@ export function Editor3d() {
   const [malla, setMalla] = useState('25'), [verMalla, setVerMalla] = useState(true), paso = verMalla ? Math.max(0, Number(malla.replace(',', '.')) || 0) : 0;
   const tSel = selUid ? lay.get(selUid) : undefined, sel = D.find(r => r.uid === selUid), principal = !!sel && !sel.padre && !sel.continuaDe;
   const apiRef = useRef<Api3d | null>(null), opsSil = useMemo(() => crearOps(C, () => {}), []), copiado = useRef<string | null>(null);
+  useEffect(() => { const t = window.setTimeout(() => { const n = opsSil.migraPenetraciones(); if (n) avisar(`${n} penetración${n === 1 ? '' : 'es'} antigua${n === 1 ? '' : 's'} convertida${n === 1 ? '' : 's'} en piezas en línea (cada brida, junta y anillo se selecciona por separado)`); }, 1500); return () => window.clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [multi, setMulti] = useState<Set<string>>(new Set()), [prop, setProp] = useState(false), [modo, setModo] = useState<'normal' | 'dibujo' | 'medir' | 'punto' | 'nota' | 'partir' | 'recortar' | 'arrastrar'>('normal'), [angulo, setAngulo] = useState<'orto' | '15' | '5' | 'libre'>('orto'), [recA, setRecA] = useState<string | null>(null), [aviso3, setAviso3] = useState(''), [cotas, setCotas] = useState(false), [arbol, setArbol] = useState(true);
   const [calcErr, setCalcErr] = useState(false), [msgAtajo, setMsgAtajo] = useState(''), [captura, setCaptura] = useState<string | null>(null), [barraFlot, setBarraFlot] = useState(false), [paletaAb, setPaletaAb] = useState(false), [paletaModo, setPaletaModoS] = useState<'flot' | 'fijo'>(() => { try { return localStorage.getItem('hvac.d3.paleta') === 'fijo' ? 'fijo' : 'flot'; } catch { return 'flot'; } }), [iman, setIman] = useState(''), dragFicha = useRef<NodoFicha | null>(null), [pasoAj, setPasoAj] = useState({ a: '10', b: '10' }), [fichaAb, setFichaAb] = useState(false), [calcRes, setCalcRes] = useState(''), [win, setWin] = useState(() => { const b = { edit: false, vista: false, avisos: false, mover: false, captura: false, historial: false, atajos: false, raton: false, spools: false, notas: false, matriz: false, buscar: false, bom: false, revision: false, lote: false, mas: false, calc: false, cad: false, variantes: false, selec: false, geo: false, movpz: false, obst: false, ruta: false, holg: false, toma: false, barraObst: false, girarPiv: false, interf: false, guardar: false, ajuste: false, cpv: false, marcas: false, pincel: false, angulos: false, alinear: false, giro: false }; try { const g = JSON.parse(localStorage.getItem('hvac.d3.ventanas') || '[]') as string[]; for (const k of g) if (VENT_PERS.includes(k) && k in b) (b as Record<string, boolean>)[k] = true; } catch { /* sin guardado */ } return b; }), [clip, setClip] = useState<ClipTool | null>(null), [mont, setMont] = useState<{ n: number; play: boolean } | null>(null), [varsV, setVarsV] = useState(0), [refPts, setRefPts] = useState<number[] | null>(null), [refInfo, setRefInfo] = useState({ nombre: '', holg: '50' }), [refRes, setRefRes] = useState<{ uid: string; libre: number }[] | null>(null), [planoM, setPlanoM] = useState({ eje: 'Z' as 'X' | 'Y' | 'Z', val: '0' }), [fSel, setFSel] = useState({ forma: '', diam: '', aire: '', linea: '', bloque: '', tipo: '', modo: 'reemplazar' as 'reemplazar' | 'sumar' | 'quitar' }), [nomVar, setNomVar] = useState('');
   useEffect(() => { try { localStorage.setItem('hvac.d3.ventanas', JSON.stringify(VENT_PERS.filter(k => (win as Record<string, boolean>)[k]))); } catch { /* sin almacenamiento */ } }, [win]);
@@ -334,9 +336,11 @@ export function Editor3d() {
   const [elim, setElim] = useState<{ uid: string } | null>(null);
   const [piezaPen, setPiezaPen] = useState<{ uid: string; id: string } | null>(null);
   /** Quita por separado una pieza de una penetración (anillo, brida del anillo, junta o brida del ducto) */
-  const quitaPiezaPen = (uid: string, id: string) => { const r = D.find(x => x.uid === uid); if (!r?.comp?.pen) return; update(C, uid, { comp: { ...r.comp, pen: { ...r.comp.pen, quita: [...new Set([...(r.comp.pen.quita ?? []), id])] } } }); setPiezaPen(null); avisar(`${NOM_PEN[id] ?? id} eliminada (se puede restaurar desde el árbol)`); };
+  const quitadas = (r: DuctRow): string[] => (r.comp?.pen ? r.comp.pen.quita ?? [] : r.pzQuita ?? []);
+  const poneQuita = (r: DuctRow, lista: string[]) => { if (r.comp?.pen) update(C, r.uid, { comp: { ...r.comp, pen: { ...r.comp.pen, quita: lista } } }); else update(C, r.uid, { pzQuita: lista }); };
+  const quitaPiezaPen = (uid: string, id: string) => { const r = D.find(x => x.uid === uid); if (!r) return; poneQuita(r, [...new Set([...quitadas(r), id])]); setPiezaPen(null); avisar(`${NOM_PEN[id] ?? NOM_PIEZA[id] ?? id} eliminada (se puede restaurar desde el árbol)`); };
   useEffect(() => { if (piezaPen && piezaPen.uid !== selUid) setPiezaPen(null); }, [selUid]); // eslint-disable-line react-hooks/exhaustive-deps
-  const eliminar = (r: DuctRow) => { if (piezaPen && piezaPen.uid === r.uid && r.comp?.pen && !(r.comp.pen.quita ?? []).includes(piezaPen.id)) { quitaPiezaPen(r.uid, piezaPen.id); return; } setElim({ uid: r.uid }); };
+  const eliminar = (r: DuctRow) => { if (piezaPen && piezaPen.uid === r.uid && !quitadas(r).includes(piezaPen.id)) { quitaPiezaPen(r.uid, piezaPen.id); return; } setElim({ uid: r.uid }); };
   const elimElemento = (r: DuctRow) => {
     const st = useStore.getState(), rows = st.project[C] ?? VACIO, L = layout3d(rows);
     // Los hijos (ramales/continuaciones) pasan a líneas independientes en su posición actual, para poder recolocarlos después
@@ -550,19 +554,26 @@ export function Editor3d() {
     avisar(`Longitud no admitida: con ${Math.round(mm)} mm el codo no cabe en el tramo ${D.find(r => r.uid === u)?.codigo ?? ''}. Mínimo ≈ ${min} mm (o reduce la sección / usa un codo de radio menor)`);
     setCotaV(v => v + 1);
   };
+  const nomBr = (sub: string) => (SECCIONES.find(x => x.sub === sub)?.titulo ?? sub).replace(/^Brida /, '').replace(/ para .*/, '');
+  /** Piezas sueltas de un tramo, tal como se ven en pantalla: cada una se selecciona y se elimina por separado */
+  const piezasDe = (r: DuctRow): { id: string; txt: string }[] => {
+    if (r.comp?.pen) return ORDEN_PEN.map(id => ({ id, txt: NOM_PEN[id] }));
+    const o: { id: string; txt: string }[] = [], un = unionesMap.get(r.uid);
+    if (r.bridaIni) o.push({ id: 'brIni', txt: `Brida ${nomBr(r.bridaIni)}` }); else if (un) o.push({ id: 'brIni', txt: `Contrabrida ${nomBr(un.caraB.sub)}` });
+    if (un) { const q = tornilleriaDe(un.caraB, 3); o.push({ id: 'junta', txt: `Junta de goma con tela 3 mm` }, { id: 'tor', txt: `Tornillería ${q.m}×${q.largo} · tuercas · 2 arandelas (${q.n} ud)` }); }
+    if (r.bridaFin) o.push({ id: 'brFin', txt: `Brida ${nomBr(r.bridaFin)}` });
+    return o;
+  };
   const compsDe = (r: DuctRow): string[] => { const t = lay.get(r.uid), L: string[] = [], dm = (x: { forma: string; d: number; a: number; h: number }) => (x.forma === 'circ' ? `Ø${x.d}` : `${x.a}x${x.h}`);
     for (const c of pzA.codos) if (c.uid === r.uid) L.push(`Codo ${Math.round(c.theta * 180 / Math.PI)}°${c.tipo === 'recto' ? ' (tramos rectos)' : c.tipo === 'dosRadios' ? ' (dos radios)' : ''}`);
     for (const q of pzA.reductores) if (q.uid === r.uid) L.push(`Reducción ${dm(q.A)} → ${dm(q.B)}`);
     for (const q of pzA.derivs) if (q.uid === r.uid) L.push(`Derivación ${q.tipo === 'zapato' ? 'zapato' : 'en T con radio'}`);
     for (const q of pzA.pantalones) if (q.uid === r.uid) L.push('Pantalón');
-    if (r.bridaIni) L.push(`Brida ${r.bridaIni}`); else if (unionesMap.has(r.uid)) L.push('Contrabrida');
     L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
     for (const q of [...(r.puntos ?? [])].sort((x, y) => x.d - y.d)) L.push(`${q.nombre} (a ${Math.round(q.d)} mm)`);
-    if (r.bridaFin) L.push(`Brida ${r.bridaFin}`);
     // unión circular sin brida con su continuación: remaches de Ø4 cada ~150 mm de perímetro (solo se cuentan, no se dibujan)
     if (!r.bridaFin && t?.forma === 'circ' && D.some(x => x.continuaDe === r.uid)) L.push(`Remaches Ø4 (${Math.max(4, Math.ceil(Math.PI * t.d / 150))} ud)`);
     // unión embridada con el tramo siguiente: junta y un juego de tornillería por taladro (tornillo, tuerca y 2 arandelas)
-    for (const u of unionesMap.values()) if (u.a === r.uid) { const q = tornilleriaDe(u.caraA, 3); L.push(...materialUnion(u.caraA).map(m => m.nombre), `Junta ${3} mm`, `Tornillos ${q.m}×${q.largo} DIN 933 (${q.n} ud)`, `Tuercas ${q.m} DIN 934 (${q.n} ud)`, `Arandelas ${q.m} DIN 125 (${2 * q.n} ud)`); }
     return L; };
   /** Alarga (d>0) o encoge (d<0) un lado del tramo seleccionado (1 = inicio, 2 = final). Si el cambio hace que se corte con otro elemento, se deshace. */
   const ajustaLado = (lado: 1 | 2, d: number) => {
@@ -637,7 +648,7 @@ export function Editor3d() {
     const mot0 = motivoColoca(n, im); if (mot0) { avisar(mot0); return; }
     if (col.t === 'punto' && col.cat === 'pen') {
       if (im.modo === 'ini') { if (!row0.continuaDe) { avisar('Una penetración no se puede poner en el inicio de una línea: marca un punto del tramo o su final'); return; } uid = row0.continuaDe; }
-      const Lr = lay.get(uid)?.long ?? 0, m = opsSil.insertarPen(uid, im.modo === 'medio' && im.d < Lr - 0.5 ? im.d : null, null, n.sub, n.titulo); avisar(m ?? `${n.titulo} insertada${im.modo === 'medio' ? ` a ${im.d} mm del inicio, hacia el final` : ''}: puedes seguir con un ducto desde su brida`); return;
+      const Lr = lay.get(uid)?.long ?? 0, m = opsSil.insertarPen(uid, im.modo === 'medio' && im.d < Lr - 0.5 ? im.d : null, null, n.sub, n.titulo, window.confirm('Bridas de la penetración:\n\nAceptar = ESTANCAS (tipo 2, según 7.14.3)\nCancelar = NO ESTANCAS (tipo 1)')); avisar(m ?? `${n.titulo} insertada${im.modo === 'medio' ? ` a ${im.d} mm del inicio, hacia el final` : ''}: puedes seguir con un ducto desde su brida`); return;
     }
     if (col.t === 'punto') { const m = opsSil.punto(uid, { cat: col.cat, sub: n.sub, nombre: n.titulo, d: im.d, e1: null }); avisar(m ?? `${n.titulo} añadido a ${im.d} mm del inicio`); return; }
     if (im.modo === 'ini') {
@@ -699,10 +710,10 @@ export function Editor3d() {
         </div>
         {!pleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #cfd8dc' }}>
           {cps.map((x, i) => <div key={i} data-testid={`arb-comp-${r.uid}-${i + 1}`} onClick={() => clic(r.uid, false)} onDoubleClick={() => abrirEdicion(r.uid)} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', opacity: 0.85, paddingLeft: 4 }}><span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 4, flexShrink: 0 }} /><b style={{ marginRight: 5 }}>{(r.codigo || r.linea || '') + '-' + (i + 1)}</b>{x}</div>)}
-          {r.comp?.pen && ORDEN_PEN.map(id => { const q = (r.comp!.pen!.quita ?? []).includes(id), on2 = piezaPen?.uid === r.uid && piezaPen.id === id;
+          {piezasDe(r).map(({ id, txt }) => { const q = quitadas(r).includes(id), on2 = piezaPen?.uid === r.uid && piezaPen.id === id;
             return <div key={id} data-testid={`arb-pen-${r.uid}-${id}`} onClick={() => { clic(r.uid, false); setPiezaPen(q ? null : { uid: r.uid, id }); }} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', paddingLeft: 12, opacity: q ? 0.45 : 0.9, textDecoration: q ? 'line-through' : undefined, background: on2 ? 'Highlight' : undefined, color: on2 ? 'HighlightText' : undefined }}>
-              <span style={{ width: 8, borderTop: '1px solid #cfd8dc', flexShrink: 0 }} />{NOM_PEN[id]}
-              <span title={q ? 'Restaurar' : 'Eliminar esta pieza'} style={{ marginLeft: 'auto', color: q ? '#0d9488' : '#c62828' }} onClick={e => { e.stopPropagation(); if (q) update(C, r.uid, { comp: { ...r.comp!, pen: { ...r.comp!.pen!, quita: (r.comp!.pen!.quita ?? []).filter(x => x !== id) } } }); else quitaPiezaPen(r.uid, id); }}>{q ? '↺' : '✕'}</span></div>; })}
+              <span style={{ width: 8, borderTop: '1px solid #cfd8dc', flexShrink: 0 }} />{txt}
+              <span title={q ? 'Restaurar' : 'Eliminar esta pieza'} style={{ marginLeft: 'auto', color: q ? '#0d9488' : '#c62828' }} onClick={e => { e.stopPropagation(); if (q) poneQuita(r, quitadas(r).filter(x => x !== id)); else quitaPiezaPen(r.uid, id); }}>{q ? '↺' : '✕'}</span></div>; })}
           {hs.map(h => fl(h, vis))}</div>}
       </div>; };
     const vis = new Set<string>(); const sub = raices.map(r => fl(r, vis)); const rootPleg = plegados.has('#raiz');
@@ -1308,7 +1319,7 @@ export function Editor3d() {
       if (dlg.k === 'ruta') return <RutaDialog key={r.uid} r={r} D={D} lay={lay} onClose={cerrar} onOk={(legs0, ch) => { const legs = ch > 0 ? chaflan45(legs0, ch) : legs0; const m = opsSil.ruta(r.uid, legs); avisar(m ?? `Ruta añadida (${legs.length} tramos)`); cerrar(); }} />;
       if (dlg.k === 'trans') { const circ = r.forma !== 'Rectangular' && r.forma !== 'Oval'; return <TransDialog codigo={r.codigo ?? ''} deCirc={circ} onClose={cerrar} onOk={dim => { const it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: circ ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: dim.l && dim.l > 0 ? dim.l : 200, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false }; const m = opsSil.insertarComp(r.uid, it, dim.d ? { forma: 'Circular', fDiam: dim.d, eDiam: dim.d, fAncho: null, fAlto: null } : { forma: 'Rectangular', fAncho: dim.a, fAlto: dim.h, eAncho: dim.a, eAlto: dim.h, fDiam: null, eDiam: null }); avisar(m ?? 'Transición añadida'); cerrar(); }} />; }
       if (dlg.k === 'comp') { const tipo = tipoBaseDeFila(r), tl = lay.get(r.uid); return <FichasDialog key={`${r.uid}|${dlg.ini ?? ''}`} r={r} tipo={tipo} dn={diamDeFila(r)} cat={catalogoComp(r)} long={tl?.long ?? r.longitud ?? 0} esRaiz={!r.padre && !r.continuaDe} tipoNombre={TIPOS.find(x => x.id === tipo)?.nombre ?? ''} iniTop={dlg.ini} enInicio={dlg.enIni} motivoItem={i => motivoNoInsertar(D, r.uid, i)} onClose={cerrar}
-        onItem={i => insertarComp(r.uid, i)} onBrida={(sub, fin) => { const m = opsSil.brida(r.uid, sub, fin); if (!m) avisar(sub ? 'Brida puesta' : 'Brida quitada'); return m; }} onPunto={p => { const Lr = lay.get(r.uid)?.long ?? r.longitud ?? 0, m = p.cat === 'pen' ? opsSil.insertarPen(r.uid, p.d >= Lr - 0.5 ? null : p.d, p.e1 ?? null, p.sub, p.nombre) : opsSil.punto(r.uid, p); if (!m) avisar(p.cat === 'pen' ? `${p.nombre} insertada ${p.d >= Lr - 0.5 ? 'al final del tramo' : `a ${Math.round(p.d)} mm del inicio, hacia el final`}: puedes seguir con un ducto desde su brida` : `${p.nombre} añadido a ${Math.round(p.d)} mm del inicio`); return m; }} onQuitaPunto={id => opsSil.quitaPunto(r.uid, id)}
+        onItem={i => insertarComp(r.uid, i)} onBrida={(sub, fin) => { const m = opsSil.brida(r.uid, sub, fin); if (!m) avisar(sub ? 'Brida puesta' : 'Brida quitada'); return m; }} onPunto={p => { const Lr = lay.get(r.uid)?.long ?? r.longitud ?? 0, m = p.cat === 'pen' ? opsSil.insertarPen(r.uid, p.d >= Lr - 0.5 ? null : p.d, p.e1 ?? null, p.sub, p.nombre, p.estanca !== false) : opsSil.punto(r.uid, p); if (!m) avisar(p.cat === 'pen' ? `${p.nombre} insertada ${p.d >= Lr - 0.5 ? 'al final del tramo' : `a ${Math.round(p.d)} mm del inicio, hacia el final`}: puedes seguir con un ducto desde su brida` : `${p.nombre} añadido a ${Math.round(p.d)} mm del inicio`); return m; }} onQuitaPunto={id => opsSil.quitaPunto(r.uid, id)}
         onAccion={(id, ang) => { cerrar(); if (id === 'cont') ops.continuacion(r); else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo', d: ang }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' }); }} />; }
       if (dlg.k === 'partir') {
         const cont = D.find(x => x.continuaDe === r.uid), izq = r.continuaDe ? planUnir(D, lay, r.uid) : 'No hay elemento recto a la izquierda', der = cont ? planUnir(D, lay, cont.uid) : 'No hay elemento recto a la derecha';
