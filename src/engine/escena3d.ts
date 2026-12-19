@@ -369,6 +369,11 @@ export function escenaDuctoEstanco(p: { D: number; e: number; L: number }): Esce
   return { piezas: [{ k: 'tubo', nombre: 'Ducto estanco al agua', forma: { t: 'circ', d: p.D }, pared: p.e, largo: p.L, z: 0, color: ACERO }], nota: 'Ducto estanco al agua (hoja 4U): tubo de acero de diámetro exterior ØD y espesor e.' };
 }
 
+/** Conducto rectangular fabricado (detalle 1A-1): tubo de chapa A × B con espesor e. */
+export function escenaDuctoRect(p: { a: number; b: number; e: number; L: number }): Escena {
+  return { piezas: [{ k: 'tubo', nombre: 'Conducto rectangular', forma: { t: 'rect', w: p.b, h: p.a }, pared: p.e, largo: p.L, z: 0, color: ACERO }], nota: `Conducto rectangular de chapa de acero galvanizado ${p.a}×${p.b} mm, espesor ${p.e} mm (detalle 1A-1).` };
+}
+
 /** Codo soldable de radio corto (hojas 4V/4W): codo de acero ØD con radio a la línea media R = a, sin espesor. */
 export function escenaCodoSoldable(p: { ang: 45 | 90; D: number; a: number }): Escena {
   return { piezas: [{ k: 'gajos', nombre: `Codo soldable de ${p.ang}°`, D: p.D, R: p.a, Z: p.ang, n: p.ang === 90 ? 10 : 6, a: 30, color: ACERO }], nota: `Codo de acero soldable de ${p.ang}°, radio a la línea media R = a (superficie exterior, sin espesor), con 30 mm de tramo recto en cada extremo.` };

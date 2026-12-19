@@ -25,6 +25,15 @@ export function espesorTabla(dimNominal: number, estanco: boolean): number | nul
   const r = T1A1.find(x => dimNominal <= x.hasta)!; return estanco ? r.est : r.noEst;
 }
 
+/** Tabla 1A-2: chapa de acero galvanizado por espesor → código COPIC (solo datos / listas de materiales). */
+export const COPIC_CHAPA: Record<number, string> = { 1: '11613201', 1.5: '11613202', 2: '11613203', 2.5: '11613204', 3: '11613205', 4: '11614804', 5: '11614806' };
+export const copicChapa = (e: number | null | undefined): string | null => (e != null ? COPIC_CHAPA[e] ?? null : null);
+/** Ducto rectangular fabricado (detalle 1A-1): espesor (tabla 1A-1, por la mayor dimensión), COPIC (1A-2) y masa por metro. */
+export function ductoRectangular(a: number, b: number, estanco: boolean) {
+  const e = espesorTabla(Math.max(a, b), estanco); if (e == null) return null;
+  const kgm = 2 * (a + b) / 1000 * e * 7.85; return { e, copic: copicChapa(e), kgm, relacion: Math.max(a, b) / Math.min(a, b) };
+}
+
 /** Espiro con aislamiento: Ø nominal (mm) → Ø exterior con aislamiento (mm) y peso por metro lineal (kg/m). */
 export const SPIRO_AISLADO: { dn: number; De: number; kgm: number }[] = [
   { dn: 80, De: 112, kgm: 9 }, { dn: 100, De: 132, kgm: 11.2 }, { dn: 125, De: 157, kgm: 13.2 }, { dn: 160, De: 192, kgm: 16.4 },

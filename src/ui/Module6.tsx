@@ -98,6 +98,7 @@ const Deriv90Aislada = lazyRetry(() => import('./m6_nwt').then(m => ({ default: 
 const CodoAislado = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.CodoAislado })));
 const CodoSoldable = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.CodoSoldable })));
 const EspiroAislado = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.EspiroAislado })));
+const DuctoRect = lazyRetry(() => import('./m6_rect').then(m => ({ default: m.DuctoRect })));
 const DuctoEstanco = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.DuctoEstanco })));
 const TaponMacho = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.TaponMacho })));
 const TaponHembra = lazyRetry(() => import('./m6_nwt').then(m => ({ default: m.TaponHembra })));
@@ -172,6 +173,7 @@ const IMG_HIJO: Record<string, string> = {
   espiroAis: 'espiroais',
   espiroAc: 'espiroac',
   estanco: 'estanco',
+  ductoRect: 'drc',
   dmpReg: 'dmp20f',
   dmpEst: 'dmp20g',
   dmpAnti: 'dmp20h',
@@ -448,6 +450,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'cSold45' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={45} /></div>}
       {sub === 'cSold90' && <div style={{ maxWidth: 1000 }}><CodoSoldable ang={90} /></div>}
       {sub === 'espiroAc' && <div style={{ maxWidth: 1000 }}><EspiroAislado ac /></div>}
+      {sub === 'ductoRect' && <div style={{ maxWidth: 1000 }}><DuctoRect /></div>}
       {sub === 'estanco' && <div style={{ maxWidth: 1000 }}><DuctoEstanco /></div>}
       {sub === 'espiroAis' && <div style={{ maxWidth: 1000 }}><EspiroAislado /></div>}
       {sub === 'taponM' && <div style={{ maxWidth: 1000 }}><TaponMacho /></div>}
