@@ -882,4 +882,8 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Biblioteca propia", "Biblioteca propia", "Own library", "Biblioteca própria", "내 라이브러리"],
   ["Ninguna vale para este tramo", "Ningunha vale para este tramo", "None fits this section", "Nenhuma serve para este tramo", "이 구간에는 맞는 것이 없습니다"],
   ["No se puede colocar aquí", "Non se pode colocar aquí", "Cannot be placed here", "Não se pode colocar aqui", "여기에 놓을 수 없습니다"],
+  ["Brida / contrabrida en el inicio…", "Brida / contrabrida no inicio…", "Flange / counter-flange at the start…", "Flange / contraflange no início…", "시작점에 플랜지 / 카운터 플랜지…"],
+  ["Eliminar esta pieza", "Eliminar esta peza", "Delete this part", "Eliminar esta peça", "이 부품 삭제"],
+  ["Restaurar", "Restaurar", "Restore", "Restaurar", "복원"],
+  ["Punto del clic", "Punto do clic", "Clicked point", "Ponto do clique", "클릭한 점"],
 ];

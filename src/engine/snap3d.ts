@@ -32,6 +32,8 @@ export function marcoTramo3d(t: Tramo3d): { u: V3; ex: V3; ey: V3 } {
 }
 
 /** Geometría de un tramo. `trim` = [recorte al inicio, recorte al final] por codos, reducciones y derivaciones (la parte recta visible). */
+import { penetracion2De } from './bridas3d';
+const penetracionDe = (t: Tramo3d) => penetracion2De(t, t.pen?.e1 ?? null);
 export function geoTramo(t: Tramo3d, trim: [number, number] = [0, 0]): GeoTramo {
   const { u, ex, ey } = marcoTramo3d(t), s0 = Math.max(0, trim[0]), s1 = Math.max(s0, t.long - Math.max(0, trim[1])), circ = t.forma !== 'rect', ra = (circ ? (t.forma === 'circ' ? t.d : t.a) : t.a) / 2, rb = (circ ? (t.forma === 'circ' ? t.d : t.h) : t.h) / 2;
   const e0 = add(t.p0, u, s0), e1 = add(t.p0, u, s1), cm = mid(e0, e1), L = s1 - s0, vertices: Marca[] = [], snaps: Marca[] = [], aristas: Arista[] = [], caras: Cara[] = [];
@@ -63,6 +65,14 @@ export function geoTramo(t: Tramo3d, trim: [number, number] = [0, 0]): GeoTramo 
     const ar = Math.PI * ra * rb;
     caras.push({ uid: t.uid, id: 'ini', c: e0, n: [-u[0], -u[1], -u[2]], area: ar, borde: [circ0], txt: `Cara del inicio · ${Math.round(ar / 100) / 100} dm²` }, { uid: t.uid, id: 'fin', c: e1, n: u, area: ar, borde: [circ1], txt: `Cara del final · ${Math.round(ar / 100) / 100} dm²` });
     const lat = per * L; caras.push({ uid: t.uid, id: 'lat', c: cm, n: ex, area: lat, borde: [circ0, circ1, ...[0, 1, 2, 3].map(k => [Q(e0, (k * Math.PI) / 2), Q(e1, (k * Math.PI) / 2)])], txt: `Superficie lateral · ${Math.round(lat / 100) / 100} dm²` });
+  }
+  // Penetración: punto central en las dos caras de cada pieza (anillo, bridas, juntas)
+  if (t.pen) {
+    const pn = penetracionDe(t), Lp = pn?.L ?? 208, bt = pn?.brida.t ?? 6, c = t.long / 2, qt = new Set(t.pen.quita ?? []);
+    const pieza = (id: string, nom: string, a: number, b: number) => { if (qt.has(id)) return; sn('centro', add(t.p0, u, a), `Centro de ${nom} · cara A`); sn('centro', add(t.p0, u, b), `Centro de ${nom} · cara B`); };
+    pieza('anillo', 'el anillo de la penetración', c - Lp / 2, c + Lp / 2);
+    for (const [k, sg] of [[1, -1], [2, 1]] as const) { const x = (d0: number, d1: number): [number, number] => (sg < 0 ? [c - d1, c - d0] : [c + d0, c + d1]), lado = k === 1 ? 'inicio' : 'final';
+      pieza(`br${k}`, `la brida del anillo (${lado})`, ...x(Lp / 2 - bt, Lp / 2)); pieza(`ju${k}`, `la junta (${lado})`, ...x(Lp / 2, Lp / 2 + 3)); pieza(`bd${k}`, `la brida del ducto (${lado})`, ...x(Lp / 2 + 3, Lp / 2 + 3 + bt)); }
   }
   return { uid: t.uid, vertices, snaps, aristas, caras, marco: { p0: t.p0, u, ex, ey, s0, s1, circ, ra, rb } };
 }

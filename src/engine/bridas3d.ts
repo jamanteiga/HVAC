@@ -79,7 +79,15 @@ export function penetracion2De(t: Pick<Tramo3d, 'forma' | 'd' | 'a' | 'h' | 'esp
 
 /** Tornillería de una unión embridada: un juego (tornillo, tuerca y 2 arandelas) por taladro. Tornillo = métrica por el Ø del taladro (Ø7 → M6, Ø12 → M10);
  *  longitud = 2 espesores de brida + junta + tuerca (8) + 2 de rosca libre, redondeada a 5 mm. */
-export function tornilleriaDe(b: BridaGeo, junta = 3): { m: string; largo: number; n: number } {
+export function tornilleriaDe(b: BridaGeo, junta = 3): { m: string; largo: number; n: number; copic?: string } {
+  // Tabla 6A-1 (selección de tornillos): rectangular tipos 1 y 2 → M10×25, tipo 3 → M10×30
+  if (b.sub === 'brRect1' || b.sub === 'brRect2') return { m: 'M10', largo: 25, n: b.n, copic: '21422641' };
+  if (b.sub === 'brRect3') return { m: 'M10', largo: 30, n: b.n, copic: '21421516' };
   const m = b.dTal <= 7 ? 6 : b.dTal <= 9 ? 8 : b.dTal <= 12 ? 10 : 12, tuerca = m <= 6 ? 5 : m <= 8 ? 6.5 : m <= 10 ? 8 : 10;
   return { m: `M${m}`, largo: Math.ceil((2 * b.t + junta + tuerca + 2) / 5) * 5, n: b.n };
 }
+/** Material de una unión embridada (tabla 6A-2): junta de goma con tela de 1/8"; en bridas tipo 1 además sellador y cinta adhesiva. */
+export const materialUnion = (b: BridaGeo): { nombre: string; copic: string }[] => [
+  { nombre: 'Plancha de goma con inserción de tela 1/8" (junta)', copic: '17161203' },
+  ...(b.sub.endsWith('1') ? [{ nombre: 'Sellador EC-750 "3M"', copic: '18452205' }, { nombre: 'Cinta adhesiva Tesaband-655 38 mm', copic: '18173132' }] : []),
+];

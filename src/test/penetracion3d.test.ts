@@ -24,3 +24,17 @@ describe('penetración como pieza en línea', () => {
     expect(n(raiz.sec[3].hijos!)).toBeGreaterThan(20);
   });
 });
+import { geoTramo } from '../engine/snap3d';
+import { tornilleriaDe, bridaDeSub } from '../engine/bridas3d';
+describe('penetración: piezas y tornillería', () => {
+  it('centro en las dos caras de cada pieza; una pieza suprimida no tiene puntos', () => {
+    const D = [fila({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 430, x0: 0, y0: 0, z0: 0, comp: { kind: 'generico', nombre: 'P', ficha: 'x', pen: { e1: 8 } } } as never)], t = layout3d(D).get('a')!;
+    const n = (g: ReturnType<typeof geoTramo>) => g.snaps.filter(x => /cara [AB]/.test(x.txt)).length;
+    expect(n(geoTramo(t))).toBe(14);
+    const D2 = [{ ...D[0], comp: { ...D[0].comp!, pen: { e1: 8, quita: ['ju1', 'bd2'] } } }], t2 = layout3d(D2 as DuctRow[]).get('a')!; expect(n(geoTramo(t2))).toBe(10);
+  });
+  it('tornillos según la tabla 6A-1: rectangular tipos 1 y 2 M10×25, tipo 3 M10×30', () => {
+    const t = { forma: 'rect', d: 0, a: 600, h: 400, espiro: false } as never;
+    expect(tornilleriaDe(bridaDeSub(t, 'brRect1'))).toMatchObject({ m: 'M10', largo: 25 }); expect(tornilleriaDe(bridaDeSub(t, 'brRect2')).largo).toBe(25); expect(tornilleriaDe(bridaDeSub(t, 'brRect3')).largo).toBe(30);
+  });
+});

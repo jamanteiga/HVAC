@@ -20,15 +20,15 @@ const CAT: Record<PuntoFicha['cat'], string> = { pen: 'Penetración', tapa: 'Tap
  * Según la ficha: pieza en línea (longitud de la ficha), brida (marca en el nodo), penetración / tapa / sonda (a una distancia del inicio)
  * o la operación del nodo que corresponde (codo, derivación, transición, continuación).
  */
-export function FichasDialog({ r, tipo, dn, cat, long, esRaiz, tipoNombre, iniTop, motivoItem, onItem, onBrida, onPunto, onQuitaPunto, onAccion, onClose }: {
-  r: DuctRow; tipo: TipoId; dn: number | null; cat: CompItem[]; long: number; esRaiz: boolean; tipoNombre: string; iniTop?: string; motivoItem: (i: CompItem) => string | null;
+export function FichasDialog({ r, tipo, dn, cat, long, esRaiz, tipoNombre, iniTop, enInicio, motivoItem, onItem, onBrida, onPunto, onQuitaPunto, onAccion, onClose }: {
+  r: DuctRow; tipo: TipoId; dn: number | null; cat: CompItem[]; long: number; esRaiz: boolean; tipoNombre: string; iniTop?: string; /** abre con «brida en el inicio» marcada (contrabrida para conectar un equipo) */ enInicio?: boolean; motivoItem: (i: CompItem) => string | null;
   onItem: (i: CompItem) => string | null; onBrida: (sub: string | null, fin: boolean) => string | null; onPunto: (p: Omit<PuntoFicha, 'id'>) => string | null; onQuitaPunto: (id: string) => void; onAccion: (id: AccionNodo, ang?: number) => void; onClose: () => void;
 }) {
   const arbol = useMemo(() => arbolFichas(), []), [q, setQ] = useState(''), [abiertos, setAbiertos] = useState<Set<string>>(new Set(iniTop ? [iniTop] : []));
   const plano = useMemo(() => arbol.flatMap(t => (t.hijos.length ? t.hijos : [t])), [arbol]);
   const [selSub, setSelSub] = useState<string>(() => { const t = iniTop ? arbol.find(x => x.sub === iniTop) : null; return (t?.hijos[0] ?? t ?? plano[0])?.sub ?? ''; });
   const sel = plano.find(x => x.sub === selSub) ?? null, est = sel ? estadoFicha(sel, tipo, dn, cat) : null;
-  const [err, setErr] = useState(''), [kItem, setKItem] = useState(0), [largo, setLargo] = useState('300'), [dist, setDist] = useState(String(Math.round(long))), [pos, setPos] = useState({ x: 0, y: 0 }), arr = useRef<{ x: number; y: number } | null>(null), [e1, setE1] = useState(''), [fin, setFin] = useState(true);
+  const [err, setErr] = useState(''), [kItem, setKItem] = useState(0), [largo, setLargo] = useState('300'), [dist, setDist] = useState(String(Math.round(long))), [pos, setPos] = useState({ x: 0, y: 0 }), arr = useRef<{ x: number; y: number } | null>(null), [e1, setE1] = useState(''), [fin, setFin] = useState(!enInicio);
   const coin = useMemo(() => { const t = q.trim(); if (!t) return null; const c = new Set<string>(buscarSecciones(t).map(x => x.sub as string));
     // también por número tal como se ve en el menú (7.14.3) y por prefijo (7.14 → todo el apartado)
     if (/^\d+(\.\d+)*\.?$/.test(t)) { const n = t.replace(/\.$/, ''); for (const x of plano) { const v = numVista(x.num); if (v === n || v.startsWith(n + '.')) c.add(x.sub); } }
