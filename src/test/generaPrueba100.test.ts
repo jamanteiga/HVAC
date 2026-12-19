@@ -8,7 +8,7 @@ import { layout3d } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
 import { integridad3d } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
-import { generaObstaculos, PARAMS_DEF, type Herr } from '../engine/dibujoObst3d';
+import { generaObstaculos, zonaAlrededor, PARAMS_DEF, type Herr } from '../engine/dibujoObst3d';
 import { itemGenerico } from '../ui/fichas3d';
 import type { DuctRow, Dir3 } from '../engine/types';
 const C = 'ducts3d' as const, S = () => useStore.getState(), F = () => S().project.ducts3d as DuctRow[];
@@ -62,13 +62,16 @@ const cpv = (): { cpv: 1; ductos3d: DuctRow[]; obstaculos: unknown[]; nota: stri
   for (let c = 0; c < 4; c++) { g('tuberia', [[c * 14000, 4200, 3100], [c * 14000 + 12000, 4200, 3100], [c * 14000 + 12000, 13000, 3100]], { d: 150, ais: 30, nombre: `Tubería agua ${c + 1}` }); g('bandeja', [[c * 14000 + 500, 8400, 2000], [c * 14000 + 12500, 8400, 2000]], { ancho: 400, alto: 80, nombre: `Bandeja eléctrica ${c + 1}` }); }
   g('bandeja', [[1000, 1000, 1500], [6000, 1000, 3500]], { ancho: 300, alto: 60, nombre: 'Bandeja inclinada' }); g('ducto', [[3000, -800, 2500], [3000, 5000, 2500]], { ancho: 500, alto: 300, nombre: 'Ducto de otro sistema' });
   g('equipo', [[20000, 11000, 0], [22500, 13000, 1800]], { nombre: 'Equipo A' }); g('equipo', [[36000, 20000, 0], [38000, 21500, 1500]], { nombre: 'Equipo B' });
+  // Zonas de mantenimiento (alrededor de las compuertas, acompañándolas) y de montaje (volúmenes libres que se pueden tocar pero no atravesar)
+  const layF = layout3d(F()); let nz = 0; for (const r of F().filter(x => x.comp?.kind === 'damper').slice(0, 8)) { const t = layF.get(r.uid); const z = t && zonaAlrededor(t as never, 'mantenimiento', { detras: 100, delante: 100, lat: 450, sigue: true, nombre: `Mantenimiento compuerta ${r.codigo}` }, nz++); if (z) O.push(z); }
+  g('zonaMont', [[2000, 2500, 800], [4500, 3800, 2800]], { nombre: 'Montaje A' }); g('zonaMont', [[16000, 11000, 800], [18500, 12500, 3000]], { nombre: 'Montaje B' }); g('zonaMant', [[30000, 20000, 0], [32500, 22000, 2200]], { nombre: 'Mantenimiento equipo' });
   return { cpv: 1, ductos3d: F().map(r => JSON.parse(JSON.stringify(r))), obstaculos: O, nota: 'Datos de prueba generados: 16 líneas con ramales, derivaciones, bifurcaciones, trifurcaciones, pantalones, tomas laterales, componentes y obstáculos de estructura, tubería, refuerzos, cenefas y bandejas. Cargar con Configuración (.cpv) → Cargar.' };
 };
 describe('generador del .cpv de prueba', () => {
   it('produce una red válida de más de 100 ductos con obstáculos de todos los tipos', () => {
     const c = cpv(), D = c.ductos3d, rectos = D.filter(r => !r.comp); console.log('TOMA', D.filter(r => r.toma).length, 'DERIV', D.filter(r => r.deriv).length, 'COMP', D.filter(r => r.comp).length, 'FILAS', D.length);
     expect(rectos.length).toBeGreaterThanOrEqual(100); expect(integridad3d(D).filter(f => !/mínimo|relación/.test(f.texto))).toEqual([]);
-    const tipos = new Set((c.obstaculos as { tipo: string }[]).map(o => o.tipo)); for (const t of ['estructura', 'tuberia', 'bandeja', 'ducto']) expect(tipos.has(t)).toBe(true);
+    const tipos = new Set((c.obstaculos as { tipo: string }[]).map(o => o.tipo)); for (const t of ['estructura', 'tuberia', 'bandeja', 'ducto', 'mantenimiento', 'montaje']) expect(tipos.has(t)).toBe(true);
     expect(D.some(r => r.toma) && D.some(r => r.deriv) && D.some(r => r.comp)).toBe(true); const pz = piezas3d([...layout3d(D).values()]); expect(pz.pantalones.length).toBeGreaterThan(0); console.log('PANTALONES', pz.pantalones.length, 'BIFURCA', D.filter(r => r.bifurca).length);
     const lay = layout3d(D), inter = interferencias3d(D, lay, c.obstaculos as never, 0); console.log('FILAS', D.length, 'RECTOS', rectos.length, 'OBST', c.obstaculos.length, 'INTERF', inter.length, 'formas', [...new Set(D.map(r => r.forma))].join());
     if (process.env.GENERA) fs.writeFileSync('src/test/fixtures/prueba3d_100.cpv', JSON.stringify(c, null, 1));

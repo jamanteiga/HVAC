@@ -4,6 +4,7 @@ import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
+import { sigueAncla } from '../engine/dibujoObst3d';
 import { planLongComp, integridad3d, vecinosLongComp } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
 import { VentanaInterferencias } from './Interferencias3d';
@@ -294,6 +295,8 @@ export function Editor3d() {
     if (!obstDe.current.has(rows)) obstDe.current.set(rows, obstRef.current);
     obstRef.current = nuevo; setObstRaw(nuevo); useStore.getState().replaceRows(C, [...rows]); // instantánea nueva: Deshacer vuelve a los obstáculos anteriores
   };
+  // zonas ancladas a un elemento: siguen su traslación (sin crear paso de deshacer; al deshacer el elemento vuelve y la zona con él)
+  useEffect(() => { const n = sigueAncla(obstRef.current, lay); if (n !== obstRef.current) { obstRef.current = n; setObstRaw(n); } }, [lay]); // eslint-disable-line react-hooks/exhaustive-deps
   const aplicaObst = (rows: DuctRow[]) => { const o = obstDe.current.get(rows); if (o) { obstRef.current = o; setObstRaw(o); } };
   const deshacer = () => { const h = hist.current; if (!h.u.length) return; const prev = h.u.pop()!; h.r.push(h.ult); aplicaObst(prev); h.skip = true; useStore.getState().replaceRows(C, prev); h.skip = false; h.t = 0; };
   const rehacer = () => { const h = hist.current; if (!h.r.length) return; const nx = h.r.pop()!; h.u.push(h.ult); aplicaObst(nx); h.skip = true; useStore.getState().replaceRows(C, nx); h.skip = false; h.t = 0; };
@@ -819,7 +822,7 @@ export function Editor3d() {
       </Flotante>}
       {win.obst && <Flotante id="ed3-obst" titulo="Obstáculos del trazado" x={window.innerWidth - 400} y={120} ancho={380} onClose={() => setWin(w => ({ ...w, obst: false }))}><VentanaObstaculos obst={obst} setObst={setObst} pedir={pedir} enfoca={o => apiRef.current?.irA([o.a[0] - (o.b[0] + 1), o.a[1] - o.b[1] - 1, 1500])} /></Flotante>}
       {win.ruta && <Flotante id="ed3-ruta" titulo="Trazado automático" x={window.innerWidth - 440} y={100} ancho={420} onClose={() => { setWin(w => ({ ...w, ruta: false })); apiRef.current?.previaSegs(null); }}><VentanaRuta D={D} lay={lay} obst={obst} selUid={sel?.uid ?? null} pedir={pedir} previa={(sg, c) => apiRef.current?.previaSegs(sg, c)} avisar={avisar} /></Flotante>}
-      {win.barraObst && <Flotante id="ed3-barraobst" titulo="Dibujar obstáculos" x={window.innerWidth - 520} y={90} ancho={500} onClose={() => { setWin(w => ({ ...w, barraObst: false })); setPickCb(null); setGeoModo(null); apiRef.current?.previaSegs(null); }}><BarraObst3d obst={obst} setObst={setObst} pedir={pedir} cancela={() => { setPickCb(null); setGeoModo(null); }} plano={plano} setPlano={setPlano} previa={(sg, c) => apiRef.current?.previaSegs(sg, c)} avisar={avisar} /></Flotante>}
+      {win.barraObst && <Flotante id="ed3-barraobst" titulo="Dibujar obstáculos" x={window.innerWidth - 520} y={90} ancho={500} onClose={() => { setWin(w => ({ ...w, barraObst: false })); setPickCb(null); setGeoModo(null); apiRef.current?.previaSegs(null); }}><BarraObst3d selTramo={tSel ?? null} obst={obst} setObst={setObst} pedir={pedir} cancela={() => { setPickCb(null); setGeoModo(null); }} plano={plano} setPlano={setPlano} previa={(sg, c) => apiRef.current?.previaSegs(sg, c)} avisar={avisar} /></Flotante>}
       {win.girarPiv && <Flotante id="ed3-girapiv" titulo="Girar sobre un punto" x={window.innerWidth - 480} y={100} ancho={440} onClose={() => { setWin(w => ({ ...w, girarPiv: false })); setPickCb(null); setGeoModo(null); apiRef.current?.previaSegs(null); }}><VentanaGiroPivote D={D} lay={lay} selUid={selUid} pedir={pedir} previa={(sg, c) => apiRef.current?.previaSegs(sg, c)} avisar={avisar} /></Flotante>}
       {win.interf && <Flotante id="ed3-interf" titulo="Interferencias" x={window.innerWidth - 480} y={120} ancho={440} onClose={() => setWin(w => ({ ...w, interf: false }))}><VentanaInterferencias lista={interf} holg={holgInt} setHolg={setHolgInt} onSel={us => { setSelected(C, us[0]); avisar(`Seleccionado ${us.map(u => D.find(r => r.uid === u)?.codigo ?? u).join(' y ')}`); }} /></Flotante>}
       {win.toma && <Flotante id="ed3-toma" titulo="Toma lateral" x={window.innerWidth - 460} y={110} ancho={400} onClose={() => setWin(w => ({ ...w, toma: false }))}><VentanaToma D={D} lay={lay} selUid={selUid} onSel={u => setSelected(C, u)} /></Flotante>}

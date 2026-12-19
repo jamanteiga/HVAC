@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@fluentui/react-components';
 import { useLocal } from './Mas3dPanel';
 import { cajaDe, distCajas, TIPO_OBST, type Obstaculo3d, type V3 } from '../engine/obstaculos3d';
-import { ACEROS, NOM_HERR, PARAMS_DEF, PUNTOS, copiaGrupo, generaObstaculos, gripCercano, gripsDe, muevePunto, trasladaObst, type Herr, type ParamsObst } from '../engine/dibujoObst3d';
+import type { Tramo3d } from '../engine/ductos3d';
+import { ACEROS, NOM_HERR, PARAMS_DEF, PUNTOS, copiaGrupo, zonaAlrededor, generaObstaculos, gripCercano, gripsDe, muevePunto, trasladaObst, type Herr, type ParamsObst } from '../engine/dibujoObst3d';
 const t = (s: string) => s; // el traductor global del DOM (dic_visor) traduce estos textos
 const inp: React.CSSProperties = { width: 56, padding: '2px 4px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12.5 };
 const fila: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', marginTop: 5, flexWrap: 'wrap', fontSize: 12.5 };
 const num = (s: string) => { const x = parseFloat(s.replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
-const HERRS: Herr[] = ['plancha', 'planchaInc', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'bandeja', 'ducto', 'equipo'];
+const HERRS: Herr[] = ['zonaMant', 'zonaMont', 'plancha', 'planchaInc', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'bandeja', 'ducto', 'equipo'];
 const DIRS: [string, V3][] = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]], ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]]];
 
 /** Barra flotante para dibujar obstáculos en el visor: elegir herramienta, tomar puntos con osnap (o dar la distancia con ±X/±Y/±Z), Intro para terminar una poligonal y Esc para cancelar. */
-export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, previa, avisar }: { plano: { z: number; paso: number }; setPlano: (p: { z: number; paso: number }) => void; obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
+export function BarraObst3d({ selTramo, obst, setObst, pedir, cancela, plano, setPlano, previa, avisar }: { plano: { z: number; paso: number }; setPlano: (p: { z: number; paso: number }) => void; selTramo?: Tramo3d | null; obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
   const [p, setP] = useLocal<ParamsObst>('hvac.d3.barraObst', PARAMS_DEF), [herr, setHerr] = useState<Herr | null>(null), [pts, setPts] = useState<V3[]>([]), [dist, setDist] = useState('500');
+  const [zTipo, setZTipo] = useState<'mantenimiento' | 'montaje'>('mantenimiento'), [zDet, setZDet] = useState('300'), [zDel, setZDel] = useState('600'), [zLat, setZLat] = useState('300'), [zSigue, setZSigue] = useState(true);
   const [ult, setUlt] = useState<string | null>(null), [nCop, setNCop] = useState('3'), [paso, setPaso] = useState('600'), [dCop, setDCop] = useState(0);
   const [edId, setEdId] = useState<string | null>(null), OB = useRef(obst); OB.current = obst; const ed = obst.find(o => o.id === edId);
   const R = useRef({ herr, pts, p, nObst: obst.length, plano }); R.current = { herr, pts, p: { ...PARAMS_DEF, ...p }, nObst: obst.length, plano };
@@ -39,9 +41,22 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, pr
   const moverAgarre = () => { if (!ed) return; const id = ed.id; pedir(p1 => { const o = OB.current.find(x => x.id === id); if (!o) return; const g = gripCercano(o, p1); avisar(`Agarre: ${g.nombre}. Elige el punto de destino`); pedir(p2 => setObst(l => l.map(x => (x.id === id ? muevePunto(x, g.id, p2) : x)))); }); };
   const mueveDist = (d: V3) => { const L = num(dist); if (!ed || !(L > 0)) return; setObst(l => l.map(x => (x.id === ed.id ? trasladaObst(x, [d[0] * L, d[1] * L, d[2] * L]) : x))); };
   const cambia = (patch: Partial<Obstaculo3d>) => { if (ed) setObst(l => l.map(x => (x.id === ed.id ? { ...x, ...patch } : x))); };
+  const zonaEn = () => {
+    if (!selTramo) { avisar('Selecciona primero el ducto o componente (árbol o visor 3D)'); return; }
+    const z = zonaAlrededor(selTramo as never, zTipo, { detras: Math.max(0, num(zDet) || 0), delante: Math.max(0, num(zDel) || 0), lat: Math.max(0, num(zLat) || 0), sigue: zSigue }, R.current.nObst); if (!z) { avisar('El elemento no tiene longitud'); return; }
+    setObst(o => [...o, z]); setUlt(z.grupo ?? null); avisar(`${zTipo === 'montaje' ? 'Zona de montaje' : 'Zona de mantenimiento'} creada alrededor del elemento${zSigue ? ' (lo acompaña al moverlo)' : ''}`);
+  };
   const borra = () => { if (!ult) return; setObst(o => o.filter(x => x.grupo !== ult)); setUlt(null); };
   return <div data-testid="bo-barra" style={{ fontSize: 12.5 }}>
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{HERRS.map(h => <Button key={h} size="small" data-testid={`bo-${h}`} appearance={herr === h ? 'primary' : 'secondary'} onClick={() => elige(h)}>{t(NOM_HERR[h])}</Button>)}</div>
+    <div style={{ ...fila, border: '1px solid #e2e8f0', borderRadius: 6, padding: 4 }} data-testid="bo-zona-el">
+      <b>{t('Zona alrededor del elemento seleccionado')}</b>
+      <select data-testid="bo-z-tipo" value={zTipo} onChange={e => setZTipo(e.target.value as 'mantenimiento' | 'montaje')}><option value="mantenimiento">{t('Mantenimiento')}</option><option value="montaje">{t('Montaje')}</option></select>
+      <label>{t('Detrás')} <input data-testid="bo-z-det" style={inp} value={zDet} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => setZDet(e.target.value)} /></label>
+      <label>{t('Delante')} <input data-testid="bo-z-del" style={inp} value={zDel} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => setZDel(e.target.value)} /></label>
+      <label>{t('Lados')} <input data-testid="bo-z-lat" style={inp} value={zLat} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => setZLat(e.target.value)} /></label>
+      <label><input type="checkbox" data-testid="bo-z-sigue" checked={zSigue} onChange={e => setZSigue(e.target.checked)} /> {t('Acompaña al elemento')}</label>
+      <Button size="small" appearance="primary" data-testid="bo-z-crear" disabled={!selTramo} onClick={zonaEn}>{t('Crear zona')}</Button></div>
     <div style={fila} title="Si en el clic no hay ninguna marca de objeto cerca, el punto se coloca en este plano, ajustado a la rejilla">{t('Plano libre: Z')} <input data-testid="bo-z" style={inp} key={plano.z} defaultValue={String(plano.z)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const z = num(e.target.value); if (Number.isFinite(z)) setPlano({ ...plano, z }); }} /> mm · {t('rejilla')} <input data-testid="bo-paso-rej" style={inp} defaultValue={String(plano.paso)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const v = num(e.target.value); if (v >= 1) setPlano({ ...plano, paso: v }); }} /> mm</div>
     {herr ? <>
       <div style={fila}>{acero && <label>{t('Acero')} <select data-testid="bo-material" value={R.current.p.material} onChange={e => set('material', e.target.value)}>{ACEROS.map(a => <option key={a}>{a}</option>)}</select></label>}

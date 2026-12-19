@@ -1,5 +1,5 @@
 // Trazado automático de ductos: búsqueda A* ortogonal sobre una rejilla comprimida (las líneas pasan por las caras de los obstáculos ensanchadas por la sección y la holgura).
-import { cajaDe, ejeFino, type Obstaculo3d, type Caja, type V3 } from './obstaculos3d';
+import { cajaDe, ejeFino, esZona, type Obstaculo3d, type Caja, type V3 } from './obstaculos3d';
 
 export interface BloqueExtra { id: string; nombre: string; caja: Caja }
 export interface PedidoRuta {
@@ -29,11 +29,12 @@ const idxEn = (arr: number[], x: number) => { let lo = 0, hi = arr.length - 1; w
 
 function construir(p: PedidoRuta, hol: number): { m: Malla; bloques: Bloq[] } | string {
   const r = Math.max(p.a, p.h) / 2, inf = r + hol, bloques: Bloq[] = [];
-  const caja = (id: string, nombre: string, c: Caja, pas: boolean) => {
-    if (!pas) bloques.push({ id, nombre, caja: { lo: c.lo.map(x => x - inf) as V3, hi: c.hi.map(x => x + inf) as V3 }, pas, t: -1 });
+  const caja = (id: string, nombre: string, c: Caja, pas: boolean, zona = false) => {
+    const ii = zona ? r : inf; // zonas de mantenimiento/montaje: el ducto puede rozar la cara (sin holgura), no entrar
+    if (!pas) bloques.push({ id, nombre, caja: { lo: c.lo.map(x => x - ii) as V3, hi: c.hi.map(x => x + ii) as V3 }, pas, t: -1 });
     else { const t = ejeFino(c), lo = c.lo.map((x, i) => x - (i === t ? p.margenPen : inf)) as V3, hi = c.hi.map((x, i) => x + (i === t ? p.margenPen : inf)) as V3; bloques.push({ id, nombre, caja: { lo, hi }, pas, t }); }
   };
-  for (const o of p.obst) caja(o.id, o.nombre, cajaDe(o), o.atravesable);
+  for (const o of p.obst) caja(o.id, o.nombre, cajaDe(o), o.atravesable && !esZona(o), esZona(o));
   for (const e of p.extra ?? []) caja(e.id, e.nombre, e.caja, false);
   const xs: number[][] = [[], [], []]; const add = (e: number, x: number) => xs[e].push(Math.round(x * 100) / 100);
   for (const b of bloques) for (let e = 0; e < 3; e++) { add(e, b.caja.lo[e]); add(e, b.caja.hi[e]); }

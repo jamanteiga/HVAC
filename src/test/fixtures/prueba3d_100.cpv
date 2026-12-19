@@ -2,7 +2,7 @@
  "cpv": 1,
  "ductos3d": [
   {
-   "uid": "rxuu8m6s1p40",
+   "uid": "w5be6ck5jtnc",
    "id": 1,
    "sistema": 5141,
    "tipo": 3,
@@ -30,14 +30,14 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404385,
+     "t": 1797695609304,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L1"
     },
     {
-     "t": 1797691404385,
+     "t": 1797695609304,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -50,7 +50,7 @@
    "z0": 2000
   },
   {
-   "uid": "jqhcy72m1p41",
+   "uid": "36lyoq8bjtnc",
    "id": 2,
    "sistema": 5141,
    "tipo": 3,
@@ -72,20 +72,20 @@
    "forma": "Circular",
    "linea": "L1",
    "codigo": "1A",
-   "continuaDe": "rxuu8m6s1p40",
+   "continuaDe": "w5be6ck5jtnc",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404385,
+     "t": 1797695609304,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L1"
     },
     {
-     "t": 1797691404385,
+     "t": 1797695609304,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -94,7 +94,7 @@
    ]
   },
   {
-   "uid": "gzntblly1p42",
+   "uid": "4n6cqc81jtnd",
    "id": 3,
    "sistema": 5141,
    "tipo": 3,
@@ -116,20 +116,20 @@
    "forma": "Circular",
    "linea": "L1",
    "codigo": "1AB",
-   "continuaDe": "jqhcy72m1p41",
+   "continuaDe": "36lyoq8bjtnc",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404386,
+     "t": 1797695609305,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L1"
     },
     {
-     "t": 1797691404386,
+     "t": 1797695609305,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -138,7 +138,7 @@
    ]
   },
   {
-   "uid": "mcyeb64z1p42",
+   "uid": "76c6f9jpjtne",
    "id": 4,
    "sistema": 5141,
    "tipo": 3,
@@ -162,18 +162,18 @@
    "codigo": "2A",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404386,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404386,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -182,7 +182,7 @@
    ]
   },
   {
-   "uid": "9gvb6r121p42",
+   "uid": "13vhwitcjtne",
    "id": 5,
    "sistema": 5141,
    "tipo": 3,
@@ -204,20 +204,20 @@
    "forma": "Circular",
    "linea": "R1-1",
    "codigo": "2AB",
-   "continuaDe": "mcyeb64z1p42",
+   "continuaDe": "76c6f9jpjtne",
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404386,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404386,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -226,7 +226,7 @@
    ]
   },
   {
-   "uid": "vx1hmvgj1p43",
+   "uid": "z0bgloxzjtne",
    "id": 6,
    "sistema": 5141,
    "tipo": 3,
@@ -248,20 +248,20 @@
    "forma": "Circular",
    "linea": "R1-1",
    "codigo": "2ABC",
-   "continuaDe": "9gvb6r121p42",
+   "continuaDe": "13vhwitcjtne",
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404387,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404387,
+     "t": 1797695609306,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -279,7 +279,7 @@
    }
   },
   {
-   "uid": "8l6g23ig1p43",
+   "uid": "na4ikyzzjtnf",
    "id": 7,
    "sistema": 5141,
    "tipo": 3,
@@ -301,20 +301,20 @@
    "forma": "Circular",
    "linea": "R1-1",
    "codigo": "2ABCD",
-   "continuaDe": "vx1hmvgj1p43",
+   "continuaDe": "z0bgloxzjtne",
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -332,7 +332,7 @@
    }
   },
   {
-   "uid": "9tv8s1p01p43",
+   "uid": "ie48eshfjtnf",
    "id": 8,
    "sistema": 5141,
    "tipo": 3,
@@ -354,20 +354,20 @@
    "forma": "Circular",
    "linea": "R1-1",
    "codigo": "2ABCDE",
-   "continuaDe": "8l6g23ig1p43",
+   "continuaDe": "na4ikyzzjtnf",
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -376,7 +376,7 @@
    ]
   },
   {
-   "uid": "i5j6ol021p43",
+   "uid": "9f37jaahjtnf",
    "id": 9,
    "sistema": 5141,
    "tipo": 3,
@@ -398,20 +398,20 @@
    "forma": "Circular",
    "linea": "R1-1",
    "codigo": "2ABCDEF",
-   "continuaDe": "9tv8s1p01p43",
+   "continuaDe": "ie48eshfjtnf",
    "dhDiagrama": null,
-   "padre": "gzntblly1p42",
+   "padre": "4n6cqc81jtnd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R1-1"
     },
     {
-     "t": 1797691404387,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -420,7 +420,7 @@
    ]
   },
   {
-   "uid": "yvhxmxu81p44",
+   "uid": "jqr66ucgjtnf",
    "id": 10,
    "sistema": 5141,
    "tipo": 3,
@@ -444,18 +444,18 @@
    "codigo": "3A",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "i5j6ol021p43",
+   "padre": "9f37jaahjtnf",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404388,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -471,7 +471,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "ogejoktj1p44",
+   "uid": "g497bmnljtnf",
    "id": 11,
    "sistema": 5141,
    "tipo": 3,
@@ -495,18 +495,18 @@
    "codigo": "3B",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "i5j6ol021p43",
+   "padre": "9f37jaahjtnf",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404388,
+     "t": 1797695609307,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -522,7 +522,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "0ew2fooo1p44",
+   "uid": "obrcl4nbjtng",
    "id": 12,
    "sistema": 5141,
    "tipo": 3,
@@ -550,21 +550,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L2"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -577,7 +577,7 @@
    "z0": 2600
   },
   {
-   "uid": "y15aayu51p44",
+   "uid": "3ae5m61djtng",
    "id": 13,
    "sistema": 5141,
    "tipo": 3,
@@ -599,27 +599,27 @@
    "forma": "Circular-espiro",
    "linea": "L2",
    "codigo": "2B",
-   "continuaDe": "0ew2fooo1p44",
+   "continuaDe": "obrcl4nbjtng",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L2"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -628,7 +628,7 @@
    ]
   },
   {
-   "uid": "p54ric5q1p44",
+   "uid": "mi152fzsjtng",
    "id": 14,
    "sistema": 5141,
    "tipo": 3,
@@ -650,27 +650,27 @@
    "forma": "Circular-espiro",
    "linea": "L2",
    "codigo": "2BC",
-   "continuaDe": "y15aayu51p44",
+   "continuaDe": "3ae5m61djtng",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L2"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404388,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -681,7 +681,7 @@
    "dirV": null
   },
   {
-   "uid": "ntmm02er1p45",
+   "uid": "ba66hrgljtng",
    "id": 15,
    "sistema": 5141,
    "tipo": 3,
@@ -703,27 +703,27 @@
    "forma": "Circular-espiro",
    "linea": "L2",
    "codigo": "2BCD",
-   "continuaDe": "p54ric5q1p44",
+   "continuaDe": "mi152fzsjtng",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L2"
     },
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -732,7 +732,7 @@
    ]
   },
   {
-   "uid": "a2drkrd21p45",
+   "uid": "gjzyoy27jtng",
    "id": 16,
    "sistema": 5141,
    "tipo": 3,
@@ -756,25 +756,25 @@
    "codigo": "2C",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "ntmm02er1p45",
+   "padre": "ba66hrgljtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R2-2"
     },
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -783,7 +783,7 @@
    ]
   },
   {
-   "uid": "1528svvg1p45",
+   "uid": "2lb98ozmjtng",
    "id": 17,
    "sistema": 5141,
    "tipo": 3,
@@ -807,11 +807,11 @@
    "codigo": "3C",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404389,
+     "t": 1797695609308,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -827,7 +827,7 @@
    "deriv": "45"
   },
   {
-   "uid": "hc1at9331p45",
+   "uid": "58hikgoxjtnh",
    "id": 18,
    "sistema": 5141,
    "tipo": 3,
@@ -849,13 +849,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CD",
-   "continuaDe": "1528svvg1p45",
+   "continuaDe": "2lb98ozmjtng",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404389,
+     "t": 1797695609309,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -864,7 +864,7 @@
    ]
   },
   {
-   "uid": "02bsw4w91p45",
+   "uid": "ft3wc59ujtnh",
    "id": 19,
    "sistema": 5141,
    "tipo": 3,
@@ -886,13 +886,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDE",
-   "continuaDe": "hc1at9331p45",
+   "continuaDe": "58hikgoxjtnh",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404389,
+     "t": 1797695609309,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -914,7 +914,7 @@
    }
   },
   {
-   "uid": "f6loli0l1p46",
+   "uid": "t8l9blr8jtnh",
    "id": 20,
    "sistema": 5141,
    "tipo": 3,
@@ -936,13 +936,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDEF",
-   "continuaDe": "02bsw4w91p45",
+   "continuaDe": "ft3wc59ujtnh",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404390,
+     "t": 1797695609309,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -964,7 +964,7 @@
    }
   },
   {
-   "uid": "xx6trnw31p46",
+   "uid": "17ibqoy9jtni",
    "id": 21,
    "sistema": 5141,
    "tipo": 3,
@@ -986,13 +986,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDEFG",
-   "continuaDe": "f6loli0l1p46",
+   "continuaDe": "t8l9blr8jtnh",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404390,
+     "t": 1797695609310,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1001,7 +1001,7 @@
    ]
   },
   {
-   "uid": "twucpoou1p46",
+   "uid": "x65gk61qjtni",
    "id": 22,
    "sistema": 5141,
    "tipo": 3,
@@ -1023,13 +1023,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDEFGH",
-   "continuaDe": "xx6trnw31p46",
+   "continuaDe": "17ibqoy9jtni",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404390,
+     "t": 1797695609310,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1040,7 +1040,7 @@
    "dirV": null
   },
   {
-   "uid": "lz7ih6nk1p48",
+   "uid": "71vangfpjtni",
    "id": 23,
    "sistema": 5141,
    "tipo": 3,
@@ -1062,13 +1062,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDEFGHI",
-   "continuaDe": "twucpoou1p46",
+   "continuaDe": "x65gk61qjtni",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404392,
+     "t": 1797695609310,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1077,7 +1077,7 @@
    ]
   },
   {
-   "uid": "2fw5qv241p48",
+   "uid": "lmkxivwpjtni",
    "id": 24,
    "sistema": 5141,
    "tipo": 3,
@@ -1099,13 +1099,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3CDEFGHIJ",
-   "continuaDe": "lz7ih6nk1p48",
+   "continuaDe": "71vangfpjtni",
    "dhDiagrama": null,
-   "padre": "a2drkrd21p45",
+   "padre": "gjzyoy27jtng",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404392,
+     "t": 1797695609310,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1115,7 +1115,7 @@
    "bifurca": true
   },
   {
-   "uid": "7iybsyvs1p49",
+   "uid": "b4qnjvu7jtnj",
    "id": 25,
    "sistema": 5141,
    "tipo": 3,
@@ -1139,18 +1139,18 @@
    "codigo": "4A",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "2fw5qv241p48",
+   "padre": "lmkxivwpjtni",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -1166,7 +1166,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "t72mrmce1p49",
+   "uid": "hy5h8bo3jtnj",
    "id": 26,
    "sistema": 5141,
    "tipo": 3,
@@ -1190,18 +1190,18 @@
    "codigo": "4B",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "2fw5qv241p48",
+   "padre": "lmkxivwpjtni",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -1217,7 +1217,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "tauscewj1p49",
+   "uid": "q07s77o9jtnj",
    "id": 27,
    "sistema": 5141,
    "tipo": 3,
@@ -1245,21 +1245,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L3"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1273,7 +1273,7 @@
    "aislado": true
   },
   {
-   "uid": "3rnsawsz1p49",
+   "uid": "vkbd0jzfjtnj",
    "id": 28,
    "sistema": 5141,
    "tipo": 3,
@@ -1295,27 +1295,27 @@
    "forma": "Circular-espiro",
    "linea": "L3",
    "codigo": "3D",
-   "continuaDe": "tauscewj1p49",
+   "continuaDe": "q07s77o9jtnj",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L3"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404393,
+     "t": 1797695609311,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1324,7 +1324,7 @@
    ]
   },
   {
-   "uid": "tu6o6vto1p4a",
+   "uid": "0fcipeq9jtnk",
    "id": 29,
    "sistema": 5141,
    "tipo": 3,
@@ -1346,27 +1346,27 @@
    "forma": "Circular-espiro",
    "linea": "L3",
    "codigo": "3DE",
-   "continuaDe": "3rnsawsz1p49",
+   "continuaDe": "vkbd0jzfjtnj",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L3"
     },
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1375,7 +1375,7 @@
    ]
   },
   {
-   "uid": "g2dmkvik1p4a",
+   "uid": "0cafxuzyjtnk",
    "id": 30,
    "sistema": 5141,
    "tipo": 3,
@@ -1399,25 +1399,25 @@
    "codigo": "2D",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "tu6o6vto1p4a",
+   "padre": "0fcipeq9jtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R3-3"
     },
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1426,7 +1426,7 @@
    ]
   },
   {
-   "uid": "563sjcu61p4a",
+   "uid": "7uzevyq1jtnk",
    "id": 31,
    "sistema": 5141,
    "tipo": 3,
@@ -1450,11 +1450,11 @@
    "codigo": "3E",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404394,
+     "t": 1797695609312,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1470,7 +1470,7 @@
    "deriv": "45"
   },
   {
-   "uid": "bnmfdlxt1p4a",
+   "uid": "ionpdrrmjtnl",
    "id": 32,
    "sistema": 5141,
    "tipo": 3,
@@ -1492,13 +1492,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EF",
-   "continuaDe": "563sjcu61p4a",
+   "continuaDe": "7uzevyq1jtnk",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404394,
+     "t": 1797695609313,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1507,7 +1507,7 @@
    ]
   },
   {
-   "uid": "5ha48fvf1p4b",
+   "uid": "jxnr2mg3jtnl",
    "id": 33,
    "sistema": 5141,
    "tipo": 3,
@@ -1529,13 +1529,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFG",
-   "continuaDe": "bnmfdlxt1p4a",
+   "continuaDe": "ionpdrrmjtnl",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404395,
+     "t": 1797695609313,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1557,7 +1557,7 @@
    }
   },
   {
-   "uid": "6jzbt7hy1p4c",
+   "uid": "6wgsfmnejtnn",
    "id": 34,
    "sistema": 5141,
    "tipo": 3,
@@ -1579,13 +1579,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFGH",
-   "continuaDe": "5ha48fvf1p4b",
+   "continuaDe": "jxnr2mg3jtnl",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404396,
+     "t": 1797695609315,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1607,7 +1607,7 @@
    }
   },
   {
-   "uid": "g9665k6h1p4c",
+   "uid": "b620drjljtnn",
    "id": 35,
    "sistema": 5141,
    "tipo": 3,
@@ -1629,13 +1629,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFGHI",
-   "continuaDe": "6jzbt7hy1p4c",
+   "continuaDe": "6wgsfmnejtnn",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404396,
+     "t": 1797695609315,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1644,7 +1644,7 @@
    ]
   },
   {
-   "uid": "cbxmfzy01p4c",
+   "uid": "xaqudxsejtnn",
    "id": 36,
    "sistema": 5141,
    "tipo": 3,
@@ -1666,13 +1666,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFGHIJ",
-   "continuaDe": "g9665k6h1p4c",
+   "continuaDe": "b620drjljtnn",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404396,
+     "t": 1797695609315,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1687,7 +1687,7 @@
    ]
   },
   {
-   "uid": "gpqxuvab1p4d",
+   "uid": "twyq4f4rjtno",
    "id": 37,
    "sistema": 5141,
    "tipo": 3,
@@ -1709,13 +1709,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFGHIJK",
-   "continuaDe": "cbxmfzy01p4c",
+   "continuaDe": "xaqudxsejtnn",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404397,
+     "t": 1797695609316,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1724,7 +1724,7 @@
    ]
   },
   {
-   "uid": "r3r5nwwy1p4d",
+   "uid": "w5b91rr2jtno",
    "id": 38,
    "sistema": 5141,
    "tipo": 3,
@@ -1746,13 +1746,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3EFGHIJKL",
-   "continuaDe": "gpqxuvab1p4d",
+   "continuaDe": "twyq4f4rjtno",
    "dhDiagrama": null,
-   "padre": "g2dmkvik1p4a",
+   "padre": "0cafxuzyjtnk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404397,
+     "t": 1797695609316,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1761,7 +1761,7 @@
    ]
   },
   {
-   "uid": "m7a4ysqb1p4e",
+   "uid": "vdsyur77jtnp",
    "id": 39,
    "sistema": 5141,
    "tipo": 3,
@@ -1785,18 +1785,18 @@
    "codigo": "4C",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gpqxuvab1p4d",
+   "padre": "twyq4f4rjtno",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "160"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1807,7 +1807,7 @@
    "medAuto": true
   },
   {
-   "uid": "umihh8m51p4e",
+   "uid": "7chptsvxjtnp",
    "id": 40,
    "sistema": 5141,
    "tipo": 3,
@@ -1831,18 +1831,18 @@
    "codigo": "4D",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gpqxuvab1p4d",
+   "padre": "twyq4f4rjtno",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "160"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1853,7 +1853,7 @@
    "medAuto": true
   },
   {
-   "uid": "71p9c2id1p4e",
+   "uid": "iq5niqpvjtnp",
    "id": 41,
    "sistema": 5141,
    "tipo": 3,
@@ -1881,28 +1881,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L4"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "300"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "600"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1915,7 +1915,7 @@
    "z0": 2000
   },
   {
-   "uid": "7qjcpvnb1p4e",
+   "uid": "a9d3ayq3jtnp",
    "id": 42,
    "sistema": 5141,
    "tipo": 3,
@@ -1939,25 +1939,25 @@
    "codigo": "2E",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "71p9c2id1p4e",
+   "padre": "iq5niqpvjtnp",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T4-4"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404398,
+     "t": 1797695609317,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -1972,7 +1972,7 @@
    }
   },
   {
-   "uid": "iee5qtth1p4f",
+   "uid": "z2hfg7d2jtnq",
    "id": 43,
    "sistema": 5141,
    "tipo": 3,
@@ -1994,27 +1994,27 @@
    "forma": "Rectangular",
    "linea": "T4-4",
    "codigo": "2EF",
-   "continuaDe": "7qjcpvnb1p4e",
+   "continuaDe": "a9d3ayq3jtnp",
    "dhDiagrama": null,
-   "padre": "71p9c2id1p4e",
+   "padre": "iq5niqpvjtnp",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T4-4"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2023,7 +2023,7 @@
    ]
   },
   {
-   "uid": "p6okxgem1p4f",
+   "uid": "0nslbllxjtnq",
    "id": 44,
    "sistema": 5141,
    "tipo": 3,
@@ -2045,27 +2045,27 @@
    "forma": "Rectangular",
    "linea": "T4-4",
    "codigo": "2EFG",
-   "continuaDe": "iee5qtth1p4f",
+   "continuaDe": "z2hfg7d2jtnq",
    "dhDiagrama": null,
-   "padre": "71p9c2id1p4e",
+   "padre": "iq5niqpvjtnp",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T4-4"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2080,7 +2080,7 @@
    ]
   },
   {
-   "uid": "gf81gmln1p4f",
+   "uid": "54dd9r4rjtnq",
    "id": 45,
    "sistema": 5141,
    "tipo": 3,
@@ -2102,27 +2102,27 @@
    "forma": "Rectangular",
    "linea": "T4-4",
    "codigo": "2EFGH",
-   "continuaDe": "p6okxgem1p4f",
+   "continuaDe": "0nslbllxjtnq",
    "dhDiagrama": null,
-   "padre": "71p9c2id1p4e",
+   "padre": "iq5niqpvjtnp",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T4-4"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404399,
+     "t": 1797695609318,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2131,7 +2131,7 @@
    ]
   },
   {
-   "uid": "e0m0bzx21p4g",
+   "uid": "jcbwdmezjtnr",
    "id": 46,
    "sistema": 5141,
    "tipo": 3,
@@ -2155,25 +2155,25 @@
    "codigo": "3F",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2182,7 +2182,7 @@
    ]
   },
   {
-   "uid": "pdt5vbrm1p4g",
+   "uid": "iaex26d6jtnr",
    "id": 47,
    "sistema": 5141,
    "tipo": 3,
@@ -2204,27 +2204,27 @@
    "forma": "Rectangular",
    "linea": "R4-5",
    "codigo": "3FG",
-   "continuaDe": "e0m0bzx21p4g",
+   "continuaDe": "jcbwdmezjtnr",
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404400,
+     "t": 1797695609319,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2233,7 +2233,7 @@
    ]
   },
   {
-   "uid": "bkqanfpc1p4h",
+   "uid": "g39c0jf3jtns",
    "id": 48,
    "sistema": 5141,
    "tipo": 3,
@@ -2255,27 +2255,27 @@
    "forma": "Rectangular",
    "linea": "R4-5",
    "codigo": "3FGH",
-   "continuaDe": "pdt5vbrm1p4g",
+   "continuaDe": "iaex26d6jtnr",
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404401,
+     "t": 1797695609320,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404401,
+     "t": 1797695609320,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404401,
+     "t": 1797695609320,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2293,7 +2293,7 @@
    }
   },
   {
-   "uid": "fs1483kp1p4i",
+   "uid": "0uwrrwhgjtnt",
    "id": 49,
    "sistema": 5141,
    "tipo": 3,
@@ -2315,27 +2315,27 @@
    "forma": "Rectangular",
    "linea": "R4-5",
    "codigo": "3FGHI",
-   "continuaDe": "bkqanfpc1p4h",
+   "continuaDe": "g39c0jf3jtns",
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404402,
+     "t": 1797695609321,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404402,
+     "t": 1797695609321,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404402,
+     "t": 1797695609321,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2353,7 +2353,7 @@
    }
   },
   {
-   "uid": "y6j1gnms1p4i",
+   "uid": "lfl9n27jjtnt",
    "id": 50,
    "sistema": 5141,
    "tipo": 3,
@@ -2375,27 +2375,27 @@
    "forma": "Rectangular",
    "linea": "R4-5",
    "codigo": "3FGHIJ",
-   "continuaDe": "fs1483kp1p4i",
+   "continuaDe": "0uwrrwhgjtnt",
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404402,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404402,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404402,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2404,7 +2404,7 @@
    ]
   },
   {
-   "uid": "d16r76mc1p4i",
+   "uid": "60p5w9kkjtnu",
    "id": 51,
    "sistema": 5141,
    "tipo": 3,
@@ -2426,27 +2426,27 @@
    "forma": "Rectangular",
    "linea": "R4-5",
    "codigo": "3FGHIJK",
-   "continuaDe": "y6j1gnms1p4i",
+   "continuaDe": "lfl9n27jjtnt",
    "dhDiagrama": null,
-   "padre": "gf81gmln1p4f",
+   "padre": "54dd9r4rjtnq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404403,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-5"
     },
     {
-     "t": 1797691404403,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404403,
+     "t": 1797695609322,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2461,7 +2461,7 @@
    ]
   },
   {
-   "uid": "knb65yuy1p4k",
+   "uid": "6m3zkr4hjtnv",
    "id": 52,
    "sistema": 5141,
    "tipo": 3,
@@ -2485,25 +2485,25 @@
    "codigo": "4E",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "d16r76mc1p4i",
+   "padre": "60p5w9kkjtnu",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404404,
+     "t": 1797695609323,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-6"
     },
     {
-     "t": 1797691404404,
+     "t": 1797695609323,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404404,
+     "t": 1797695609323,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2512,7 +2512,7 @@
    ]
   },
   {
-   "uid": "ovz8kr7v1p4k",
+   "uid": "g89mxloyjtnw",
    "id": 53,
    "sistema": 5141,
    "tipo": 3,
@@ -2534,27 +2534,27 @@
    "forma": "Rectangular",
    "linea": "R4-6",
    "codigo": "4EF",
-   "continuaDe": "knb65yuy1p4k",
+   "continuaDe": "6m3zkr4hjtnv",
    "dhDiagrama": null,
-   "padre": "d16r76mc1p4i",
+   "padre": "60p5w9kkjtnu",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404404,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R4-6"
     },
     {
-     "t": 1797691404404,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404404,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2563,7 +2563,7 @@
    ]
   },
   {
-   "uid": "k3od5jkp1p4k",
+   "uid": "o35hxnl5jtnw",
    "id": 54,
    "sistema": 5141,
    "tipo": 3,
@@ -2587,32 +2587,32 @@
    "codigo": "5A",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "ovz8kr7v1p4k",
+   "padre": "g89mxloyjtnw",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404404,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404404,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609324,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -2628,7 +2628,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "gwpm0x8d1p4l",
+   "uid": "2x7qk094jtnw",
    "id": 55,
    "sistema": 5141,
    "tipo": 3,
@@ -2652,32 +2652,32 @@
    "codigo": "5B",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "ovz8kr7v1p4k",
+   "padre": "g89mxloyjtnw",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -2693,7 +2693,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "gvkutshj1p4l",
+   "uid": "ortu8239jtnx",
    "id": 56,
    "sistema": 5141,
    "tipo": 3,
@@ -2721,28 +2721,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L5"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "900"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609325,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2756,7 +2756,7 @@
    "aislado": true
   },
   {
-   "uid": "as9k75ex1p4l",
+   "uid": "4zsai51xjtnx",
    "id": 57,
    "sistema": 5141,
    "tipo": 3,
@@ -2780,25 +2780,25 @@
    "codigo": "2F",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gvkutshj1p4l",
+   "padre": "ortu8239jtnx",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404405,
+     "t": 1797695609327,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T5-7"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609327,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404405,
+     "t": 1797695609327,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2813,7 +2813,7 @@
    }
   },
   {
-   "uid": "b309qi5n1p4l",
+   "uid": "lu99wh2yjtnz",
    "id": 58,
    "sistema": 5141,
    "tipo": 3,
@@ -2835,27 +2835,27 @@
    "forma": "Rectangular",
    "linea": "T5-7",
    "codigo": "2FG",
-   "continuaDe": "as9k75ex1p4l",
+   "continuaDe": "4zsai51xjtnx",
    "dhDiagrama": null,
-   "padre": "gvkutshj1p4l",
+   "padre": "ortu8239jtnx",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T5-7"
     },
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2864,7 +2864,7 @@
    ]
   },
   {
-   "uid": "xf9j8ex81p4n",
+   "uid": "jt3q7cvvjto0",
    "id": 59,
    "sistema": 5141,
    "tipo": 3,
@@ -2886,27 +2886,27 @@
    "forma": "Rectangular",
    "linea": "T5-7",
    "codigo": "2FGH",
-   "continuaDe": "b309qi5n1p4l",
+   "continuaDe": "lu99wh2yjtnz",
    "dhDiagrama": null,
-   "padre": "gvkutshj1p4l",
+   "padre": "ortu8239jtnx",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T5-7"
     },
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404407,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2921,7 +2921,7 @@
    ]
   },
   {
-   "uid": "z13bg0iq1p4o",
+   "uid": "4uta65utjto0",
    "id": 60,
    "sistema": 5141,
    "tipo": 3,
@@ -2943,27 +2943,27 @@
    "forma": "Rectangular",
    "linea": "T5-7",
    "codigo": "2FGHI",
-   "continuaDe": "xf9j8ex81p4n",
+   "continuaDe": "jt3q7cvvjto0",
    "dhDiagrama": null,
-   "padre": "gvkutshj1p4l",
+   "padre": "ortu8239jtnx",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T5-7"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -2972,7 +2972,7 @@
    ]
   },
   {
-   "uid": "q6pw4w0t1p4o",
+   "uid": "kf1gh8x5jto0",
    "id": 61,
    "sistema": 5141,
    "tipo": 3,
@@ -2996,25 +2996,25 @@
    "codigo": "3G",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609328,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3023,7 +3023,7 @@
    ]
   },
   {
-   "uid": "5tdjc0xw1p4o",
+   "uid": "5xchz4fljto1",
    "id": 62,
    "sistema": 5141,
    "tipo": 3,
@@ -3045,27 +3045,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GH",
-   "continuaDe": "q6pw4w0t1p4o",
+   "continuaDe": "kf1gh8x5jto0",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404408,
+     "t": 1797695609329,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609329,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404408,
+     "t": 1797695609329,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3074,7 +3074,7 @@
    ]
   },
   {
-   "uid": "2l9tu9fk1p4p",
+   "uid": "zdjptxb1jto2",
    "id": 63,
    "sistema": 5141,
    "tipo": 3,
@@ -3096,27 +3096,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GHI",
-   "continuaDe": "5tdjc0xw1p4o",
+   "continuaDe": "5xchz4fljto1",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404409,
+     "t": 1797695609330,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404409,
+     "t": 1797695609330,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404409,
+     "t": 1797695609330,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3134,7 +3134,7 @@
    }
   },
   {
-   "uid": "1kdify4u1p4q",
+   "uid": "rr2i6netjto4",
    "id": 64,
    "sistema": 5141,
    "tipo": 3,
@@ -3156,27 +3156,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GHIJ",
-   "continuaDe": "2l9tu9fk1p4p",
+   "continuaDe": "zdjptxb1jto2",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3194,7 +3194,7 @@
    }
   },
   {
-   "uid": "1gm14aq91p4q",
+   "uid": "awuf4f4pjto4",
    "id": 65,
    "sistema": 5141,
    "tipo": 3,
@@ -3216,27 +3216,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GHIJK",
-   "continuaDe": "1kdify4u1p4q",
+   "continuaDe": "rr2i6netjto4",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609332,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3245,7 +3245,7 @@
    ]
   },
   {
-   "uid": "rfzu4saa1p4q",
+   "uid": "ygm1jbbdjto4",
    "id": 66,
    "sistema": 5141,
    "tipo": 3,
@@ -3267,27 +3267,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GHIJKL",
-   "continuaDe": "1gm14aq91p4q",
+   "continuaDe": "awuf4f4pjto4",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404410,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404410,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3296,7 +3296,7 @@
    ]
   },
   {
-   "uid": "6iz7us3l1p4q",
+   "uid": "r9pdoik5jto5",
    "id": 67,
    "sistema": 5141,
    "tipo": 3,
@@ -3318,27 +3318,27 @@
    "forma": "Rectangular",
    "linea": "R5-8",
    "codigo": "3GHIJKLM",
-   "continuaDe": "rfzu4saa1p4q",
+   "continuaDe": "ygm1jbbdjto4",
    "dhDiagrama": null,
-   "padre": "z13bg0iq1p4o",
+   "padre": "4uta65utjto0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R5-8"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3348,7 +3348,7 @@
    "bifurca": true
   },
   {
-   "uid": "vxnz3zd81p4r",
+   "uid": "6eqf38tdjto5",
    "id": 68,
    "sistema": 5141,
    "tipo": 3,
@@ -3372,32 +3372,32 @@
    "codigo": "4F",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "6iz7us3l1p4q",
+   "padre": "r9pdoik5jto5",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609333,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -3413,7 +3413,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "4oppsrjr1p4r",
+   "uid": "q6t4ljazjto5",
    "id": 69,
    "sistema": 5141,
    "tipo": 3,
@@ -3437,32 +3437,32 @@
    "codigo": "4G",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "6iz7us3l1p4q",
+   "padre": "r9pdoik5jto5",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404411,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404411,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -3478,7 +3478,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "um5igxni1p4s",
+   "uid": "n17bb6qajto6",
    "id": 70,
    "sistema": 5141,
    "tipo": 3,
@@ -3506,28 +3506,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L6"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3540,7 +3540,7 @@
    "z0": 3200
   },
   {
-   "uid": "gzgqhugt1p4s",
+   "uid": "5j3p2zk3jto6",
    "id": 71,
    "sistema": 5141,
    "tipo": 3,
@@ -3562,34 +3562,34 @@
    "forma": "Oval",
    "linea": "L6",
    "codigo": "6A",
-   "continuaDe": "um5igxni1p4s",
+   "continuaDe": "n17bb6qajto6",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L6"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609334,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3598,7 +3598,7 @@
    ]
   },
   {
-   "uid": "abakb7s11p4s",
+   "uid": "596c90m8jto6",
    "id": 72,
    "sistema": 5141,
    "tipo": 3,
@@ -3620,34 +3620,34 @@
    "forma": "Oval",
    "linea": "L6",
    "codigo": "6AB",
-   "continuaDe": "gzgqhugt1p4s",
+   "continuaDe": "5j3p2zk3jto6",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404412,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L6"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404412,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3658,7 +3658,7 @@
    "dirV": null
   },
   {
-   "uid": "jaeokvno1p4s",
+   "uid": "4l4vt6eejto7",
    "id": 73,
    "sistema": 5141,
    "tipo": 3,
@@ -3680,34 +3680,34 @@
    "forma": "Oval",
    "linea": "L6",
    "codigo": "6ABC",
-   "continuaDe": "abakb7s11p4s",
+   "continuaDe": "596c90m8jto6",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L6"
     },
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3716,7 +3716,7 @@
    ]
   },
   {
-   "uid": "b64sbjy21p4t",
+   "uid": "m9xjxf9njto7",
    "id": 74,
    "sistema": 5141,
    "tipo": 3,
@@ -3740,25 +3740,25 @@
    "codigo": "2G",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "jaeokvno1p4s",
+   "padre": "4l4vt6eejto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R6-9"
     },
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404413,
+     "t": 1797695609335,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3767,7 +3767,7 @@
    ]
   },
   {
-   "uid": "led3c3rz1p4t",
+   "uid": "hlu21ph7jto8",
    "id": 75,
    "sistema": 5141,
    "tipo": 3,
@@ -3791,11 +3791,11 @@
    "codigo": "3H",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404413,
+     "t": 1797695609336,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3807,7 +3807,7 @@
    "deriv": "cono"
   },
   {
-   "uid": "zlbad5ov1p4t",
+   "uid": "oamgbojfjto8",
    "id": 76,
    "sistema": 5141,
    "tipo": 3,
@@ -3829,13 +3829,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HI",
-   "continuaDe": "led3c3rz1p4t",
+   "continuaDe": "hlu21ph7jto8",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404413,
+     "t": 1797695609336,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3844,7 +3844,7 @@
    ]
   },
   {
-   "uid": "5ktj734z1p4u",
+   "uid": "ghfeyjn4jto9",
    "id": 77,
    "sistema": 5141,
    "tipo": 3,
@@ -3866,13 +3866,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJ",
-   "continuaDe": "zlbad5ov1p4t",
+   "continuaDe": "oamgbojfjto8",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404414,
+     "t": 1797695609337,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3890,7 +3890,7 @@
    }
   },
   {
-   "uid": "di4diuhr1p4v",
+   "uid": "q6wajcakjtoa",
    "id": 78,
    "sistema": 5141,
    "tipo": 3,
@@ -3912,13 +3912,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJK",
-   "continuaDe": "5ktj734z1p4u",
+   "continuaDe": "ghfeyjn4jto9",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404415,
+     "t": 1797695609338,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3936,7 +3936,7 @@
    }
   },
   {
-   "uid": "semvxclt1p4w",
+   "uid": "vfs8koqhjtoa",
    "id": 79,
    "sistema": 5141,
    "tipo": 3,
@@ -3958,13 +3958,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJKL",
-   "continuaDe": "di4diuhr1p4v",
+   "continuaDe": "q6wajcakjtoa",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404416,
+     "t": 1797695609338,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -3973,7 +3973,7 @@
    ]
   },
   {
-   "uid": "n8t4ll271p4w",
+   "uid": "6bqqr706jtob",
    "id": 80,
    "sistema": 5141,
    "tipo": 3,
@@ -3995,13 +3995,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJKLM",
-   "continuaDe": "semvxclt1p4w",
+   "continuaDe": "vfs8koqhjtoa",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404416,
+     "t": 1797695609339,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4016,7 +4016,7 @@
    ]
   },
   {
-   "uid": "usty5gx01p4x",
+   "uid": "qzegl2hdjtoc",
    "id": 81,
    "sistema": 5141,
    "tipo": 3,
@@ -4038,13 +4038,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJKLMN",
-   "continuaDe": "n8t4ll271p4w",
+   "continuaDe": "6bqqr706jtob",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404420,
+     "t": 1797695609343,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4053,7 +4053,7 @@
    ]
   },
   {
-   "uid": "499mb5uq1p51",
+   "uid": "hrh54j50jtof",
    "id": 82,
    "sistema": 5141,
    "tipo": 3,
@@ -4075,13 +4075,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3HIJKLMNO",
-   "continuaDe": "usty5gx01p4x",
+   "continuaDe": "qzegl2hdjtoc",
    "dhDiagrama": null,
-   "padre": "b64sbjy21p4t",
+   "padre": "m9xjxf9njto7",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404421,
+     "t": 1797695609343,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4090,7 +4090,7 @@
    ]
   },
   {
-   "uid": "h66cr7bo1p51",
+   "uid": "46zkobxrjtog",
    "id": 83,
    "sistema": 5141,
    "tipo": 3,
@@ -4114,25 +4114,25 @@
    "codigo": "4H",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "usty5gx01p4x",
+   "padre": "qzegl2hdjtoc",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404421,
+     "t": 1797695609344,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404421,
+     "t": 1797695609344,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404421,
+     "t": 1797695609344,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4143,7 +4143,7 @@
    "medAuto": true
   },
   {
-   "uid": "4li5z5pz1p51",
+   "uid": "gsp5is16jtog",
    "id": 84,
    "sistema": 5141,
    "tipo": 3,
@@ -4167,25 +4167,25 @@
    "codigo": "4I",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "usty5gx01p4x",
+   "padre": "qzegl2hdjtoc",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4196,7 +4196,7 @@
    "medAuto": true
   },
   {
-   "uid": "hccmuw3l1p52",
+   "uid": "u09wthbsjtoh",
    "id": 85,
    "sistema": 5141,
    "tipo": 3,
@@ -4224,21 +4224,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L7"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4251,7 +4251,7 @@
    "z0": 2000
   },
   {
-   "uid": "2yueftcy1p52",
+   "uid": "w2zjj67jjtoh",
    "id": 86,
    "sistema": 5141,
    "tipo": 3,
@@ -4273,27 +4273,27 @@
    "forma": "Circular-espiro",
    "linea": "L7",
    "codigo": "7A",
-   "continuaDe": "hccmuw3l1p52",
+   "continuaDe": "u09wthbsjtoh",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L7"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404422,
+     "t": 1797695609345,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4302,7 +4302,7 @@
    ]
   },
   {
-   "uid": "txcu5cde1p53",
+   "uid": "knhrpoqkjtoi",
    "id": 87,
    "sistema": 5141,
    "tipo": 3,
@@ -4324,27 +4324,27 @@
    "forma": "Circular-espiro",
    "linea": "L7",
    "codigo": "7AB",
-   "continuaDe": "2yueftcy1p52",
+   "continuaDe": "w2zjj67jjtoh",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L7"
     },
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4353,7 +4353,7 @@
    ]
   },
   {
-   "uid": "qwiymdws1p53",
+   "uid": "o45gkp87jtoi",
    "id": 88,
    "sistema": 5141,
    "tipo": 3,
@@ -4377,25 +4377,25 @@
    "codigo": "2H",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "txcu5cde1p53",
+   "padre": "knhrpoqkjtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R7-10"
     },
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404423,
+     "t": 1797695609346,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4404,7 +4404,7 @@
    ]
   },
   {
-   "uid": "7ngfwzk31p54",
+   "uid": "uigpfk3rjtoj",
    "id": 89,
    "sistema": 5141,
    "tipo": 3,
@@ -4428,11 +4428,11 @@
    "codigo": "3I",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404424,
+     "t": 1797695609347,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4444,7 +4444,7 @@
    "deriv": "90"
   },
   {
-   "uid": "vh5w8u991p54",
+   "uid": "31bi2pgrjtoj",
    "id": 90,
    "sistema": 5141,
    "tipo": 3,
@@ -4466,13 +4466,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJ",
-   "continuaDe": "7ngfwzk31p54",
+   "continuaDe": "uigpfk3rjtoj",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404424,
+     "t": 1797695609347,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4481,7 +4481,7 @@
    ]
   },
   {
-   "uid": "cdwbx57r1p55",
+   "uid": "yjhihf2kjtoo",
    "id": 91,
    "sistema": 5141,
    "tipo": 3,
@@ -4503,13 +4503,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJK",
-   "continuaDe": "vh5w8u991p54",
+   "continuaDe": "31bi2pgrjtoj",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404426,
+     "t": 1797695609352,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4527,7 +4527,7 @@
    }
   },
   {
-   "uid": "g2wmlg0n1p57",
+   "uid": "h27qc26rjtoq",
    "id": 92,
    "sistema": 5141,
    "tipo": 3,
@@ -4549,13 +4549,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJKL",
-   "continuaDe": "cdwbx57r1p55",
+   "continuaDe": "yjhihf2kjtoo",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404427,
+     "t": 1797695609354,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4573,7 +4573,7 @@
    }
   },
   {
-   "uid": "l75ev6jk1p57",
+   "uid": "f3cutko1jtoq",
    "id": 93,
    "sistema": 5141,
    "tipo": 3,
@@ -4595,13 +4595,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJKLM",
-   "continuaDe": "g2wmlg0n1p57",
+   "continuaDe": "h27qc26rjtoq",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404427,
+     "t": 1797695609354,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4610,7 +4610,7 @@
    ]
   },
   {
-   "uid": "8agc156l1p58",
+   "uid": "1b2k0y5jjtor",
    "id": 94,
    "sistema": 5141,
    "tipo": 3,
@@ -4632,13 +4632,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJKLMN",
-   "continuaDe": "l75ev6jk1p57",
+   "continuaDe": "f3cutko1jtoq",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404428,
+     "t": 1797695609355,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4653,7 +4653,7 @@
    ]
   },
   {
-   "uid": "4fn4hshi1p5a",
+   "uid": "yn8680zzjtow",
    "id": 95,
    "sistema": 5141,
    "tipo": 3,
@@ -4675,13 +4675,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3IJKLMNO",
-   "continuaDe": "8agc156l1p58",
+   "continuaDe": "1b2k0y5jjtor",
    "dhDiagrama": null,
-   "padre": "qwiymdws1p53",
+   "padre": "o45gkp87jtoi",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404430,
+     "t": 1797695609360,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4690,7 +4690,7 @@
    ]
   },
   {
-   "uid": "d3tkyw411p5b",
+   "uid": "ppco9rbajtox",
    "id": 96,
    "sistema": 5141,
    "tipo": 3,
@@ -4714,18 +4714,18 @@
    "codigo": "4J",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "4fn4hshi1p5a",
+   "padre": "yn8680zzjtow",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404431,
+     "t": 1797695609361,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404431,
+     "t": 1797695609361,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -4741,7 +4741,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "lsgn8mxu1p5b",
+   "uid": "1ri3a6o9jtox",
    "id": 97,
    "sistema": 5141,
    "tipo": 3,
@@ -4765,18 +4765,18 @@
    "codigo": "4K",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "4fn4hshi1p5a",
+   "padre": "yn8680zzjtow",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404431,
+     "t": 1797695609361,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404431,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -4792,7 +4792,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "1b2ws3vw1p5b",
+   "uid": "o4hahv5ijtoy",
    "id": 98,
    "sistema": 5141,
    "tipo": 3,
@@ -4820,28 +4820,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L8"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4854,7 +4854,7 @@
    "z0": 2600
   },
   {
-   "uid": "54v4kx4g1p5c",
+   "uid": "2dmx2gn0jtoy",
    "id": 99,
    "sistema": 5141,
    "tipo": 3,
@@ -4878,25 +4878,25 @@
    "codigo": "2I",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "1b2ws3vw1p5b",
+   "padre": "o4hahv5ijtoy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T8-11"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609362,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4911,7 +4911,7 @@
    }
   },
   {
-   "uid": "wp327kgm1p5c",
+   "uid": "3xqjhmb7jtoz",
    "id": 100,
    "sistema": 5141,
    "tipo": 3,
@@ -4933,27 +4933,27 @@
    "forma": "Rectangular",
    "linea": "T8-11",
    "codigo": "2IJ",
-   "continuaDe": "54v4kx4g1p5c",
+   "continuaDe": "2dmx2gn0jtoy",
    "dhDiagrama": null,
-   "padre": "1b2ws3vw1p5b",
+   "padre": "o4hahv5ijtoy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404432,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T8-11"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404432,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -4962,7 +4962,7 @@
    ]
   },
   {
-   "uid": "8zo5pjua1p5d",
+   "uid": "8m65fenyjtoz",
    "id": 101,
    "sistema": 5141,
    "tipo": 3,
@@ -4984,27 +4984,27 @@
    "forma": "Rectangular",
    "linea": "T8-11",
    "codigo": "2IJK",
-   "continuaDe": "wp327kgm1p5c",
+   "continuaDe": "3xqjhmb7jtoz",
    "dhDiagrama": null,
-   "padre": "1b2ws3vw1p5b",
+   "padre": "o4hahv5ijtoy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404433,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T8-11"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609363,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5019,7 +5019,7 @@
    ]
   },
   {
-   "uid": "i2aith4y1p5d",
+   "uid": "2us2h4n3jtoz",
    "id": 102,
    "sistema": 5141,
    "tipo": 3,
@@ -5041,27 +5041,27 @@
    "forma": "Rectangular",
    "linea": "T8-11",
    "codigo": "2IJKL",
-   "continuaDe": "8zo5pjua1p5d",
+   "continuaDe": "8m65fenyjtoz",
    "dhDiagrama": null,
-   "padre": "1b2ws3vw1p5b",
+   "padre": "o4hahv5ijtoy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T8-11"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5070,7 +5070,7 @@
    ]
   },
   {
-   "uid": "x0d6c1y01p5d",
+   "uid": "yo01m33rjtp0",
    "id": 103,
    "sistema": 5141,
    "tipo": 3,
@@ -5094,25 +5094,25 @@
    "codigo": "3J",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "i2aith4y1p5d",
+   "padre": "2us2h4n3jtoz",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R8-12"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404433,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5121,7 +5121,7 @@
    ]
   },
   {
-   "uid": "fo8lkgpe1p5e",
+   "uid": "os7tn6vnjtp0",
    "id": 104,
    "sistema": 5141,
    "tipo": 3,
@@ -5145,11 +5145,11 @@
    "codigo": "4L",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404434,
+     "t": 1797695609364,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5161,7 +5161,7 @@
    "deriv": "90"
   },
   {
-   "uid": "s67xz4lu1p5e",
+   "uid": "cg6oqzbzjtp0",
    "id": 105,
    "sistema": 5141,
    "tipo": 3,
@@ -5183,13 +5183,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4LM",
-   "continuaDe": "fo8lkgpe1p5e",
+   "continuaDe": "os7tn6vnjtp0",
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404434,
+     "t": 1797695609365,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5198,7 +5198,7 @@
    ]
   },
   {
-   "uid": "n3cvf6531p5f",
+   "uid": "xhyadok3jtp1",
    "id": 106,
    "sistema": 5141,
    "tipo": 3,
@@ -5220,13 +5220,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4LMN",
-   "continuaDe": "s67xz4lu1p5e",
+   "continuaDe": "cg6oqzbzjtp0",
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404435,
+     "t": 1797695609365,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5244,7 +5244,7 @@
    }
   },
   {
-   "uid": "iwp36d881p5h",
+   "uid": "umpykd9hjtp2",
    "id": 107,
    "sistema": 5141,
    "tipo": 3,
@@ -5266,13 +5266,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4LMNO",
-   "continuaDe": "n3cvf6531p5f",
+   "continuaDe": "xhyadok3jtp1",
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404437,
+     "t": 1797695609366,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5290,7 +5290,7 @@
    }
   },
   {
-   "uid": "94ptz0ua1p5h",
+   "uid": "b88ssf7djtp3",
    "id": 108,
    "sistema": 5141,
    "tipo": 3,
@@ -5312,13 +5312,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4LMNOP",
-   "continuaDe": "iwp36d881p5h",
+   "continuaDe": "umpykd9hjtp2",
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404437,
+     "t": 1797695609367,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5327,7 +5327,7 @@
    ]
   },
   {
-   "uid": "8qz504vf1p5h",
+   "uid": "iqggvzoejtp3",
    "id": 109,
    "sistema": 5141,
    "tipo": 3,
@@ -5349,13 +5349,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4LMNOPQ",
-   "continuaDe": "94ptz0ua1p5h",
+   "continuaDe": "b88ssf7djtp3",
    "dhDiagrama": null,
-   "padre": "x0d6c1y01p5d",
+   "padre": "yo01m33rjtp0",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404438,
+     "t": 1797695609367,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5370,7 +5370,7 @@
    ]
   },
   {
-   "uid": "qvdi6vpm1p5j",
+   "uid": "z16xrfbyjtp4",
    "id": 110,
    "sistema": 5141,
    "tipo": 3,
@@ -5394,25 +5394,25 @@
    "codigo": "5C",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "8qz504vf1p5h",
+   "padre": "iqggvzoejtp3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404439,
+     "t": 1797695609368,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R8-13"
     },
     {
-     "t": 1797691404439,
+     "t": 1797695609368,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404439,
+     "t": 1797695609368,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5421,7 +5421,7 @@
    ]
   },
   {
-   "uid": "gve1fjy41p5j",
+   "uid": "a8xjpwe3jtp4",
    "id": 111,
    "sistema": 5141,
    "tipo": 3,
@@ -5443,27 +5443,27 @@
    "forma": "Rectangular",
    "linea": "R8-13",
    "codigo": "5CD",
-   "continuaDe": "qvdi6vpm1p5j",
+   "continuaDe": "z16xrfbyjtp4",
    "dhDiagrama": null,
-   "padre": "8qz504vf1p5h",
+   "padre": "iqggvzoejtp3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R8-13"
     },
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5472,7 +5472,7 @@
    ]
   },
   {
-   "uid": "yq0s1gl81p5k",
+   "uid": "imvt3aczjtp5",
    "id": 112,
    "sistema": 5141,
    "tipo": 3,
@@ -5494,27 +5494,27 @@
    "forma": "Rectangular",
    "linea": "R8-13",
    "codigo": "5CDE",
-   "continuaDe": "gve1fjy41p5j",
+   "continuaDe": "a8xjpwe3jtp4",
    "dhDiagrama": null,
-   "padre": "8qz504vf1p5h",
+   "padre": "iqggvzoejtp3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R8-13"
     },
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404440,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -5524,7 +5524,7 @@
    "bifurca": true
   },
   {
-   "uid": "phyamz7t1p5l",
+   "uid": "crfma9n0jtp5",
    "id": 113,
    "sistema": 5141,
    "tipo": 3,
@@ -5548,32 +5548,32 @@
    "codigo": "6B",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "yq0s1gl81p5k",
+   "padre": "imvt3aczjtp5",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404442,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404442,
+     "t": 1797695609369,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -5589,7 +5589,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "kvh2tis21p5n",
+   "uid": "y7y207d5jtp6",
    "id": 114,
    "sistema": 5141,
    "tipo": 3,
@@ -5613,32 +5613,32 @@
    "codigo": "6C",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "yq0s1gl81p5k",
+   "padre": "imvt3aczjtp5",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -5654,7 +5654,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "scbwttlm1p5n",
+   "uid": "tojht9xhjtp6",
    "id": 115,
    "sistema": 5141,
    "tipo": 3,
@@ -5682,14 +5682,14 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L9"
     },
     {
-     "t": 1797691404443,
+     "t": 1797695609370,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -5702,7 +5702,7 @@
    "z0": 3200
   },
   {
-   "uid": "ierb5aya1p5o",
+   "uid": "becjwn9cjtp7",
    "id": 116,
    "sistema": 5141,
    "tipo": 3,
@@ -5724,20 +5724,20 @@
    "forma": "Circular",
    "linea": "L9",
    "codigo": "9A",
-   "continuaDe": "scbwttlm1p5n",
+   "continuaDe": "tojht9xhjtp6",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404444,
+     "t": 1797695609371,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L9"
     },
     {
-     "t": 1797691404444,
+     "t": 1797695609371,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -5746,7 +5746,7 @@
    ]
   },
   {
-   "uid": "h407o89g1p5o",
+   "uid": "lvv5nyfujtp7",
    "id": 117,
    "sistema": 5141,
    "tipo": 3,
@@ -5768,20 +5768,20 @@
    "forma": "Circular",
    "linea": "L9",
    "codigo": "9AB",
-   "continuaDe": "ierb5aya1p5o",
+   "continuaDe": "becjwn9cjtp7",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404444,
+     "t": 1797695609371,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L9"
     },
     {
-     "t": 1797691404444,
+     "t": 1797695609371,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -5792,7 +5792,7 @@
    "dirV": null
   },
   {
-   "uid": "hz5tvmm01p5p",
+   "uid": "vpbhqdz4jtp8",
    "id": 118,
    "sistema": 5141,
    "tipo": 3,
@@ -5814,20 +5814,20 @@
    "forma": "Circular",
    "linea": "L9",
    "codigo": "9ABC",
-   "continuaDe": "h407o89g1p5o",
+   "continuaDe": "lvv5nyfujtp7",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404445,
+     "t": 1797695609372,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L9"
     },
     {
-     "t": 1797691404445,
+     "t": 1797695609372,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -5836,7 +5836,7 @@
    ]
   },
   {
-   "uid": "h2w0aszr1p5p",
+   "uid": "usuzs2ucjtp8",
    "id": 119,
    "sistema": 5141,
    "tipo": 3,
@@ -5860,18 +5860,18 @@
    "codigo": "2J",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404445,
+     "t": 1797695609373,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404445,
+     "t": 1797695609373,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -5880,7 +5880,7 @@
    ]
   },
   {
-   "uid": "yh2ghtiu1p5q",
+   "uid": "bx2xabm7jtp9",
    "id": 120,
    "sistema": 5141,
    "tipo": 3,
@@ -5902,20 +5902,20 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JK",
-   "continuaDe": "h2w0aszr1p5p",
+   "continuaDe": "usuzs2ucjtp8",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404446,
+     "t": 1797695609373,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404446,
+     "t": 1797695609373,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -5924,7 +5924,7 @@
    ]
   },
   {
-   "uid": "7k5qd8qo1p5r",
+   "uid": "rbuf6an4jtpa",
    "id": 121,
    "sistema": 5141,
    "tipo": 3,
@@ -5946,20 +5946,20 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JKL",
-   "continuaDe": "yh2ghtiu1p5q",
+   "continuaDe": "bx2xabm7jtp9",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404447,
+     "t": 1797695609374,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404447,
+     "t": 1797695609374,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -5977,7 +5977,7 @@
    }
   },
   {
-   "uid": "2xefmstm1p5s",
+   "uid": "2gpqs6nrjtpb",
    "id": 122,
    "sistema": 5141,
    "tipo": 3,
@@ -5999,20 +5999,20 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JKLM",
-   "continuaDe": "7k5qd8qo1p5r",
+   "continuaDe": "rbuf6an4jtpa",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404449,
+     "t": 1797695609375,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404449,
+     "t": 1797695609375,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -6030,7 +6030,7 @@
    }
   },
   {
-   "uid": "3421u8m51p5t",
+   "uid": "lh68mmasjtpc",
    "id": 123,
    "sistema": 5141,
    "tipo": 3,
@@ -6052,20 +6052,20 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JKLMN",
-   "continuaDe": "2xefmstm1p5s",
+   "continuaDe": "2gpqs6nrjtpb",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404449,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404449,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -6074,7 +6074,7 @@
    ]
   },
   {
-   "uid": "fgq5vbl81p5t",
+   "uid": "de26eppsjtpc",
    "id": 124,
    "sistema": 5141,
    "tipo": 3,
@@ -6096,20 +6096,20 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JKLMNO",
-   "continuaDe": "3421u8m51p5t",
+   "continuaDe": "lh68mmasjtpc",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404449,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404449,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
@@ -6118,7 +6118,7 @@
    ]
   },
   {
-   "uid": "7ondnabp1p5u",
+   "uid": "oh0wi2csjtpc",
    "id": 125,
    "sistema": 5141,
    "tipo": 3,
@@ -6140,27 +6140,27 @@
    "forma": "Circular",
    "linea": "R9-14",
    "codigo": "2JKLMNOP",
-   "continuaDe": "fgq5vbl81p5t",
+   "continuaDe": "de26eppsjtpc",
    "dhDiagrama": null,
-   "padre": "hz5tvmm01p5p",
+   "padre": "vpbhqdz4jtp8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404450,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R9-14"
     },
     {
-     "t": 1797691404450,
+     "t": 1797695609376,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404450,
+     "t": 1797695609377,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "1500",
@@ -6169,7 +6169,7 @@
    ]
   },
   {
-   "uid": "ryp81nm51p5v",
+   "uid": "9chjlcqojtpd",
    "id": 126,
    "sistema": 5141,
    "tipo": 3,
@@ -6193,18 +6193,18 @@
    "codigo": "3K",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "fgq5vbl81p5t",
+   "padre": "de26eppsjtpc",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404451,
+     "t": 1797695609377,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404451,
+     "t": 1797695609377,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -6215,7 +6215,7 @@
    "medAuto": true
   },
   {
-   "uid": "jdzvz6281p5v",
+   "uid": "kv60p2bdjtpe",
    "id": 127,
    "sistema": 5141,
    "tipo": 3,
@@ -6239,18 +6239,18 @@
    "codigo": "3L",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "fgq5vbl81p5t",
+   "padre": "de26eppsjtpc",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404451,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404451,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -6261,7 +6261,7 @@
    "medAuto": true
   },
   {
-   "uid": "lhsq1u391p5v",
+   "uid": "b1opffesjtpe",
    "id": 128,
    "sistema": 5141,
    "tipo": 3,
@@ -6289,21 +6289,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404451,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L10"
     },
     {
-     "t": 1797691404451,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404451,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6316,7 +6316,7 @@
    "z0": 2000
   },
   {
-   "uid": "7gmeoj0k1p5w",
+   "uid": "tvmrhrujjtpe",
    "id": 129,
    "sistema": 5141,
    "tipo": 3,
@@ -6338,27 +6338,27 @@
    "forma": "Circular-espiro",
    "linea": "L10",
    "codigo": "10A",
-   "continuaDe": "lhsq1u391p5v",
+   "continuaDe": "b1opffesjtpe",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404452,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L10"
     },
     {
-     "t": 1797691404452,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404452,
+     "t": 1797695609378,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6367,7 +6367,7 @@
    ]
   },
   {
-   "uid": "w8592ph41p5w",
+   "uid": "y75mwda7jtpf",
    "id": 130,
    "sistema": 5141,
    "tipo": 3,
@@ -6389,27 +6389,27 @@
    "forma": "Circular-espiro",
    "linea": "L10",
    "codigo": "10AB",
-   "continuaDe": "7gmeoj0k1p5w",
+   "continuaDe": "tvmrhrujjtpe",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404452,
+     "t": 1797695609379,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L10"
     },
     {
-     "t": 1797691404452,
+     "t": 1797695609379,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404452,
+     "t": 1797695609379,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6420,7 +6420,7 @@
    "dirV": null
   },
   {
-   "uid": "q9l59x1k1p5w",
+   "uid": "dcquexi5jtpg",
    "id": 131,
    "sistema": 5141,
    "tipo": 3,
@@ -6442,27 +6442,27 @@
    "forma": "Circular-espiro",
    "linea": "L10",
    "codigo": "10ABC",
-   "continuaDe": "w8592ph41p5w",
+   "continuaDe": "y75mwda7jtpf",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404453,
+     "t": 1797695609380,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L10"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609380,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609380,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6471,7 +6471,7 @@
    ]
   },
   {
-   "uid": "tsvv6c9t1p5x",
+   "uid": "3qjeswoijtpg",
    "id": 132,
    "sistema": 5141,
    "tipo": 3,
@@ -6495,25 +6495,25 @@
    "codigo": "2K",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6522,7 +6522,7 @@
    ]
   },
   {
-   "uid": "5gzo7jk81p5x",
+   "uid": "gfrd8auljtph",
    "id": 133,
    "sistema": 5141,
    "tipo": 3,
@@ -6544,27 +6544,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KL",
-   "continuaDe": "tsvv6c9t1p5x",
+   "continuaDe": "3qjeswoijtpg",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404453,
+     "t": 1797695609381,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6573,7 +6573,7 @@
    ]
   },
   {
-   "uid": "xo7jqplu1p5y",
+   "uid": "91hzmm9sjtpi",
    "id": 134,
    "sistema": 5141,
    "tipo": 3,
@@ -6595,27 +6595,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KLM",
-   "continuaDe": "5gzo7jk81p5x",
+   "continuaDe": "gfrd8auljtph",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404454,
+     "t": 1797695609382,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404454,
+     "t": 1797695609382,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404454,
+     "t": 1797695609382,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6633,7 +6633,7 @@
    }
   },
   {
-   "uid": "ad2bf2wl1p5z",
+   "uid": "vt1kpkvsjtpj",
    "id": 135,
    "sistema": 5141,
    "tipo": 3,
@@ -6655,27 +6655,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KLMN",
-   "continuaDe": "xo7jqplu1p5y",
+   "continuaDe": "91hzmm9sjtpi",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6693,7 +6693,7 @@
    }
   },
   {
-   "uid": "1040if541p5z",
+   "uid": "7hokiqqujtpj",
    "id": 136,
    "sistema": 5141,
    "tipo": 3,
@@ -6715,27 +6715,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KLMNO",
-   "continuaDe": "ad2bf2wl1p5z",
+   "continuaDe": "vt1kpkvsjtpj",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404455,
+     "t": 1797695609383,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6744,7 +6744,7 @@
    ]
   },
   {
-   "uid": "sf6x4rzc1p60",
+   "uid": "b2ubx3nfjtpk",
    "id": 137,
    "sistema": 5141,
    "tipo": 3,
@@ -6766,27 +6766,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KLMNOP",
-   "continuaDe": "1040if541p5z",
+   "continuaDe": "7hokiqqujtpj",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6801,7 +6801,7 @@
    ]
   },
   {
-   "uid": "64rhocyt1p60",
+   "uid": "etlplifqjtpk",
    "id": 138,
    "sistema": 5141,
    "tipo": 3,
@@ -6823,27 +6823,27 @@
    "forma": "Circular-espiro",
    "linea": "R10-15",
    "codigo": "2KLMNOPQ",
-   "continuaDe": "sf6x4rzc1p60",
+   "continuaDe": "b2ubx3nfjtpk",
    "dhDiagrama": null,
-   "padre": "q9l59x1k1p5w",
+   "padre": "dcquexi5jtpg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R10-15"
     },
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404456,
+     "t": 1797695609384,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -6852,7 +6852,7 @@
    ]
   },
   {
-   "uid": "1slmm3ym1p61",
+   "uid": "uvsixog7jtpl",
    "id": 139,
    "sistema": 5141,
    "tipo": 3,
@@ -6876,25 +6876,25 @@
    "codigo": "3M",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "64rhocyt1p60",
+   "padre": "etlplifqjtpk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -6910,7 +6910,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "2vlzw2y71p61",
+   "uid": "av7t93ngjtpl",
    "id": 140,
    "sistema": 5141,
    "tipo": 3,
@@ -6934,25 +6934,25 @@
    "codigo": "3N",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "64rhocyt1p60",
+   "padre": "etlplifqjtpk",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404457,
+     "t": 1797695609385,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -6968,7 +6968,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "t88puzam1p61",
+   "uid": "hnsaxi1djtpm",
    "id": 141,
    "sistema": 5141,
    "tipo": 3,
@@ -6996,21 +6996,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L11"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7024,7 +7024,7 @@
    "aislado": true
   },
   {
-   "uid": "cr4sffky1p62",
+   "uid": "rps9a68ljtpm",
    "id": 142,
    "sistema": 5141,
    "tipo": 3,
@@ -7046,27 +7046,27 @@
    "forma": "Circular-espiro",
    "linea": "L11",
    "codigo": "11A",
-   "continuaDe": "t88puzam1p61",
+   "continuaDe": "hnsaxi1djtpm",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L11"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609386,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7075,7 +7075,7 @@
    ]
   },
   {
-   "uid": "p61a0bb91p62",
+   "uid": "q27v7zu6jtpn",
    "id": 143,
    "sistema": 5141,
    "tipo": 3,
@@ -7097,27 +7097,27 @@
    "forma": "Circular-espiro",
    "linea": "L11",
    "codigo": "11AB",
-   "continuaDe": "cr4sffky1p62",
+   "continuaDe": "rps9a68ljtpm",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404458,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L11"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404458,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7128,7 +7128,7 @@
    "dirV": null
   },
   {
-   "uid": "cm3piikb1p63",
+   "uid": "3qjk59edjtpn",
    "id": 144,
    "sistema": 5141,
    "tipo": 3,
@@ -7150,27 +7150,27 @@
    "forma": "Circular-espiro",
    "linea": "L11",
    "codigo": "11ABC",
-   "continuaDe": "p61a0bb91p62",
+   "continuaDe": "q27v7zu6jtpn",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404459,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L11"
     },
     {
-     "t": 1797691404459,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "315"
     },
     {
-     "t": 1797691404459,
+     "t": 1797695609387,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7179,7 +7179,7 @@
    ]
   },
   {
-   "uid": "w7802w6h1p63",
+   "uid": "q5pn5bh9jtpo",
    "id": 145,
    "sistema": 5141,
    "tipo": 3,
@@ -7203,25 +7203,25 @@
    "codigo": "2L",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404459,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404459,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404459,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7230,7 +7230,7 @@
    ]
   },
   {
-   "uid": "5n4j14ps1p63",
+   "uid": "81o7xy5fjtpo",
    "id": 146,
    "sistema": 5141,
    "tipo": 3,
@@ -7252,27 +7252,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LM",
-   "continuaDe": "w7802w6h1p63",
+   "continuaDe": "q5pn5bh9jtpo",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404460,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404460,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404460,
+     "t": 1797695609388,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7281,7 +7281,7 @@
    ]
   },
   {
-   "uid": "omc72bs71p64",
+   "uid": "tjhgl880jtpp",
    "id": 147,
    "sistema": 5141,
    "tipo": 3,
@@ -7303,27 +7303,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMN",
-   "continuaDe": "5n4j14ps1p63",
+   "continuaDe": "81o7xy5fjtpo",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404461,
+     "t": 1797695609389,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404461,
+     "t": 1797695609389,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404461,
+     "t": 1797695609389,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7341,7 +7341,7 @@
    }
   },
   {
-   "uid": "r96whokh1p65",
+   "uid": "dv8vgxm9jtpq",
    "id": 148,
    "sistema": 5141,
    "tipo": 3,
@@ -7363,27 +7363,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMNO",
-   "continuaDe": "omc72bs71p64",
+   "continuaDe": "tjhgl880jtpp",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7401,7 +7401,7 @@
    }
   },
   {
-   "uid": "nio1k0wt1p66",
+   "uid": "lcb2hjv9jtpq",
    "id": 149,
    "sistema": 5141,
    "tipo": 3,
@@ -7423,27 +7423,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMNOP",
-   "continuaDe": "r96whokh1p65",
+   "continuaDe": "dv8vgxm9jtpq",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609390,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7452,7 +7452,7 @@
    ]
   },
   {
-   "uid": "016cedz81p66",
+   "uid": "lpdfubnqjtpr",
    "id": 150,
    "sistema": 5141,
    "tipo": 3,
@@ -7474,27 +7474,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMNOPQ",
-   "continuaDe": "nio1k0wt1p66",
+   "continuaDe": "lcb2hjv9jtpq",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404462,
+     "t": 1797695609391,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609391,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404462,
+     "t": 1797695609391,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7509,7 +7509,7 @@
    ]
   },
   {
-   "uid": "zlps6w1s1p67",
+   "uid": "ky8w82lojtps",
    "id": 151,
    "sistema": 5141,
    "tipo": 3,
@@ -7531,27 +7531,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMNOPQR",
-   "continuaDe": "016cedz81p66",
+   "continuaDe": "lpdfubnqjtpr",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404463,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404463,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404463,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7560,7 +7560,7 @@
    ]
   },
   {
-   "uid": "hv2iam2p1p68",
+   "uid": "0ama4qzrjtps",
    "id": 152,
    "sistema": 5141,
    "tipo": 3,
@@ -7582,27 +7582,27 @@
    "forma": "Circular-espiro",
    "linea": "R11-16",
    "codigo": "2LMNOPQRS",
-   "continuaDe": "zlps6w1s1p67",
+   "continuaDe": "ky8w82lojtps",
    "dhDiagrama": null,
-   "padre": "cm3piikb1p63",
+   "padre": "3qjk59edjtpn",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404464,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R11-16"
     },
     {
-     "t": 1797691404464,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404464,
+     "t": 1797695609392,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7612,7 +7612,7 @@
    "bifurca": true
   },
   {
-   "uid": "qg7yjc951p6c",
+   "uid": "ue4ls2amjtpt",
    "id": 153,
    "sistema": 5141,
    "tipo": 3,
@@ -7636,25 +7636,25 @@
    "codigo": "3O",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "hv2iam2p1p68",
+   "padre": "0ama4qzrjtps",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404468,
+     "t": 1797695609393,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404468,
+     "t": 1797695609393,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404468,
+     "t": 1797695609393,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -7670,7 +7670,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "yp5uktd01p6d",
+   "uid": "1pg7e2dkjtpu",
    "id": 154,
    "sistema": 5141,
    "tipo": 3,
@@ -7694,25 +7694,25 @@
    "codigo": "3P",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "hv2iam2p1p68",
+   "padre": "0ama4qzrjtps",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404469,
+     "t": 1797695609394,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609394,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Circular-espiro"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
@@ -7728,7 +7728,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "hhmhdsck1p6d",
+   "uid": "t15fy49hjtpv",
    "id": 155,
    "sistema": 5141,
    "tipo": 3,
@@ -7756,28 +7756,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L12"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "300"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "600"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7790,7 +7790,7 @@
    "z0": 3200
   },
   {
-   "uid": "fmumbb5y1p6d",
+   "uid": "sh64xe9ejtpv",
    "id": 156,
    "sistema": 5141,
    "tipo": 3,
@@ -7814,25 +7814,25 @@
    "codigo": "2M",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "hhmhdsck1p6d",
+   "padre": "t15fy49hjtpv",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T12-17"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404469,
+     "t": 1797695609395,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7847,7 +7847,7 @@
    }
   },
   {
-   "uid": "sq7h3s681p6e",
+   "uid": "qr7zwxwljtpw",
    "id": 157,
    "sistema": 5141,
    "tipo": 3,
@@ -7869,27 +7869,27 @@
    "forma": "Rectangular",
    "linea": "T12-17",
    "codigo": "2MN",
-   "continuaDe": "fmumbb5y1p6d",
+   "continuaDe": "sh64xe9ejtpv",
    "dhDiagrama": null,
-   "padre": "hhmhdsck1p6d",
+   "padre": "t15fy49hjtpv",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404470,
+     "t": 1797695609396,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T12-17"
     },
     {
-     "t": 1797691404470,
+     "t": 1797695609396,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404470,
+     "t": 1797695609396,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7898,7 +7898,7 @@
    ]
   },
   {
-   "uid": "6ezurjb61p6e",
+   "uid": "y0420vccjtpw",
    "id": 158,
    "sistema": 5141,
    "tipo": 3,
@@ -7920,27 +7920,27 @@
    "forma": "Rectangular",
    "linea": "T12-17",
    "codigo": "2MNO",
-   "continuaDe": "sq7h3s681p6e",
+   "continuaDe": "qr7zwxwljtpw",
    "dhDiagrama": null,
-   "padre": "hhmhdsck1p6d",
+   "padre": "t15fy49hjtpv",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404470,
+     "t": 1797695609397,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T12-17"
     },
     {
-     "t": 1797691404470,
+     "t": 1797695609397,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404470,
+     "t": 1797695609397,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -7955,7 +7955,7 @@
    ]
   },
   {
-   "uid": "c7nw7mvq1p6f",
+   "uid": "20x3n1ewjtpy",
    "id": 159,
    "sistema": 5141,
    "tipo": 3,
@@ -7977,27 +7977,27 @@
    "forma": "Rectangular",
    "linea": "T12-17",
    "codigo": "2MNOP",
-   "continuaDe": "6ezurjb61p6e",
+   "continuaDe": "y0420vccjtpw",
    "dhDiagrama": null,
-   "padre": "hhmhdsck1p6d",
+   "padre": "t15fy49hjtpv",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T12-17"
     },
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8006,7 +8006,7 @@
    ]
   },
   {
-   "uid": "s05gzp291p6f",
+   "uid": "m00admo4jtpy",
    "id": 160,
    "sistema": 5141,
    "tipo": 3,
@@ -8030,25 +8030,25 @@
    "codigo": "3Q",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404471,
+     "t": 1797695609398,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8057,7 +8057,7 @@
    ]
   },
   {
-   "uid": "1n27nhhu1p6g",
+   "uid": "88n7jn78jtpy",
    "id": 161,
    "sistema": 5141,
    "tipo": 3,
@@ -8079,27 +8079,27 @@
    "forma": "Rectangular",
    "linea": "R12-18",
    "codigo": "3QR",
-   "continuaDe": "s05gzp291p6f",
+   "continuaDe": "m00admo4jtpy",
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404472,
+     "t": 1797695609399,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404472,
+     "t": 1797695609399,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404472,
+     "t": 1797695609399,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8108,7 +8108,7 @@
    ]
   },
   {
-   "uid": "k3s4f8s61p6h",
+   "uid": "3dlhw2xojtq0",
    "id": 162,
    "sistema": 5141,
    "tipo": 3,
@@ -8130,27 +8130,27 @@
    "forma": "Rectangular",
    "linea": "R12-18",
    "codigo": "3QRS",
-   "continuaDe": "1n27nhhu1p6g",
+   "continuaDe": "88n7jn78jtpy",
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404473,
+     "t": 1797695609400,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404473,
+     "t": 1797695609400,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404473,
+     "t": 1797695609400,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8168,7 +8168,7 @@
    }
   },
   {
-   "uid": "zuzh05u31p6i",
+   "uid": "87hpq483jtq1",
    "id": 163,
    "sistema": 5141,
    "tipo": 3,
@@ -8190,27 +8190,27 @@
    "forma": "Rectangular",
    "linea": "R12-18",
    "codigo": "3QRST",
-   "continuaDe": "k3s4f8s61p6h",
+   "continuaDe": "3dlhw2xojtq0",
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8228,7 +8228,7 @@
    }
   },
   {
-   "uid": "qpv2y0n11p6i",
+   "uid": "m0zqv4pwjtq1",
    "id": 164,
    "sistema": 5141,
    "tipo": 3,
@@ -8250,27 +8250,27 @@
    "forma": "Rectangular",
    "linea": "R12-18",
    "codigo": "3QRSTU",
-   "continuaDe": "zuzh05u31p6i",
+   "continuaDe": "87hpq483jtq1",
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404474,
+     "t": 1797695609401,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8279,7 +8279,7 @@
    ]
   },
   {
-   "uid": "15cmwhik1p6i",
+   "uid": "aoa7awy1jtq2",
    "id": 165,
    "sistema": 5141,
    "tipo": 3,
@@ -8301,27 +8301,27 @@
    "forma": "Rectangular",
    "linea": "R12-18",
    "codigo": "3QRSTUV",
-   "continuaDe": "qpv2y0n11p6i",
+   "continuaDe": "m0zqv4pwjtq1",
    "dhDiagrama": null,
-   "padre": "c7nw7mvq1p6f",
+   "padre": "20x3n1ewjtpy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404475,
+     "t": 1797695609402,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-18"
     },
     {
-     "t": 1797691404475,
+     "t": 1797695609402,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404475,
+     "t": 1797695609402,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8336,7 +8336,7 @@
    ]
   },
   {
-   "uid": "ehuokjyx1p6k",
+   "uid": "ie737vnijtq3",
    "id": 166,
    "sistema": 5141,
    "tipo": 3,
@@ -8360,25 +8360,25 @@
    "codigo": "4M",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "15cmwhik1p6i",
+   "padre": "aoa7awy1jtq2",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404476,
+     "t": 1797695609403,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-19"
     },
     {
-     "t": 1797691404476,
+     "t": 1797695609403,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404476,
+     "t": 1797695609403,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8387,7 +8387,7 @@
    ]
   },
   {
-   "uid": "su9vsvgz1p6k",
+   "uid": "3c2aoa7bjtq3",
    "id": 167,
    "sistema": 5141,
    "tipo": 3,
@@ -8409,27 +8409,27 @@
    "forma": "Rectangular",
    "linea": "R12-19",
    "codigo": "4MN",
-   "continuaDe": "ehuokjyx1p6k",
+   "continuaDe": "ie737vnijtq3",
    "dhDiagrama": null,
-   "padre": "15cmwhik1p6i",
+   "padre": "aoa7awy1jtq2",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-19"
     },
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8438,7 +8438,7 @@
    ]
   },
   {
-   "uid": "4iyux8om1p6l",
+   "uid": "ofqfkrlcjtq4",
    "id": 168,
    "sistema": 5141,
    "tipo": 3,
@@ -8460,34 +8460,34 @@
    "forma": "Rectangular",
    "linea": "R12-19",
    "codigo": "4MNO",
-   "continuaDe": "su9vsvgz1p6k",
+   "continuaDe": "3c2aoa7bjtq3",
    "dhDiagrama": null,
-   "padre": "15cmwhik1p6i",
+   "padre": "aoa7awy1jtq2",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R12-19"
     },
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404477,
+     "t": 1797695609404,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "1500",
@@ -8496,7 +8496,7 @@
    ]
   },
   {
-   "uid": "3lepr22g1p6l",
+   "uid": "y65nm1hpjtq5",
    "id": 169,
    "sistema": 5141,
    "tipo": 3,
@@ -8520,32 +8520,32 @@
    "codigo": "5D",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "su9vsvgz1p6k",
+   "padre": "3c2aoa7bjtq3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404478,
+     "t": 1797695609405,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609405,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609405,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609405,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8557,7 +8557,7 @@
    "derivTipo": "zapato"
   },
   {
-   "uid": "m4j0u4tj1p6m",
+   "uid": "9ri6fb9djtq5",
    "id": 170,
    "sistema": 5141,
    "tipo": 3,
@@ -8581,32 +8581,32 @@
    "codigo": "5E",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "su9vsvgz1p6k",
+   "padre": "3c2aoa7bjtq3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "100"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8618,7 +8618,7 @@
    "derivTipo": "zapato"
   },
   {
-   "uid": "xihv1wmt1p6m",
+   "uid": "wbmtdpjzjtq6",
    "id": 171,
    "sistema": 5141,
    "tipo": 3,
@@ -8646,28 +8646,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L13"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "900"
     },
     {
-     "t": 1797691404478,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8681,7 +8681,7 @@
    "aislado": true
   },
   {
-   "uid": "zw5zi7dx1p6m",
+   "uid": "o7q2u0zwjtq6",
    "id": 172,
    "sistema": 5141,
    "tipo": 3,
@@ -8705,25 +8705,25 @@
    "codigo": "2N",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "xihv1wmt1p6m",
+   "padre": "wbmtdpjzjtq6",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404479,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T13-20"
     },
     {
-     "t": 1797691404479,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404479,
+     "t": 1797695609406,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8738,7 +8738,7 @@
    }
   },
   {
-   "uid": "o50hlvni1p6n",
+   "uid": "xas00lfpjtq7",
    "id": 173,
    "sistema": 5141,
    "tipo": 3,
@@ -8760,27 +8760,27 @@
    "forma": "Rectangular",
    "linea": "T13-20",
    "codigo": "2NO",
-   "continuaDe": "zw5zi7dx1p6m",
+   "continuaDe": "o7q2u0zwjtq6",
    "dhDiagrama": null,
-   "padre": "xihv1wmt1p6m",
+   "padre": "wbmtdpjzjtq6",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404479,
+     "t": 1797695609407,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T13-20"
     },
     {
-     "t": 1797691404479,
+     "t": 1797695609407,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404479,
+     "t": 1797695609407,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8789,7 +8789,7 @@
    ]
   },
   {
-   "uid": "9cx1as0i1p6n",
+   "uid": "d1tad0yljtq7",
    "id": 174,
    "sistema": 5141,
    "tipo": 3,
@@ -8811,27 +8811,27 @@
    "forma": "Rectangular",
    "linea": "T13-20",
    "codigo": "2NOP",
-   "continuaDe": "o50hlvni1p6n",
+   "continuaDe": "xas00lfpjtq7",
    "dhDiagrama": null,
-   "padre": "xihv1wmt1p6m",
+   "padre": "wbmtdpjzjtq6",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T13-20"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8842,7 +8842,7 @@
    "dirV": null
   },
   {
-   "uid": "z9hj9e2v1p6o",
+   "uid": "1c8d8wytjtq8",
    "id": 175,
    "sistema": 5141,
    "tipo": 3,
@@ -8864,27 +8864,27 @@
    "forma": "Rectangular",
    "linea": "T13-20",
    "codigo": "2NOPQ",
-   "continuaDe": "9cx1as0i1p6n",
+   "continuaDe": "d1tad0yljtq7",
    "dhDiagrama": null,
-   "padre": "xihv1wmt1p6m",
+   "padre": "wbmtdpjzjtq6",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T13-20"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609408,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8893,7 +8893,7 @@
    ]
   },
   {
-   "uid": "u7takorl1p6o",
+   "uid": "jrp1h4pejtq8",
    "id": 176,
    "sistema": 5141,
    "tipo": 3,
@@ -8917,25 +8917,25 @@
    "codigo": "3R",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404480,
+     "t": 1797695609409,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609409,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404480,
+     "t": 1797695609409,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8944,7 +8944,7 @@
    ]
   },
   {
-   "uid": "94m1fd4g1p6p",
+   "uid": "wd30wwfjjtq9",
    "id": 177,
    "sistema": 5141,
    "tipo": 3,
@@ -8966,27 +8966,27 @@
    "forma": "Rectangular",
    "linea": "R13-21",
    "codigo": "3RS",
-   "continuaDe": "u7takorl1p6o",
+   "continuaDe": "jrp1h4pejtq8",
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404481,
+     "t": 1797695609410,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404481,
+     "t": 1797695609410,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404481,
+     "t": 1797695609410,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -8995,7 +8995,7 @@
    ]
   },
   {
-   "uid": "um64jab31p6q",
+   "uid": "b6q2pamljtqb",
    "id": 178,
    "sistema": 5141,
    "tipo": 3,
@@ -9017,27 +9017,27 @@
    "forma": "Rectangular",
    "linea": "R13-21",
    "codigo": "3RST",
-   "continuaDe": "94m1fd4g1p6p",
+   "continuaDe": "wd30wwfjjtq9",
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404483,
+     "t": 1797695609411,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404483,
+     "t": 1797695609411,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404483,
+     "t": 1797695609411,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9055,7 +9055,7 @@
    }
   },
   {
-   "uid": "87huv1j71p6s",
+   "uid": "81zu09ydjtqc",
    "id": 179,
    "sistema": 5141,
    "tipo": 3,
@@ -9077,27 +9077,27 @@
    "forma": "Rectangular",
    "linea": "R13-21",
    "codigo": "3RSTU",
-   "continuaDe": "um64jab31p6q",
+   "continuaDe": "b6q2pamljtqb",
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404484,
+     "t": 1797695609412,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404484,
+     "t": 1797695609412,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404484,
+     "t": 1797695609412,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9115,7 +9115,7 @@
    }
   },
   {
-   "uid": "ceigmkws1p6s",
+   "uid": "ag562evajtqc",
    "id": 180,
    "sistema": 5141,
    "tipo": 3,
@@ -9137,27 +9137,27 @@
    "forma": "Rectangular",
    "linea": "R13-21",
    "codigo": "3RSTUV",
-   "continuaDe": "87huv1j71p6s",
+   "continuaDe": "81zu09ydjtqc",
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404484,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404484,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404484,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9166,7 +9166,7 @@
    ]
   },
   {
-   "uid": "u0wcx9u41p6s",
+   "uid": "89vshcgzjtqd",
    "id": 181,
    "sistema": 5141,
    "tipo": 3,
@@ -9188,27 +9188,27 @@
    "forma": "Rectangular",
    "linea": "R13-21",
    "codigo": "3RSTUVW",
-   "continuaDe": "ceigmkws1p6s",
+   "continuaDe": "ag562evajtqc",
    "dhDiagrama": null,
-   "padre": "z9hj9e2v1p6o",
+   "padre": "1c8d8wytjtq8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404485,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R13-21"
     },
     {
-     "t": 1797691404485,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404485,
+     "t": 1797695609413,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9217,7 +9217,7 @@
    ]
   },
   {
-   "uid": "b0qeo3zq1p6t",
+   "uid": "5aa47ehijtqe",
    "id": 182,
    "sistema": 5141,
    "tipo": 3,
@@ -9241,32 +9241,32 @@
    "codigo": "4N",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "u0wcx9u41p6s",
+   "padre": "89vshcgzjtqd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404485,
+     "t": 1797695609414,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404485,
+     "t": 1797695609414,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404485,
+     "t": 1797695609414,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404485,
+     "t": 1797695609414,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -9282,7 +9282,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "nxtg6l0d1p6u",
+   "uid": "8uanhkzvjtqe",
    "id": 183,
    "sistema": 5141,
    "tipo": 3,
@@ -9306,32 +9306,32 @@
    "codigo": "4O",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "u0wcx9u41p6s",
+   "padre": "89vshcgzjtqd",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -9347,7 +9347,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "kbd95hek1p6u",
+   "uid": "zor4xvv1jtqf",
    "id": 184,
    "sistema": 5141,
    "tipo": 3,
@@ -9375,28 +9375,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L14"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9409,7 +9409,7 @@
    "z0": 2600
   },
   {
-   "uid": "j1ggwf031p6u",
+   "uid": "25lssq0kjtqf",
    "id": 185,
    "sistema": 5141,
    "tipo": 3,
@@ -9431,34 +9431,34 @@
    "forma": "Oval",
    "linea": "L14",
    "codigo": "14A",
-   "continuaDe": "kbd95hek1p6u",
+   "continuaDe": "zor4xvv1jtqf",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L14"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404486,
+     "t": 1797695609415,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9467,7 +9467,7 @@
    ]
   },
   {
-   "uid": "rqhuhrxy1p6v",
+   "uid": "jwafx682jtqg",
    "id": 186,
    "sistema": 5141,
    "tipo": 3,
@@ -9489,34 +9489,34 @@
    "forma": "Oval",
    "linea": "L14",
    "codigo": "14AB",
-   "continuaDe": "j1ggwf031p6u",
+   "continuaDe": "25lssq0kjtqf",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L14"
     },
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "500"
     },
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9525,7 +9525,7 @@
    ]
   },
   {
-   "uid": "h7e915tx1p6v",
+   "uid": "2e5f1kiljtqg",
    "id": 187,
    "sistema": 5141,
    "tipo": 3,
@@ -9549,25 +9549,25 @@
    "codigo": "2O",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "rqhuhrxy1p6v",
+   "padre": "jwafx682jtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R14-22"
     },
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404487,
+     "t": 1797695609416,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9576,7 +9576,7 @@
    ]
   },
   {
-   "uid": "665onf3l1p6w",
+   "uid": "87zl6na0jtqh",
    "id": 188,
    "sistema": 5141,
    "tipo": 3,
@@ -9600,11 +9600,11 @@
    "codigo": "3S",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404488,
+     "t": 1797695609417,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9616,7 +9616,7 @@
    "deriv": "90"
   },
   {
-   "uid": "tf11b9hq1p6w",
+   "uid": "uljjqvf1jtqh",
    "id": 189,
    "sistema": 5141,
    "tipo": 3,
@@ -9638,13 +9638,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3ST",
-   "continuaDe": "665onf3l1p6w",
+   "continuaDe": "87zl6na0jtqh",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404489,
+     "t": 1797695609418,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9653,7 +9653,7 @@
    ]
   },
   {
-   "uid": "vddnh3ue1p6y",
+   "uid": "id9ggnkyjtqj",
    "id": 190,
    "sistema": 5141,
    "tipo": 3,
@@ -9675,13 +9675,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STU",
-   "continuaDe": "tf11b9hq1p6w",
+   "continuaDe": "uljjqvf1jtqh",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404490,
+     "t": 1797695609419,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9699,7 +9699,7 @@
    }
   },
   {
-   "uid": "9yq67v5p1p6z",
+   "uid": "1uw11icsjtqk",
    "id": 191,
    "sistema": 5141,
    "tipo": 3,
@@ -9721,13 +9721,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STUV",
-   "continuaDe": "vddnh3ue1p6y",
+   "continuaDe": "id9ggnkyjtqj",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404491,
+     "t": 1797695609420,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9745,7 +9745,7 @@
    }
   },
   {
-   "uid": "mcxhzu4y1p6z",
+   "uid": "5n4u9aqujtqk",
    "id": 192,
    "sistema": 5141,
    "tipo": 3,
@@ -9767,13 +9767,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STUVW",
-   "continuaDe": "9yq67v5p1p6z",
+   "continuaDe": "1uw11icsjtqk",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404491,
+     "t": 1797695609421,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9782,7 +9782,7 @@
    ]
   },
   {
-   "uid": "q6v5af5u1p70",
+   "uid": "wiowl2cnjtql",
    "id": 193,
    "sistema": 5141,
    "tipo": 3,
@@ -9804,13 +9804,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STUVWX",
-   "continuaDe": "mcxhzu4y1p6z",
+   "continuaDe": "5n4u9aqujtqk",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404492,
+     "t": 1797695609421,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9825,7 +9825,7 @@
    ]
   },
   {
-   "uid": "nm1rudbg1p71",
+   "uid": "0a2jhcshjtqm",
    "id": 194,
    "sistema": 5141,
    "tipo": 3,
@@ -9847,13 +9847,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STUVWXY",
-   "continuaDe": "q6v5af5u1p70",
+   "continuaDe": "wiowl2cnjtql",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404493,
+     "t": 1797695609422,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9862,7 +9862,7 @@
    ]
   },
   {
-   "uid": "6udcd1tj1p71",
+   "uid": "qw1k349njtqm",
    "id": 195,
    "sistema": 5141,
    "tipo": 3,
@@ -9884,13 +9884,13 @@
    "forma": "Oval",
    "linea": "",
    "codigo": "3STUVWXYZ",
-   "continuaDe": "nm1rudbg1p71",
+   "continuaDe": "0a2jhcshjtqm",
    "dhDiagrama": null,
-   "padre": "h7e915tx1p6v",
+   "padre": "2e5f1kiljtqg",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404493,
+     "t": 1797695609422,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -9900,7 +9900,7 @@
    "bifurca": true
   },
   {
-   "uid": "iyi9gcf01p72",
+   "uid": "5ftx65mmjtqn",
    "id": 196,
    "sistema": 5141,
    "tipo": 3,
@@ -9924,25 +9924,25 @@
    "codigo": "4P",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "6udcd1tj1p71",
+   "padre": "qw1k349njtqm",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404494,
+     "t": 1797695609423,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Oval"
     },
     {
-     "t": 1797691404494,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404494,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -9958,7 +9958,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "0clqypyl1p72",
+   "uid": "vnh5hz2qjtqo",
    "id": 197,
    "sistema": 5141,
    "tipo": 3,
@@ -9982,25 +9982,25 @@
    "codigo": "4Q",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "6udcd1tj1p71",
+   "padre": "qw1k349njtqm",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Oval"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -10016,7 +10016,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "3v69k5491p73",
+   "uid": "v2ukvhuhjtqo",
    "id": 198,
    "sistema": 5141,
    "tipo": 3,
@@ -10044,21 +10044,21 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L15"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609424,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10071,7 +10071,7 @@
    "z0": 3200
   },
   {
-   "uid": "l02y3gdy1p73",
+   "uid": "a2774uckjtqo",
    "id": 199,
    "sistema": 5141,
    "tipo": 3,
@@ -10093,27 +10093,27 @@
    "forma": "Circular-espiro",
    "linea": "L15",
    "codigo": "15A",
-   "continuaDe": "3v69k5491p73",
+   "continuaDe": "v2ukvhuhjtqo",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404495,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L15"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404495,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10122,7 +10122,7 @@
    ]
   },
   {
-   "uid": "duwa8iho1p74",
+   "uid": "iv21f2qfjtqp",
    "id": 200,
    "sistema": 5141,
    "tipo": 3,
@@ -10144,27 +10144,27 @@
    "forma": "Circular-espiro",
    "linea": "L15",
    "codigo": "15AB",
-   "continuaDe": "l02y3gdy1p73",
+   "continuaDe": "a2774uckjtqo",
    "dhDiagrama": null,
    "padre": null,
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404496,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L15"
     },
     {
-     "t": 1797691404496,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404496,
+     "t": 1797695609425,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10173,7 +10173,7 @@
    ]
   },
   {
-   "uid": "1az8gvwu1p75",
+   "uid": "wski3qf5jtqq",
    "id": 201,
    "sistema": 5141,
    "tipo": 3,
@@ -10197,25 +10197,25 @@
    "codigo": "2P",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "duwa8iho1p74",
+   "padre": "iv21f2qfjtqp",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404497,
+     "t": 1797695609426,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R15-23"
     },
     {
-     "t": 1797691404497,
+     "t": 1797695609426,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404497,
+     "t": 1797695609426,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10224,7 +10224,7 @@
    ]
   },
   {
-   "uid": "5zrln5sb1p75",
+   "uid": "wzvhurysjtqq",
    "id": 202,
    "sistema": 5141,
    "tipo": 3,
@@ -10248,11 +10248,11 @@
    "codigo": "3T",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404498,
+     "t": 1797695609427,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10268,7 +10268,7 @@
    "deriv": "45"
   },
   {
-   "uid": "fuzahe021p76",
+   "uid": "1zeu71rrjtqr",
    "id": 203,
    "sistema": 5141,
    "tipo": 3,
@@ -10290,13 +10290,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TU",
-   "continuaDe": "5zrln5sb1p75",
+   "continuaDe": "wzvhurysjtqq",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404498,
+     "t": 1797695609427,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10305,7 +10305,7 @@
    ]
   },
   {
-   "uid": "f0aytenk1p77",
+   "uid": "d5pmkz9ajtqt",
    "id": 204,
    "sistema": 5141,
    "tipo": 3,
@@ -10327,13 +10327,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUV",
-   "continuaDe": "fuzahe021p76",
+   "continuaDe": "1zeu71rrjtqr",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404499,
+     "t": 1797695609429,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10355,7 +10355,7 @@
    }
   },
   {
-   "uid": "yu5tfgid1p7a",
+   "uid": "rjtlvymtjtqu",
    "id": 205,
    "sistema": 5141,
    "tipo": 3,
@@ -10377,13 +10377,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUVW",
-   "continuaDe": "f0aytenk1p77",
+   "continuaDe": "d5pmkz9ajtqt",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404502,
+     "t": 1797695609431,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10405,7 +10405,7 @@
    }
   },
   {
-   "uid": "6z7wy79z1p7a",
+   "uid": "7obetyrdjtqv",
    "id": 206,
    "sistema": 5141,
    "tipo": 3,
@@ -10427,13 +10427,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUVWX",
-   "continuaDe": "yu5tfgid1p7a",
+   "continuaDe": "rjtlvymtjtqu",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404502,
+     "t": 1797695609432,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10442,7 +10442,7 @@
    ]
   },
   {
-   "uid": "awzsk5ky1p7b",
+   "uid": "fzxykr2ajtqw",
    "id": 207,
    "sistema": 5141,
    "tipo": 3,
@@ -10464,13 +10464,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUVWXY",
-   "continuaDe": "6z7wy79z1p7a",
+   "continuaDe": "7obetyrdjtqv",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404503,
+     "t": 1797695609433,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10481,7 +10481,7 @@
    "dirV": null
   },
   {
-   "uid": "87ognowp1p7d",
+   "uid": "7h2z7r0fjtqy",
    "id": 208,
    "sistema": 5141,
    "tipo": 3,
@@ -10503,13 +10503,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUVWXYZ",
-   "continuaDe": "awzsk5ky1p7b",
+   "continuaDe": "fzxykr2ajtqw",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404505,
+     "t": 1797695609434,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10518,7 +10518,7 @@
    ]
   },
   {
-   "uid": "xwnkkk4c1p7d",
+   "uid": "yvghh82cjtqz",
    "id": 209,
    "sistema": 5141,
    "tipo": 3,
@@ -10540,13 +10540,13 @@
    "forma": "Circular-espiro",
    "linea": "",
    "codigo": "3TUVWXYZ2",
-   "continuaDe": "87ognowp1p7d",
+   "continuaDe": "7h2z7r0fjtqy",
    "dhDiagrama": null,
-   "padre": "1az8gvwu1p75",
+   "padre": "wski3qf5jtqq",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404505,
+     "t": 1797695609435,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10555,7 +10555,7 @@
    ]
   },
   {
-   "uid": "6j1icgzv1p7e",
+   "uid": "y8m0zddljtr0",
    "id": 210,
    "sistema": 5141,
    "tipo": 3,
@@ -10579,18 +10579,18 @@
    "codigo": "4R",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "87ognowp1p7d",
+   "padre": "7h2z7r0fjtqy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404506,
+     "t": 1797695609436,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "160"
     },
     {
-     "t": 1797691404506,
+     "t": 1797695609436,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10601,7 +10601,7 @@
    "medAuto": true
   },
   {
-   "uid": "i8exz37h1p7e",
+   "uid": "d0xx4v0ojtr0",
    "id": 211,
    "sistema": 5141,
    "tipo": 3,
@@ -10625,18 +10625,18 @@
    "codigo": "4S",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "87ognowp1p7d",
+   "padre": "7h2z7r0fjtqy",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404506,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Diámetro",
      "de": "",
      "a": "160"
     },
     {
-     "t": 1797691404506,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10647,7 +10647,7 @@
    "medAuto": true
   },
   {
-   "uid": "rptqfmhh1p7e",
+   "uid": "g6tvb7k4jtr1",
    "id": 212,
    "sistema": 5141,
    "tipo": 3,
@@ -10675,28 +10675,28 @@
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "L16"
     },
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
      "a": "400"
     },
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10709,7 +10709,7 @@
    "z0": 2000
   },
   {
-   "uid": "thmhbmou1p7f",
+   "uid": "swq418kljtr1",
    "id": 213,
    "sistema": 5141,
    "tipo": 3,
@@ -10733,25 +10733,25 @@
    "codigo": "2Q",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "rptqfmhh1p7e",
+   "padre": "g6tvb7k4jtr1",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T16-24"
     },
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404507,
+     "t": 1797695609437,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10766,7 +10766,7 @@
    }
   },
   {
-   "uid": "5rhkql5y1p7f",
+   "uid": "nv5igsmajtr2",
    "id": 214,
    "sistema": 5141,
    "tipo": 3,
@@ -10788,27 +10788,27 @@
    "forma": "Rectangular",
    "linea": "T16-24",
    "codigo": "2QR",
-   "continuaDe": "thmhbmou1p7f",
+   "continuaDe": "swq418kljtr1",
    "dhDiagrama": null,
-   "padre": "rptqfmhh1p7e",
+   "padre": "g6tvb7k4jtr1",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T16-24"
     },
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10817,7 +10817,7 @@
    ]
   },
   {
-   "uid": "2cko098y1p7g",
+   "uid": "v34czuk7jtr2",
    "id": 215,
    "sistema": 5141,
    "tipo": 3,
@@ -10839,27 +10839,27 @@
    "forma": "Rectangular",
    "linea": "T16-24",
    "codigo": "2QRS",
-   "continuaDe": "5rhkql5y1p7f",
+   "continuaDe": "nv5igsmajtr2",
    "dhDiagrama": null,
-   "padre": "rptqfmhh1p7e",
+   "padre": "g6tvb7k4jtr1",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "T16-24"
     },
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1000"
     },
     {
-     "t": 1797691404508,
+     "t": 1797695609438,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10868,7 +10868,7 @@
    ]
   },
   {
-   "uid": "rf5qydyg1p7g",
+   "uid": "btd9zz1sjtr3",
    "id": 216,
    "sistema": 5141,
    "tipo": 3,
@@ -10892,25 +10892,25 @@
    "codigo": "3U",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "2cko098y1p7g",
+   "padre": "v34czuk7jtr2",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404509,
+     "t": 1797695609439,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R16-25"
     },
     {
-     "t": 1797691404509,
+     "t": 1797695609439,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404509,
+     "t": 1797695609439,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10919,7 +10919,7 @@
    ]
   },
   {
-   "uid": "hl42kqx01p7h",
+   "uid": "t7xiw5dujtr4",
    "id": 217,
    "sistema": 5141,
    "tipo": 3,
@@ -10943,11 +10943,11 @@
    "codigo": "4T",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404509,
+     "t": 1797695609440,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10959,7 +10959,7 @@
    "deriv": "cono"
   },
   {
-   "uid": "okx8j4231p7i",
+   "uid": "eukjdwjxjtr4",
    "id": 218,
    "sistema": 5141,
    "tipo": 3,
@@ -10981,13 +10981,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4TU",
-   "continuaDe": "hl42kqx01p7h",
+   "continuaDe": "t7xiw5dujtr4",
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404510,
+     "t": 1797695609440,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -10996,7 +10996,7 @@
    ]
   },
   {
-   "uid": "qowk9mk91p7j",
+   "uid": "ok82wiazjtr5",
    "id": 219,
    "sistema": 5141,
    "tipo": 3,
@@ -11018,13 +11018,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4TUV",
-   "continuaDe": "okx8j4231p7i",
+   "continuaDe": "eukjdwjxjtr4",
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404511,
+     "t": 1797695609442,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11042,7 +11042,7 @@
    }
   },
   {
-   "uid": "ya5wsduc1p7l",
+   "uid": "fwbkpyg1jtr7",
    "id": 220,
    "sistema": 5141,
    "tipo": 3,
@@ -11064,13 +11064,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4TUVW",
-   "continuaDe": "qowk9mk91p7j",
+   "continuaDe": "ok82wiazjtr5",
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404513,
+     "t": 1797695609443,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11088,7 +11088,7 @@
    }
   },
   {
-   "uid": "1sswkr2h1p7m",
+   "uid": "ug4in5r9jtr7",
    "id": 221,
    "sistema": 5141,
    "tipo": 3,
@@ -11110,13 +11110,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4TUVWX",
-   "continuaDe": "ya5wsduc1p7l",
+   "continuaDe": "fwbkpyg1jtr7",
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404514,
+     "t": 1797695609444,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11125,7 +11125,7 @@
    ]
   },
   {
-   "uid": "2eugj4qn1p7m",
+   "uid": "xxhm5kttjtr8",
    "id": 222,
    "sistema": 5141,
    "tipo": 3,
@@ -11147,13 +11147,13 @@
    "forma": "Rectangular",
    "linea": "",
    "codigo": "4TUVWXY",
-   "continuaDe": "1sswkr2h1p7m",
+   "continuaDe": "ug4in5r9jtr7",
    "dhDiagrama": null,
-   "padre": "rf5qydyg1p7g",
+   "padre": "btd9zz1sjtr3",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404515,
+     "t": 1797695609444,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11168,7 +11168,7 @@
    ]
   },
   {
-   "uid": "xhodrh2a1p7o",
+   "uid": "0g9m0ew1jtrb",
    "id": 223,
    "sistema": 5141,
    "tipo": 3,
@@ -11192,25 +11192,25 @@
    "codigo": "5F",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "2eugj4qn1p7m",
+   "padre": "xxhm5kttjtr8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R16-26"
     },
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11219,7 +11219,7 @@
    ]
   },
   {
-   "uid": "gtpd2yng1p7p",
+   "uid": "jd4hpc3ujtrb",
    "id": 224,
    "sistema": 5141,
    "tipo": 3,
@@ -11241,27 +11241,27 @@
    "forma": "Rectangular",
    "linea": "R16-26",
    "codigo": "5FG",
-   "continuaDe": "xhodrh2a1p7o",
+   "continuaDe": "0g9m0ew1jtrb",
    "dhDiagrama": null,
-   "padre": "2eugj4qn1p7m",
+   "padre": "xxhm5kttjtr8",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Nº línea",
      "de": "",
      "a": "R16-26"
     },
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "1500"
     },
     {
-     "t": 1797691404517,
+     "t": 1797695609447,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
@@ -11270,7 +11270,7 @@
    ]
   },
   {
-   "uid": "1kwhw2l31p7q",
+   "uid": "wc4zxwomjtrc",
    "id": 225,
    "sistema": 5141,
    "tipo": 3,
@@ -11294,32 +11294,32 @@
    "codigo": "6D",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gtpd2yng1p7p",
+   "padre": "jd4hpc3ujtrb",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404518,
+     "t": 1797695609448,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404518,
+     "t": 1797695609448,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404518,
+     "t": 1797695609448,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404518,
+     "t": 1797695609448,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -11335,7 +11335,7 @@
    "derivTipo": "pantalon"
   },
   {
-   "uid": "w4jagl591p7q",
+   "uid": "i6fqlelbjtrc",
    "id": 226,
    "sistema": 5141,
    "tipo": 3,
@@ -11359,32 +11359,32 @@
    "codigo": "6E",
    "continuaDe": null,
    "dhDiagrama": null,
-   "padre": "gtpd2yng1p7p",
+   "padre": "jd4hpc3ujtrb",
    "velTeorica": null,
    "hist": [
     {
-     "t": 1797691404518,
+     "t": 1797695609449,
      "autor": "—",
      "campo": "Q diagrama",
      "de": "",
      "a": "750"
     },
     {
-     "t": 1797691404518,
+     "t": 1797695609449,
      "autor": "—",
      "campo": "Tipo conducto",
      "de": "Circular",
      "a": "Rectangular"
     },
     {
-     "t": 1797691404519,
+     "t": 1797695609449,
      "autor": "—",
      "campo": "Alto",
      "de": "",
      "a": "200"
     },
     {
-     "t": 1797691404519,
+     "t": 1797695609449,
      "autor": "—",
      "campo": "Ancho",
      "de": "",
@@ -11402,8 +11402,8 @@
  ],
  "obstaculos": [
   {
-   "id": "omxuj1p7r1",
-   "grupo": "omxuj1p7r0",
+   "id": "omxuljtrd1",
+   "grupo": "omxuljtrd0",
    "tipo": "estructura",
    "nombre": "Cubierta 1",
    "forma": "caja",
@@ -11421,8 +11421,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7r3",
-   "grupo": "omxuj1p7r2",
+   "id": "omxuljtrd3",
+   "grupo": "omxuljtrd2",
    "tipo": "cenefa",
    "nombre": "Cenefa 1",
    "forma": "caja",
@@ -11440,8 +11440,8 @@
    "material": "Aluminio"
   },
   {
-   "id": "omxuj1p7r5",
-   "grupo": "omxuj1p7r4",
+   "id": "omxuljtrd5",
+   "grupo": "omxuljtrd4",
    "tipo": "estructura",
    "nombre": "Cubierta 2",
    "forma": "caja",
@@ -11459,8 +11459,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7r7",
-   "grupo": "omxuj1p7r6",
+   "id": "omxuljtrd7",
+   "grupo": "omxuljtrd6",
    "tipo": "cenefa",
    "nombre": "Cenefa 2",
    "forma": "caja",
@@ -11478,8 +11478,8 @@
    "material": "Aluminio"
   },
   {
-   "id": "omxuj1p7r9",
-   "grupo": "omxuj1p7r8",
+   "id": "omxuljtrd9",
+   "grupo": "omxuljtrd8",
    "tipo": "estructura",
    "nombre": "Cubierta 3",
    "forma": "caja",
@@ -11497,8 +11497,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rb",
-   "grupo": "omxuj1p7ra",
+   "id": "omxuljtrdb",
+   "grupo": "omxuljtrda",
    "tipo": "cenefa",
    "nombre": "Cenefa 3",
    "forma": "caja",
@@ -11516,8 +11516,8 @@
    "material": "Aluminio"
   },
   {
-   "id": "omxuj1p7rd",
-   "grupo": "omxuj1p7rc",
+   "id": "omxuljtrdd",
+   "grupo": "omxuljtrdc",
    "tipo": "estructura",
    "nombre": "Cubierta 4",
    "forma": "caja",
@@ -11535,8 +11535,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rf",
-   "grupo": "omxuj1p7re",
+   "id": "omxuljtrdf",
+   "grupo": "omxuljtrde",
    "tipo": "cenefa",
    "nombre": "Cenefa 4",
    "forma": "caja",
@@ -11554,8 +11554,8 @@
    "material": "Aluminio"
   },
   {
-   "id": "omxuj1p7rh",
-   "grupo": "omxuj1p7rg",
+   "id": "omxuljtreh",
+   "grupo": "omxuljtrdg",
    "tipo": "refuerzo",
    "nombre": "Perfil longitudinal 1",
    "forma": "caja",
@@ -11573,8 +11573,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rj",
-   "grupo": "omxuj1p7ri",
+   "id": "omxuljtrej",
+   "grupo": "omxuljtrei",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 1 (alma)",
    "forma": "caja",
@@ -11592,8 +11592,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rk",
-   "grupo": "omxuj1p7ri",
+   "id": "omxuljtrek",
+   "grupo": "omxuljtrei",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 1 (ala)",
    "forma": "caja",
@@ -11611,8 +11611,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rm",
-   "grupo": "omxuj1p7rl",
+   "id": "omxuljtrem",
+   "grupo": "omxuljtrel",
    "tipo": "refuerzo",
    "nombre": "Perfil longitudinal 2",
    "forma": "caja",
@@ -11630,8 +11630,8 @@
    "material": "DH36"
   },
   {
-   "id": "omxuj1p7ro",
-   "grupo": "omxuj1p7rn",
+   "id": "omxuljtreo",
+   "grupo": "omxuljtren",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 2 (alma)",
    "forma": "caja",
@@ -11649,8 +11649,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rp",
-   "grupo": "omxuj1p7rn",
+   "id": "omxuljtrep",
+   "grupo": "omxuljtren",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 2 (ala)",
    "forma": "caja",
@@ -11668,8 +11668,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rr",
-   "grupo": "omxuj1p7rq",
+   "id": "omxuljtrer",
+   "grupo": "omxuljtreq",
    "tipo": "refuerzo",
    "nombre": "Perfil longitudinal 3",
    "forma": "caja",
@@ -11687,8 +11687,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rt",
-   "grupo": "omxuj1p7rs",
+   "id": "omxuljtret",
+   "grupo": "omxuljtres",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 3 (alma)",
    "forma": "caja",
@@ -11706,8 +11706,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7ru",
-   "grupo": "omxuj1p7rs",
+   "id": "omxuljtreu",
+   "grupo": "omxuljtres",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 3 (ala)",
    "forma": "caja",
@@ -11725,8 +11725,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rw",
-   "grupo": "omxuj1p7rv",
+   "id": "omxuljtrew",
+   "grupo": "omxuljtrev",
    "tipo": "refuerzo",
    "nombre": "Perfil longitudinal 4",
    "forma": "caja",
@@ -11744,8 +11744,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7ry",
-   "grupo": "omxuj1p7rx",
+   "id": "omxuljtrey",
+   "grupo": "omxuljtrex",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 4 (alma)",
    "forma": "caja",
@@ -11763,8 +11763,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7rz",
-   "grupo": "omxuj1p7rx",
+   "id": "omxuljtrez",
+   "grupo": "omxuljtrex",
    "tipo": "refuerzo",
    "nombre": "Refuerzo 4 (ala)",
    "forma": "caja",
@@ -11782,8 +11782,8 @@
    "material": "AH36"
   },
   {
-   "id": "omxuj1p7s11",
-   "grupo": "omxuj1p7r10",
+   "id": "omxuljtre11",
+   "grupo": "omxuljtre10",
    "tipo": "estructura",
    "nombre": "Plancha inclinada 1",
    "forma": "caja",
@@ -11822,8 +11822,8 @@
    "inclinado": true
   },
   {
-   "id": "omxuj1p7s13",
-   "grupo": "omxuj1p7s12",
+   "id": "omxuljtre13",
+   "grupo": "omxuljtre12",
    "tipo": "estructura",
    "nombre": "Plancha inclinada 2",
    "forma": "caja",
@@ -11862,8 +11862,8 @@
    "inclinado": true
   },
   {
-   "id": "omxuj1p7s15",
-   "grupo": "omxuj1p7s14",
+   "id": "omxuljtre15",
+   "grupo": "omxuljtre14",
    "tipo": "estructura",
    "nombre": "Plancha inclinada 3",
    "forma": "caja",
@@ -11902,8 +11902,8 @@
    "inclinado": true
   },
   {
-   "id": "omxuj1p7s17",
-   "grupo": "omxuj1p7s16",
+   "id": "omxuljtre17",
+   "grupo": "omxuljtre16",
    "tipo": "estructura",
    "nombre": "Plancha inclinada 4",
    "forma": "caja",
@@ -11942,8 +11942,8 @@
    "inclinado": true
   },
   {
-   "id": "omxuj1p7s19",
-   "grupo": "omxuj1p7s18",
+   "id": "omxuljtre19",
+   "grupo": "omxuljtre18",
    "tipo": "tuberia",
    "nombre": "Tubería agua 1 (tramo 1)",
    "forma": "cilindro",
@@ -11962,8 +11962,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1a",
-   "grupo": "omxuj1p7s18",
+   "id": "omxuljtre1a",
+   "grupo": "omxuljtre18",
    "tipo": "tuberia",
    "nombre": "Tubería agua 1 (tramo 2)",
    "forma": "cilindro",
@@ -11982,8 +11982,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1c",
-   "grupo": "omxuj1p7s1b",
+   "id": "omxuljtre1c",
+   "grupo": "omxuljtre1b",
    "tipo": "bandeja",
    "nombre": "Bandeja eléctrica 1",
    "forma": "caja",
@@ -12000,8 +12000,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1e",
-   "grupo": "omxuj1p7s1d",
+   "id": "omxuljtre1e",
+   "grupo": "omxuljtre1d",
    "tipo": "tuberia",
    "nombre": "Tubería agua 2 (tramo 1)",
    "forma": "cilindro",
@@ -12020,8 +12020,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1f",
-   "grupo": "omxuj1p7s1d",
+   "id": "omxuljtre1f",
+   "grupo": "omxuljtre1d",
    "tipo": "tuberia",
    "nombre": "Tubería agua 2 (tramo 2)",
    "forma": "cilindro",
@@ -12040,8 +12040,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1h",
-   "grupo": "omxuj1p7s1g",
+   "id": "omxuljtre1h",
+   "grupo": "omxuljtre1g",
    "tipo": "bandeja",
    "nombre": "Bandeja eléctrica 2",
    "forma": "caja",
@@ -12058,8 +12058,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1j",
-   "grupo": "omxuj1p7s1i",
+   "id": "omxuljtre1j",
+   "grupo": "omxuljtre1i",
    "tipo": "tuberia",
    "nombre": "Tubería agua 3 (tramo 1)",
    "forma": "cilindro",
@@ -12078,8 +12078,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1k",
-   "grupo": "omxuj1p7s1i",
+   "id": "omxuljtre1k",
+   "grupo": "omxuljtre1i",
    "tipo": "tuberia",
    "nombre": "Tubería agua 3 (tramo 2)",
    "forma": "cilindro",
@@ -12098,8 +12098,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1m",
-   "grupo": "omxuj1p7s1l",
+   "id": "omxuljtre1m",
+   "grupo": "omxuljtre1l",
    "tipo": "bandeja",
    "nombre": "Bandeja eléctrica 3",
    "forma": "caja",
@@ -12116,8 +12116,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1o",
-   "grupo": "omxuj1p7s1n",
+   "id": "omxuljtre1o",
+   "grupo": "omxuljtre1n",
    "tipo": "tuberia",
    "nombre": "Tubería agua 4 (tramo 1)",
    "forma": "cilindro",
@@ -12136,8 +12136,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1p",
-   "grupo": "omxuj1p7s1n",
+   "id": "omxuljtre1p",
+   "grupo": "omxuljtre1n",
    "tipo": "tuberia",
    "nombre": "Tubería agua 4 (tramo 2)",
    "forma": "cilindro",
@@ -12156,8 +12156,8 @@
    "ais": 30
   },
   {
-   "id": "omxuj1p7s1r",
-   "grupo": "omxuj1p7s1q",
+   "id": "omxuljtre1r",
+   "grupo": "omxuljtre1q",
    "tipo": "bandeja",
    "nombre": "Bandeja eléctrica 4",
    "forma": "caja",
@@ -12174,8 +12174,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1t",
-   "grupo": "omxuj1p7s1s",
+   "id": "omxuljtre1t",
+   "grupo": "omxuljtre1s",
    "tipo": "bandeja",
    "nombre": "Bandeja inclinada",
    "forma": "caja",
@@ -12213,8 +12213,8 @@
    "inclinado": true
   },
   {
-   "id": "omxuj1p7s1v",
-   "grupo": "omxuj1p7s1u",
+   "id": "omxuljtre1v",
+   "grupo": "omxuljtre1u",
    "tipo": "ducto",
    "nombre": "Ducto de otro sistema",
    "forma": "caja",
@@ -12231,8 +12231,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1x",
-   "grupo": "omxuj1p7s1w",
+   "id": "omxuljtre1x",
+   "grupo": "omxuljtre1w",
    "tipo": "equipo",
    "nombre": "Equipo A",
    "forma": "caja",
@@ -12249,8 +12249,8 @@
    "atravesable": false
   },
   {
-   "id": "omxuj1p7s1z",
-   "grupo": "omxuj1p7s1y",
+   "id": "omxuljtre1z",
+   "grupo": "omxuljtre1y",
    "tipo": "equipo",
    "nombre": "Equipo B",
    "forma": "caja",
@@ -12263,6 +12263,268 @@
     38000,
     21500,
     1500
+   ],
+   "atravesable": false
+  },
+  {
+   "id": "omxuljtrf20",
+   "grupo": "omxuljtrf21",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 2ABC",
+   "forma": "caja",
+   "a": [
+    7400,
+    -550,
+    1450
+   ],
+   "b": [
+    7900,
+    550,
+    2550
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "z0bgloxzjtne",
+    "p0": [
+     7500,
+     0,
+     2000
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf22",
+   "grupo": "omxuljtrf23",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3CDE",
+   "forma": "caja",
+   "a": [
+    20364.213562373094,
+    -525.3455967290591,
+    2050
+   ],
+   "b": [
+    21676.345596729057,
+    -113.21356237309487,
+    3150
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "ft3wc59ujtnh",
+    "p0": [
+     20914.213562373094,
+     -213.21356237309487,
+     2600
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf24",
+   "grupo": "omxuljtrf25",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3EFG",
+   "forma": "caja",
+   "a": [
+    35364.2135623731,
+    -1726.345596729059,
+    2650
+   ],
+   "b": [
+    36676.345596729065,
+    -1314.2135623730949,
+    3750
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "jxnr2mg3jtnl",
+    "p0": [
+     35914.2135623731,
+     -1414.2135623730949,
+     3200
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf26",
+   "grupo": "omxuljtrf27",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3FGH",
+   "forma": "caja",
+   "a": [
+    45831.55080756887,
+    -550,
+    3640.0965099451105
+   ],
+   "b": [
+    46331.55080756887,
+    550,
+    4740.0965099451105
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "g39c0jf3jtns",
+    "p0": [
+     45931.55080756887,
+     0,
+     4190.0965099451105
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf28",
+   "grupo": "omxuljtrf29",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3GHI",
+   "forma": "caja",
+   "a": [
+    5032.550807568878,
+    8859.903490054889,
+    2050
+   ],
+   "b": [
+    5532.550807568878,
+    9959.903490054889,
+    3150
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "zdjptxb1jto2",
+    "p0": [
+     5132.550807568878,
+     9409.903490054889,
+     2600
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf2a",
+   "grupo": "omxuljtrf2b",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3HIJ",
+   "forma": "caja",
+   "a": [
+    18950,
+    8101,
+    2650
+   ],
+   "b": [
+    20050,
+    8601,
+    3750
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "ghfeyjn4jto9",
+    "p0": [
+     19500,
+     8501,
+     3200
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf2c",
+   "grupo": "omxuljtrf2d",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 3IJK",
+   "forma": "caja",
+   "a": [
+    33950,
+    6600,
+    1450
+   ],
+   "b": [
+    35050,
+    7100,
+    2550
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "yjhihf2kjtoo",
+    "p0": [
+     34500,
+     7000,
+     2000
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf2e",
+   "grupo": "omxuljtrf2f",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento compuerta 4LMN",
+   "forma": "caja",
+   "a": [
+    43814.978318168054,
+    9063.448806578137,
+    2050
+   ],
+   "b": [
+    44914.978318168054,
+    9563.448806578137,
+    3150
+   ],
+   "atravesable": false,
+   "ancla": {
+    "uid": "xhyadok3jtp1",
+    "p0": [
+     44364.978318168054,
+     9463.448806578137,
+     2600
+    ]
+   }
+  },
+  {
+   "id": "omxuljtrf2h",
+   "grupo": "omxuljtrf2g",
+   "tipo": "montaje",
+   "nombre": "Montaje A",
+   "forma": "caja",
+   "a": [
+    2000,
+    2500,
+    800
+   ],
+   "b": [
+    4500,
+    3800,
+    2800
+   ],
+   "atravesable": false
+  },
+  {
+   "id": "omxuljtrf2j",
+   "grupo": "omxuljtrf2i",
+   "tipo": "montaje",
+   "nombre": "Montaje B",
+   "forma": "caja",
+   "a": [
+    16000,
+    11000,
+    800
+   ],
+   "b": [
+    18500,
+    12500,
+    3000
+   ],
+   "atravesable": false
+  },
+  {
+   "id": "omxuljtrf2l",
+   "grupo": "omxuljtrf2k",
+   "tipo": "mantenimiento",
+   "nombre": "Mantenimiento equipo",
+   "forma": "caja",
+   "a": [
+    30000,
+    20000,
+    0
+   ],
+   "b": [
+    32500,
+    22000,
+    2200
    ],
    "atravesable": false
   }

@@ -41,6 +41,12 @@ try {
   await v.getByTestId('tb3-cpv').dispatchEvent('click'); await v.waitForTimeout(400);
   await v.getByTestId('cpv-cargar').setInputFiles(new URL('../src/test/fixtures/prueba3d_100.cpv', import.meta.url).pathname); await v.waitForTimeout(2500);
   ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) > 200, 'el .cpv carga la red completa'); await v.getByTestId('tb3-interf').dispatchEvent('click').catch(() => {}); await v.waitForTimeout(500);
+  console.log('Zonas de mantenimiento y montaje');
+  await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, padre: null, continuaDe: null, uid: 'Z', codigo: '7', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0 }]); st.setSelected('ducts3d', 'Z'); }); await v.waitForTimeout(600);
+  await v.getByTestId('tb3-barraObst').dispatchEvent('click'); await v.waitForTimeout(500); 
+  const zonas = () => v.evaluate(() => JSON.parse(localStorage.getItem('hvac.d3.obstaculos') || '[]'));
+  const nAntes = (await zonas()).length; await v.getByTestId('bo-z-crear').dispatchEvent('click'); await v.waitForTimeout(500); const z0 = (await zonas()).slice(-1); ok(z0.length === 1 && z0[0].tipo === 'mantenimiento' && z0[0].ancla?.uid === 'Z', 'crea una zona de mantenimiento alrededor del ducto seleccionado');
+  await pg.evaluate(() => window.__store.getState().update('ducts3d', 'Z', { x0: 1000 })); await v.waitForTimeout(700); const z1 = (await zonas()).slice(-1); ok(z1[0] && Math.abs(z1[0].a[0] - z0[0].a[0] - 1000) < 1, 'la zona acompaña al ducto cuando se mueve');
   console.log('Spooleado');
   await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 300, eDiam: 300, dir: '+X', x0: 0, y0: 0, z0: 0, uid: 'S', codigo: '9', linea: 'L9', longitud: 9000, padre: null, continuaDe: null }]); st.setSelected('ducts3d', 'S'); }); await v.waitForTimeout(800);
   await v.getByTestId('tb3-spools').dispatchEvent('click'); await v.waitForTimeout(600);
