@@ -49,7 +49,7 @@ export type ModoVis = 'sombreado-aristas' | 'sombreado' | 'alambrico' | 'ocultas
 export type FiltroSel = 'todo' | 'tramos' | 'flechas' | 'nodos';
 export interface Api3d {
   /** cámara actual / restaurar una vista guardada */ getCam: () => { p: [number, number, number]; t: [number, number, number] }; setCam: (v: { p: [number, number, number]; t: [number, number, number] }) => void;
-  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
+  vista: (v: 'planta' | 'alzado' | 'perfil' | 'iso') => void; zoomSel: () => void; /** zoom a una ventana dibujada en la zona gráfica (coordenadas de pantalla) */ zoomVentana: (x0: number, y0: number, x1: number, y1: number) => void; /** varias rutas candidatas a la vez, cada una de un color; la elegida más gruesa y con sus vértices numerados; null las quita */ previaRutas: (g: { puntos: number[][]; color: number; sel: boolean }[] | null) => void; /** líneas de vista previa (segmentos [p0, p1]); null las quita */ previaSegs: (segs: [number[], number[]][] | null, color?: number) => void; captura: () => string | null;
   /** mira desde la dirección dada (vector desde el objetivo hacia la cámara), con movimiento animado */ irA: (dir: [number, number, number]) => void;
   /** vista normal a la cara del tramo seleccionado (pulsar de nuevo: cara contraria) */ normalA: () => void; anterior: () => void; siguiente: () => void;
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
@@ -407,7 +407,7 @@ export function Ductos3dPanel(props: Props3d) {
       pintar();
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), girarZ: g => { const r = cam.position.clone().sub(ctl.target), a = g * Math.PI / 180, c = Math.cos(a), si = Math.sin(a); mover(ctl.target.clone(), ctl.target.clone().add(new THREE.Vector3(r.x * c - r.y * si, r.x * si + r.y * c, r.z))); }, setGizmo, previa: () => {}, quitaPrevia: () => {} };
-    const apiObj: Api3d = { sondea: () => null, fantasma: () => {}, previaSegs: () => {},
+    const apiObj: Api3d = { previaRutas: () => {}, sondea: () => null, fantasma: () => {}, previaSegs: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = (ponFov(dir), calc(bbTodo(), dir)); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -448,6 +448,18 @@ export function Ductos3dPanel(props: Props3d) {
     };
     const fan = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.85, depthTest: false })); fan.renderOrder = 999; fan.visible = false; scene.add(fan);
     const prevL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef, depthTest: false, transparent: true, opacity: 0.9 })); prevL.renderOrder = 998; prevL.visible = false; prevL.frustumCulled = false; scene.add(prevL);
+    const rutasG = new THREE.Group(); rutasG.renderOrder = 997; scene.add(rutasG);
+    apiObj.previaRutas = g => {
+      for (const ch of [...rutasG.children]) { rutasG.remove(ch); (ch as THREE.Mesh).geometry?.dispose?.(); const m = (ch as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m && !Array.isArray(m)) { (m as THREE.SpriteMaterial & { map?: THREE.Texture }).map?.dispose?.(); m.dispose(); } }
+      if (!g?.length) { pintar(); return; }
+      const orden = [...g].sort((a, b) => Number(a.sel) - Number(b.sel)), R = Math.max(40, cam.position.distanceTo(ctl.target) * 0.012);
+      for (const r of orden) {
+        const pts = r.puntos.map(p => new THREE.Vector3(...(p as [number, number, number])));
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: r.color, depthTest: false, transparent: true, opacity: r.sel ? 1 : 0.55 })); ln.renderOrder = 997; ln.frustumCulled = false; rutasG.add(ln);
+        if (r.sel) pts.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R, 12, 8), new THREE.MeshBasicMaterial({ color: r.color, depthTest: false })); m.position.copy(p); m.renderOrder = 999; rutasG.add(m); const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d')!; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = '#fff'; x.strokeText(String(i + 1), 32, 34); x.fillStyle = '#111'; x.fillText(String(i + 1), 32, 34); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(R * 3, R * 3, 1); sp.position.copy(p).add(new THREE.Vector3(0, 0, R * 2.2)); sp.renderOrder = 1000; rutasG.add(sp); });
+      }
+      pintar();
+    };
     apiObj.previaSegs = (segs, color = 0xd946ef) => { if (!segs?.length) { prevL.visible = false; pintar(); return; } prevL.geometry.dispose(); prevL.geometry = new THREE.BufferGeometry().setFromPoints(segs.flatMap(([a, b]) => [new THREE.Vector3(...a), new THREE.Vector3(...b)])); (prevL.material as THREE.LineBasicMaterial).color.setHex(color); prevL.visible = true; pintar(); };
     apiObj.sondea = (cx, cy) => {
       const b = renderer.domElement.getBoundingClientRect(); if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return null;

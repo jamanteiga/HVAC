@@ -143,7 +143,7 @@ export function buscarRutas(p: PedidoRuta): ResultadoRuta {
 export function legsConMarcas<T>(puntos: V3[], marcas: { p: V3; tag: T }[]): { v: V3; len: number; finTag?: T }[] {
   const out: { v: V3; len: number; finTag?: T }[] = []; const usadas = new Set<number>();
   for (let i = 0; i + 1 < puntos.length; i++) {
-    const a = puntos[i], b = puntos[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]); if (L < EPS) continue; const u = d.map(x => x / L) as V3, v = u.map(Math.round) as V3;
+    const a = puntos[i], b = puntos[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]); if (L < EPS) continue; const u = d.map(x => x / L) as V3, v = u.map(x => Math.round(x * 1e6) / 1e6 + 0) as V3; // cualquier ángulo: el sentido es el real del segmento
     const en: { t: number; tag: T; k: number }[] = []; marcas.forEach((m, k) => { if (usadas.has(k)) return; const w = [m.p[0] - a[0], m.p[1] - a[1], m.p[2] - a[2]], t = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], perp = Math.hypot(w[0] - u[0] * t, w[1] - u[1] * t, w[2] - u[2] * t); if (perp < 0.5 && t > EPS && t < L + EPS) en.push({ t, tag: m.tag, k }); });
     en.sort((x, y) => x.t - y.t); let t0 = 0;
     for (const e of en) { usadas.add(e.k); out.push({ v, len: Math.round((e.t - t0) * 100) / 100, finTag: e.tag }); t0 = e.t; }

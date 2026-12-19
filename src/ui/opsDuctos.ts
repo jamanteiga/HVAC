@@ -217,7 +217,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const l of legs) {
       const base = filas().find(x => x.uid === prev)!, antes = new Set(filas().map(x => x.uid)); continuacion(base); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la ruta';
       const recto = Math.abs(l.v[0] - v0[0]) + Math.abs(l.v[1] - v0[1]) + Math.abs(l.v[2] - v0[2]) < 1e-6;
-      st.update(C, n.uid, { ...parcheSentido(l.v), longitud: l.len, elemento: recto ? 'Ruta automática' : 'Ruta automática (codo 90°)', fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
+      st.update(C, n.uid, { ...parcheSentido(l.v), longitud: l.len, elemento: recto ? 'Ruta automática' : `Ruta automática (codo ${Math.round(Math.acos(Math.max(-1, Math.min(1, l.v[0] * v0[0] + l.v[1] * v0[1] + l.v[2] * v0[2]))) * 180 / Math.PI)}°)`, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
       if (prev === uid && (r.terminal || r.termCuello)) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); r = filas().find(x => x.uid === uid)!; }
       prev = n.uid; v0 = l.v;
     }
