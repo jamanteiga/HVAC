@@ -527,8 +527,7 @@ export function Editor3d() {
     return true;
   };
   const cotaLong = (u: string, mm: number) => {
-    { const rr = D.find(x => x.uid === u); if (rr?.comp && longComp(rr, mm)) return;
-      if (rr && !rr.comp) { const pl = planLongComp(D, u, mm); if (pl.error) { avisar(pl.error); setCotaV(v => v + 1); return; } if (Object.keys(pl.nuevo).length > 1) { for (const [k, l] of Object.entries(pl.nuevo)) update(C, k, { longitud: l }); if (pl.aviso) avisar(pl.aviso); return; } } }
+    { const rr = D.find(x => x.uid === u); if (rr?.comp && longComp(rr, mm)) return; }
     const antes = piezas3d(Array.from(layout3d(D).values())).codos.length, con = (m: number) => piezas3d(Array.from(layout3d(D.map(r => (r.uid === u ? { ...r, longitud: m } : r))).values())).codos.length;
     if (con(mm) >= antes) { update(C, u, { longitud: mm }); return; }
     let min = mm; while (min < 20000 && con(min) < antes) min += 10;

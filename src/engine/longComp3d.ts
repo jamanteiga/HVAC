@@ -29,12 +29,10 @@ export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: strin
   const lay = layout3d(D), r = D.find(x => x.uid === uid), t = r && lay.get(uid);
   if (!r || !t || !Number.isFinite(mm)) return { nuevo: {}, error: 'Valor no válido' };
   const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return { nuevo: {} };
-  // Componente: ceden los tramos rectos de ambos lados. Tramo de ducto: su inicio y todo lo que está detrás no se mueven, y cede el siguiente tramo recto para que el resto de la red quede donde estaba.
-  const vn = vecinosLongComp(D, uid, lay), vec0 = r.comp ? vn.vec : (vn.sig ? [vn.sig] : []);
-  if (!r.comp && mm < minDe(r)) return { nuevo: {}, error: `El tramo no puede quedar a menos de ${minDe(r)} mm` };
+  const vec0 = vecinosLongComp(D, uid, lay).vec;
   if (vec0.length === 2 && !modo) return { nuevo: {}, elegir: true };
   const vec = modo && modo !== 'mitad' ? vec0.filter(x => x.uid === modo) : vec0;
-  if (!vec.length) return { nuevo: { [uid]: mm }, aviso: `Longitud del componente cambiada; no hay tramo recto siguiente que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm` };
+  if (!vec.length) return { nuevo: { [uid]: mm }, aviso: `Longitud del componente cambiada; no hay tramo recto contiguo que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm` };
   const len = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, cap = (x: DuctRow) => Math.max(0, Math.floor(len(x) - minDe(x)));
   const nuevo: Record<string, number> = { [uid]: mm };
   if (dl > 0) {
@@ -46,7 +44,7 @@ export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: strin
   } else { const dev = -dl; vec.forEach((x, i) => { nuevo[x.uid] = len(x) + (i === vec.length - 1 ? dev - Math.floor(dev / vec.length) * i : Math.floor(dev / vec.length)); }); }
   const nCodos = (rows: DuctRow[]) => piezas3d(Array.from(layout3d(rows).values())).codos.length;
   if (nCodos(D.map(x => (nuevo[x.uid] != null ? { ...x, longitud: nuevo[x.uid] } : x))) < nCodos(D)) return { nuevo: {}, error: 'No se realiza: algún codo dejaría de caber en el tramo contiguo al readaptarlo' };
-  return { nuevo, aviso: `${r.comp ? 'Componente' : 'Tramo'} ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · ${vec.map(x => `${x.codigo ?? ''} ${nuevo[x.uid] > len(x) ? '+' : '−'}${Math.abs(nuevo[x.uid] - len(x))}`).join(', ')} mm (el resto de la red no se mueve)` };
+  return { nuevo, aviso: `Componente ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · ${vec.map(x => `${x.codigo ?? ''} ${nuevo[x.uid] > len(x) ? '+' : '−'}${Math.abs(nuevo[x.uid] - len(x))}`).join(', ')} mm (la línea mantiene su longitud)` };
 }
 
 /** Comprobaciones de integridad de la red (huérfanos, ciclos, duplicados, tramos cortos, relación rectangular, valores no finitos). Devuelve textos; vacío = correcto. */

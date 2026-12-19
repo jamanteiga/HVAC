@@ -19,16 +19,6 @@ describe('planLongComp con otros componentes alrededor', () => {
     const D = red(); D[2].dir = '+Y'; D[2].continuaDe = 'C'; const p = planLongComp(D, 'C', 500); expect(p.nuevo.C).toBe(500); expect(Object.keys(p.nuevo)).toEqual(['C', 'A']);
   });
 });
-describe('alargar o acortar un tramo de ducto: el resto no se mueve', () => {
-  it('A +500 hace ceder al siguiente tramo recto (saltando el componente); A −300 se lo devuelve', () => {
-    const D = red(); const p = planLongComp(D, 'A', 3500); expect(p.nuevo).toEqual({ A: 3500, B: 1500 });
-    expect(planLongComp(D, 'A', 2700).nuevo).toEqual({ A: 2700, B: 2300 });
-  });
-  it('rechaza si el siguiente no cabe o el tramo queda muy corto; el último tramo no compensa nada', () => {
-    expect(planLongComp(red(), 'A', 6000).error).toBeTruthy(); expect(planLongComp(red(), 'A', 50).error).toBeTruthy();
-    expect(planLongComp(red(), 'B', 2500).nuevo).toEqual({ B: 2500 });
-  });
-});
 describe('integridad3d', () => {
   it('red correcta sin hallazgos; detecta huérfanos, duplicados y ciclos', () => {
     expect(integridad3d(red())).toEqual([]);
