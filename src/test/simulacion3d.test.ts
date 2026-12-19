@@ -96,7 +96,7 @@ describe('simulación de estrés 3D', () => {
     }
     intenta('spools base', () => calcularSpools(D, lay));
     // 6. exportaciones
-    intenta('ifc', () => { const t = aIfc(D, lay, 'X'); if (/NaN|undefined/.test(t)) fallos.push('IFC con NaN/undefined'); }); intenta('step', () => { const t = aStep(D, lay, 'X'); if (/NaN|undefined/.test(t)) fallos.push('STEP con NaN/undefined'); }); intenta('inv3d', () => redParaInv3d(D, lay, calcularSpoolsLim(D, lay, null)));
+    intenta('ifc', () => { const t = aIfc(D, lay, 'X').replace(/'[0-9A-Za-z_$]{22}'/g, "''"); if (/NaN|undefined/.test(t)) fallos.push('IFC con NaN/undefined'); }); intenta('step', () => { const t = aStep(D, lay, 'X').replace(/'[0-9A-Za-z_$]{22}'/g, "''"); if (/NaN|undefined/.test(t)) fallos.push('STEP con NaN/undefined'); }); intenta('inv3d', () => redParaInv3d(D, lay, calcularSpoolsLim(D, lay, null)));
     // 7. serialización y normalización idempotente
     intenta('json', () => { const b = JSON.parse(JSON.stringify(D)) as DuctRow[]; const n1 = normalizarDuctos(b), n2 = normalizarDuctos(n1); if (JSON.stringify(n1) !== JSON.stringify(n2)) fallos.push('normalizarDuctos no es idempotente'); });
     // 8. edición: alinear, distribuir, giro, ángulos, distancias

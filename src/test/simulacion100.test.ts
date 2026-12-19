@@ -95,7 +95,7 @@ describe('simulación 100 ductos · 5 niveles · todas las fichas', () => {
     }
     intenta('spools base', () => calcularSpools(D, lay));
     // ───────── exportaciones
-    const ifc = intenta('ifc', () => aIfc(D, lay))!, stp = intenta('step', () => aStep(D, lay))!; if (/NaN|undefined/.test(ifc + stp)) fallos.push('IFC/STEP con NaN/undefined'); expect((ifc.match(/IFCDUCT(SEGMENT|FITTING)\(/g) ?? []).length).toBe([...lay.values()].filter(t => t.long > 0).length);
+    const ifc = intenta('ifc', () => aIfc(D, lay))!, stp = intenta('step', () => aStep(D, lay))!; if (/NaN|undefined/.test((ifc + stp).replace(/'[0-9A-Za-z_$]{22}'/g, "''"))) fallos.push('IFC/STEP con NaN/undefined'); expect((ifc.match(/IFCDUCT(SEGMENT|FITTING)\(/g) ?? []).length).toBe([...lay.values()].filter(t => t.long > 0).length);
     intenta('inv3d', () => redParaInv3d(D, lay, calcularSpoolsLim(D, lay, null)));
     // ───────── geometría seleccionable (vértices, aristas, caras, osnap) y mover piezas
     for (const t of lay.values()) { const g = intenta(`geoTramo ${t.uid}`, () => geoTramo(t, pz.trim.get(t.uid) ?? [0, 0])); if (!g) continue; for (const m of [...g.snaps, ...g.vertices]) if (m.p.some(x => !Number.isFinite(x))) fallos.push(`snap no finito ${t.uid}`); for (const a of g.aristas) if (a.pts.some(q => q.some(x => !Number.isFinite(x))) || !Number.isFinite(a.long)) fallos.push(`arista no finita ${t.uid}`); for (const c of g.caras) if (c.c.some(x => !Number.isFinite(x)) || !Number.isFinite(c.area)) fallos.push(`cara no finita ${t.uid}`); }
