@@ -850,4 +850,12 @@ export const VISOR: [string, string, string, string, string][] = [
   ['para que la línea mantenga su longitud.', 'para que a liña manteña a súa lonxitude.', 'so the line keeps its length.', 'para que a linha mantenha o seu comprimento.', '라인 길이가 유지되도록 합니다.'],
   ['¿Qué tramo cede?', 'Que tramo cede?', 'Which section yields?', 'Que troço cede?', '어느 구간이 조정됩니까?'],
   [' (no cabe)', ' (non cabe)', ' (does not fit)', ' (não cabe)', ' (들어가지 않음)'],
+  ['interferencias', 'interferencias', 'interferences', 'interferências', '간섭'],
+  ['con atravesamiento', 'con atravesamento', 'with penetration', 'com atravessamento', '관통'],
+  ['Holgura mínima', 'Folga mínima', 'Minimum clearance', 'Folga mínima', '최소 간격'],
+  ['Todas', 'Todas', 'All', 'Todas', '전체'],
+  ['Solo atravesamientos', 'Só atravesamentos', 'Penetrations only', 'Só atravessamentos', '관통만'],
+  ['Sin interferencias detectadas.', 'Sen interferencias detectadas.', 'No interferences detected.', 'Sem interferências detetadas.', '감지된 간섭 없음.'],
+  ['Detecta automáticamente choques entre ductos y con obstáculos (Shift+I)', 'Detecta automaticamente choques entre ductos e con obstáculos (Shift+I)', 'Automatically detects clashes between ducts and with obstacles (Shift+I)', 'Deteta automaticamente choques entre dutos e com obstáculos (Shift+I)', '덕트 간 및 장애물과의 충돌을 자동 감지 (Shift+I)'],
+  ['Interferencias', 'Interferencias', 'Interferences', 'Interferências', '간섭'],
 ];

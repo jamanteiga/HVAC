@@ -31,12 +31,17 @@ try {
   await v.getByTestId('tb3-girarPiv').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.getByTestId('gp-win').count() === 1, 'se abre la ventana de giro');
   await v.getByTestId('gp-ang').fill('90'); await v.getByTestId('gp-gira').click(); await v.waitForTimeout(500);
   const dirs = await pg.evaluate(() => JSON.stringify(window.__store.getState().project.ducts3d.map(r => [r.uid, r.dir]))); ok(dirs === '[["A","+X"],["C","+X"],["B","+Y"]]', 'B queda en +Y y sigue unido a su continuación');
+  console.log('Interferencias');
+  await pg.evaluate(() => { const st = window.__store.getState(), b = { id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, padre: null, continuaDe: null, x0: 0, z0: 0 };
+    st.replaceRows('ducts3d', [{ ...b, uid: 'P', codigo: '1', dir: '+X', longitud: 3000, y0: 0 }, { ...b, uid: 'Q', codigo: '2', dir: '+Y', longitud: 2000, x0: 1500, y0: -1000 }]); }); await v.waitForTimeout(800);
+  await v.getByTestId('tb3-interf').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.getByTestId('int-fila-0').count() === 1, 'detecta el cruce de dos ductos'); await v.getByTestId('int-fila-0').dispatchEvent('click'); await v.waitForTimeout(300);
+  ok((await pg.evaluate(() => window.__store.getState().selected.ducts3d)) !== null, 'al pulsar la fila se selecciona un ducto implicado');
   console.log('Spooleado');
   await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 300, eDiam: 300, dir: '+X', x0: 0, y0: 0, z0: 0, uid: 'S', codigo: '9', linea: 'L9', longitud: 9000, padre: null, continuaDe: null }]); st.setSelected('ducts3d', 'S'); }); await v.waitForTimeout(800);
   await v.getByTestId('tb3-spools').dispatchEvent('click'); await v.waitForTimeout(600);
   await v.getByTestId('spl-auto').click(); await v.waitForTimeout(500); if (await v.getByTestId('spl-conf-ok').count()) await v.getByTestId('spl-conf-ok').click();
   await v.getByTestId('spl-pop').waitFor({ timeout: 40000 }).catch(() => {}); ok(await v.getByTestId('spl-pop').count() === 1, 'el spooleado siempre muestra una ventana con el resultado');
   await v.getByTestId('spl-pop-ok').click().catch(() => {});
-} catch (e) { fallos.push('excepción: ' + e.message); }
+} catch (e) { fallos.push('excepción: ' + e.message.split('\n')[0]); console.log('  ✗ excepción:', e.message.split('\n')[0]); }
 await b.close(); srv?.kill();
 console.log(fallos.length ? `\n${fallos.length} fallo(s)` : '\nTodo correcto'); process.exit(fallos.length ? 1 : 0);
