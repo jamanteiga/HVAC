@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocal } from './Mas3dPanel';
 import { Button } from '@fluentui/react-components';
 import type { DuctRow, TipoAire } from '../engine/types';
 import type { Tramo3d } from '../engine/ductos3d';
@@ -58,13 +59,19 @@ interface ViaUi { p: string[]; sec: boolean; dir: number; s: Sec; exc: string }
 const espiroDe = (d: number) => { const l = [...ESPIRO_DIAMETROS].sort((x, y) => x - y); return l.find(x => x >= d - 1e-6) ?? Math.ceil(d / 5) * 5; };
 const medSec = (s: Sec) => (s.forma === 'circ' ? { a: espiroDe(n0(s.a)), h: espiroDe(n0(s.a)) } : { a: n0(s.a), h: n0(s.h) });
 const parcheSec = (s: Sec): Partial<DuctRow> => { const m = medSec(s); return s.forma === 'rect' ? { forma: 'Rectangular', eAncho: m.a, eAlto: m.h, fAncho: m.a, fAlto: m.h, eDiam: null, fDiam: null } : { forma: 'Circular-espiro', eDiam: m.a, fDiam: m.a, eAncho: null, eAlto: null, fAncho: null, fAlto: null }; };
-interface CfgRuta { secs: Sec[]; marcas: { p: V3; i: number }[]; exc: string[]; ais: number; contra: boolean; pant: number | null; aire: TipoAire; linea: string }
+/** Premisas por tipo de ducto (editables en la ventana y guardadas en el navegador): holgura a obstáculos y aislamiento fijo (sin RITE) */
+export interface ReglaAire { hol: number; ais: boolean; aisMm: number }
+export const REGLAS_AIRE_DEF: Record<string, ReglaAire> = { impulsion: { hol: 50, ais: false, aisMm: 30 }, recirculacion: { hol: 50, ais: false, aisMm: 30 }, exhaustacion: { hol: 50, ais: false, aisMm: 30 }, desenfumaje: { hol: 100, ais: false, aisMm: 30 }, natural: { hol: 50, ais: false, aisMm: 30 }, nbq: { hol: 50, ais: false, aisMm: 30 } };
+interface CfgRuta { solo: boolean; secs: Sec[]; marcas: { p: V3; i: number }[]; exc: string[]; ais: number; contra: boolean; pant: number | null; aire: TipoAire; linea: string }
 
 export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D: DuctRow[]; lay: Map<string, Tramo3d>; obst: Obstaculo3d[]; selUid: string | null; pedir: (cb: (p: V3) => void) => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
   const [o, setO] = useState(['0', '0', '0']), [dst, setDst] = useState(['5000', '0', '0']), [vias, setVias] = useState<ViaUi[]>([]);
   const [dO, setDO] = useState(0), [dD, setDD] = useState(0), [s0, setS0] = useState<Sec>({ forma: 'rect', a: '400', h: '300' }), [aire, setAire] = useState<TipoAire>('impulsion'), [linea, setLinea] = useState('');
   const [hol, setHol] = useState('50'), [minT, setMinT] = useState('100'), [mpen, setMpen] = useState('200'), [desde, setDesde] = useState<string | null>(null);
   const [ais, setAis] = useState(false), [aisMm, setAisMm] = useState('30'), [contra, setContra] = useState(true), [pant, setPant] = useState(false), [pantAng, setPantAng] = useState('30'), [pend, setPend] = useState<string[]>([]);
+  const [reglas, setReglas] = useLocal<Record<string, ReglaAire>>('hvac.d3.reglasAire', REGLAS_AIRE_DEF), [solo, setSolo] = useState(false), [verReglas, setVerReglas] = useState(false);
+  const rg = (a: string): ReglaAire => reglas[a] ?? REGLAS_AIRE_DEF[a] ?? REGLAS_AIRE_DEF.impulsion;
+  const cambiaAire = (a: TipoAire) => { setAire(a); const r = rg(a); setHol(String(r.hol)); setAis(r.ais); setAisMm(String(r.aisMm)); };
   const [res, setRes] = useState<{ alts: Alternativa[]; error?: string; cfg: CfgRuta } | null>(null), [sel, setSel] = useState(0);
   useEffect(() => () => previa(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const alts = res?.alts ?? [];
@@ -81,7 +88,7 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D
     if (vias.some((v, k) => v.sec && !viaRecto[k])) { avisar('Elige el sentido de paso en los cambios de sección'); return; }
     const extra = Array.from(lay.values()).filter(tr => tr.uid && !(desde && tr.uid === desde)).map(tr => ({ id: tr.uid, nombre: `Ducto ${tr.uid.slice(0, 4)}`, caja: cajaTramo(tr) })).filter(b => ![O, Dt].some(p => [0, 1, 2].every(i => p[i]! >= b.caja.lo[i]! - Math.max(A, H) && p[i]! <= b.caja.hi[i]! + Math.max(A, H))));
     const p: PedidoRuta = { origen: O, dirOrigen: DIRS_TXT[dO][1], destino: Dt, dirDestino: DIRS_TXT[dD][1], via: V, viaRecto, a: A, h: H, holgura: n0(hol) >= 0 ? n0(hol) : 50, minTramo: n0(minT) > 0 ? n0(minT) : 100, margenPen: n0(mpen) >= 0 ? n0(mpen) : 200, obst, extra };
-    const r = buscarRutas(p), cfg: CfgRuta = { secs, marcas: vias.map((v, k) => ({ p: V[k], i: k })).filter((_, k) => vias[k].sec), exc: vias.filter(v => v.sec).map(v => v.exc), ais: ae, contra, pant: pant ? n0(pantAng) || 30 : null, aire, linea: linea.trim() };
+    const r = buscarRutas(p), cfg: CfgRuta = { solo, secs, marcas: vias.map((v, k) => ({ p: V[k], i: k })).filter((_, k) => vias[k].sec), exc: vias.filter(v => v.sec).map(v => v.exc), ais: ae, contra, pant: pant ? n0(pantAng) || 30 : null, aire, linea: linea.trim() };
     r.alternativas.forEach(a => a.avisos.push(...avisosCfg)); setRes({ alts: r.alternativas, error: r.error, cfg }); setSel(0); dibuja(r.alternativas[0]);
     avisar(r.alternativas.length ? `${r.alternativas.length} alternativa(s) de trazado` : r.error ?? 'Sin trazado posible');
   };
@@ -101,12 +108,12 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D
     const cadena: string[] = []; { let cur = desde ? filas().find(x => x.continuaDe === desde)?.uid : uid; if (!desde && cur) cadena.push(cur), cur = filas().find(x => x.continuaDe === cur)?.uid; while (cur) { cadena.push(cur); cur = filas().find(x => x.continuaDe === cur)?.uid; } }
     cadena.forEach((u, i) => { if (i < legs.length) { const patch = med(i); if (i > 0 && segDe[i] !== segDe[i - 1]) { const ex = cfg.exc[segDe[i] - 1]; if (ex) (patch as Partial<DuctRow>).reducExc = ex as DuctRow['reducExc']; } st.update(C, u, patch); } });
     // transiciones circular ↔ rectangular (pieza en la línea, sin alargarla) y cambios de forma
-    legs.forEach((l, i) => { if (l.finTag === undefined || i + 1 >= legs.length) return; const a = cfg.secs[segDe[i]], b = cfg.secs[segDe[i + 1]]; if (a.forma === b.forma) return;
+    legs.forEach((l, i) => { if (l.finTag === undefined || i + 1 >= legs.length) return; const a = cfg.secs[segDe[i]], b = cfg.secs[segDe[i + 1]]; if (a.forma === b.forma) return; if (cfg.solo) { avisos.push('Transición circular↔rectangular no insertada (solo ducto)'); return; }
       const deCirc = a.forma === 'circ', it: CompItem = { clave: 'trans', kind: 'transicion', familia: 'Transiciones', nombre: deCirc ? 'Transición circular-rectangular' : 'Transición rectangular-circular', detalle: '', largo: 200, dSal: null, ficha: 'transiciones', copic: '', masa: null, avisos: [], cierra: false };
       const m = ops.insertarCompHueco(cadena[i], it, parcheSec(b)); if (m) avisos.push(m); });
     // penetraciones estancas en cada obstáculo atravesado: anillo tipo 2 con brida estanca a cada lado, junta y contrabrida
     const L = layout3d(filas()), enCadena = new Set(cadena);
-    for (const c of al.cruces) {
+    for (const c of cfg.solo ? [] : al.cruces) {
       const ob = obst.find(x => x.id === c.obst), cen = c.entra.map((x, k) => (x + c.sale[k]) / 2) as V3, esp = Math.hypot(c.sale[0] - c.entra[0], c.sale[1] - c.entra[1], c.sale[2] - c.entra[2]);
       let puesto = false; for (const r of filas()) { if (!enCadena.has(r.uid) || r.comp) continue; const t = L.get(r.uid); if (!t) continue; const w = [cen[0] - t.p0[0], cen[1] - t.p0[1], cen[2] - t.p0[2]], d = w[0] * t.v[0] + w[1] * t.v[1] + w[2] * t.v[2], perp = Math.hypot(w[0] - t.v[0] * d, w[1] - t.v[1] * d, w[2] - t.v[2] * d);
         if (perp > 1 || d < 0 || d > t.long) continue; const e1 = PEN_E1.find(x => x >= esp - 1e-6) ?? PEN_E1[PEN_E1.length - 1];
@@ -119,7 +126,7 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D
     avisar(`Ruta añadida al árbol: ${legs.length} tramo(s), ${al.codos} codo(s), ${al.cruces.length} penetración(es)${avisos.length ? ` · ${avisos.join(' · ')}` : ''}${pendientes.length ? ' · traza ahora cada salida del pantalón' : ''}`);
   };
   const parte = (uid: string | null) => { const r = uid ? D.find(x => x.uid === uid) : null, tr = uid ? lay.get(uid) : null; if (!r || !tr) { avisar('Selecciona el tramo del que partir'); return; } if (D.some(x => x.continuaDe === r.uid)) { avisar('El final de ese tramo ya tiene continuación'); return; }
-    setDesde(r.uid); setO(tr.p1.map(fq)); setDO(Math.max(0, DIRS_TXT.findIndex(([, v]) => v && v.every((x, i) => Math.abs(x - tr.v[i]) < 1e-6)))); if (r.aire) setAire(r.aire);
+    setDesde(r.uid); setO(tr.p1.map(fq)); setDO(Math.max(0, DIRS_TXT.findIndex(([, v]) => v && v.every((x, i) => Math.abs(x - tr.v[i]) < 1e-6)))); if (r.aire) cambiaAire(r.aire);
     if (r.forma === 'Rectangular' || r.fAncho) setS0({ forma: 'rect', a: String(r.fAncho ?? r.eAncho ?? s0.a), h: String(r.fAlto ?? r.eAlto ?? s0.h) }); else if (r.fDiam ?? r.eDiam) setS0({ forma: 'circ', a: String(r.fDiam ?? r.eDiam), h: s0.h }); if (r.aislado) { setAis(true); if (r.aisMm) setAisMm(String(r.aisMm)); } };
   const setVia = (i: number, f: (v: ViaUi) => ViaUi) => setVias(l => l.map((q, k) => (k === i ? f(q) : q)));
   const SecUi = ({ s, set, id }: { s: Sec; set: (s: Sec) => void; id: string }) => <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}><select data-testid={`${id}-forma`} value={s.forma} onChange={e => set({ ...s, forma: e.target.value as 'rect' | 'circ' })}><option value="rect">{t('Rectangular')}</option><option value="circ">{t('Circular espirotubo')}</option></select>
@@ -135,9 +142,12 @@ export function VentanaRuta({ D, lay, obst, selUid, pedir, previa, avisar }: { D
         <select data-testid={`ruta-v${i}-exc`} value={v.exc} onChange={e => setVia(i, q => ({ ...q, exc: e.target.value }))}>{EXC.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></>}</div>)}
     <div style={fila}><Button size="small" data-testid="ruta-addvia" onClick={() => setVias(l => [...l, { p: ['0', '0', '0'], sec: false, dir: 1, s: { ...s0 }, exc: '' }])}>{t('+ Punto intermedio (penetración / cambio de sección)')}</Button></div>
     <div style={fila}><b>{t('Destino')}</b><Xyz id="ruta-d" v={dst} set={setDst} pedir={pedir} /><select data-testid="ruta-dd" value={dD} onChange={e => setDD(+e.target.value)}>{DIRS_TXT.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select></div>
-    <div style={fila}><label>{t('Aire')} <select data-testid="ruta-aire" value={aire} onChange={e => setAire(e.target.value as TipoAire)}>{AIRES_UI.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label><label>{t('Línea')} <input style={{ ...inp, width: 90 }} value={linea} onKeyDown={e => e.stopPropagation()} onChange={e => setLinea(e.target.value)} /></label></div>
+    <div style={fila}><label>{t('Aire')} <select data-testid="ruta-aire" value={aire} onChange={e => cambiaAire(e.target.value as TipoAire)}>{AIRES_UI.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label><label>{t('Línea')} <input style={{ ...inp, width: 90 }} value={linea} onKeyDown={e => e.stopPropagation()} onChange={e => setLinea(e.target.value)} /></label></div>
     <div style={fila}><label><input type="checkbox" data-testid="ruta-ais" checked={ais} onChange={e => setAis(e.target.checked)} /> {t('Aislado')}</label>{ais && <label><input data-testid="ruta-aismm" style={inp} value={aisMm} onKeyDown={e => e.stopPropagation()} onChange={e => setAisMm(e.target.value)} /> mm</label>}
       <label><input type="checkbox" data-testid="ruta-contra" checked={contra} onChange={e => setContra(e.target.checked)} /> {t('Contrabrida estanca en penetraciones')}</label></div>
+    <div style={fila}><label><input type="checkbox" data-testid="ruta-solo" checked={solo} onChange={e => setSolo(e.target.checked)} /> {t('Solo ducto (sin penetraciones ni transiciones: los componentes los añado yo)')}</label></div>
+    <div style={fila}><Button size="small" data-testid="ruta-reglas" onClick={() => setVerReglas(v => !v)}>{verReglas ? '▾' : '▸'} {t('Premisas por tipo de ducto')}</Button></div>
+    {verReglas && <div data-testid="ruta-reglas-tab" style={{ marginTop: 4 }}>{AIRES_UI.map(([k, n]) => { const r = rg(k), set = (q: Partial<ReglaAire>) => setReglas(l => ({ ...l, [k]: { ...rg(k), ...q } })); return <div key={k} style={{ ...fila, marginTop: 2 }}><span style={{ width: 150 }}>{t(n)}</span><label>{t('Holgura')} <input data-testid={`rg-${k}-hol`} style={{ ...inp, width: 48 }} value={r.hol} onKeyDown={e => e.stopPropagation()} onChange={e => set({ hol: n0(e.target.value) >= 0 ? n0(e.target.value) : r.hol })} /></label><label><input type="checkbox" data-testid={`rg-${k}-ais`} checked={r.ais} onChange={e => set({ ais: e.target.checked })} /> {t('Aislado')}</label><input style={{ ...inp, width: 48 }} value={r.aisMm} onKeyDown={e => e.stopPropagation()} onChange={e => set({ aisMm: n0(e.target.value) >= 0 ? n0(e.target.value) : r.aisMm })} /> mm</div>; })}</div>}
     <div style={fila}><label><input type="checkbox" data-testid="ruta-pant" checked={pant} onChange={e => setPant(e.target.checked)} /> {t('Terminar en pantalón (dos salidas)')}</label>{pant && <label>{t('Ángulo')} <input style={inp} value={pantAng} onKeyDown={e => e.stopPropagation()} onChange={e => setPantAng(e.target.value)} />°</label>}</div>
     <div style={fila}><label>{t('Holgura')} <input data-testid="ruta-hol" style={inp} value={hol} onKeyDown={e => e.stopPropagation()} onChange={e => setHol(e.target.value)} /></label><label>{t('Tramo mín.')} <input style={inp} value={minT} onKeyDown={e => e.stopPropagation()} onChange={e => setMinT(e.target.value)} /></label><label>{t('Recto en penetración')} <input style={inp} value={mpen} onKeyDown={e => e.stopPropagation()} onChange={e => setMpen(e.target.value)} /></label></div>
     <div style={fila}><Button size="small" appearance="primary" data-testid="ruta-calc" onClick={calcula}>{t('Calcular trazado')}</Button>{alts.length > 0 && <Button size="small" appearance="primary" data-testid="ruta-crear" onClick={crea}>{t('Dar por buena la elegida y añadir al árbol')}</Button>}</div>
