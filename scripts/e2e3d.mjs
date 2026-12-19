@@ -45,6 +45,7 @@ try {
   await v.evaluate(() => { window.showSaveFilePicker = undefined; });
   const [dl] = await Promise.all([v.waitForEvent('download', { timeout: 15000 }), v.getByTestId('red-guardar').dispatchEvent('click')]);
   ok(/^HVAC_DUCTOS3D-.+-\d{12}\.json$/.test(dl.suggestedFilename()), 'Guardar usa HVAC_DUCTOS3D-BLOQUE-DDMMAAAAHHMM.json (' + dl.suggestedFilename() + ')');
+  { await v.locator('body').click({ position: { x: 5, y: 5 }, force: true }).catch(() => {}); const [d2] = await Promise.all([v.waitForEvent('download', { timeout: 8000 }).catch(() => null), v.keyboard.press('Control+g')]); ok(!!d2, 'Ctrl+G guarda la red'); }
   await Promise.all([v.waitForEvent('download', { timeout: 15000 }).catch(() => null), v.getByTestId('red-cerrar').dispatchEvent('click')]); await v.waitForTimeout(700);
   ok(await pg.evaluate(() => window.__store.getState().project.ducts3d.length) === 0, 'Cerrar deja el árbol vacío (tras guardar)');
   await v.getByTestId('red-nuevo').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.evaluate(() => localStorage.getItem('hvac.d3.bloque')) === 'B7', 'Nuevo pide el bloque de la red');

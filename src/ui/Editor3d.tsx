@@ -5,7 +5,7 @@ import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
 import { sigueAncla } from '../engine/dibujoObst3d';
-import { BarraRed3d } from './BarraRed3d';
+import { BarraRed3d, redNuevo, redCerrar, redGuardar } from './BarraRed3d';
 import { bloqueActual } from '../io/redDuctos3d';
 import { planLongComp, integridad3d, vecinosLongComp } from '../engine/longComp3d';
 import { interferencias3d } from '../engine/interferencias3d';
@@ -75,6 +75,7 @@ export const ORDENES: [string, string, string][] = [
   ['encajar', 'Ajustar', 'Home'], ['planta', 'Vista en planta', '1'], ['alzado', 'Vista de alzado', '2'], ['perfil', 'Vista de perfil', '3'], ['iso', 'Vista isométrica', '4'], ['zoomsel', 'Zoom selección', 'f'], ['zoom', 'Zoom (T todo · V ventana · F selección)', 'z'], ['normal', 'Normal a', 'n'], ['vant', 'Vista anterior', 'Alt+ArrowLeft'], ['vsig', 'Vista siguiente', 'Alt+ArrowRight'],
   ['geoPunto', 'Seleccionar punto (osnap: extremo, medio, centro, cuadrante)', 'Shift+p'], ['geoVertice', 'Seleccionar vértice', 'Shift+v'], ['geoArista', 'Seleccionar arista', 'Shift+g'], ['geoCara', 'Seleccionar cara', 'Shift+f'], ['obstaculos', 'Obstáculos (estructura, cenefa, tuberías…)', 'Shift+o'], ['trazadoAuto', 'Trazado automático de ductos', 'Shift+t'], ['holgura50', 'Revisión de holgura de 50 mm', 'Shift+h'], ['tomaLateral', 'Toma lateral (ramal a 30/45/60/90° desde una cara)', 'Shift+l'], ['girarPivote', 'Girar ducto sobre un punto', 'Shift+r'], ['interferencias', 'Interferencias', 'Shift+i'], ['dibujarObst', 'Dibujar obstáculos (estructura, tuberías, bandejas…)', 'Shift+b'], ['moverPieza', 'Mover pieza (componente o brida) a lo largo de la línea', 'Shift+m'],
   ['nota', 'Añadir nota de revisión', 'o'], ['notas', 'Lista de notas', ''], ['matriz', 'Matriz / simetría', ''],
+  ['nuevoRed', 'Nuevo (red de ductos)', 'Ctrl+n'], ['cerrarRed', 'Cerrar (red de ductos)', ''], ['guardarRed', 'Guardar (red de ductos)', 'Ctrl+g'],
   ['arbol', 'Mostrar / ocultar árbol', 'a'], ['deshacer', 'Deshacer', 'Ctrl+z'], ['rehacer', 'Rehacer', 'Ctrl+y'], ['cancelar', 'Cancelar / quitar selección', 'Escape'],
 ];
 const ATAJOS0: Record<string, string> = Object.fromEntries(ORDENES.map(([id, , k]) => [id, k]));
@@ -455,6 +456,7 @@ export function Editor3d() {
     rama: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'rama' }) }, ruta: { sel: true, f: () => sel && setDlg({ uid: sel.uid, k: 'ruta' }) },
     nota: { f: () => setModo(m => (m === 'nota' ? 'normal' : 'nota')) }, notas: { f: () => setWin(w => ({ ...w, notas: !w.notas })) }, matriz: { sel: true, f: () => setWin(w => ({ ...w, matriz: !w.matriz })) },
     vant: { f: () => apiRef.current?.anterior() }, vsig: { f: () => apiRef.current?.siguiente() }, arbol: { f: () => setArbol(a => !a) },
+    nuevoRed: { f: () => void redNuevo(avisar) }, cerrarRed: { f: () => void redCerrar(avisar) }, guardarRed: { f: () => void redGuardar(avisar) },
     deshacer: { f: deshacer }, rehacer: { f: rehacer }, copiar: { f: copiar }, pegar: { f: pegar },
     ramal: { sel: true, f: () => sel && ops.ramalAuto(sel) }, cont: { sel: true, f: () => sel && ops.continuacion(sel) }, bif: { sel: true, f: () => sel && ops.bifurcar(sel) }, trif: { sel: true, f: () => sel && ops.trifurcar(sel) },
     repetir: { sel: true, f: () => sel && repetir(sel) }, invertir: { sel: true, f: () => sel && invertir(sel.uid) }, editar: { sel: true, f: () => setWin(w => ({ ...w, edit: true })) }, eliminar: { sel: true, f: () => sel && eliminar(sel) },
@@ -771,7 +773,7 @@ export function Editor3d() {
       {tb('undo', '↶ Deshacer', `${ke('deshacer')}`, deshacer)}{tb('redo', '↷ Rehacer', `${ke('rehacer')}`, rehacer)}
       {tb('bom', 'Materiales', 'Lista de materiales por spool y total (Excel / PDF)', () => setWin(w => ({ ...w, bom: !w.bom })), win.bom)}
       {tb('revision', 'Revisión', 'Colisiones, datos que faltan e informe de revisión en PDF', () => setWin(w => ({ ...w, revision: !w.revision })), win.revision)}
-      {tb('calc', 'Cálculo', 'Calcula el Ø o las medidas de un ducto para un caudal y una velocidad dados', () => setWin(w => ({ ...w, calc: !w.calc })), win.calc)}
+      {tb('calc', 'Cálculo rápido', 'Calcula el Ø o las medidas de un ducto para un caudal y una velocidad dados', () => setWin(w => ({ ...w, calc: !w.calc })), win.calc)}
       {tb('mas', 'Más', 'Uniones, codos, sugerencias, producción, revisiones, vistas y exportación DXF/IFC/glTF/OBJ', () => setWin(w => ({ ...w, mas: !w.mas })), win.mas)}
       {tb('lote', 'Edición en lote', 'Cambia Ø, aire o aislamiento de todos los tramos seleccionados', () => setWin(w => ({ ...w, lote: !w.lote })), win.lote)}
       {tb('spools', `Spools (${spl.spools.length})`, 'Parte la red en spools por bridas y componentes: lista, color por spool e isométrico PDF/DXF', () => setWin(w => ({ ...w, spools: !w.spools })), win.spools)}
