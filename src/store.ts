@@ -92,14 +92,16 @@ export const hayCambiosSinArchivo = (): boolean => {
 let t: any;
 useStore.setState(s => ({ project: { ...s.project, ducts: normalizarDuctos(s.project.ducts ?? []), ducts3d: normalizarDuctos(s.project.ducts3d ?? []) } }));
 const KV = 'hvac.visor.ducts3d'; // copia de seguridad de la red de ductos en la pestaña del visor: si la principal no responde (pestaña dormida), un Ctrl+F5 no pierde los cambios
+/** El visor ha restaurado su copia de seguridad (más reciente que lo guardado por la pestaña principal): debe empujarla a la principal en vez de pedirle datos. */
+export let VISOR_RESTAURADO = false;
 if (typeof location !== 'undefined' && location.hash === '#visor3d') {
-  try { const g = JSON.parse(localStorage.getItem(KV) ?? 'null') as { t: number; rows: DuctRow[] } | null; if (g && Array.isArray(g.rows) && g.t > (useStore.getState().project.updatedAt ?? 0)) useStore.setState(s => ({ project: { ...s.project, ducts3d: normalizarDuctos(g.rows) } })); } catch { /* */ }
+  try { const g = JSON.parse(localStorage.getItem(KV) ?? 'null') as { t: number; rows: DuctRow[] } | null; const tp = Number(localStorage.getItem(KEY + '.t') ?? 0) || (useStore.getState().project.updatedAt ?? 0); if (g && Array.isArray(g.rows) && g.rows.length && g.t > tp) { VISOR_RESTAURADO = true; useStore.setState(s => ({ project: { ...s.project, ducts3d: normalizarDuctos(g.rows) } })); } } catch { /* */ }
   let tv: ReturnType<typeof setTimeout>, ultV: unknown = useStore.getState().project.ducts3d;
   useStore.subscribe(s => { const r = s.project.ducts3d; if (r === ultV) return; ultV = r; clearTimeout(tv); tv = setTimeout(() => { try { localStorage.setItem(KV, JSON.stringify({ t: Date.now(), rows: r })); } catch { /* */ } }, 300); });
 }
 const SOLO_VISOR = typeof location !== 'undefined' && (location.hash === '#visor3d' || location.hash.startsWith('#ficha=')); // la pestaña del visor 3D no autoguarda: lo hace la principal
-useStore.subscribe(s => { if (SOLO_VISOR) return; clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
+useStore.subscribe(s => { if (SOLO_VISOR) return; clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s.project)); localStorage.setItem(KEY + '.t', String(Date.now())); useSave.setState({ autoAt: Date.now() }); } catch { /* */ } }, 400); });
 /** Guarda ahora mismo el proyecto en el almacenamiento local (sin esperar al autoguardado). */
-export function guardaAhora(): boolean { if (SOLO_VISOR) return false; try { clearTimeout(t); localStorage.setItem(KEY, JSON.stringify(useStore.getState().project)); useSave.setState({ autoAt: Date.now() }); return true; } catch { return false; } }
+export function guardaAhora(): boolean { if (SOLO_VISOR) return false; try { clearTimeout(t); localStorage.setItem(KEY, JSON.stringify(useStore.getState().project)); localStorage.setItem(KEY + '.t', String(Date.now())); useSave.setState({ autoAt: Date.now() }); return true; } catch { return false; } }
 // Solo para pruebas de verificación (Playwright).
 if (typeof window !== 'undefined') (window as unknown as { __store?: typeof useStore }).__store = useStore;

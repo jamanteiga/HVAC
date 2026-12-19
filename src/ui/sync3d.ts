@@ -1,3 +1,4 @@
+import * as St from '../store';
 import { useStore, guardaAhora } from '../store';
 
 /** ¿Esta pestaña es el visor 3D independiente (se abre con #visor3d)? */
@@ -34,6 +35,6 @@ export function guardarEstructura3d(): Promise<string> {
   });
 }
 /** La pestaña del visor pide a la principal los datos más recientes. */
-export const pedirDatos3d = () => { iniciarSync3d(); canal?.postMessage({ t: 'pedir' }); };
+export const pedirDatos3d = () => { iniciarSync3d(); if (St.VISOR_RESTAURADO) { canal?.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); return; } canal?.postMessage({ t: 'pedir' }); };
 /** Abre (o reutiliza) la pestaña del visor. Devuelve false si el navegador bloqueó la ventana. */
 export function abrirVisor3dPestana(): boolean { iniciarSync3d(); const w = window.open(location.href.split('#')[0] + '#visor3d', 'hvac-visor3d'); w?.focus(); return !!w; }
