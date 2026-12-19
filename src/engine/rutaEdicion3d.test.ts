@@ -3,7 +3,7 @@ import { revisaRuta, reubicaMarcas } from './rutaEdicion3d';
 import type { Obstaculo3d, V3 } from './obstaculos3d';
 
 const ob = (o: Partial<Obstaculo3d>) => ({ id: 'o1', nombre: 'Mamparo', forma: 'caja', a: [2000, -1000, -1000], b: [2010, 1000, 1000], atravesable: true, ...o }) as Obstaculo3d;
-const opt = (obst: Obstaculo3d[]) => ({ obst, a: 400, h: 300, holgura: 50, margenPen: 200 });
+const opt = (obst: Obstaculo3d[]) => ({ obst, a: 400, h: 300, holgura: 50, margenPen: 200, minTramo: 100 });
 
 describe('revisaRuta', () => {
   it('detecta el cruce de una chapa atravesable', () => {

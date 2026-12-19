@@ -5,7 +5,7 @@ import type { Cruce, BloqueExtra } from './autoruta3d';
 
 export interface AvisoRuta { tipo: 'choque' | 'codo' | 'seccion' | 'oblicuo'; texto: string }
 export interface RevisionRuta { cruces: Cruce[]; avisos: AvisoRuta[]; /** puntos de la ruta con el choque más fuerte (para marcarlos en el 3D) */ puntos: V3[] }
-export interface OpcionesRevision { obst: Obstaculo3d[]; extra?: BloqueExtra[]; /** ancho y alto de la mayor sección (aislamiento incluido) */ a: number; h: number; holgura: number; margenPen: number }
+export interface OpcionesRevision { obst: Obstaculo3d[]; extra?: BloqueExtra[]; /** ancho y alto de la mayor sección (aislamiento incluido) */ a: number; h: number; holgura: number; margenPen: number; /** tramo recto mínimo (100 mm rectangular, 80 mm espirotubo) */ minTramo: number }
 
 const EPS = 0.01;
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -44,8 +44,10 @@ export function revisaRuta(pts: V3[], o: OpcionesRevision, marcas: V3[] = []): R
     }
   }
   for (const q of peor.values()) { avisos.unshift({ tipo: 'choque', texto: q.dist <= 0 ? `Choca con «${q.nombre}» (tramo ${q.seg}): el ducto lo invade ${Math.round(-q.dist)} mm` : `A ${Math.round(q.dist)} mm de «${q.nombre}» (tramo ${q.seg}); holgura pedida ${o.holgura} mm` }); puntos.push(q.p); }
-  // cambios de sección: el recto mínimo antes y después (transición de 200 mm)
-  const MIN_SEC = 300; marcas.forEach((m, k) => { let dmin = Infinity, acum = 0; const tot = pts.slice(1).reduce((s, p, i) => s + norma(sub(p, pts[i])), 0); void tot; for (let i = 0; i < pts.length; i++) { const dv = norma(sub(m, pts[i])); if (i > 0 && i + 1 < pts.length) dmin = Math.min(dmin, dv); acum += 0; } if (dmin < MIN_SEC - EPS && Number.isFinite(dmin)) avisos.push({ tipo: 'seccion', texto: `Cambio de sección ${k + 1} a ${Math.round(dmin)} mm de un codo (mínimo ${MIN_SEC} mm para alojar la transición)` }); });
+  // tramo recto mínimo entre vértices
+  for (let i = 0; i + 1 < pts.length; i++) { const L = norma(sub(pts[i + 1], pts[i])); if (L > EPS && L < o.minTramo - EPS) avisos.push({ tipo: 'codo', texto: `Tramo ${i + 1} de ${Math.round(L)} mm: por debajo del recto mínimo (${o.minTramo} mm)` }); }
+  // cambios de sección: no pueden quedar a menos del recto mínimo de un codo
+  marcas.forEach((m, k) => { let dmin = Infinity; for (let i = 1; i + 1 < pts.length; i++) dmin = Math.min(dmin, norma(sub(m, pts[i]))); if (Number.isFinite(dmin) && dmin < o.minTramo - EPS) avisos.push({ tipo: 'seccion', texto: `Cambio de sección ${k + 1} a ${Math.round(dmin)} mm de un codo (recto mínimo ${o.minTramo} mm)` }); });
   return { cruces, avisos, puntos };
 }
 
