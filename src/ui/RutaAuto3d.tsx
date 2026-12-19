@@ -44,7 +44,7 @@ export function VentanaObstaculos({ obst, setObst, pedir, enfoca }: { obst: Obst
     <div style={fila}><Button size="small" appearance="primary" data-testid="obst-add" disabled={!valido} onClick={añade}>{t('Añadir obstáculo')}</Button></div>
     <div style={{ marginTop: 8, maxHeight: 220, overflow: 'auto' }}>{obst.length === 0 && <i>{t('Aún no hay obstáculos.')}</i>}
       {obst.map(o => <div key={o.id} data-testid="obst-fila" style={{ ...fila, borderTop: '1px solid #e2e8f0', paddingTop: 3 }}><span style={{ width: 11, height: 11, background: '#' + TIPO_OBST[o.tipo].color.toString(16).padStart(6, '0'), display: 'inline-block', border: '1px solid #334155' }} />
-        <b style={{ flex: 1, cursor: 'pointer' }} onClick={() => enfoca(o)}>{o.nombre}</b><span>{TIPO_OBST[o.tipo].nombre}{o.atravesable ? ' ⇄' : ''}{o.fuego ? ' 🔥' : ''}</span>
+        <b style={{ flex: 1, cursor: 'pointer' }} onClick={() => enfoca(o)}>{o.nombre}</b><span>{TIPO_OBST[o.tipo].nombre}{o.material && o.material !== 'Aluminio' ? ` ${o.material}` : ''}{o.inclinado ? ' ∠' : ''}{o.atravesable ? ' ⇄' : ''}{o.fuego ? ' 🔥' : ''}</span>
         <Button size="small" data-testid="obst-del" onClick={() => setObst(l => l.filter(x => x.id !== o.id))}>✕</Button></div>)}</div>
   </div>;
 }

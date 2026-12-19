@@ -6,11 +6,21 @@ export type V3 = [number, number, number];
 export type TipoObst = 'estructura' | 'refuerzo' | 'cubierta' | 'cenefa' | 'tuberia' | 'bandeja' | 'equipo' | 'ducto';
 export interface Obstaculo3d {
   /** acero estructural (AH36 / DH36), aluminio… */ material?: string; /** dibujo del que procede (para copiar o borrar de una vez) */ grupo?: string; /** elemento inclinado: se representa por su caja envolvente */ inclinado?: boolean;
+  /** caja girada (elemento inclinado): centro, eje longitudinal u, eje del ancho w (unitarios) y medidas L (a lo largo de u), W (a lo largo de w) y H (el tercero); `a`/`b` guardan su caja envolvente */ or?: CajaGirada;
   id: string; tipo: TipoObst; nombre: string; forma: 'caja' | 'cilindro';
   /** caja: dos esquinas opuestas · cilindro: extremos del eje */ a: V3; b: V3;
   /** cilindro: diámetro exterior (mm) */ d?: number; /** tubería: espesor de aislante (mm) */ ais?: number;
   /** el ducto puede atravesarlo (siempre perpendicular al elemento y con penetración estanca) */ atravesable: boolean; /** zona de fuego (junta de fibra de vidrio en lugar de goma) */ fuego?: boolean;
 }
+export interface CajaGirada { c: V3; u: V3; w: V3; L: number; W: number; H: number }
+/** Tercer eje de una caja girada (u × w) */
+export const ejeN = (or: CajaGirada): V3 => [or.u[1] * or.w[2] - or.u[2] * or.w[1], or.u[2] * or.w[0] - or.u[0] * or.w[2], or.u[0] * or.w[1] - or.u[1] * or.w[0]];
+/** Las 8 esquinas de una caja girada */
+export function esquinasGirada(or: CajaGirada): V3[] { const n = ejeN(or), out: V3[] = []; for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) out.push([0, 1, 2].map(m => or.c[m] + or.u[m] * i * or.L / 2 + or.w[m] * j * or.W / 2 + n[m] * k * or.H / 2) as V3); return out; }
+/** Caja envolvente (alineada con los ejes) de una caja girada */
+export function envolventeGirada(or: CajaGirada): { a: V3; b: V3 } { const q = esquinasGirada(or); return { a: [0, 1, 2].map(m => Math.min(...q.map(x => x[m]))) as V3, b: [0, 1, 2].map(m => Math.max(...q.map(x => x[m]))) as V3 }; }
+/** Distancia de un punto a una caja girada (0 dentro) */
+export function distPuntoGirada(p: V3, or: CajaGirada): number { const n = ejeN(or), d: V3 = [p[0] - or.c[0], p[1] - or.c[1], p[2] - or.c[2]], ls = [or.u, or.w, n], hs = [or.L / 2, or.W / 2, or.H / 2]; let s = 0; for (let i = 0; i < 3; i++) { const x = Math.abs(d[0] * ls[i][0] + d[1] * ls[i][1] + d[2] * ls[i][2]) - hs[i]; if (x > 0) s += x * x; } return Math.sqrt(s); }
 export const TIPO_OBST: Record<TipoObst, { nombre: string; color: number; material: string }> = {
   estructura: { nombre: 'Estructura', color: 0x8b1e3f, material: 'Acero' }, refuerzo: { nombre: 'Refuerzo / perfil', color: 0xa3294d, material: 'Acero' }, cubierta: { nombre: 'Cubierta / refuerzos', color: 0x8b1e3f, material: 'Acero' }, cenefa: { nombre: 'Cenefa de habilitación', color: 0xbcc6d0, material: 'Aluminio' },
   tuberia: { nombre: 'Tubería', color: 0x2563eb, material: 'Tubería' }, bandeja: { nombre: 'Bandeja eléctrica', color: 0xf59e0b, material: 'Bandeja' }, equipo: { nombre: 'Equipo', color: 0x475569, material: 'Equipo' }, ducto: { nombre: 'Otro ducto', color: 0x16a34a, material: 'Ducto' },
@@ -39,6 +49,8 @@ export function cajaTramo(t: Tramo3d): Caja {
 const DIR: Record<number, Dir3> = { 0: '+X', 1: '+Y', 2: '+Z' };
 /** Un obstáculo como tramo (para reutilizar vértices, aristas, caras y osnap) */
 export function obstaculoATramo(o: Obstaculo3d): Tramo3d {
+  if (o.or) { const r = o.or, p0: V3 = [r.c[0] - r.u[0] * r.L / 2, r.c[1] - r.u[1] * r.L / 2, r.c[2] - r.u[2] * r.L / 2], p1: V3 = [r.c[0] + r.u[0] * r.L / 2, r.c[1] + r.u[1] * r.L / 2, r.c[2] + r.u[2] * r.L / 2];  const ax = eje(r.u);
+    return { uid: `obst:${o.id}`, p0, p1, dir: DIR[ax], v: [...r.u] as V3, libre: true, long: r.L, forma: 'rect', d: 0, a: r.W, h: r.H, pared: 1, aire: 'impulsion', flujo: 1, linea: o.nombre, ex: [...r.w] as V3 } as Tramo3d; }
   const c = cajaDe(o), dim = [0, 1, 2].map(i => c.hi[i] - c.lo[i]); let ax: number;
   if (o.forma === 'cilindro') ax = eje([o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]]); else ax = dim[0] >= dim[1] && dim[0] >= dim[2] ? 0 : dim[1] >= dim[2] ? 1 : 2;
   const otros = [0, 1, 2].filter(i => i !== ax).sort((p, q) => dim[q] - dim[p]), w = otros[0], hh = otros[1], u: V3 = [0, 0, 0]; u[ax] = 1;
@@ -48,6 +60,12 @@ export function obstaculoATramo(o: Obstaculo3d): Tramo3d {
   return { uid: `obst:${o.id}`, p0, p1, dir: DIR[ax], v: u, libre: false, long: dim[ax], forma: o.forma === 'cilindro' ? 'circ' : 'rect', d: o.forma === 'cilindro' ? (o.d ?? 100) + 2 * (o.ais ?? 0) : 0, a: dim[w], h: dim[hh], pared: 1, aire: 'impulsion', flujo: 1, linea: o.nombre, ex: exv } as unknown as Tramo3d;
 }
 
+/** Distancia del cuerpo de un tramo a una caja girada: se muestrea su eje y se resta su radio equivalente (circunscrito en rectangulares: del lado de la seguridad) */
+export function distTramoGirada(t: Tramo3d, or: CajaGirada): number {
+  const rEq = (t.forma === 'circ' ? t.d / 2 : Math.hypot(t.a, t.h) / 2) + (t.ais ?? 0), n = Math.max(2, Math.ceil(t.long / 50)); let m = Infinity;
+  for (let i = 0; i <= n; i++) { const f = i / n; m = Math.min(m, distPuntoGirada([t.p0[0] + (t.p1[0] - t.p0[0]) * f, t.p0[1] + (t.p1[1] - t.p0[1]) * f, t.p0[2] + (t.p1[2] - t.p0[2]) * f], or)); }
+  return Math.max(0, m - rEq);
+}
 export interface Incumple { uid: string; obst: string; nombre: string; dist: number }
 /** Tramos de la red a menos de `min` mm de un obstáculo (o dentro de él). Los atravesables se cruzan en perpendicular sin incumplir. */
 export function holguras(D: DuctRow[], lay: Map<string, Tramo3d>, obst: Obstaculo3d[], min = 50): Incumple[] {
@@ -55,6 +73,7 @@ export function holguras(D: DuctRow[], lay: Map<string, Tramo3d>, obst: Obstacul
   for (const r of D) {
     const t = lay.get(r.uid); if (!t || t.long < 1) continue; const ct = cajaTramo(t), ax = eje(t.v);
     for (const { o, c } of cs) {
+      if (o.or) { const d = distTramoGirada(t, o.or); if (d < min - 1e-6) out.push({ uid: r.uid, obst: o.id, nombre: o.nombre, dist: Math.round(d * 10) / 10 }); continue; }
       const d = distCajas(ct, c); if (d >= min - 1e-6) continue;
       if (o.atravesable && ax === ejeFino(c) && cruzaEnPerpendicular(ct, c, ax)) continue;
       out.push({ uid: r.uid, obst: o.id, nombre: o.nombre, dist: Math.round(d * 10) / 10 });

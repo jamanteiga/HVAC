@@ -1,5 +1,5 @@
 // Herramientas de dibujo de obstáculos: convierten los puntos que da el usuario (osnap) en obstáculos del trazado.
-import type { Obstaculo3d, V3 } from './obstaculos3d';
+import { envolventeGirada, type CajaGirada, type Obstaculo3d, type V3 } from './obstaculos3d';
 
 export type Herr = 'plancha' | 'cenefa' | 'refuerzo' | 'perfil' | 'tuberia' | 'bandeja' | 'ducto' | 'equipo';
 export const ACEROS = ['AH36', 'DH36'] as const;
@@ -19,10 +19,14 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** Eje dominante del segmento (0 X, 1 Y, 2 Z) y si es oblicuo (otro eje con más del 5 % de la longitud) */
 export function ejeSeg(a: V3, b: V3): { e: 0 | 1 | 2; oblicuo: boolean } { const d = sub(b, a).map(Math.abs), L = Math.hypot(d[0], d[1], d[2]) || 1, e = (d[0] >= d[1] && d[0] >= d[2] ? 0 : d[1] >= d[2] ? 1 : 2) as 0 | 1 | 2; return { e, oblicuo: d.some((x, i) => i !== e && x / L > 0.05) }; }
 /** Caja de una pieza alargada que va de a a b con sección w (horizontal) × h (vertical, Z), centrada en el eje. Si es oblicua, es la caja envolvente. */
-function barra(a: V3, b: V3, w: number, h: number): { a: V3; b: V3; inclinado: boolean } {
+function barra(a: V3, b: V3, w: number, h: number): { a: V3; b: V3; inclinado: boolean; or?: CajaGirada } {
   const { e, oblicuo } = ejeSeg(a, b), lo: V3 = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])], hi: V3 = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])];
-  const ex: V3 = [0, 0, 0]; if (oblicuo) { ex[0] = w / 2; ex[1] = w / 2; ex[2] = h / 2; } else if (e === 0) { ex[1] = w / 2; ex[2] = h / 2; } else if (e === 1) { ex[0] = w / 2; ex[2] = h / 2; } else { ex[0] = w / 2; ex[1] = h / 2; }
-  return { ...caja([lo[0] - ex[0], lo[1] - ex[1], lo[2] - ex[2]], [hi[0] + ex[0], hi[1] + ex[1], hi[2] + ex[2]]), inclinado: oblicuo };
+  if (oblicuo) { // caja girada: eje a→b, ancho horizontal (u × Z; si es casi vertical, X) y alto en el tercer eje
+    const d = sub(b, a), L = Math.hypot(d[0], d[1], d[2]), u: V3 = [d[0] / L, d[1] / L, d[2] / L]; let ww: V3 = [u[1], -u[0], 0]; const l = Math.hypot(ww[0], ww[1]); ww = l < 0.05 ? [1, 0, 0] : [ww[0] / l, ww[1] / l, 0];
+    const or: CajaGirada = { c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], u, w: ww, L, W: w, H: h }, env = envolventeGirada(or); return { ...env, inclinado: true, or };
+  }
+  const ex: V3 = [0, 0, 0]; if (e === 0) { ex[1] = w / 2; ex[2] = h / 2; } else if (e === 1) { ex[0] = w / 2; ex[2] = h / 2; } else { ex[0] = w / 2; ex[1] = h / 2; }
+  return { ...caja([lo[0] - ex[0], lo[1] - ex[1], lo[2] - ex[2]], [hi[0] + ex[0], hi[1] + ex[1], hi[2] + ex[2]]), inclinado: false };
 }
 let _n = 0; const nuevoId = () => `o${Date.now().toString(36)}${(_n++).toString(36)}`;
 
@@ -36,7 +40,7 @@ export function generaObstaculos(h: Herr, pts: V3[], p: ParamsObst, existentes =
     const d = sub(B, A).map(Math.abs), k = (d[0] <= d[1] && d[0] <= d[2] ? 0 : d[1] <= d[2] ? 1 : 2), c = caja(A, B), lo = [...c.a] as V3, hi = [...c.b] as V3, m = (A[k] + B[k]) / 2; lo[k] = m - p.esp / 2; hi[k] = m + p.esp / 2;
     return [base(h === 'cenefa' ? 'cenefa' : 'estructura', nom(h === 'cenefa' ? 'Cenefa' : 'Plancha'), { a: lo, b: hi, material: h === 'cenefa' ? 'Aluminio' : acero, atravesable: p.atravesable, fuego: fu })];
   }
-  if (h === 'perfil') { const r = barra(A, B, p.alaW, p.alaE); return [base('refuerzo', nom('Perfil'), { a: r.a, b: r.b, material: acero, atravesable: false, fuego: fu, inclinado: r.inclinado || undefined })]; }
+  if (h === 'perfil') { const r = barra(A, B, p.alaW, p.alaE); return [base('refuerzo', nom('Perfil'), { a: r.a, b: r.b, or: r.or, material: acero, atravesable: false, fuego: fu, inclinado: r.inclinado || undefined })]; }
   if (h === 'refuerzo') { // alma: plancha vertical que cuelga bajo la línea; ala: perfil a 90° debajo del alma
     const { e } = ejeSeg(A, B); if (e === 2) { const r = barra(A, B, p.alaW, p.alaE); return [base('refuerzo', nom('Refuerzo'), { a: r.a, b: r.b, material: acero, fuego: fu })]; }
     const alma = barra(A, B, p.almaE, p.almaH), ala = barra(A, B, p.alaW, p.alaE), z = Math.max(A[2], B[2]); // la línea dibujada es el borde superior del alma
@@ -49,8 +53,8 @@ export function generaObstaculos(h: Herr, pts: V3[], p: ParamsObst, existentes =
   const out: Obstaculo3d[] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i], b = pts[i + 1]; if (Math.hypot(...sub(b, a)) < 1) continue; const suf = pts.length > 2 ? ` (tramo ${i + 1})` : '';
-    if (h === 'tuberia') out.push(base('tuberia', nom('Tubería') + suf, { forma: 'cilindro', a, b, d: p.d, ais: p.ais || undefined, inclinado: ejeSeg(a, b).oblicuo || undefined }));
-    else { const r = barra(a, b, p.ancho, p.alto); out.push(base(h === 'bandeja' ? 'bandeja' : 'ducto', nom(h === 'bandeja' ? 'Bandeja' : 'Ducto') + suf, { a: r.a, b: r.b, inclinado: r.inclinado || undefined })); }
+    if (h === 'tuberia') out.push(base('tuberia', nom('Tubería') + suf, { forma: 'cilindro', a, b, d: p.d, ais: p.ais || undefined }));
+    else { const r = barra(a, b, p.ancho, p.alto); out.push(base(h === 'bandeja' ? 'bandeja' : 'ducto', nom(h === 'bandeja' ? 'Bandeja' : 'Ducto') + suf, { a: r.a, b: r.b, or: r.or, inclinado: r.inclinado || undefined })); }
   }
   return out;
 }
@@ -59,4 +63,26 @@ export function copiaGrupo(obst: Obstaculo3d[], grupo: string, n: number, paso: 
   const src = obst.filter(o => o.grupo === grupo), out: Obstaculo3d[] = [];
   for (let k = 1; k <= n; k++) { const g = nuevoId(), off: V3 = [dir[0] * paso * k, dir[1] * paso * k, dir[2] * paso * k]; for (const o of src) out.push({ ...o, id: nuevoId(), grupo: g, a: [o.a[0] + off[0], o.a[1] + off[1], o.a[2] + off[2]], b: [o.b[0] + off[0], o.b[1] + off[1], o.b[2] + off[2]] }); }
   return out;
+}
+
+// ───────── Agarres: editar un obstáculo ya dibujado ─────────
+export interface Agarre { id: 'a' | 'b' | 'c'; p: V3; nombre: string }
+const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+/** Extremos del eje de un obstáculo (cilindro, caja girada) o esquinas opuestas (caja) */
+function extremos(o: Obstaculo3d): [V3, V3] { if (o.or) { const r = o.or; return [[r.c[0] - r.u[0] * r.L / 2, r.c[1] - r.u[1] * r.L / 2, r.c[2] - r.u[2] * r.L / 2], [r.c[0] + r.u[0] * r.L / 2, r.c[1] + r.u[1] * r.L / 2, r.c[2] + r.u[2] * r.L / 2]]; } return [o.a, o.b]; }
+/** Agarres: los dos extremos y el centro (el centro mueve todo el elemento) */
+export function gripsDe(o: Obstaculo3d): Agarre[] { const [a, b] = extremos(o), cen = o.or ? o.or.c : mid(o.a, o.b), caja = o.forma === 'caja' && !o.or; return [{ id: 'a', p: a, nombre: caja ? 'esquina A' : 'extremo A' }, { id: 'b', p: b, nombre: caja ? 'esquina B' : 'extremo B' }, { id: 'c', p: cen, nombre: 'centro (mueve todo)' }]; }
+/** Agarre más cercano a un punto */
+export function gripCercano(o: Obstaculo3d, p: V3): Agarre { const g = gripsDe(o); return g.reduce((m, x) => (Math.hypot(...sub(x.p, p)) < Math.hypot(...sub(m.p, p)) ? x : m)); }
+/** Traslada todo el obstáculo */
+export function trasladaObst(o: Obstaculo3d, d: V3): Obstaculo3d {
+  const mv = (p: V3): V3 => [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+  return { ...o, a: mv(o.a), b: mv(o.b), or: o.or ? { ...o.or, c: mv(o.or.c) } : undefined };
+}
+/** Mueve un agarre a un punto nuevo: el centro traslada; un extremo estira (la caja girada recalcula su eje y vuelve a caja recta si queda alineada) */
+export function muevePunto(o: Obstaculo3d, id: Agarre['id'], dest: V3): Obstaculo3d {
+  const g = gripsDe(o); if (id === 'c') return trasladaObst(o, sub(dest, g[2].p));
+  if (o.forma === 'cilindro') return { ...o, ...(id === 'a' ? { a: dest } : { b: dest }) };
+  if (o.or) { const [e0, e1] = extremos(o), n = id === 'a' ? barra(dest, e1, o.or.W, o.or.H) : barra(e0, dest, o.or.W, o.or.H); return { ...o, a: n.a, b: n.b, or: n.or, inclinado: n.inclinado || undefined }; }
+  const c = caja(id === 'a' ? dest : o.a, id === 'b' ? dest : o.b); return { ...o, a: c.a, b: c.b };
 }

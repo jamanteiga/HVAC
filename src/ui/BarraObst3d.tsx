@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@fluentui/react-components';
 import { useLocal } from './Mas3dPanel';
-import type { Obstaculo3d, V3 } from '../engine/obstaculos3d';
-import { ACEROS, NOM_HERR, PARAMS_DEF, PUNTOS, copiaGrupo, generaObstaculos, type Herr, type ParamsObst } from '../engine/dibujoObst3d';
+import { cajaDe, distCajas, TIPO_OBST, type Obstaculo3d, type V3 } from '../engine/obstaculos3d';
+import { ACEROS, NOM_HERR, PARAMS_DEF, PUNTOS, copiaGrupo, generaObstaculos, gripCercano, gripsDe, muevePunto, trasladaObst, type Herr, type ParamsObst } from '../engine/dibujoObst3d';
 const t = (s: string) => s; // el traductor global del DOM (dic_visor) traduce estos textos
 const inp: React.CSSProperties = { width: 56, padding: '2px 4px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12.5 };
 const fila: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', marginTop: 5, flexWrap: 'wrap', fontSize: 12.5 };
@@ -14,6 +14,7 @@ const DIRS: [string, V3][] = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0
 export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, previa, avisar }: { plano: { z: number; paso: number }; setPlano: (p: { z: number; paso: number }) => void; obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
   const [p, setP] = useLocal<ParamsObst>('hvac.d3.barraObst', PARAMS_DEF), [herr, setHerr] = useState<Herr | null>(null), [pts, setPts] = useState<V3[]>([]), [dist, setDist] = useState('500');
   const [ult, setUlt] = useState<string | null>(null), [nCop, setNCop] = useState('3'), [paso, setPaso] = useState('600'), [dCop, setDCop] = useState(0);
+  const [edId, setEdId] = useState<string | null>(null), OB = useRef(obst); OB.current = obst; const ed = obst.find(o => o.id === edId);
   const R = useRef({ herr, pts, p, nObst: obst.length, plano }); R.current = { herr, pts, p: { ...PARAMS_DEF, ...p }, nObst: obst.length, plano };
   const pintar = (l: V3[]) => previa(l.length > 1 ? l.slice(1).map((q, i) => [l[i] as number[], q as number[]] as [number[], number[]]) : null, 0xf59e0b);
   const siguiente = () => pedir(q => add(q));
@@ -27,12 +28,17 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, pr
   const elige = (h: Herr) => { setHerr(h); R.current.herr = h; R.current.pts = []; setPts([]); pintar([]); siguiente(); };
   const para = () => { setHerr(null); R.current.herr = null; R.current.pts = []; setPts([]); previa(null); cancela(); };
   useEffect(() => { if (!herr) return; const k = (e: KeyboardEvent) => { const tg = e.target as HTMLElement; if (/INPUT|SELECT|TEXTAREA/.test(tg?.tagName ?? '')) return; if (e.key === 'Enter') { e.preventDefault(); if (!PUNTOS[herr] || R.current.pts.length >= 2) fin(); } else if (e.key === 'Escape') para(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (herr) return; if (!ed) { previa(null); return; } const sg: [number[], number[]][] = []; for (const g of gripsDe(ed)) for (let k = 0; k < 3; k++) { const d = [0, 0, 0]; d[k] = 150; sg.push([[g.p[0] - d[0], g.p[1] - d[1], g.p[2] - d[2]], [g.p[0] + d[0], g.p[1] + d[1], g.p[2] + d[2]]]); } previa(sg, 0x22c55e); }, [ed, herr]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { previa(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof ParamsObst, v: string | boolean) => setP({ ...R.current.p, [k]: typeof v === 'string' && k !== 'material' && k !== 'nombre' ? (num(v) >= 0 ? num(v) : 0) : v });
   const F = (k: keyof ParamsObst, et: string, w = 56) => <label key={k}>{t(et)} <input data-testid={`bo-${k}`} style={{ ...inp, width: w }} inputMode="decimal" defaultValue={String(R.current.p[k])} key={`${herr}-${k}`} onKeyDown={e => e.stopPropagation()} onChange={e => set(k, e.target.value)} /></label>;
   const acero = herr === 'plancha' || herr === 'refuerzo' || herr === 'perfil';
   const porDist = (d: V3) => { const l = R.current.pts, a = l[l.length - 1], L = num(dist); if (!a || !(L > 0)) { avisar('Primero un punto con el ratón; después se puede dar la distancia'); return; } add([a[0] + d[0] * L, a[1] + d[1] * L, a[2] + d[2] * L]); };
   const copia = () => { if (!ult) return; const n = Math.round(num(nCop)), s = num(paso); if (!(n >= 1) || !(s > 0)) { avisar('Indica nº de copias y separación'); return; } const nuevos = copiaGrupo(obst, ult, n, s, DIRS[dCop][1]); setObst(o => [...o, ...nuevos]); avisar(`${nuevos.length} elemento${nuevos.length === 1 ? '' : 's'} copiado${nuevos.length === 1 ? '' : 's'}`); };
+  const elegirEn3d = () => { para(); pedir(q => { let mejor: Obstaculo3d | null = null, dm = Infinity; for (const o of OB.current) { const d = distCajas({ lo: q, hi: q }, cajaDe(o)); if (d < dm) { dm = d; mejor = o; } } if (mejor && dm < 300) { setEdId(mejor.id); avisar(`Elegido: ${mejor.nombre}`); } else avisar('No hay ningún obstáculo cerca de ese punto'); }); };
+  const moverAgarre = () => { if (!ed) return; const id = ed.id; pedir(p1 => { const o = OB.current.find(x => x.id === id); if (!o) return; const g = gripCercano(o, p1); avisar(`Agarre: ${g.nombre}. Elige el punto de destino`); pedir(p2 => setObst(l => l.map(x => (x.id === id ? muevePunto(x, g.id, p2) : x)))); }); };
+  const mueveDist = (d: V3) => { const L = num(dist); if (!ed || !(L > 0)) return; setObst(l => l.map(x => (x.id === ed.id ? trasladaObst(x, [d[0] * L, d[1] * L, d[2] * L]) : x))); };
+  const cambia = (patch: Partial<Obstaculo3d>) => { if (ed) setObst(l => l.map(x => (x.id === ed.id ? { ...x, ...patch } : x))); };
   const borra = () => { if (!ult) return; setObst(o => o.filter(x => x.grupo !== ult)); setUlt(null); };
   return <div data-testid="bo-barra" style={{ fontSize: 12.5 }}>
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{HERRS.map(h => <Button key={h} size="small" data-testid={`bo-${h}`} appearance={herr === h ? 'primary' : 'secondary'} onClick={() => elige(h)}>{t(NOM_HERR[h])}</Button>)}</div>
@@ -55,5 +61,18 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, pr
     <div style={{ ...fila, borderTop: '1px solid #e2e8f0', paddingTop: 6 }}>{t('Último dibujo')}: <Button size="small" data-testid="bo-del" disabled={!ult} onClick={borra}>{t('Borrar')}</Button>
       <input data-testid="bo-ncop" style={{ ...inp, width: 34 }} value={nCop} onKeyDown={e => e.stopPropagation()} onChange={e => setNCop(e.target.value)} />× {t('cada')} <input data-testid="bo-paso" style={inp} value={paso} onKeyDown={e => e.stopPropagation()} onChange={e => setPaso(e.target.value)} /> mm
       <select data-testid="bo-dcop" value={dCop} onChange={e => setDCop(Number(e.target.value))}>{DIRS.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select><Button size="small" data-testid="bo-copiar" disabled={!ult} onClick={copia}>{t('Copiar')}</Button></div>
+  
+    <div style={{ ...fila, borderTop: '1px solid #e2e8f0', paddingTop: 6 }}><b>{t('Editar elemento')}</b>
+      <select data-testid="bo-ed-sel" value={edId ?? ''} onChange={e => { setEdId(e.target.value || null); }}><option value="">—</option>{obst.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>
+      <Button size="small" data-testid="bo-ed-3d" onClick={elegirEn3d}>{t('Elegir en el visor')}</Button></div>
+    {ed && <div data-testid="bo-ed">
+      <div style={fila}><span style={{ width: 11, height: 11, background: '#' + TIPO_OBST[ed.tipo].color.toString(16).padStart(6, '0'), display: 'inline-block', border: '1px solid #334155' }} /><input data-testid="bo-ed-nombre" key={ed.id} style={{ ...inp, width: 160 }} defaultValue={ed.nombre} onKeyDown={e => e.stopPropagation()} onBlur={e => cambia({ nombre: e.target.value })} />
+        {ed.material !== undefined && ed.material !== 'Aluminio' && <select data-testid="bo-ed-mat" value={ed.material} onChange={e => cambia({ material: e.target.value })}>{ACEROS.map(a => <option key={a}>{a}</option>)}</select>}
+        <label><input type="checkbox" checked={ed.atravesable} onChange={e => cambia({ atravesable: e.target.checked })} /> {t('Atravesable')}</label><label><input type="checkbox" checked={!!ed.fuego} onChange={e => cambia({ fuego: e.target.checked || undefined })} /> {t('Zona de fuego')}</label></div>
+      {ed.forma === 'cilindro' && <div style={fila}>Ø <input data-testid="bo-ed-d" key={ed.id + 'd'} style={inp} defaultValue={String(ed.d ?? 100)} onKeyDown={e => e.stopPropagation()} onChange={e => { const v = num(e.target.value); if (v > 0) cambia({ d: v }); }} /> mm · {t('Aislante mm')} <input key={ed.id + 'a'} style={inp} defaultValue={String(ed.ais ?? 0)} onKeyDown={e => e.stopPropagation()} onChange={e => { const v = num(e.target.value); if (v >= 0) cambia({ ais: v || undefined }); }} /></div>}
+      <div style={fila}><Button size="small" appearance="primary" data-testid="bo-ed-grip" onClick={moverAgarre}>{t('Mover agarre')}</Button><span style={{ color: '#555' }}>{t('clic en el agarre (cruces verdes) y clic en el destino')}</span></div>
+      <div style={fila}>{t('Mover todo')} <input data-testid="bo-ed-dist" style={inp} value={dist} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => setDist(e.target.value)} /> mm {DIRS.map(([n, v]) => <Button key={n} size="small" onClick={() => mueveDist(v)}>{n}</Button>)}
+        <Button size="small" data-testid="bo-ed-del" onClick={() => { setObst(l => l.filter(x => x.id !== ed.id)); setEdId(null); }}>{t('Borrar elemento')}</Button></div>
+    </div>}
   </div>;
 }

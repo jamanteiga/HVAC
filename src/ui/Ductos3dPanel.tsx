@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
 import { PALETA } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
-import { cajaDe, obstaculoATramo, TIPO_OBST, type Obstaculo3d } from '../engine/obstaculos3d';
+import { cajaDe, ejeN, obstaculoATramo, TIPO_OBST, type Obstaculo3d } from '../engine/obstaculos3d';
 import { geoTramo, caraEn, mejorMarca, mejorArista, marcaCercana, resDeMarca, resDeArista, resDeCara, type GeoTramo, type GeoRes, type SnapTipo, type Proy } from '../engine/snap3d';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -440,6 +440,7 @@ export function Ductos3dPanel(props: Props3d) {
         const col = TIPO_OBST[o.tipo].color, mat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.55, transparent: true, opacity: o.atravesable ? 0.28 : 0.5, side: THREE.DoubleSide, depthWrite: false });
         let g: THREE.BufferGeometry, pos = new THREE.Vector3(), q = new THREE.Quaternion();
         if (o.forma === 'cilindro') { const a = new THREE.Vector3(...o.a), b = new THREE.Vector3(...o.b), L = Math.max(1, a.distanceTo(b)); g = new THREE.CylinderGeometry((o.d ?? 100) / 2 + (o.ais ?? 0), (o.d ?? 100) / 2 + (o.ais ?? 0), L, 24); pos = a.clone().add(b).multiplyScalar(0.5); q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
+        else if (o.or) { const r = o.or, n = ejeN(r); g = new THREE.BoxGeometry(Math.max(1, r.L), Math.max(1, r.W), Math.max(1, r.H)); pos.set(...r.c); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...r.u), new THREE.Vector3(...r.w), new THREE.Vector3(...n))); }
         else { const c = cajaDe(o); g = new THREE.BoxGeometry(Math.max(1, c.hi[0] - c.lo[0]), Math.max(1, c.hi[1] - c.lo[1]), Math.max(1, c.hi[2] - c.lo[2])); pos.set((c.lo[0] + c.hi[0]) / 2, (c.lo[1] + c.hi[1]) / 2, (c.lo[2] + c.hi[2]) / 2); }
         const me = new THREE.Mesh(g, mat); me.position.copy(pos); me.quaternion.copy(q); me.userData.obstId = o.id; me.renderOrder = 2;
         const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: o.atravesable ? 0x334155 : 0x1f2937 })); me.add(ed); obsG.add(me);

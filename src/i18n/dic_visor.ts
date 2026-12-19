@@ -822,4 +822,13 @@ export const VISOR: [string, string, string, string, string][] = [
   ['Borrar', 'Borrar', 'Delete', 'Apagar', '삭제'],
   ['cada', 'cada', 'every', 'cada', '간격'],
   ['Copiar', 'Copiar', 'Copy', 'Copiar', '복사'],
+  ['Plano libre: Z', 'Plano libre: Z', 'Free plane: Z', 'Plano livre: Z', '자유 평면: Z'],
+  ['rejilla', 'reixa', 'grid', 'grelha', '격자'],
+  ['Editar elemento', 'Editar elemento', 'Edit element', 'Editar elemento', '요소 편집'],
+  ['Elegir en el visor', 'Elixir no visor', 'Pick in the viewer', 'Escolher no visor', '뷰어에서 선택'],
+  ['Atravesable', 'Atravesable', 'Can be crossed', 'Atravessável', '관통 가능'],
+  ['Mover agarre', 'Mover axarre', 'Move grip', 'Mover pega', '그립 이동'],
+  ['clic en el agarre (cruces verdes) y clic en el destino', 'clic no axarre (cruces verdes) e clic no destino', 'click the grip (green crosses) then the destination', 'clique na pega (cruzes verdes) e no destino', '그립(녹색 십자)을 클릭한 뒤 목적지를 클릭'],
+  ['Mover todo', 'Mover todo', 'Move all', 'Mover tudo', '전체 이동'],
+  ['Borrar elemento', 'Borrar elemento', 'Delete element', 'Apagar elemento', '요소 삭제'],
 ];
