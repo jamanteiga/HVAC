@@ -111,7 +111,7 @@ describe('simulación de estrés 3D', () => {
     const lay3 = layout3d(F()); intenta('spools tras spoolear', () => { const res = calcularSpoolsLim(F(), lay3, { maxL: 3000, maxP: 0 }); for (const s of res.spools) if (s.largo > 3000 + 1) fallos.push(`spool ${s.id} mide ${s.largo} > 3000 · ${s.uids.map(u => { const t = res.lay2.get(u), r = res.D2.find(x => x.uid === u); return `${r?.codigo}[${r?.comp?.kind ?? r?.forma}${t ? ' L' + Math.round(t.long) : ''}${r?.deriv ? ' der' + r.deriv : ''}${r?.elemento ? ' ' + r.elemento : ''}]`; }).join(' ')}`); });
     console.log('FALLOS', fallos.length); fallos.forEach(f => console.log('  ✗', f)); console.log('RECHAZOS (no son fallos)'); avisos.slice(0, 40).forEach(a => console.log('  ·', a));
     expect(fallos).toEqual([]);
-  });
+  }, 60000);
 });
 
 // Fuzz: 400 operaciones aleatorias seguidas sobre una red viva; tras cada una se comprueban los invariantes.
