@@ -352,7 +352,7 @@ function Buscador({ ir }: { ir?: (num: string) => void }) {
 /** Cabecera con migas de pan: 6 · Componentes › 6.15 · Reducciones › 6.15.1 · …; cada nivel anterior es un enlace. */
 function Migas({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const me = SECCIONES.find(x => x.sub === sub)!;
-  const cadena: { num: string; texto: string }[] = [{ num: '6', texto: '6 · Componentes' }];
+  const cadena: { num: string; texto: string }[] = [{ num: '6', texto: `${numVista('6')} · Componentes` }];
   if (me.padre) { const pa = SECCIONES.find(x => x.num === me.padre)!; cadena.push({ num: pa.num, texto: `${numVista(pa.num)} · ${pa.titulo}` }); }
   const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--brand, #0067c0)', font: 'inherit', fontSize: 18, fontWeight: 600, textDecoration: 'underline' };
   return (
@@ -402,7 +402,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
   if (sub === 'portada') return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%', overflow: 'auto' }}>
       <Buscador ir={ir} /><div><ImprimirVarias onImprimir={setLote} /></div>
-      <Card style={{ flexShrink: 0 }}><Title3>6 · Componentes</Title3><AvisoResp /><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
+      <Card style={{ flexShrink: 0 }}><Title3>{numVista('6')} · Componentes</Title3><AvisoResp /><Text size={200} style={{ color: 'var(--subtle)' }}>Elige un apartado (clic en la imagen o en el menú de la izquierda).</Text></Card>
       <AccesosRapidos ir={ir} />
       <Portada6 ir={ir} />
     </div>
