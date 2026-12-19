@@ -11,10 +11,10 @@ const HERRS: Herr[] = ['plancha', 'refuerzo', 'perfil', 'cenefa', 'tuberia', 'ba
 const DIRS: [string, V3][] = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]], ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]]];
 
 /** Barra flotante para dibujar obstáculos en el visor: elegir herramienta, tomar puntos con osnap (o dar la distancia con ±X/±Y/±Z), Intro para terminar una poligonal y Esc para cancelar. */
-export function BarraObst3d({ obst, setObst, pedir, cancela, previa, avisar }: { obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
+export function BarraObst3d({ obst, setObst, pedir, cancela, plano, setPlano, previa, avisar }: { plano: { z: number; paso: number }; setPlano: (p: { z: number; paso: number }) => void; obst: Obstaculo3d[]; setObst: (f: (o: Obstaculo3d[]) => Obstaculo3d[]) => void; pedir: (cb: (p: V3) => void) => void; cancela: () => void; previa: (segs: [number[], number[]][] | null, color?: number) => void; avisar: (m: string) => void }) {
   const [p, setP] = useLocal<ParamsObst>('hvac.d3.barraObst', PARAMS_DEF), [herr, setHerr] = useState<Herr | null>(null), [pts, setPts] = useState<V3[]>([]), [dist, setDist] = useState('500');
   const [ult, setUlt] = useState<string | null>(null), [nCop, setNCop] = useState('3'), [paso, setPaso] = useState('600'), [dCop, setDCop] = useState(0);
-  const R = useRef({ herr, pts, p, nObst: obst.length }); R.current = { herr, pts, p: { ...PARAMS_DEF, ...p }, nObst: obst.length };
+  const R = useRef({ herr, pts, p, nObst: obst.length, plano }); R.current = { herr, pts, p: { ...PARAMS_DEF, ...p }, nObst: obst.length, plano };
   const pintar = (l: V3[]) => previa(l.length > 1 ? l.slice(1).map((q, i) => [l[i] as number[], q as number[]] as [number[], number[]]) : null, 0xf59e0b);
   const siguiente = () => pedir(q => add(q));
   const fin = () => {
@@ -23,7 +23,7 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, previa, avisar }: {
     setObst(o => [...o, ...g]); setUlt(g[0].grupo ?? null); avisar(`${g.length} elemento${g.length === 1 ? '' : 's'} añadido${g.length === 1 ? '' : 's'} (${NOM_HERR[h]})`);
     R.current.pts = []; setPts([]); pintar([]); siguiente(); // la herramienta sigue activa para dibujar el siguiente
   };
-  const add = (q: V3) => { const h = R.current.herr; if (!h) return; const l = [...R.current.pts, q]; R.current.pts = l; setPts(l); pintar(l); if (PUNTOS[h] && l.length >= PUNTOS[h]) fin(); else siguiente(); };
+  const add = (q: V3) => { const h = R.current.herr; if (!h) return; setPlano({ ...R.current.plano, z: q[2] }); const l = [...R.current.pts, q]; R.current.pts = l; setPts(l); pintar(l); if (PUNTOS[h] && l.length >= PUNTOS[h]) fin(); else siguiente(); };
   const elige = (h: Herr) => { setHerr(h); R.current.herr = h; R.current.pts = []; setPts([]); pintar([]); siguiente(); };
   const para = () => { setHerr(null); R.current.herr = null; R.current.pts = []; setPts([]); previa(null); cancela(); };
   useEffect(() => { if (!herr) return; const k = (e: KeyboardEvent) => { const tg = e.target as HTMLElement; if (/INPUT|SELECT|TEXTAREA/.test(tg?.tagName ?? '')) return; if (e.key === 'Enter') { e.preventDefault(); if (!PUNTOS[herr] || R.current.pts.length >= 2) fin(); } else if (e.key === 'Escape') para(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }); // eslint-disable-line react-hooks/exhaustive-deps
@@ -36,6 +36,7 @@ export function BarraObst3d({ obst, setObst, pedir, cancela, previa, avisar }: {
   const borra = () => { if (!ult) return; setObst(o => o.filter(x => x.grupo !== ult)); setUlt(null); };
   return <div data-testid="bo-barra" style={{ fontSize: 12.5 }}>
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{HERRS.map(h => <Button key={h} size="small" data-testid={`bo-${h}`} appearance={herr === h ? 'primary' : 'secondary'} onClick={() => elige(h)}>{t(NOM_HERR[h])}</Button>)}</div>
+    <div style={fila} title="Si en el clic no hay ninguna marca de objeto cerca, el punto se coloca en este plano, ajustado a la rejilla">{t('Plano libre: Z')} <input data-testid="bo-z" style={inp} key={plano.z} defaultValue={String(plano.z)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const z = num(e.target.value); if (Number.isFinite(z)) setPlano({ ...plano, z }); }} /> mm · {t('rejilla')} <input data-testid="bo-paso-rej" style={inp} defaultValue={String(plano.paso)} inputMode="decimal" onKeyDown={e => e.stopPropagation()} onChange={e => { const v = num(e.target.value); if (v >= 1) setPlano({ ...plano, paso: v }); }} /> mm</div>
     {herr ? <>
       <div style={fila}>{acero && <label>{t('Acero')} <select data-testid="bo-material" value={R.current.p.material} onChange={e => set('material', e.target.value)}>{ACEROS.map(a => <option key={a}>{a}</option>)}</select></label>}
         {(herr === 'plancha' || herr === 'cenefa') && F('esp', 'Espesor mm')}

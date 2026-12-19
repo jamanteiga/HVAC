@@ -50,7 +50,7 @@ const nu = (t: string) => Number(String(t).replace(',', '.'));
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 export interface Props3d {
   /** obstáculos del trazado (estructura, cenefa, tuberías…) */ obstaculos?: Obstaculo3d[]; /** tramos a menos de 50 mm de un obstáculo: 'pend' parpadea en violeta, 'ok' queda violeta fijo (visto bueno del diseñador) */ latentes?: Map<string, 'pend' | 'ok'>;
-  /** herramienta de selección geométrica (vértice, arista, cara o punto con osnap): modo y marcas de objeto activas; clic = resultado */ geo?: { modo: 'punto' | 'vertice' | 'arista' | 'cara'; snaps: SnapTipo[] } | null; onGeo?: (r: GeoRes) => void;
+  /** herramienta de selección geométrica (vértice, arista, cara o punto con osnap): modo y marcas de objeto activas; clic = resultado */ geo?: { modo: 'punto' | 'vertice' | 'arista' | 'cara'; snaps: SnapTipo[]; /** sin marca de objeto cerca: punto libre sobre el plano Z = z, ajustado a una rejilla de `paso` mm */ libre?: { z: number; paso: number } | null } | null; onGeo?: (r: GeoRes) => void;
   /** uniones bridadas por uid del tramo que continúa (contrabrida en su inicio y junta de 3 mm) */ uniones?: Map<string, UnionBrida>;
   /** animación de partículas que siguen el sentido del aire, y velocidad de cada tramo (m/s) */ flujo?: boolean; velocidades?: Map<string, number>;
   /** medida terminada entre dos puntos (para guardarla) */ onMedida?: (a: [number, number, number], b: [number, number, number]) => void;
@@ -454,7 +454,11 @@ export function Ductos3dPanel(props: Props3d) {
     const GLIFO: Record<SnapTipo, string> = { extremo: '□', medio: '△', centro: '○', cuadrante: '◇', cercano: '⌛' };
     const geoRes = (e: MouseEvent): GeoRes | null => {
       const g = pr.current.geo; if (!g) return null; const b = renderer.domElement.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, gs = geoTr(), tipos = new Set(g.snaps);
-      if (g.modo === 'punto') { const m = mejorMarca(gs, proyG, mx, my, tipos) ?? (tipos.has('cercano') ? marcaCercana(gs, proyG, mx, my) : null); return m ? resDeMarca(m) : null; }
+      if (g.modo === 'punto') {
+        const m = mejorMarca(gs, proyG, mx, my, tipos) ?? (tipos.has('cercano') ? marcaCercana(gs, proyG, mx, my) : null); if (m) return resDeMarca(m);
+        if (g.libre) { const rr = rayo(e), pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -g.libre.z), q = new THREE.Vector3(); if (rr.intersectPlane(pl, q)) { const st = Math.max(1, g.libre.paso), x = Math.round(q.x / st) * st, y = Math.round(q.y / st) * st; return { modo: 'punto', uid: '', p: [x, y, g.libre.z], txt: `Plano Z=${g.libre.z}: X ${x}  Y ${y}` }; } }
+        return null;
+      }
       if (g.modo === 'vertice') { const m = mejorMarca(gs, proyG, mx, my, tipos, 16, 'vertices'); return m ? { ...resDeMarca(m), modo: 'vertice' } : null; }
       if (g.modo === 'arista') { const r = mejorArista(gs, proyG, mx, my, 10); return r ? resDeArista(r.arista, r.p) : null; }
       rayo(e); const ho = rc.intersectObjects(obsG.children, false)[0], ht0 = pickT(e), ht = ho && (!ht0 || ho.distance < ht0.distance) ? { point: ho.point, object: { userData: { uid: `obst:${ho.object.userData.obstId}` } } } : ht0;
