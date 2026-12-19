@@ -200,8 +200,19 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Spoolear: inserta bridas reales donde un spool supera la longitud o el peso máximos (parte el tramo con «partir» y pone la brida del tipo de ducto). Devuelve el nº de cortes o el motivo. */
   /** Spooleado paso a paso: cada brida insertada cede el control con el porcentaje de avance (para la barra de progreso). */
-  function* spoolearGen(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number } | string, void> {
+  function* spoolearGen(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number; pend?: number } | string, void> {
     if (!scope) quitaSpoolAuto(); // al volver a spoolear se rehace todo: se deshace el spooleado anterior y se calcula con los límites actuales
+    // Los cortes se calculan sobre la red anterior y pueden desplazarse (mínimo de 100 mm por parte): se repite hasta que no quede ninguno por hacer (máx. 6 pasadas)
+    let n = 0;
+    for (let pasada = 0; pasada < 6; pasada++) {
+      const r = yield* spoolPasada(lim, scope);
+      if (typeof r === 'string') { if (pasada === 0 || !r.startsWith('Ningún spool supera')) return pasada === 0 ? r : { n }; break; }
+      if (!r.n) break; n += r.n;
+    }
+    const D = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), pend = calcularSpoolsLim(D, layout3d(filas()), lim).cortes;
+    return pend ? { n, pend } : { n };
+  }
+  function* spoolPasada(lim: LimitesSpool, scope?: Set<string>): Generator<number, { n: number } | string, void> {
     const D0 = filas().filter(r => !r.inactivo && (!scope || scope.has(r.uid))), lay0 = layout3d(filas()), res = calcularSpoolsLim(D0, lay0, lim); if (!D0.length) return 'No hay tramos activos: marca la casilla de «línea activa» en el árbol'; if (!res.cortes) return !lim.maxL && !lim.maxP ? 'Long. máx. y Peso máx. están a 0 (sin límite): escribe un límite en la ventana Spools' : `Ningún spool supera los límites (Long. máx. ${lim.maxL || '—'} mm · Peso máx. ${lim.maxP || '—'} kg)`;
     const cortes: { uid: string; ds: number[] }[] = [], inis: string[] = [];
     for (const r of D0) {
@@ -225,7 +236,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const u of inis) { const r = filas().find(x => x.uid === u); if (r) { st.update(C, u, { bridaIni: subDe(r), spoolAutoIni: true }); n++; yield Math.round(100 * n / total); } }
     return { n };
   }
-  const spoolear = (lim: LimitesSpool): { n: number } | string => { const g = spoolearGen(lim); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
+  const spoolear = (lim: LimitesSpool): { n: number; pend?: number } | string => { const g = spoolearGen(lim); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
   /** Derivación comercial: ramal a 45° o a 90° (o cónica, a 90°) respecto al tramo, hacia el sentido de proa/popa/babor/estribor/arriba/abajo que se elija. */
   const derivar = (uid: string, tipo: '45' | '90' | 'cono', hacia: Dir3, pieza?: DuctRow['derivTipo']): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
@@ -235,7 +246,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     useStore.getState().update(C, n.uid, { ...parcheSentido(nv), deriv: tipo, ...(pieza ? { derivTipo: pieza } : {}), elemento: nombre, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto }); return null;
   };
   /** Rehace el spooleado de la línea (árbol) del tramo: quita las bridas que puso el spooleado automático y vuelve a spoolear solo esa línea. Devuelve nº de bridas o el motivo. */
-  const respoolLinea = (uid: string, lim: LimitesSpool): { n: number } | string => {
+  const respoolLinea = (uid: string, lim: LimitesSpool): { n: number; pend?: number } | string => {
     const raiz = raizDe(filas(), uid); if (!raiz) return 'No existe la línea';
     const dentro = () => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)]);
     quitaSpoolAuto(dentro);
@@ -276,7 +287,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   const separar = (uid: string): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
     if (!r.padre && !r.continuaDe) return 'El tramo ya es independiente (línea principal)';
-    useStore.getState().update(C, uid, { x0: t.p0[0], y0: t.p0[1], z0: t.p0[2], continuaDe: undefined, padre: undefined }); return null;
+    const st = useStore.getState(); st.update(C, uid, { x0: t.p0[0], y0: t.p0[1], z0: t.p0[2], continuaDe: undefined, padre: undefined });
+    // las continuaciones arrastran el `padre` del tramo del que continúan: si no se actualiza, quedan colgando de un padre que ya no es el suyo
+    const cola = [uid], vistos = new Set(cola); while (cola.length) { const u = cola.pop()!; for (const h of filas()) if (h.continuaDe === u && !vistos.has(h.uid)) { vistos.add(h.uid); cola.push(h.uid); if (h.padre) st.update(C, h.uid, { padre: undefined }); } }
+    return null;
   };
   /** Unión de ductos: dos tramos pasan a ser de la misma línea (uno continúa al otro). Si ya se tocan por sus extremos solo se enlazan; si no, el segundo (que debe ser una línea independiente) se acerca al final del primero. */
   const unirDuctos = (a: string, b: string): string | null => {

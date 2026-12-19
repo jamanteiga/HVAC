@@ -236,7 +236,7 @@ export function Editor3d() {
     try {
       const g = opsSil.spoolearGen({ maxL: Math.max(0, num(limSp.maxL) || 0), maxP: Math.max(0, num(limSp.maxP) || 0) });
       let r = g.next(); while (!r.done) { setProg(r.value); await new Promise(res => setTimeout(res, 30)); r = g.next(); } setProg(100); await new Promise(res => setTimeout(res, 250));
-      const m = r.value, txt = typeof m === 'string' ? m : `Spoolear: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}`; setResSp({ ok: typeof m !== 'string' && m.n > 0, txt: typeof m === 'string' ? `No se ha insertado ninguna brida: ${m}` : m.n > 0 ? `Spooleado correcto: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}.` : 'No se ha insertado ninguna brida.' }); avisar(txt);
+      const m = r.value, txt = typeof m === 'string' ? m : `Spoolear: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}`; setResSp({ ok: typeof m !== 'string' && m.n > 0 && !m.pend, txt: typeof m === 'string' ? `No se ha insertado ninguna brida: ${m}` : m.n > 0 ? `${m.pend ? 'Spooleado parcial' : 'Spooleado correcto'}: ${m.n} brida${m.n === 1 ? '' : 's'} insertada${m.n === 1 ? '' : 's'}.${m.pend ? ` Quedan ${m.pend} corte${m.pend === 1 ? '' : 's'} sin hacer: algún tramo es demasiado corto para partirlo (mín. 100 mm por parte).` : ''}` : 'No se ha insertado ninguna brida.' }); avisar(txt);
     } catch (e) { const txt = `El spooleado ha fallado: ${(e as Error).message}`; setResSp({ ok: false, txt }); avisar(txt); }
     finally { ocupadoSp.current = false; prevLong.current = new Map((useStore.getState().project[C] ?? VACIO).map(x => [x.uid, x.longitud ?? null])); setProg(null); }
   };
@@ -510,7 +510,27 @@ export function Editor3d() {
   // Componentes de cada tramo, en orden de aguas arriba a aguas abajo, numerados «código-n» (codo o reducción de entrada, bridas, tubo, puntos y piezas de derivación)
   const pzA = piezas3d([...lay.values()]);
   /** Cota editada: no se admite una longitud con la que un codo ya no cabe (sin codo el ducto queda abierto y descolocado) */
+  /** Cambia la longitud de un componente (damper, junta, reducción…) y readapta el resto del ducto: los tramos rectos contiguos (anterior y siguiente) ceden o recuperan esa longitud a partes iguales para que la línea no se alargue ni se acorte. Devuelve true si lo ha resuelto (aplicado o rechazado). */
+  const longComp = (r: DuctRow, mm: number): boolean => {
+    const t = lay.get(r.uid); if (!t || !Number.isFinite(mm)) return false; const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return true;
+    const rectoCon = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
+    const vec = [rectoCon(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), rectoCon(D.find(x => x.continuaDe === r.uid))].filter((x): x is DuctRow => !!x);
+    if (!vec.length) { update(C, r.uid, { longitud: mm }); avisar(`Longitud del componente cambiada; no hay tramo recto contiguo que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm`); return true; }
+    const minDe = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100), len = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, cap = (x: DuctRow) => Math.max(0, Math.floor(len(x) - minDe(x)));
+    const nuevo: Record<string, number> = { [r.uid]: mm };
+    if (dl > 0) { // hay que quitar dl a los vecinos
+      if (vec.reduce((a2, x) => a2 + cap(x), 0) < dl) { avisar(`No hay longitud suficiente en los tramos contiguos para alargar el componente ${dl} mm (disponible ${vec.reduce((a2, x) => a2 + cap(x), 0)} mm)`); setCotaV(v => v + 1); return true; }
+      let resto = dl; const orden = [...vec].sort((x, y) => cap(y) - cap(x)); orden.forEach((x, i) => { const parte = Math.min(cap(x), i === orden.length - 1 ? resto : Math.ceil(resto / (orden.length - i))); nuevo[x.uid] = len(x) - parte; resto -= parte; });
+      if (resto > 0) { for (const x of orden) { const m = Math.min(cap(x) - (len(x) - nuevo[x.uid]), resto); nuevo[x.uid] -= m; resto -= m; } }
+    } else { const dev = -dl; vec.forEach((x, i) => { nuevo[x.uid] = len(x) + (i === vec.length - 1 ? dev - Math.floor(dev / vec.length) * i : Math.floor(dev / vec.length)); }); }
+    const antes = piezas3d(Array.from(layout3d(D).values())).codos.length, tras = piezas3d(Array.from(layout3d(D.map(x => (nuevo[x.uid] != null ? { ...x, longitud: nuevo[x.uid] } : x))).values())).codos.length;
+    if (tras < antes) { avisar('No se realiza: algún codo dejaría de caber en el tramo contiguo al readaptarlo'); setCotaV(v => v + 1); return true; }
+    for (const [u, l] of Object.entries(nuevo)) update(C, u, { longitud: l });
+    avisar(`Componente ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · ${vec.map(x => `${x.codigo ?? ''} ${nuevo[x.uid] > len(x) ? '+' : '−'}${Math.abs(nuevo[x.uid] - len(x))}`).join(', ')} mm (la línea mantiene su longitud)`);
+    return true;
+  };
   const cotaLong = (u: string, mm: number) => {
+    { const rr = D.find(x => x.uid === u); if (rr?.comp && longComp(rr, mm)) return; }
     const antes = piezas3d(Array.from(layout3d(D).values())).codos.length, con = (m: number) => piezas3d(Array.from(layout3d(D.map(r => (r.uid === u ? { ...r, longitud: m } : r))).values())).codos.length;
     if (con(mm) >= antes) { update(C, u, { longitud: mm }); return; }
     let min = mm; while (min < 20000 && con(min) < antes) min += 10;
@@ -973,7 +993,7 @@ export function Editor3d() {
         <label style={fila}><span style={lab}>Sentido</span><select data-testid="ed3-dir" value={tSel?.libre ? 'libre' : sel.dir ?? '+X'} onChange={e => set({ dir: e.target.value as Dir3, dirV: null })} style={{ fontSize: 12 }}>{tSel?.libre && <option value="libre" disabled>Libre (ángulo)</option>}{DIRS.map(x => <option key={x.d} value={x.d}>{x.nombre}</option>)}</select></label>
         {tSel && <><Campo id="az" etiqueta="Acimut" valor={Math.round(aeDeVector(tSel.v).az * 100) / 100} neg unidad="°" ayuda="Ángulo en planta: 0° = proa (+X), 90° = babor (+Y), −90° = estribor" onCommit={v => { const w = vectorAE(v, aeDeVector(tSel.v).el), e = comoEje(w); set({ dir: e ?? ejeCercano(w), dirV: e ? null : w }); }} />
           <Campo id="elev" etiqueta="Elevación" valor={Math.round(aeDeVector(tSel.v).el * 100) / 100} neg unidad="°" ayuda="Ángulo sobre la horizontal: +90° = arriba (+Z), −90° = abajo" onCommit={v => { const w = vectorAE(aeDeVector(tSel.v).az, Math.max(-90, Math.min(90, v))), e = comoEje(w); set({ dir: e ?? ejeCercano(w), dirV: e ? null : w }); }} /></>}
-        <Campo id="long" etiqueta="Longitud" valor={sel.longitud} onCommit={v => set({ longitud: v })} ayuda="Longitud del tramo en mm" />
+        <Campo id="long" etiqueta="Longitud" valor={sel.longitud} onCommit={v => { if (sel.comp && typeof v === 'number' && longComp(sel, v)) return; set({ longitud: v }); }} ayuda="Longitud del tramo en mm" />
         <label style={fila}><span style={lab}>Tipo conducto</span><select data-testid="ed3-forma" value={sel.forma ?? (circ ? 'Circular' : 'Rectangular')} onChange={e => cambiarFormaT(e.target.value as NonNullable<DuctRow['forma']>)} style={{ fontSize: 12 }}>{FORMAS.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {circ ? (sel.forma === 'Circular-espiro'
           ? <label style={fila}><span style={lab}>Ø y espesor</span><select data-testid="ed3-espiro" value={sel.fDiam ?? sel.eDiam ?? ''} onChange={e => setT({ fDiam: Number(e.target.value) }, esCirc)} style={{ fontSize: 12 }}>
