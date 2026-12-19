@@ -1,0 +1,20 @@
+import { describe, it, expect } from 'vitest';
+import { planLongComp, integridad3d } from '../engine/longComp3d';
+const base = { id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, dir: '+X', x0: 0, y0: 0, z0: 0, padre: null } as any;
+const red = () => [{ ...base, uid: 'A', codigo: '1', longitud: 3000, continuaDe: null }, { ...base, uid: 'C', codigo: '1C', longitud: 300, continuaDe: 'A', x0: null, y0: null, z0: null, comp: { kind: 'damper', nombre: 'D', ficha: 'x' } }, { ...base, uid: 'B', codigo: '1D', longitud: 2000, continuaDe: 'C', x0: null, y0: null, z0: null }];
+describe('planLongComp', () => {
+  it('con dos vecinos pide elegir', () => expect(planLongComp(red(), 'C', 500).elegir).toBe(true));
+  it('cede el siguiente / el anterior / mitad: la suma de la línea se conserva', () => {
+    for (const [m, esp] of [['B', { C: 500, B: 1800 }], ['A', { A: 2800, C: 500 }], ['mitad', { A: 2900, C: 500, B: 1900 }]] as const) { const p = planLongComp(red(), 'C', 500, m); expect(p.nuevo).toEqual(esp); }
+  });
+  it('rechaza si no cabe y no cambia nada', () => { const p = planLongComp(red(), 'C', 5000, 'B'); expect(p.error).toBeTruthy(); expect(p.nuevo).toEqual({}); });
+  it('acortar devuelve la longitud al vecino elegido', () => expect(planLongComp(red(), 'C', 200, 'A').nuevo).toEqual({ A: 3100, C: 200 }));
+});
+describe('integridad3d', () => {
+  it('red correcta sin hallazgos; detecta huérfanos, duplicados y ciclos', () => {
+    expect(integridad3d(red())).toEqual([]);
+    const m = red(); m[2].continuaDe = 'X'; expect(integridad3d(m).some(f => /ya no existe/.test(f.texto))).toBe(true);
+    const d = red(); d.push({ ...d[0] }); expect(integridad3d(d).some(f => /duplicado/.test(f.texto))).toBe(true);
+    const c = red(); c[0].continuaDe = 'B'; expect(integridad3d(c).some(f => /ciclo/.test(f.texto))).toBe(true);
+  });
+});

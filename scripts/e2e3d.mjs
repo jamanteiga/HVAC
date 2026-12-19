@@ -1,0 +1,42 @@
+// Prueba de extremo a extremo del visor 3D (Playwright). Uso: npm run build && npm run e2e:3d
+// Comprueba lo que NO debe romperse: spooleado (ventana de resultado), cambio de longitud de un componente (ventana «qué tramo cede») y giro sobre un punto.
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+const URL = 'http://localhost:4173/';
+const vivo = async () => { try { return (await fetch(URL)).ok; } catch { return false; } };
+let srv = null; if (!(await vivo())) { srv = spawn('npx', ['vite', 'preview', '--port', '4173'], { stdio: 'ignore' }); for (let i = 0; i < 40 && !(await vivo()); i++) await new Promise(r => setTimeout(r, 500)); }
+const fallos = []; const ok = (c, m) => { console.log(c ? '  ✔' : '  ✗', m); if (!c) fallos.push(m); };
+const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } }), pg = await ctx.newPage(); pg.on('dialog', d => d.accept());
+  await pg.goto(URL); await pg.waitForTimeout(800);
+  await pg.evaluate(() => { localStorage.clear(); window.__nav.getState().setModule('D3'); }); await pg.reload(); await pg.waitForTimeout(800);
+  await pg.evaluate(() => window.__nav.getState().setModule('D3'));
+  await pg.getByRole('button', { name: '+ Principal', exact: true }).click(); await pg.getByTestId('d3-long').fill('5000'); await pg.getByTestId('d3-ok').dispatchEvent('click');
+  const [v] = await Promise.all([ctx.waitForEvent('page'), pg.getByRole('button', { name: 'Vista 3D', exact: true }).click()]);
+  v.on('dialog', d => d.accept()); v.on('pageerror', e => { fallos.push('error de página: ' + e.message); }); await v.setViewportSize({ width: 1400, height: 850 }); await v.waitForTimeout(1000);
+  const red = () => pg.evaluate(() => { const st = window.__store.getState(), base = { id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 200, eDiam: 200, dir: '+X', x0: 0, y0: 0, z0: 0 };
+    st.replaceRows('ducts3d', [{ ...base, uid: 'A', codigo: '1', longitud: 3000, padre: null, continuaDe: null }, { ...base, uid: 'C', codigo: '1C', longitud: 300, padre: null, continuaDe: 'A', x0: null, y0: null, z0: null, comp: { kind: 'damper', nombre: 'Compuerta', ficha: 'x' } }, { ...base, uid: 'B', codigo: '1D', longitud: 2000, padre: null, continuaDe: 'C', x0: null, y0: null, z0: null }]); st.setSelected('ducts3d', 'C'); });
+  const L = () => pg.evaluate(() => JSON.stringify(window.__store.getState().project.ducts3d.map(r => [r.uid, r.longitud])));
+  await red(); await v.waitForTimeout(1200);
+  console.log('Longitud de componente');
+  await v.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {}); await v.keyboard.press('Enter'); await v.waitForTimeout(500);
+  const el = v.getByTestId('ed3-long'); await el.fill('500'); await el.press('Enter'); await v.waitForTimeout(600);
+  ok(await v.getByTestId('cede-pop').count() === 1, 'con dos vecinos aparece la ventana «qué tramo cede»');
+  await v.getByTestId('cede-sig').click(); await v.waitForTimeout(500); ok(await L() === '[["A",3000],["C",500],["B",1800]]', 'cede el siguiente: A 3000 · C 500 · B 1800');
+  await el.fill('300'); await el.press('Enter'); await v.waitForTimeout(500); await v.getByTestId('cede-mitad').click(); await v.waitForTimeout(500); ok(await L() === '[["A",3100],["C",300],["B",1900]]', 'a partes iguales al volver a 300');
+  await el.fill('900'); await el.press('Enter'); await v.waitForTimeout(500); await v.getByTestId('cede-cancel').click(); await v.waitForTimeout(400); ok(await L() === '[["A",3100],["C",300],["B",1900]]', 'cancelar no cambia nada');
+  console.log('Giro sobre un punto');
+  await pg.evaluate(() => window.__store.getState().setSelected('ducts3d', 'B')); await v.waitForTimeout(400);
+  await v.getByTestId('tb3-girarPiv').dispatchEvent('click'); await v.waitForTimeout(500); ok(await v.getByTestId('gp-win').count() === 1, 'se abre la ventana de giro');
+  await v.getByTestId('gp-ang').fill('90'); await v.getByTestId('gp-gira').click(); await v.waitForTimeout(500);
+  const dirs = await pg.evaluate(() => JSON.stringify(window.__store.getState().project.ducts3d.map(r => [r.uid, r.dir]))); ok(dirs === '[["A","+X"],["C","+X"],["B","+Y"]]', 'B queda en +Y y sigue unido a su continuación');
+  console.log('Spooleado');
+  await pg.evaluate(() => { const st = window.__store.getState(); st.replaceRows('ducts3d', [{ id: 1, bloque: '', sistema: '', forma: 'Circular', eCaudal: 1, fDiam: 300, eDiam: 300, dir: '+X', x0: 0, y0: 0, z0: 0, uid: 'S', codigo: '9', linea: 'L9', longitud: 9000, padre: null, continuaDe: null }]); st.setSelected('ducts3d', 'S'); }); await v.waitForTimeout(800);
+  await v.getByTestId('tb3-spools').dispatchEvent('click'); await v.waitForTimeout(600);
+  await v.getByTestId('spl-auto').click(); await v.waitForTimeout(500); if (await v.getByTestId('spl-conf-ok').count()) await v.getByTestId('spl-conf-ok').click();
+  await v.getByTestId('spl-pop').waitFor({ timeout: 40000 }).catch(() => {}); ok(await v.getByTestId('spl-pop').count() === 1, 'el spooleado siempre muestra una ventana con el resultado');
+  await v.getByTestId('spl-pop-ok').click().catch(() => {});
+} catch (e) { fallos.push('excepción: ' + e.message); }
+await b.close(); srv?.kill();
+console.log(fallos.length ? `\n${fallos.length} fallo(s)` : '\nTodo correcto'); process.exit(fallos.length ? 1 : 0);

@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
+import { planLongComp, integridad3d } from '../engine/longComp3d';
 import { VentanaGiroPivote } from './GiroPivote3d';
 import { BarraObst3d } from './BarraObst3d';
 import { VentanaToma } from './TomaLateral3d';
@@ -514,23 +515,11 @@ export function Editor3d() {
   /** Cota editada: no se admite una longitud con la que un codo ya no cabe (sin codo el ducto queda abierto y descolocado) */
   /** Cambia la longitud de un componente (damper, junta, reducción…) y readapta el resto del ducto: los tramos rectos contiguos (anterior y siguiente) ceden o recuperan esa longitud a partes iguales para que la línea no se alargue ni se acorte. Devuelve true si lo ha resuelto (aplicado o rechazado). */
   const longComp = (r: DuctRow, mm: number, modo?: string): boolean => {
-    const t = lay.get(r.uid); if (!t || !Number.isFinite(mm)) return false; const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return true;
-    const rectoCon = (x: DuctRow | undefined) => { const tx = x && lay.get(x.uid); return x && tx && !x.comp && Math.abs(tx.v[0] * t.v[0] + tx.v[1] * t.v[1] + tx.v[2] * t.v[2]) > 0.999 ? x : undefined; };
-    const vec0 = [rectoCon(r.continuaDe ? D.find(x => x.uid === r.continuaDe) : undefined), rectoCon(D.find(x => x.continuaDe === r.uid))].filter((x): x is DuctRow => !!x);
-    if (vec0.length === 2 && !modo) { setCede({ uid: r.uid, mm }); return true; } // dos vecinos: se pregunta cuál cede
-    const vec = modo && modo !== 'mitad' ? vec0.filter(x => x.uid === modo) : vec0;
-    if (!vec.length) { update(C, r.uid, { longitud: mm }); avisar(`Longitud del componente cambiada; no hay tramo recto contiguo que se readapte: la línea ${dl > 0 ? 'se alarga' : 'se acorta'} ${Math.abs(dl)} mm`); return true; }
-    const minDe = (x: DuctRow) => (x.forma === 'Circular-espiro' ? 80 : 100), len = (x: DuctRow) => x.longitud ?? lay.get(x.uid)?.long ?? 0, cap = (x: DuctRow) => Math.max(0, Math.floor(len(x) - minDe(x)));
-    const nuevo: Record<string, number> = { [r.uid]: mm };
-    if (dl > 0) { // hay que quitar dl a los vecinos
-      if (vec.reduce((a2, x) => a2 + cap(x), 0) < dl) { avisar(`No hay longitud suficiente en los tramos contiguos para alargar el componente ${dl} mm (disponible ${vec.reduce((a2, x) => a2 + cap(x), 0)} mm)`); setCotaV(v => v + 1); return true; }
-      let resto = dl; const orden = [...vec].sort((x, y) => cap(y) - cap(x)); orden.forEach((x, i) => { const parte = Math.min(cap(x), i === orden.length - 1 ? resto : Math.ceil(resto / (orden.length - i))); nuevo[x.uid] = len(x) - parte; resto -= parte; });
-      if (resto > 0) { for (const x of orden) { const m = Math.min(cap(x) - (len(x) - nuevo[x.uid]), resto); nuevo[x.uid] -= m; resto -= m; } }
-    } else { const dev = -dl; vec.forEach((x, i) => { nuevo[x.uid] = len(x) + (i === vec.length - 1 ? dev - Math.floor(dev / vec.length) * i : Math.floor(dev / vec.length)); }); }
-    const antes = piezas3d(Array.from(layout3d(D).values())).codos.length, tras = piezas3d(Array.from(layout3d(D.map(x => (nuevo[x.uid] != null ? { ...x, longitud: nuevo[x.uid] } : x))).values())).codos.length;
-    if (tras < antes) { avisar('No se realiza: algún codo dejaría de caber en el tramo contiguo al readaptarlo'); setCotaV(v => v + 1); return true; }
-    for (const [u, l] of Object.entries(nuevo)) update(C, u, { longitud: l });
-    avisar(`Componente ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · ${vec.map(x => `${x.codigo ?? ''} ${nuevo[x.uid] > len(x) ? '+' : '−'}${Math.abs(nuevo[x.uid] - len(x))}`).join(', ')} mm (la línea mantiene su longitud)`);
+    const pl = planLongComp(D, r.uid, mm, modo);
+    if (pl.elegir) { setCede({ uid: r.uid, mm }); return true; } // dos vecinos: se pregunta cuál cede
+    if (pl.error) { avisar(pl.error); setCotaV(v => v + 1); return true; }
+    for (const [u, l] of Object.entries(pl.nuevo)) update(C, u, { longitud: l });
+    if (pl.aviso) avisar(pl.aviso);
     return true;
   };
   const cotaLong = (u: string, mm: number) => {
@@ -713,6 +702,7 @@ export function Editor3d() {
       {tb('obst', 'Obstáculos', 'Estructura, cubierta, cenefa, tuberías, bandejas y equipos que el trazado automático debe respetar (Shift+O)', () => setWin(w => ({ ...w, obst: !w.obst })), win.obst)}
       {tb('ruta', 'Trazado auto', 'Trazado automático de un ducto entre origen y destino con 3 alternativas (Shift+T)', () => setWin(w => ({ ...w, ruta: !w.ruta })), win.ruta)}
       {tb('barraObst', 'Dibujar obstáculos', 'Barra flotante para dibujar estructura (AH36/DH36), refuerzos, cenefa, tuberías, bandejas, otros ductos y equipos directamente en el 3D (Shift+B)', () => setWin(w => ({ ...w, barraObst: !w.barraObst })), win.barraObst)}
+      {(() => { const ig = integridad3d(D); return ig.length ? <span data-testid="ed3-integridad" title={ig.slice(0, 12).map(f => f.texto).join('\n')} style={{ color: '#b45309', fontWeight: 700, fontSize: 12.5, cursor: 'help' }}>⚠ Integridad: {ig.length}</span> : null; })()}
       {tb('girarPiv', 'Girar sobre punto', 'Gira el ducto (y lo que cuelga de él) alrededor del centro de un extremo o de una cara, de un vértice o de un cuadrante de arista circular (Shift+R)', () => setWin(w => ({ ...w, girarPiv: !w.girarPiv })), win.girarPiv)}
       {tb('toma', 'Toma lateral', 'Ramal a 30/45/60/90° desde el punto medio de una cara del tramo (Shift+L); con un ramal de toma seleccionado, lo edita', () => setWin(w => ({ ...w, toma: !w.toma })), win.toma)}
       {tb('holg', `Holgura 50${holgPend ? ` (${holgPend})` : ''}`, 'Tramos a menos de 50 mm de un obstáculo: visto bueno del diseñador (Shift+H)', () => setWin(w => ({ ...w, holg: !w.holg })), win.holg)}

@@ -8,6 +8,8 @@ import { piezas3d } from '../engine/ductos3dPiezas';
 import { calcularSpools, calcularSpoolsLim } from '../engine/spools3d';
 import { bomSpools, colisiones3d, auditar3d, redParaInv3d } from '../ui/informes3d';
 import { comprobacionesExtra, planAlinear, planDistribuir, planGiroLibre, anguloEntre, distanciaMin } from '../engine/edicion3d';
+import { planLongComp, integridad3d } from '../engine/longComp3d';
+import { planGiro } from '../engine/giroPivote3d';
 import { aIfc, aStep } from '../io/stepIfc';
 import { dxfSpools, segmentosIso } from '../io/exportaSpools';
 import { normalizarDuctos, descendientes } from '../engine/ducts';
@@ -124,10 +126,11 @@ describe('fuzz de operaciones 3D', () => {
       for (const t of lay.values()) if ([...t.p0, ...t.p1, t.long].some(x => !Number.isFinite(x)) || t.long <= 0) malos.push(`${tras}: tramo ${t.uid} no válido (${t.long})`);
       for (const r of D) if (!r.comp && r.longitud != null && r.longitud > 0 && r.longitud < (r.forma === 'Circular-espiro' ? 80 : 100) && !r.deriv && !r.comp && !/^(Codo|Deriv|Ruta)/.test(r.elemento ?? '') && !cortos.has(`${r.uid}`) && !yaCorto.has(r.uid)) { yaCorto.add(r.uid); cortos.add(`${tras}: ${r.codigo} mide ${r.longitud} [${r.elemento ?? ''}${r.bridaFin ? ' bridaFin' : ''}${r.spoolAuto ? ' spoolAuto' : ''}]`); }
       for (const r of D) if (!r.comp && r.longitud != null && r.longitud <= 0) malos.push(`${tras}: ${r.codigo} con longitud ${r.longitud}`);
+      for (const f of integridad3d(D)) if (!/mínimo|relación/.test(f.texto)) malos.push(`${tras}: ${f.texto}`);
       try { piezas3d([...lay.values()]); validar(D, lay); calcularSpoolsLim(D, lay, { maxL: 2500, maxP: 0 }); aIfc(D, lay); } catch (e) { malos.push(`${tras}: análisis lanza ${(e as Error).stack?.split('\n').slice(0, 2).join(' / ')}`); }
     };
     for (let n = 0; n < 400; n++) {
-      const D = F(); if (!D.length) break; const r = pick(D), op = pick(['cont', 'codo', 'ramal', 'der', 'derEn', 'partir', 'brida', 'comp', 'sep', 'unir', 'dir', 'long', 'borrar', 'rama', 'medidas', 'convertir', 'aislar', 'copiar', 'spool', 'trif', 'bif', 'pant', 'unirTramos']);
+      const D = F(); if (!D.length) break; const r = pick(D), op = pick(['cont', 'codo', 'ramal', 'der', 'derEn', 'partir', 'brida', 'comp', 'sep', 'unir', 'dir', 'long', 'borrar', 'rama', 'medidas', 'convertir', 'aislar', 'copiar', 'spool', 'trif', 'bif', 'pant', 'unirTramos', 'toma', 'giro', 'longComp', 'spoolLinea', 'quitaSpool']);
       const nombre = `#${n} ${op}@${r.codigo}`;
       intenta(nombre, () => {
         switch (op) {
@@ -154,6 +157,11 @@ describe('fuzz de operaciones 3D', () => {
           case 'trif': return (ops.trifurcar(r), null);
           case 'bif': return (ops.bifurcar(r), null);
           case 'pant': return ops.pantalon(r.uid, 30);
+          case 'toma': { if (r.comp || r.forma !== 'Rectangular') return null; const hij = ops.ramal(r, 'T', 300); void hij; const nr = S().selected[C]; if (nr) S().update(C, nr, { toma: { d: 200 + Math.floor(rnd() * 800), cara: pick(['+Y', '-Y', '+Z', '-Z'] as const), ang: pick([30, 45, 60, 90] as const), hacia: pick([1, -1] as const) } } as never); return null; }
+          case 'giro': { const raiz = D.find(x => !x.padre && !x.continuaDe); if (!raiz) return null; const lay0 = layout3d(D), t = lay0.get(r.uid); if (!t) return null; const pl = planGiro(D, r.uid, pick([t.p0, t.p1]) as never, pick([[0, 0, 1], [1, 0, 0], [0, 1, 0]]) as never, pick([15, 45, 90, -90]), true); if (pl.error) return pl.error; S().patchMany(C, pl.parches as never); return null; }
+          case 'longComp': { const c = D.find(x => x.comp); if (!c) return null; const pl = planLongComp(D, c.uid, 100 + Math.floor(rnd() * 600), pick([undefined, 'mitad', c.continuaDe ?? '']) || undefined); if (pl.elegir) return null; if (pl.error) return pl.error; for (const [u, l] of Object.entries(pl.nuevo)) S().update(C, u, { longitud: l }); return null; }
+          case 'spoolLinea': return typeof ops.respoolLinea?.(r.uid, { maxL: pick([1500, 3000]), maxP: 0 }) === 'string' ? 'spoolL' : null;
+          case 'quitaSpool': return (ops.quitaSpoolLinea(r.uid), null);
         }
       });
       if (n % 5 === 0) invariantes(nombre);
