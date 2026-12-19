@@ -769,4 +769,6 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Trazar la siguiente salida del pantalón", "Trazar a seguinte saída do pantalón", "Route the next outlet of the trouser fitting", "Traçar a saída seguinte das calças", "다음 바지형 분기 출구 경로 작성"],
   ["Solo ducto (sin penetraciones ni transiciones: los componentes los añado yo)", "Só conduto (sen penetracións nin transicións: os compoñentes engádoos eu)", "Duct only (no penetrations or transitions: I will add the components)", "Só conduta (sem penetrações nem transições: os componentes adiciono eu)", "덕트만 (관통부·전환부 없음: 부품은 직접 추가)"],
   ["Premisas por tipo de ducto", "Premisas por tipo de conduto", "Rules by duct type", "Premissas por tipo de conduta", "덕트 유형별 기준"],
+  ['Spoolear esta línea', 'Spoolear esta liña', 'Spool this line', 'Fazer spool desta linha', '이 라인 스풀링'],
+  ['Quitar el spooleado de la línea', 'Quitar o spooleado da liña', 'Remove spooling from the line', 'Remover o spool da linha', '라인 스풀링 제거'],
 ];

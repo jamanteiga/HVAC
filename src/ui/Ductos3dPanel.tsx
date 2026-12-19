@@ -449,7 +449,7 @@ export function Ductos3dPanel(props: Props3d) {
     // ── Selección geométrica (vértice / arista / cara / punto con osnap)
     const geoTr = () => (geoCache ??= [...tramosAct.map(t => geoTramo(t, trimAct?.get(t.uid) ?? [0, 0])), ...(pr.current.obstaculos ?? []).map(o => geoTramo(obstaculoATramo(o)))]);
     const proyG: Proy = p => { const v = new THREE.Vector3(p[0], p[1], p[2]).project(cam); if (v.z > 1) return null; return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h]; };
-    const geoMk = document.createElement('div'); geoMk.setAttribute('data-testid', 'geo-marca'); Object.assign(geoMk.style, { position: 'absolute', pointerEvents: 'none', display: 'none', font: 'bold 24px/1 sans-serif', color: '#d9008f', textShadow: '0 0 3px #fff, 0 0 3px #fff', transform: 'translate(-50%,-50%)', zIndex: '6' }); ov.current?.appendChild(geoMk);
+    const geoMk = document.createElement('div'); geoMk.setAttribute('data-testid', 'geo-marca'); Object.assign(geoMk.style, { position: 'absolute', pointerEvents: 'none', display: 'none', font: 'bold 12px/1 sans-serif', color: '#d9008f', textShadow: '0 0 3px #fff, 0 0 3px #fff', transform: 'translate(-50%,-50%)', zIndex: '6' }); ov.current?.appendChild(geoMk);
     const geoL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef, depthTest: false, transparent: true, opacity: 0.95 })); geoL.renderOrder = 997; geoL.visible = false; geoL.frustumCulled = false; scene.add(geoL);
     const GLIFO: Record<SnapTipo, string> = { extremo: '□', medio: '△', centro: '○', cuadrante: '◇', cercano: '⌛' };
     const geoRes = (e: MouseEvent): GeoRes | null => {
