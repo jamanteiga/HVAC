@@ -13,7 +13,7 @@ import { VentanaInterferencias } from './Interferencias3d';
 import { VentanaGiroPivote } from './GiroPivote3d';
 import { BarraObst3d } from './BarraObst3d';
 import { VentanaToma } from './TomaLateral3d';
-import { Ico3d } from './iconos3d';
+import { Ico3d, IcoPieza } from './iconos3d';
 import { Ductos3dPanel, FONDO0 } from './Ductos3dPanel';
 import type { Api3d, ColorPor, ModoVis, FiltroSel, Fondo3d } from './Ductos3dPanel';
 import { PRESETS } from './geo3d';
@@ -39,7 +39,7 @@ import type { AccionRueda } from '../engine/ductos3dNodo';
 import { RuedaNodo } from './RuedaNodo';
 import { ESPIRO_DIAMETROS, espesorEspiro, PEN_THK } from '../engine/components';
 import { unionesBridadas, tornilleriaDe, materialUnion } from '../engine/bridas3d';
-import { Calculo3dPanel } from './Calculo3dPanel';
+import { Calculo3dPanel, type DatosFila } from './Calculo3dPanel';
 import { VentanaObstaculos, VentanaRuta, VentanaHolgura } from './RutaAuto3d';
 import { holguras, type Obstaculo3d, type V3 as V3o } from '../engine/obstaculos3d';
 import { Mas3dPanel, guardaRed3d, useLocal, type MedidaG } from './Mas3dPanel';
@@ -709,10 +709,10 @@ export function Editor3d() {
           <span style={{ padding: '0 4px', borderRadius: 3, textShadow: on ? 'none' : undefined, background: on ? 'Highlight' : undefined, color: on ? 'HighlightText' : av ? '#ff8a80' : '#fff', outline: on ? undefined : undefined }}>{r.linea || r.codigo}{r.linea && r.codigo ? ` · ${r.codigo}` : ''} <span style={{ opacity: 0.65 }}>{ai.abr}</span>{r.comp && <span title={`Componente de ficha: ${r.comp.nombre}`} style={{ marginLeft: 6, padding: '0 5px', borderRadius: 8, fontSize: 11, background: '#0d9488', color: '#fff' }}>{r.comp.nombre}</span>}</span>
         </div>
         {!pleg && <div style={{ marginLeft: 6, paddingLeft: 8, borderLeft: '1px solid #cfd8dc' }}>
-          {cps.map((x, i) => <div key={i} data-testid={`arb-comp-${r.uid}-${i + 1}`} onClick={() => clic(r.uid, false)} onDoubleClick={() => abrirEdicion(r.uid)} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', opacity: 0.85, paddingLeft: 4 }}><span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 4, flexShrink: 0 }} /><b style={{ marginRight: 5 }}>{(r.codigo || r.linea || '') + '-' + (i + 1)}</b>{x}</div>)}
+          {cps.map((x, i) => <div key={i} data-testid={`arb-comp-${r.uid}-${i + 1}`} onClick={() => clic(r.uid, false)} onDoubleClick={() => abrirEdicion(r.uid)} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', opacity: 0.85, paddingLeft: 4 }}><span style={{ width: 8, borderTop: '1px solid #cfd8dc', marginRight: 4, flexShrink: 0 }} /><b style={{ marginRight: 5 }}>{(r.codigo || r.linea || '') + '-' + (i + 1)}</b><IcoPieza txt={x} />{x}</div>)}
           {piezasDe(r).map(({ id, txt }) => { const q = quitadas(r).includes(id), on2 = piezaPen?.uid === r.uid && piezaPen.id === id;
             return <div key={id} data-testid={`arb-pen-${r.uid}-${id}`} onClick={() => { clic(r.uid, false); setPiezaPen(q ? null : { uid: r.uid, id }); }} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap', paddingLeft: 12, opacity: q ? 0.45 : 0.9, textDecoration: q ? 'line-through' : undefined, background: on2 ? 'Highlight' : undefined, color: on2 ? 'HighlightText' : undefined }}>
-              <span style={{ width: 8, borderTop: '1px solid #cfd8dc', flexShrink: 0 }} />{txt}
+              <span style={{ width: 8, borderTop: '1px solid #cfd8dc', flexShrink: 0 }} /><IcoPieza txt={txt} />{txt}
               <span title={q ? 'Restaurar' : 'Eliminar esta pieza'} style={{ marginLeft: 'auto', color: q ? '#0d9488' : '#c62828' }} onClick={e => { e.stopPropagation(); if (q) poneQuita(r, quitadas(r).filter(x => x !== id)); else quitaPiezaPen(r.uid, id); }}>{q ? '↺' : '✕'}</span></div>; })}
           {hs.map(h => fl(h, vis))}</div>}
       </div>; };
@@ -739,8 +739,10 @@ export function Editor3d() {
     window.addEventListener('keydown', kd, true); return () => window.removeEventListener('keydown', kd, true);
   }, []);
   useEffect(() => { useStore.getState().patchMany(C, {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- al abrir, unifica el tipo de aire de cada línea con el de su principal
+  const [menuVistas, setMenuVistas] = useState(false);
   const barraJsx = <>
     <div data-testid="tb3-crear" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      <BarraRed3d avisar={avisar} />
       {tb('ajuste', 'Ajustar extremos', 'Alarga o encoge el tramo seleccionado por el lado 1 (inicio) o el 2 (final), sin chocar con otros elementos', () => setWin(w => ({ ...w, ajuste: !w.ajuste })), win.ajuste, !sel)}
       {tb('paleta', 'Componentes', 'Paleta de componentes del apartado 7 (flotante o fija): se arrastran al ducto y se imantan al tramo', () => setPaletaAb(v => !v), paletaAb)}
       {tb('flot', barraFlot ? 'Acoplar barra' : 'Barra flotante', 'Saca la barra de herramientas a una ventana flotante que se mueve por toda la pantalla (y la vuelve a acoplar)', () => setBarraFlot(v => !v), barraFlot)}
@@ -770,7 +772,6 @@ export function Editor3d() {
       {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
       {cr('bif', `Bifurcación (${ke('bif')})`, 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
       {cr('trif', `Trifurcación (${ke('trif')})`, 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
-      <BarraRed3d avisar={avisar} />
       {tb('principal', `Línea principal (${ke('principal')})`, 'Nueva línea principal', nuevaPrincipal)}
       <span style={{ width: 8 }} />
       {cr('rep', `Repetir tramo (${ke('repetir')})`, 'Otro tramo igual a continuación, con mismo sentido, longitud, medidas y aire', b => repetir(b))}
@@ -783,7 +784,12 @@ export function Editor3d() {
     </div>
     <div data-testid="tb3" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
       {tb('encajar', 'Ajustar', 'Encuadra toda la red en la pantalla', () => setAjuste(n => n + 1))}
-      {tb('planta', `Planta (${ke('planta')})`, 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', `Alzado (${ke('alzado')})`, 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', `Perfil (${ke('perfil')})`, 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', `Iso (${ke('iso')})`, 'Vista isométrica', () => apiRef.current?.vista('iso'))}
+      <span style={{ position: 'relative', display: 'inline-block' }}>
+        <Button size="small" data-testid="tb3-vistas" title="Vistas: planta, alzado, perfil e isométrica" onClick={() => setMenuVistas(v => !v)} appearance={menuVistas ? 'primary' : 'secondary'} style={{ height: 'auto', minWidth: 62, padding: '3px 5px' }}><span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}><Ico3d id="vistas" /><span style={{ fontSize: 10.5, lineHeight: '12px' }}>Vistas ▾</span></span></Button>
+        {menuVistas && <div data-testid="tb3-vistas-menu" onClick={() => setMenuVistas(false)} style={{ position: 'absolute', top: '100%', left: 0, zIndex: 50, display: 'flex', gap: 4, padding: 4, background: '#fff', border: '1px solid #888', borderRadius: 4, boxShadow: '0 4px 12px rgba(0,0,0,.3)' }}>
+          {tb('planta', `Planta (${ke('planta')})`, 'Vista en planta', () => apiRef.current?.vista('planta'))}{tb('alzado', `Alzado (${ke('alzado')})`, 'Vista de alzado', () => apiRef.current?.vista('alzado'))}{tb('perfil', `Perfil (${ke('perfil')})`, 'Vista de perfil', () => apiRef.current?.vista('perfil'))}{tb('iso', `Iso (${ke('iso')})`, 'Vista isométrica', () => apiRef.current?.vista('iso'))}
+        </div>}
+      </span>
       {tb('zoom', `Zoom (${ke('zoom')})`, 'Zoom como en AutoCAD: T todo, V ventana, F selección', () => setZoomCmd('menu'), zoomCmd != null)}
       {tb('zoomsel', `Zoom selección (${ke('zoomsel')})`, 'Encuadra el tramo seleccionado', () => apiRef.current?.zoomSel(), false, !sel)}
       {tb('normal', `Normal a (${ke('normal')})`, 'Vista perpendicular al tramo seleccionado (otra pulsación: la cara contraria)', () => apiRef.current?.normalA(), false, !sel)}{tb('vant', '◀ Vista', 'Vista anterior', () => apiRef.current?.anterior())}{tb('vsig', 'Vista ▶', 'Vista siguiente', () => apiRef.current?.siguiente())}
@@ -1005,7 +1011,7 @@ export function Editor3d() {
         const cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u, img = apiRef.current?.capturaHD(1600);
         const blob = await informePdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), avisos: avisos.map(a => `${cod(a.uid)}: ${a.texto}`), incumplen: [...estados].filter(([, v]) => v === 'rojo').map(([u]) => `${cod(u)} ${D.find(r => r.uid === u)?.linea ?? ''}: no cumple ØDh o velocidad`), colisiones: colis.map(c => c.texto), auditoria: audit.map(h => `${h.codigo}: ${h.falta}`), notasAbiertas: notasAll.filter(x => x.estado === 'abierta').map(x => `${cod(x.uid)}: ${x.texto ?? ''}`), bom: bomSpools(spl.D2, spl.lay2, spl), imagen: img ?? undefined });
         descarga(URL.createObjectURL(blob), 'informe_revision_ductos3d.pdf'); }}>Informe PDF</Button><Button size="small" onClick={() => setMarcCol(new Set())}>Quitar marcas</Button></div></Flotante>}
-    {win.calc && <Flotante id="ed3-calc" titulo="Cálculo de sección" x={80} y={110} ancho={470} onClose={() => setWin(w => ({ ...w, calc: false }))}><Calculo3dPanel /></Flotante>}
+    {win.calc && <Flotante id="ed3-calc" titulo="Cálculo de sección" x={80} y={110} ancho={470} onClose={() => setWin(w => ({ ...w, calc: false }))}><Calculo3dPanel fila={sel ? ({ clave: sel.uid, texto: `Tramo ${sel.codigo ?? sel.id} (marcado en el 3D)`, forma: sel.forma, q: sel.eCaudal, v: sel.velTeorica ?? null, d: sel.fDiam ?? sel.eDiam, a: sel.fAncho ?? sel.eAncho, h: sel.fAlto ?? sel.eAlto } as DatosFila) : null} /></Flotante>}
     {win.mas && <Flotante id="ed3-mas" titulo="Más herramientas" x={window.innerWidth - 560} y={100} ancho={530} onClose={() => setWin(w => ({ ...w, mas: false }))}>
       <Mas3dPanel objetivos={objetivos} radioKDef={radioKDef} setRadioKDef={setRadioKDef} D={D} lay={lay} spl={spl} selUid={selUid ?? null} proyecto={String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? '')} update={update} seleccionar={u => setSelected(C, u)} ops={opsSil as never} api={apiRef.current}
         fondo={fondo} setFondo={setFondo} medidas={medidasG} setMedidas={setMedidasG} fabColor={fabColor} setFabColor={setFabColor} descarga={descarga} avisar={avisar} /></Flotante>}
@@ -1081,7 +1087,7 @@ export function Editor3d() {
           </div>)}
         </div></>}
     </Flotante>}
-    {paletaAb && paletaModo === 'flot' && <Flotante id="ed3-paleta" titulo="Componentes (arrastra al ducto)" x={window.innerWidth - 344} y={Math.round(window.innerHeight * 0.22)} ancho={320} onClose={() => setPaletaAb(false)} extra={<Button size="small" data-testid="pal-fijar" onClick={() => setPaletaModo('fijo')} title="Acoplar la paleta al lateral derecho">Fijar</Button>}>
+    {paletaAb && paletaModo === 'flot' && <Flotante id="ed3-paleta" titulo="Componentes (arrastra al ducto)" x={window.innerWidth - 272} y={(() => { const c = document.querySelector('[data-testid="viewcube"]')?.getBoundingClientRect(); return c ? Math.round(c.bottom + 6) : Math.round(window.innerHeight * 0.22); })()} ancho={250} onClose={() => setPaletaAb(false)} extra={<Button size="small" data-testid="pal-fijar" onClick={() => setPaletaModo('fijo')} title="Acoplar la paleta al lateral derecho">Fijar</Button>}>
       <PaletaComp3d tipo={tipoPal} dn={refPal ? diamDeFila(refPal) : null} cat={catPal} tipoNombre={TIPOS.find(x => x.id === tipoPal)?.nombre ?? ''} refCodigo={refPal?.codigo ?? ''} onAdd={aniadeAlFinal} onArrastra={arrastraFicha} propios={propiosNodos} onGuardaPropio={propioDeSel} onBorraPropio={sb => guardaPropios(propios.filter(x => 'propio:' + x.id !== sb))} /></Flotante>}
     {win.vista && <Flotante id="ed3-vista" titulo="Vista" x={window.innerWidth - 350} y={90} ancho={300} onClose={() => setWin(w => ({ ...w, vista: false }))}>
       <label style={fila}><input type="checkbox" data-testid="ed3-vermalla" checked={verMalla} onChange={e => setVerMalla(e.target.checked)} /><span>Malla plano XY (mm)</span><input data-testid="ed3-malla" value={malla} onChange={e => setMalla(e.target.value)} style={{ width: 62, fontSize: 12 }} title="Paso de la malla del plano XY" /></label>

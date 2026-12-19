@@ -1,3 +1,4 @@
+import { Ico3d } from './iconos3d';
 import { Button } from '@fluentui/react-components';
 import { useStore } from '../store';
 import { guardaRed, ponBloque, bloqueDe } from '../io/redDuctos3d';
@@ -18,8 +19,8 @@ export function BarraRed3d({ avisar = () => {} }: { avisar?: (m: string) => void
   const rows = useStore(s => s.project[C]) ?? [];
   const nuevo = () => redNuevo(avisar), cerrar = () => redCerrar(avisar), guardar = () => redGuardar(avisar);
   return <>
-    <Button size="small" data-testid="red-nuevo" title="Crea desde cero una nueva red de ductos 3D" onClick={nuevo}>Nuevo</Button>
-    <Button size="small" data-testid="red-cerrar" disabled={!rows.length} title="Cierra el árbol actual (pregunta si quieres guardarlo)" onClick={cerrar}>Cerrar</Button>
-    <Button size="small" data-testid="red-guardar" disabled={!rows.length} title={`Guarda la red actual como HVAC_DUCTOS3D-${bloqueDe(rows as DuctRow[]) || 'BLOQUE'}-DDMMAAAAHHMM.json`} onClick={guardar}>Guardar</Button>
+    <Button size="small" data-testid="red-nuevo" title="Crea desde cero una nueva red de ductos 3D" onClick={nuevo} style={{ height: 'auto', minWidth: 62, padding: '3px 5px' }}><span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, opacity: 1 }}><Ico3d id="redNuevo" /><span style={{ fontSize: 10.5, lineHeight: '12px' }}>Nuevo</span></span></Button>
+    <Button size="small" data-testid="red-cerrar" disabled={!rows.length} title="Cierra el árbol actual (pregunta si quieres guardarlo)" onClick={cerrar} style={{ height: 'auto', minWidth: 62, padding: '3px 5px' }}><span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, opacity: (!rows.length ? 0.45 : 1) }}><Ico3d id="redCerrar" /><span style={{ fontSize: 10.5, lineHeight: '12px' }}>Cerrar</span></span></Button>
+    <Button size="small" data-testid="red-guardar" disabled={!rows.length} title={`Guarda la red actual como HVAC_DUCTOS3D-${bloqueDe(rows as DuctRow[]) || 'BLOQUE'}-DDMMAAAAHHMM.json`} onClick={guardar} style={{ height: 'auto', minWidth: 62, padding: '3px 5px' }}><span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, opacity: (!rows.length ? 0.45 : 1) }}><Ico3d id="redGuardar" /><span style={{ fontSize: 10.5, lineHeight: '12px' }}>Guardar</span></span></Button>
   </>;
 }

@@ -55,10 +55,31 @@ export const ICONOS: Record<string, React.ReactNode> = {
   mas: <>{T('M4 4h7v7H4z')}{T('M13 4h7v7h-7z')}{T('M4 13h7v7H4z')}{S('M16.5 13v7M13 16.5h7')}</>,
   lote: <>{T('M3 3h8v8H3z')}{T('M13 3h8v8h-8z')}{T('M3 13h8v8H3z')}{T('M13 13h8v8h-8z', D)}{S('M6 7l2 2 3-3')}</>,
   ruta: <>{S('M4 20h8V8h8')}{<circle cx="4" cy="20" r="2.2" fill={D} />}{<circle cx="20" cy="8" r="2.2" fill={L} stroke={D} />}</>,
+  redNuevo: <>{<path d="M6 3h8l4 4v14H6z" fill="#fff" stroke={D} strokeWidth="1.4" strokeLinejoin="round" />}{S('M14 3v4h4')}</>,
+  redGuardar: <>{<path d="M4 3h13l3 3v15H4z" fill={L} stroke={D} strokeWidth="1.4" strokeLinejoin="round" />}{<rect x="7" y="3" width="8" height="6" fill="#fff" stroke={D} strokeWidth="1.2" />}{<rect x="7" y="13" width="10" height="8" fill="#fff" stroke={D} strokeWidth="1.2" />}</>,
+  redCerrar: <>{<path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#c62828" strokeWidth="3.6" strokeLinecap="round" />}</>,
+  vistas: <>{T('M3 5h8v7H3z')}{T('M13 5h8v7h-8z', D)}{T('M3 14h8v6H3z')}{T('M13 14h8v6h-8z')}</>,
   explosion: <>{T('M2 9h6v6H2z')}{T('M9 9h6v6H9z', D)}{T('M16 9h6v6h-6z')}{S('M8.5 4l-1 2M15.5 4l1 2')}</>,
 };
 const BASE = ICONOS.principal;
 /** Icono 26×26 para una orden de la barra (por su id). */
 export function Ico3d({ id, size = 26 }: { id: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block' }}>{g(ICONOS[id] ?? BASE)}</svg>;
+}
+
+/** Miniatura (14 px) del tipo de elemento del árbol, deducida de su nombre. */
+export function IcoPieza({ txt, size = 14 }: { txt: string; size?: number }) {
+  const t = txt.toLowerCase(); let d: React.ReactNode;
+  if (/codo/.test(t)) d = <>{S('M4 20v-9a7 7 0 0 1 7-7h9')}</>;
+  else if (/reducci|transici/.test(t)) d = <>{T('M3 7l18 4v2L3 17z')}</>;
+  else if (/pantal|bifurc/.test(t)) d = <>{S('M3 12h6l6-6h6M9 12l6 6h6')}</>;
+  else if (/deriva|\bte\b|toma/.test(t)) d = <>{S('M3 14h18M12 14V4')}{T('M3 14h18v4H3z')}</>;
+  else if (/tornill|perno|tuerca/.test(t)) d = <>{T('M8 3h8l2 3H6z')}{S('M12 6v15')}</>;
+  else if (/brida|contrabrida|anillo/.test(t)) d = <>{T('M9 3h6v18H9z')}{<circle cx="12" cy="7" r="1.2" fill={D} />}{<circle cx="12" cy="17" r="1.2" fill={D} />}</>;
+  else if (/junta|goma/.test(t)) d = <>{T('M10 3h4v18h-4z', '#2b2b2b')}</>;
+  else if (/damper|compuerta|regulador/.test(t)) d = <>{T('M3 6h18v12H3z', W)}{S('M6 16L18 8')}</>;
+  else if (/penetra/.test(t)) d = <>{T('M3 9h18v6H3z')}{T('M10 3h4v18h-4z', D)}</>;
+  else if (/tapa|inspecci/.test(t)) d = <>{T('M4 6h16v12H4z', W)}{S('M8 10h8M8 14h8')}</>;
+  else d = <>{T('M2 8h20v8H2z')}{S('M6 8v8M18 8v8')}</>;
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4, flexShrink: 0 }}>{d}</svg>;
 }
