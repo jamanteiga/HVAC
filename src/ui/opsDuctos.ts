@@ -71,6 +71,16 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
       crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b), ...sal[k] });
     }
   };
+  /** Te: continuación recta (misma sección, el tramo sigue) y UN ramal lateral perpendicular que se lleva la mitad del caudal; la continuación lleva el resto. Sin pantalón. */
+  const te = (base: DuctRow | undefined) => {
+    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, antes = new Set(filas().map(r => r.uid));
+    continuacion(base);
+    const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
+    useStore.getState().update(C, cont.uid, { bifurca: true, eCaudal: q != null ? red(q - (qr as number)) : null });
+    const P = filas(), b = P.find(r => r.uid === base.uid)!, nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1, ds = descendientes(P, b.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b, sal = salidasLaterales(b, qr, q);
+    const lado = (sal[0] ?? {}) as Partial<DuctRow>;
+    crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: qr, ...heredar(b), ...lado });
+  };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
   const bifurcar = (base: DuctRow | undefined) => {
     if (!base) return; const q = base.eCaudal ?? null, antes = new Set(filas().map(r => r.uid));
@@ -349,5 +359,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { insertarPen, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { insertarPen, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

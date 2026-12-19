@@ -233,6 +233,15 @@ describe('Bifurcación, trifurcación y ramal', () => {
     const ys = ram.map(r => lay.get(r.uid)!.p1[1] - lay.get(r.uid)!.p0[1]); expect(ys[0] * ys[1]).toBeLessThan(0);
     expect(piezas3d([...lay.values()]).pantalones.length).toBe(2);
   });
+  it('te: continuación recta y un solo ramal lateral perpendicular, sin pantalón', () => {
+    const ops = base(); ops.te(useStore.getState().project.ducts3d![0] as DuctRow);
+    const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre), cont = R.filter(r => r.continuaDe);
+    expect(ram.length).toBe(1); expect(cont.length).toBe(1); expect(ram[0].derivTipo).not.toBe('pantalon');
+    const a = lay.get('a')!, t = lay.get(ram[0].uid)!, c = lay.get(cont[0].uid)!;
+    expect(Math.abs(t.v[0] * a.v[0] + t.v[1] * a.v[1] + t.v[2] * a.v[2])).toBeLessThan(1e-6); expect(c.v[0]).toBeCloseTo(1);
+    expect(t.p0[0]).toBeCloseTo(a.p1[0]); expect((ram[0].eCaudal ?? 0) + (cont[0].eCaudal ?? 0)).toBe(6000);
+    expect(piezas3d([...lay.values()]).pantalones.length).toBe(0);
+  });
   it('trifurcación: salidas a cada lado con medidas y zapato, sin solaparse', () => {
     const ops = base(); ops.trifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);

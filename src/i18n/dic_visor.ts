@@ -886,4 +886,10 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Eliminar esta pieza", "Eliminar esta peza", "Delete this part", "Eliminar esta peça", "이 부품 삭제"],
   ["Restaurar", "Restaurar", "Restore", "Restaurar", "복원"],
   ["Punto del clic", "Punto do clic", "Clicked point", "Ponto do clique", "클릭한 점"],
+  ["continuación recta + 1 ramal lateral", "continuación recta + 1 ramal lateral", "straight continuation + 1 side branch", "continuação reta + 1 ramal lateral", "직선 연속 + 측면 분기 1개"],
+  ["Bifurcación en Y (pantalón)", "Bifurcación en Y (pantalón)", "Y bifurcation (breeches)", "Bifurcação em Y (calças)", "Y자 분기 (바지형)"],
+  ["continuación + 2 ramales a ±30°", "continuación + 2 ramais a ±30°", "continuation + 2 branches at ±30°", "continuação + 2 ramais a ±30°", "연속 + ±30° 분기 2개"],
+  ["Bifurcación Y", "Bifurcación Y", "Y bifurcation", "Bifurcação Y", "Y 분기"],
+  ["pantalón", "pantalón", "breeches", "calças", "바지형"],
+  ["continuación + ramal", "continuación + ramal", "continuation + branch", "continuação + ramal", "연속 + 분기"],
 ];

@@ -363,7 +363,7 @@ export function Editor3d() {
   const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
   const insertarComp = (uid: string, it: CompItem) => { const m = opsSil.insertarComp(uid, it); if (m) avisar(m); else { guardaRec(it.clave); avisar(`${it.nombre} añadido al final del tramo (L ${Math.round(it.largo)} mm)`); } return m; };
   const accionNodo = (r: DuctRow, id: string) => {
-    if (id === 'ramal') ops.ramalAuto(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
+    if (id === 'ramal') ops.ramalAuto(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.te(r); else if (id === 'bif') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
     else if (id === 'd45' || id === 'd90' || id === 'dcono') setDlg({ uid: r.uid, k: 'deriv', t: id === 'd45' ? '45' : id === 'd90' ? '90' : 'cono' });
     else if (id === 'codo') setDlg({ uid: r.uid, k: 'codo' }); else if (id === 'trans') setDlg({ uid: r.uid, k: 'trans' }); else if (id === 'ruta') setDlg({ uid: r.uid, k: 'ruta' }); else if (id === 'comp') setDlg({ uid: r.uid, k: 'comp' }); else if (id === 'brida') setDlg({ uid: r.uid, k: 'comp', ini: 'bridas' }); else if (id === 'pen') setDlg({ uid: r.uid, k: 'comp', ini: 'penetraciones' });
   };
