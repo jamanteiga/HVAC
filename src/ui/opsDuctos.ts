@@ -9,6 +9,7 @@ import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { BRIDAS } from './fichas3d';
+import { penetracion2De } from '../engine/bridas3d';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
@@ -133,16 +134,29 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     return { b, xa: capA, xb: capB, cap: capA + capB };
   };
   /** Inserta una pieza tras el tramo; si el tramo tiene continuación recta, ambos reducen su longitud (mitad cada uno) para que la línea no se alargue y la pieza acople exacta. */
-  const insertarCompHueco = (uid: string, it: CompItem, extra: Partial<DuctRow> = {}): string | null => {
+  const insertarCompHueco = (uid: string, it: CompItem, extra: Partial<DuctRow> = {}, haciaFin = false): string | null => {
     const D = filas(), h = huecoEntre(D, uid); let ya = 0, yb = 0;
     if (h) {
+      if (haciaFin) { if (h.xb < it.largo) return `No hay longitud suficiente hacia el final para alojar «${it.nombre}» (${it.largo} mm; disponibles ${h.xb} mm)`; yb = it.largo; }
+      else {
       if (h.cap < it.largo) return `No hay longitud suficiente en los dos ductos para alojar «${it.nombre}» (${it.largo} mm; disponibles ${h.cap} mm)`;
       ya = Math.min(h.xa, Math.ceil(it.largo / 2)); yb = it.largo - ya; if (yb > h.xb) { yb = h.xb; ya = it.largo - yb; }
+      }
     }
     const la = layout3d(D).get(uid)?.long ?? 0, lb = h ? layout3d(D).get(h.b.uid)?.long ?? 0 : 0;
     const m = insertarComp(uid, it, extra); if (m) return m;
     if (h) { const st = useStore.getState(); st.update(C, uid, { longitud: la - ya }); st.update(C, h.b.uid, { longitud: lb - yb }); st.setSelected(C, st.selected[C] ?? uid); }
     return null;
+  };
+  /** Penetración tipo 2 (7.14.3 / 8.2) como pieza en línea: anillo + bridas estancas + juntas. `d` = distancia al inicio del tramo donde arranca la pieza (hacia el final);
+   *  sin `d` (o en el final) se pone al final del tramo. Después se puede seguir con un ducto desde su brida. */
+  const insertarPen = (uid: string, d: number | null, e1: number | null, sub: string, nombre: string): string | null => {
+    const D = filas(), t = layout3d(D).get(uid); if (!t) return 'No existe el tramo';
+    const pn = penetracion2De(t, e1); if (!pn) return 'No se puede calcular la penetración para este tramo';
+    const largo = Math.ceil(pn.L + 2 * (3 + pn.brida.t)), it: CompItem = { clave: `gen:${sub}`, kind: 'generico', familia: 'penetraciones', nombre, detalle: 'penetración tipo 2', largo, dSal: null, ficha: 'penetraciones', copic: '', masa: null, avisos: [], cierra: false };
+    const extra: Partial<DuctRow> = { comp: { kind: 'generico', nombre, ficha: 'penetraciones', sub, pen: { e1 } } };
+    if (d != null && d > 0 && d < t.long - 0.5) { const m = partir(uid, d); if (m) return m; return insertarCompHueco(uid, it, extra, true); }
+    return insertarCompHueco(uid, it, extra);
   };
   /** Pantalón (Y): del final del tramo salen dos ramales simétricos a ±ang del sentido del tramo (en el plano horizontal; si el tramo es vertical, en el plano XZ),
    *  con la mitad del caudal y la misma sección total (Ø/√2 en circular, mitad del lado que está en el plano en rectangular). Devuelve el motivo si no se puede. */
@@ -335,5 +349,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { insertarPen, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

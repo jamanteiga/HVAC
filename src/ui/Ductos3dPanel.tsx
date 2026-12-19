@@ -182,7 +182,7 @@ export function Ductos3dPanel(props: Props3d) {
         matDe.set(t.uid, mat);
         // Tramos de tubo visibles: en una penetración el ducto se corta donde empieza su brida y dentro del anillo no hay ducto
         const gaps = (t.pts ?? []).filter(p => p.cat === 'pen').map(p => { const pn = penetracion2De(t, p.e1), Lp = pn?.L ?? 208, bt = pn?.brida.t ?? 6, h = Lp / 2 + 3 + bt; return [p.d - h, p.d + h] as [number, number]; }).sort((x, y) => x[0] - y[0]);
-        const partes: [number, number][] = []; { let c0 = trm[0]; const c1 = L - trm[1]; for (const [g0, g1] of gaps) { if (g0 > c0) partes.push([c0, Math.min(g0, c1)]); c0 = Math.max(c0, g1); } if (c1 > c0) partes.push([c0, c1]); }
+        const partes: [number, number][] = []; if (!t.pen) { let c0 = trm[0]; const c1 = L - trm[1]; for (const [g0, g1] of gaps) { if (g0 > c0) partes.push([c0, Math.min(g0, c1)]); c0 = Math.max(c0, g1); } if (c1 > c0) partes.push([c0, c1]); }
         const parte = (f: (Lr: number, cen: THREE.Vector3) => void) => { for (const [s0, s1] of partes) { const Lp = s1 - s0; if (Lp >= 1) f(Lp, a.clone().add(u.clone().multiplyScalar(s0 + Lp / 2))); } };
         if (Lr >= 1) {
           parte((Lr, cen) => {
@@ -196,7 +196,15 @@ export function Ductos3dPanel(props: Props3d) {
             const put = (g: THREE.BufferGeometry, lp: [number, number, number], lq?: THREE.Euler) => { const m = new THREE.Mesh(g, mc); const ql = lq ? new THREE.Quaternion().setFromEuler(lq) : new THREE.Quaternion(); m.quaternion.copy(q).multiply(ql); m.position.copy(cen).add(new THREE.Vector3(...lp).applyQuaternion(q)); grupo.add(m); };
             const rad = Math.max(dw, dh) / 2, circ = t.forma === 'circ', fl = (z: number, k = 1) => put(circ ? new THREE.CylinderGeometry(rad + 22 * k, rad + 22 * k, 10, 28, 1, false) : new THREE.BoxGeometry(dw + 44 * k, dh + 44 * k, 10), [0, 0, z], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
             const bgc = bridaDeSub(t, circ ? 'brCirc1' : 'brRect1'), flr = (z: number) => { const m = new THREE.Mesh(geoBrida(bgc), mat); m.quaternion.copy(q); m.position.copy(cen).add(new THREE.Vector3(0, 0, z).applyQuaternion(q)); m.userData.uid = t.uid; m.userData.mat0 = mat; grupo.add(m); if (ok) mallas.push(m); };
-            void fl; flr(-Lr / 2 + bgc.t / 2); flr(Lr / 2 - bgc.t / 2);
+            void fl;
+            if (t.pen) {
+              // Penetración tipo 2 (7.14.3 / 8.2): [brida del ducto · junta · brida del anillo] · anillo rectangular de esquinas redondeadas · [brida del anillo · junta · brida del ducto]
+              const pn = penetracion2De(t, t.pen.e1), circP = t.forma === 'circ', Lp = pn?.L ?? 208, bg = pn?.brida, bt = bg?.t ?? 6, cE = pn?.cExt ?? dw + 2 * 8, dE = pn?.dExt ?? dh + 2 * 8;
+              const pon = (g: THREE.BufferGeometry, dz: number, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(cen).add(new THREE.Vector3(0, 0, dz).applyQuaternion(q)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
+              pon(geoAnilloPen(circP, cE, dE, pn?.e ?? 8, pn?.R ?? 0, Lp), 0, mc);
+              if (bg) { const gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mB = getMat(`penB|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.3, roughness: 0.55, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide })), mJ = getMat(`penJ|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x111111, transparent: !ok, opacity: ok ? 1 : 0.12 }));
+                for (const sg of [-1, 1]) { pon(gb, sg * (Lp / 2 - bt / 2), mB); pon(gj, sg * (Lp / 2 + 1.5), mJ); pon(gb, sg * (Lp / 2 + 3 + bt / 2), mat); } }
+            } else { flr(-Lr / 2 + bgc.t / 2); flr(Lr / 2 - bgc.t / 2); }
             if (t.comp === 'damper' || t.comp === 'valvula') { const ang = t.comp === 'damper' ? 0.6 : 0.35; put(circ ? new THREE.CircleGeometry(rad * 0.94, 28) : new THREE.PlaneGeometry(dw * 0.94, dh * 0.94), [0, 0, 0], new THREE.Euler(circ ? ang : ang, 0, 0)); put(new THREE.CylinderGeometry(7, 7, rad + 90, 10), [0, (rad + 90) / 2, 0]); put(new THREE.BoxGeometry(t.comp === 'valvula' ? 90 : 50, 24, 24), [0, rad + 100, 0]); }
             else if (t.comp === 'junta' || t.comp === 'juntaFlex') { const n = t.comp === 'juntaFlex' ? 5 : 3; for (let i = 0; i < n; i++) put(circ ? new THREE.CylinderGeometry(rad + 12, rad + 12, 6, 24) : new THREE.BoxGeometry(dw + 24, dh + 24, 6), [0, 0, -Lr / 2 + 18 + (i * (Lr - 36)) / Math.max(1, n - 1)], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
             else if (t.comp === 'acoplamiento') put(circ ? new THREE.CylinderGeometry(rad + 14, rad + 14, Lr * 0.8, 28, 1, true) : new THREE.BoxGeometry(dw + 28, dh + 28, Lr * 0.8), [0, 0, 0], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);

@@ -877,4 +877,9 @@ export const VISOR: [string, string, string, string, string][] = [
   ["Nuevo (red de ductos)", "Novo (rede de condutos)", "New (duct network)", "Novo (rede de condutas)", "새로 만들기 (덕트 네트워크)"],
   ["Cerrar (red de ductos)", "Pechar (rede de condutos)", "Close (duct network)", "Fechar (rede de condutas)", "닫기 (덕트 네트워크)"],
   ["Guardar (red de ductos)", "Gardar (rede de condutos)", "Save (duct network)", "Guardar (rede de condutas)", "저장 (덕트 네트워크)"],
+  ["todas las fichas", "todas as fichas", "all the sheets", "todas as fichas", "모든 시트"],
+  ["Más…", "Máis…", "More…", "Mais…", "더 보기…"],
+  ["Biblioteca propia", "Biblioteca propia", "Own library", "Biblioteca própria", "내 라이브러리"],
+  ["Ninguna vale para este tramo", "Ningunha vale para este tramo", "None fits this section", "Nenhuma serve para este tramo", "이 구간에는 맞는 것이 없습니다"],
+  ["No se puede colocar aquí", "Non se pode colocar aquí", "Cannot be placed here", "Não se pode colocar aqui", "여기에 놓을 수 없습니다"],
 ];

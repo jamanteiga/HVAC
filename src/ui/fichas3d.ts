@@ -2,6 +2,8 @@ import { SECCIONES } from './seccionesM6';
 import { compatFicha, TIPOS } from '../engine/compat';
 import type { TipoId } from '../engine/compat';
 import type { CompItem } from '../engine/ductos3dComp';
+import type { NivelRueda, SecRueda } from '../engine/ductos3dNodo';
+import { numVista } from './numVista';
 
 /** Apartados de «Componentes» que son documentación (notas, series, búsquedas, montajes, materiales) y no una pieza que se coloque. */
 const EXCLUIDAS = new Set(['notasGen', 'seriesDN', 'busquedaDN', 'montajeLinea', 'corteTramos', 'conjunto', 'conjMontaje', 'montaje3d', 'soportes', 'sopTipos', 'sopReglas', 'dmpMontaje', 'vmMat', 'jfMat', 'jnMat', 'matNoCom', 'portada']);
@@ -65,3 +67,21 @@ export function estadoFicha(n: NodoFicha, tipo: TipoId, dn: number | null, cat: 
 }
 /** Pieza genérica en línea para una ficha cuya longitud no sale de la ficha. */
 export const itemGenerico = (n: NodoFicha, largo: number): CompItem => ({ clave: `gen:${n.sub}`, kind: 'generico', familia: n.top, nombre: n.titulo, detalle: 'longitud orientativa', largo, dSal: null, ficha: n.top, copic: '', masa: null, avisos: [], cierra: false });
+
+/** Rueda «Componentes»: todas las fichas del apartado (por categorías), con las que no valen para este tramo apagadas y su motivo. */
+export function nivelComponentes(tipo: TipoId, dn: number | null, cat: CompItem[], extra: NodoFicha[] = []): NivelRueda {
+  const MAX = 8, corto = (t: string, n = 19) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  const reparte = (n: number) => Array.from({ length: n }, (_, i) => ({ ang: ((90 - (i * 360) / n) % 360 + 360) % 360, w: Math.min(120, 360 / n - 4) }));
+  const anillo = (titulo: string, items: Omit<SecRueda, 'ang' | 'w'>[]): NivelRueda => {
+    if (items.length <= MAX) return { titulo, sec: items.map((it, i) => ({ ...it, ...reparte(items.length)[i] })) };
+    const resto = items.slice(MAX - 1), prim = items.slice(0, MAX - 1);
+    return anillo(titulo, [...prim, { id: `mas-${titulo}-${MAX}-${items.length}`, label: 'Más…', sub: `${resto.length} más`, motivo: null, hijos: anillo(titulo, resto) }]);
+  };
+  const hoja = (n: NodoFicha): Omit<SecRueda, 'ang' | 'w'> => { const e = estadoFicha(n, tipo, dn, cat); return { id: `f-${n.sub}`, label: corto(n.titulo), sub: numVista(n.num), motivo: e.ok ? null : (e.motivo ?? 'No se puede colocar aquí'), accion: { id: 'ficha', clave: n.sub } }; };
+  const cats = [...arbolFichas(), ...(extra.length ? [{ sub: 'propios', titulo: 'Biblioteca propia', num: '', top: 'propios', hijos: extra, col: null } as NodoFicha] : [])].map(t => {
+    if (!t.hijos.length) return hoja(t);
+    const hs = t.hijos.map(hoja), todas = hs.every(h => h.motivo);
+    return { id: `c-${t.sub}`, label: corto(t.titulo), sub: numVista(t.num), motivo: todas ? 'Ninguna vale para este tramo' : null, hijos: anillo(t.titulo, hs) } as Omit<SecRueda, 'ang' | 'w'>;
+  });
+  return anillo('Componentes', cats);
+}

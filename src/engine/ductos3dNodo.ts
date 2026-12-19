@@ -76,7 +76,7 @@ const orientaciones = (v: readonly number[], titulo: string, accion: (h: Dir3) =
  * Árbol de la rueda: primer nivel Seguir / Derivar / Equipar, segundo nivel sus opciones y, para codo y derivaciones,
  * una rueda final con las seis orientaciones en posiciones fijas (las que no valen desde ese tramo quedan apagadas).
  */
-export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: string; motivo: string | null }[], v: readonly number[]): NivelRueda {
+export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: string; motivo: string | null }[], v: readonly number[], comps?: NivelRueda): NivelRueda {
   const op = (id: string) => ops.find(o => o.id === id)!, corto = (t: string) => t.replace(/…$/, '').replace(' (bifurcación)', '').replace(' (trifurcación)', '');
   const hoja = (id: string, label: string, sub?: string): Omit<SecRueda, 'ang' | 'w'> => ({ id, label, sub, motivo: op(id)?.motivo ?? null, accion: { id } });
   const ring = (titulo: string, items: Omit<SecRueda, 'ang' | 'w'>[]): NivelRueda => ({ titulo, sec: items.map((it, i) => ({ ...it, ...reparte(items.length)[i] })) });
@@ -86,5 +86,5 @@ export function arbolRueda(ops: OpNodo[], recientes: { clave: string; nombre: st
   const derivar = ring('Derivar', [hoja('ramal', 'Ramal'), hoja('te', 'Te', 'bifurcación'), hoja('cruz', 'Cruz', 'trifurcación'), der('d45', 'Deriv. 45°'), der('d90', 'Deriv. 90°'), der('dcono', 'Deriv. cónica')]);
   const equipar = ring('Equipar', [hoja('comp', 'Componentes', op('comp').detalle), hoja('brida', 'Brida', 'marca en el nodo'), hoja('pen', 'Penetración', 'tapa · sonda'), ...recientes.slice(0, 2).map(r => ({ id: `rec-${r.clave}`, label: r.nombre.length > 20 ? r.nombre.slice(0, 19) + '…' : r.nombre, sub: 'reciente', motivo: r.motivo, accion: { id: 'rec', clave: r.clave } }))]);
   const grupo = (id: string, nivel: NivelRueda): Omit<SecRueda, 'ang' | 'w'> => ({ id, label: nivel.titulo, motivo: nivel.sec.every(s => s.motivo) ? (nivel.sec.find(s => s.motivo)?.motivo ?? 'Sin opciones aquí') : null, hijos: nivel });
-  return ring('Insertar aquí', [grupo('g-seguir', seguir), grupo('g-derivar', derivar), grupo('g-equipar', equipar)]);
+  return ring('Insertar aquí', [grupo('g-seguir', seguir), grupo('g-derivar', derivar), grupo('g-equipar', equipar), ...(comps ? [{ id: 'g-comp', label: 'Componentes', sub: 'todas las fichas', motivo: null, hijos: comps } as Omit<SecRueda, 'ang' | 'w'>] : [])]);
 }
