@@ -153,3 +153,15 @@ export function geoBrida(b: BridaGeo, grosor = b.t, taladrosSi = true): THREE.Bu
   if (taladrosSi) for (const [tx, ty] of taladros(b)) { const h = new THREE.Path(); h.absarc(tx, ty, b.dTal / 2, 0, Math.PI * 2, true); sh.holes.push(h); }
   const g = new THREE.ExtrudeGeometry(sh, { depth: grosor, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -grosor / 2); cacheBrida.set(k, g); return g;
 }
+
+const cacheAnillo = new Map<string, THREE.BufferGeometry>();
+/** Anillo de una penetración (8.2): tubo hueco de interior C×D (esquinas redondeadas de radio interior R), pared e y longitud L (eje Z, centrado). Circular: Ø interior C. */
+export function geoAnilloPen(circ: boolean, c: number, d: number, e: number, R: number, L: number): THREE.BufferGeometry {
+  const k = `${circ}|${c}|${d}|${e}|${R}|${L}`, g0 = cacheAnillo.get(k); if (g0) return g0;
+  const redondo = (sh: THREE.Path, w: number, h: number, r: number) => { const x = -w / 2, y = -h / 2, rr = Math.max(0.01, Math.min(r, w / 2 - 0.01, h / 2 - 0.01)); sh.moveTo(x + rr, y); sh.lineTo(x + w - rr, y); sh.absarc(x + w - rr, y + rr, rr, -Math.PI / 2, 0, false); sh.lineTo(x + w, y + h - rr); sh.absarc(x + w - rr, y + h - rr, rr, 0, Math.PI / 2, false); sh.lineTo(x + rr, y + h); sh.absarc(x + rr, y + h - rr, rr, Math.PI / 2, Math.PI, false); sh.lineTo(x, y + rr); sh.absarc(x + rr, y + rr, rr, Math.PI, 1.5 * Math.PI, false); sh.closePath(); };
+  const sh = new THREE.Shape(), ho = new THREE.Path();
+  if (circ) { sh.absarc(0, 0, c / 2 + e, 0, Math.PI * 2, false); ho.absarc(0, 0, c / 2, 0, Math.PI * 2, true); }
+  else { redondo(sh, c + 2 * e, d + 2 * e, R + e); redondo(ho, c, d, R); }
+  sh.holes.push(ho);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -L / 2); g.userData.c = 1; cacheAnillo.set(k, g); return g;
+}

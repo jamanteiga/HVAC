@@ -22,7 +22,7 @@ import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
 import { CalculoFlotante, type DatosFila } from './Calculo3dPanel';
 import { abrirVisor3dPestana } from './sync3d';
-import { layout3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire } from '../engine/ductos3d';
+import { layout3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire, raizDe } from '../engine/ductos3d';
 import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
@@ -90,7 +90,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     ...(modo3d ? [
       numCol('longitud', 'Longitud (mm)', { d: 0, width: 92, minWidth: 60, headerTooltip: 'Longitud del tramo en el visor 3D' }),
       { headerName: 'Sentido', width: 88, editable: false, valueGetter: (x: any) => { const dd = x.data?.dir; return dd ? nombreDir(dd) : ''; }, headerTooltip: 'Sentido del tramo (proa +X, babor +Y, arriba +Z…)' },
-      { headerName: 'Tipo de aire', width: 112, editable: false, valueGetter: (x: any) => infoAire(x.data?.aire).nombre, cellStyle: (x: any) => ({ color: '#' + infoAire(x.data?.aire).color.toString(16).padStart(6, '0'), fontWeight: 700 }) },
+      { headerName: 'Tipo de aire', width: 112, editable: !!modo3d, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: AIRES.map(a => a.nombre) }, valueSetter: (x: any) => { const a = AIRES.find(q => q.nombre === x.newValue); if (!a || !x.data) return false; const rz = raizDe(D, x.data.uid)?.uid ?? x.data.uid; useStore.getState().patchMany(C, { [rz]: { aire: a.id } }); return true; }, valueGetter: (x: any) => infoAire(x.data?.aire).nombre, cellStyle: (x: any) => ({ color: '#' + infoAire(x.data?.aire).color.toString(16).padStart(6, '0'), fontWeight: 700 }) },
       { headerName: 'Pieza de entrada', width: 150, editable: false, valueGetter: (x: any) => x.data?.elemento ?? '', headerTooltip: 'Codo, derivación, reducción… con que nace el tramo' },
       { headerName: 'Componente en línea', width: 170, editable: false, valueGetter: (x: any) => x.data?.comp?.nombre ?? '' },
       { headerName: 'Bridas (ini / fin)', width: 120, editable: false, valueGetter: (x: any) => [x.data?.bridaIni, x.data?.bridaFin].filter(Boolean).join(' / ') },

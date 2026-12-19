@@ -14,7 +14,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { alabesDe } from '../engine/mejoras3d';
-import { geoAlabe, geoDeriv, geoPantalon, geoBrida } from './geo3d';
+import { geoAlabe, geoDeriv, geoPantalon, geoBrida, geoAnilloPen } from './geo3d';
 import { etiquetaTexto, geoTuboUnit, geoSimbolo, geoAristas, geoCodo, geoReductor, geoEspiral, pasoEspiral, dimsT, PRESETS } from './geo3d';
 import type { Preset } from './geo3d';
 import { ViewCube } from './ViewCube';
@@ -180,10 +180,16 @@ export function Ductos3dPanel(props: Props3d) {
         else if (P.marcados?.has(t.uid)) { mat = mat.clone(); (mat as THREE.MeshStandardMaterial).color?.setHex(P.marcados.get(t.uid)!); }
         else if (P.estados?.get(t.uid) === 'rojo' && P.parpadeo !== false && !esSel && ok) { mat = mat.clone(); parp.push({ m: mat, base: (mat as THREE.MeshStandardMaterial).color.getHex(), i: parp.length }); }
         matDe.set(t.uid, mat);
+        // Tramos de tubo visibles: en una penetración el ducto se corta donde empieza su brida y dentro del anillo no hay ducto
+        const gaps = (t.pts ?? []).filter(p => p.cat === 'pen').map(p => { const pn = penetracion2De(t, p.e1), Lp = pn?.L ?? 208, bt = pn?.brida.t ?? 6, h = Lp / 2 + 3 + bt; return [p.d - h, p.d + h] as [number, number]; }).sort((x, y) => x[0] - y[0]);
+        const partes: [number, number][] = []; { let c0 = trm[0]; const c1 = L - trm[1]; for (const [g0, g1] of gaps) { if (g0 > c0) partes.push([c0, Math.min(g0, c1)]); c0 = Math.max(c0, g1); } if (c1 > c0) partes.push([c0, c1]); }
+        const parte = (f: (Lr: number, cen: THREE.Vector3) => void) => { for (const [s0, s1] of partes) { const Lp = s1 - s0; if (Lp >= 1) f(Lp, a.clone().add(u.clone().multiplyScalar(s0 + Lp / 2))); } };
         if (Lr >= 1) {
-          const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
-          if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
-          if (t.espiro && !simb && (!lod || esSel)) { const es = new THREE.LineSegments(geoEspiral(t.d / 2, Lr, pasoEspiral(t.d)), getMat(`esp|${ok}`, () => new THREE.LineBasicMaterial({ color: 0x374151, transparent: true, opacity: ok ? 0.8 : 0.12 })) as THREE.LineBasicMaterial); es.quaternion.copy(q); es.position.copy(cen); grupo.add(es); }
+          parte((Lr, cen) => {
+            const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
+            if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
+            if (t.espiro && !simb && (!lod || esSel)) { const es = new THREE.LineSegments(geoEspiral(t.d / 2, Lr, pasoEspiral(t.d)), getMat(`esp|${ok}`, () => new THREE.LineBasicMaterial({ color: 0x374151, transparent: true, opacity: ok ? 0.8 : 0.12 })) as THREE.LineBasicMaterial); es.quaternion.copy(q); es.position.copy(cen); grupo.add(es); }
+          });
           if (t.comp && !simb && (!lod || esSel)) {
             // Componente de ficha: bridas en los extremos y un símbolo según su tipo (plato del damper, disco de la válvula, fuelle de la junta…)
             const cc = COLCOMP[t.comp] ?? 0x6b7280, mc = getMat(`cmp|${cc}|${ok}`, () => new THREE.MeshStandardMaterial({ color: cc, metalness: 0.3, roughness: 0.5, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide }));
@@ -211,22 +217,22 @@ export function Ductos3dPanel(props: Props3d) {
             if (un && !t.brIni && trm[0] < 1e-6 && (pz?.trim.get(un.a)?.[1] ?? 0) < 1e-6) ponBr(un.caraA, 0, geoBrida(alBorde(un.caraA), 2 * JG), mk(0x111111));
             for (const p of t.pts ?? []) {
               if (p.cat === 'pen') {
-                // Anillo según 8.2 (tipo 2, estanco) a partir de las medidas del ducto, con brida estanca a ≥100 mm de la estructura
-                const pn = penetracion2De(t, p.e1), e1p = pn?.e1 ?? 8, Lp = pn?.L ?? 208, cE = pn?.cExt ?? dw + 2 * e1p, dE = pn?.dExt ?? dh + 2 * e1p, sz = Math.max(cE, dE) + 500;
-                at(p.d, [0, 0, 0], new THREE.BoxGeometry(sz, sz, e1p), mk(0x92400e, 0.45));
-                at(p.d, [0, 0, 0], circ ? new THREE.CylinderGeometry(cE / 2, cE / 2, Lp, 28, 1, true) : new THREE.BoxGeometry(cE, dE, Lp), mk(0x92400e), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
-                const bg = pn?.brida, bx = bg ? (circ ? bg.De! : bg.D!) : cE + 70, by = bg ? (circ ? bg.De! : bg.E!) : dE + 70, off = Math.max(Lp / 2, e1p / 2 + 100);
-                for (const sg of [-1, 1]) at(p.d + sg * off, [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 6, 32) : new THREE.BoxGeometry(bx, by, 6), mk(0x1e3a8a), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
-                if (p.junta) for (const sg of [-1, 1]) { // junta entre la brida del anillo y la contrabrida del ducto
-                  const jd = off + 3 + 1.5; at(p.d + sg * jd, [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 3, 32) : new THREE.BoxGeometry(bx, by, 3), mk(p.junta === 'fibra' ? 0xf5f5f4 : 0x111111), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
-                  if (p.contra === 'estanca') at(p.d + sg * (jd + 1.5 + 3), [0, 0, 0], circ ? new THREE.CylinderGeometry(bx / 2, bx / 2, 6, 32) : new THREE.BoxGeometry(bx, by, 6), mk(0x3b82f6), circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+                // Penetración tipo 2 (7.14.3 y 8.2): anillo estanco (rectangular con esquinas redondeadas) con una brida estanca real en cada extremo y,
+                // pegada a ella, la brida del ducto (con su junta). El ducto se corta ahí y dentro del anillo no hay ducto; la estructura que atraviesa no se dibuja.
+                const pn = penetracion2De(t, p.e1), e1p = pn?.e1 ?? 8, Lp = pn?.L ?? 208, cE = pn?.cExt ?? dw + 2 * e1p, dE = pn?.dExt ?? dh + 2 * e1p, eA = pn?.e ?? e1p, bg = pn?.brida, bt = bg?.t ?? 6;
+                const pon = (g: THREE.BufferGeometry, d: number, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
+                const mAnillo = mk(0x92400e);
+                pon(geoAnilloPen(circ, cE, dE, eA, pn?.R ?? 0, Lp), p.d, mAnillo);
+                if (bg) {
+                  const mB = mk(0x1e3a8a), gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mJ = mk(p.junta === 'fibra' ? 0xf5f5f4 : 0x111111);
+                  for (const sg of [-1, 1]) { pon(gb, p.d + sg * (Lp / 2 - bt / 2), mB); pon(gj, p.d + sg * (Lp / 2 + 1.5), mJ); pon(gb, p.d + sg * (Lp / 2 + 3 + bt / 2), mat); }
                 }
               }
               else if (p.cat === 'tapa') at(p.d, [0, dh / 2 + 16, 0], new THREE.BoxGeometry(Math.min(260, dw * 0.8 + 80), 32, 160), mk(0x2563eb));
               else at(p.d, [0, dh / 2 + 75, 0], new THREE.CylinderGeometry(7, 7, 150, 10), mk(0x16a34a));
             }
           }
-          if (P.aislante && t.ais && mv !== 'alambrico' && !simb && ok) { const ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 2 * t.ais, dh + 2 * t.ais, t.ais, seg), getMat(`aisl`, () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); }
+          if (P.aislante && t.ais && mv !== 'alambrico' && !simb && ok) parte((Lr, cen) => { const aisE = t.ais ?? 0, ais = new THREE.Mesh(geoTuboUnit(t.forma, dw + 2 * aisE, dh + 2 * aisE, aisE, seg), getMat(`aisl`, () => new THREE.MeshStandardMaterial({ color: 0xf4d35e, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }))); ais.quaternion.copy(q); ais.position.copy(cen); ais.scale.set(1, 1, Lr); grupo.add(ais); });
         }
         if (P.filtroSel === 'nodos' && ok) for (const [pp, k] of [[t.p0, 0], [t.p1, 1]] as [number[], number][]) { if (k === 0 && (t.cont || t.padre)) continue; const nd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), getMat('nodo', () => new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }))); nd.position.set(pp[0], pp[1], pp[2]); nd.renderOrder = 8; nd.userData.uid = t.uid; grupo.add(nd); nodos.push(nd); }
         if (!ok) continue;

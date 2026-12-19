@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '@fluentui/react-components';
 import type { DuctRow, PuntoFicha } from '../engine/types';
 import type { TipoId } from '../engine/compat';
@@ -11,6 +11,8 @@ import type { NodoFicha, AccionNodo } from './fichas3d';
 
 export const miniatura = (sub: string, hijos?: NodoFicha[]) => { const n = RENDER3D[sub] ?? (hijos?.length ? RENDER3D[hijos[0].sub] : undefined); return n ? `./img/t3d/${n}.png` : null; };
 const num = (t: string) => Number(t.replace(',', '.'));
+/** Espesores de la estructura que atraviesa la penetración (mm) */
+const E1 = ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', ...Array.from({ length: 26 }, (_, i) => String(i + 5))];
 const CAT: Record<PuntoFicha['cat'], string> = { pen: 'Penetración', tapa: 'Tapa de acceso', sonda: 'Sonda' };
 
 /**
@@ -26,8 +28,11 @@ export function FichasDialog({ r, tipo, dn, cat, long, esRaiz, tipoNombre, iniTo
   const plano = useMemo(() => arbol.flatMap(t => (t.hijos.length ? t.hijos : [t])), [arbol]);
   const [selSub, setSelSub] = useState<string>(() => { const t = iniTop ? arbol.find(x => x.sub === iniTop) : null; return (t?.hijos[0] ?? t ?? plano[0])?.sub ?? ''; });
   const sel = plano.find(x => x.sub === selSub) ?? null, est = sel ? estadoFicha(sel, tipo, dn, cat) : null;
-  const [err, setErr] = useState(''), [kItem, setKItem] = useState(0), [largo, setLargo] = useState('300'), [dist, setDist] = useState(String(Math.round(long / 2))), [e1, setE1] = useState(''), [fin, setFin] = useState(true);
-  const coin = useMemo(() => { if (!q.trim()) return null; return new Set<string>(buscarSecciones(q).map(x => x.sub as string)); }, [q]);
+  const [err, setErr] = useState(''), [kItem, setKItem] = useState(0), [largo, setLargo] = useState('300'), [dist, setDist] = useState(String(Math.round(long))), [pos, setPos] = useState({ x: 0, y: 0 }), arr = useRef<{ x: number; y: number } | null>(null), [e1, setE1] = useState(''), [fin, setFin] = useState(true);
+  const coin = useMemo(() => { const t = q.trim(); if (!t) return null; const c = new Set<string>(buscarSecciones(t).map(x => x.sub as string));
+    // también por número tal como se ve en el menú (7.14.3) y por prefijo (7.14 → todo el apartado)
+    if (/^\d+(\.\d+)*\.?$/.test(t)) { const n = t.replace(/\.$/, ''); for (const x of plano) { const v = numVista(x.num); if (v === n || v.startsWith(n + '.')) c.add(x.sub); } }
+    return c; }, [q, plano]);
   const items = sel?.col?.t === 'linea' ? itemsDeFicha(sel.col, cat) : [], item = items[Math.min(kItem, items.length - 1)] ?? null;
   const fila = (n: NodoFicha, nivel: number) => { const e = estadoFicha(n, tipo, dn, cat), on = selSub === n.sub, img = miniatura(n.sub, n.hijos);
     return <div key={n.sub} data-testid={`ficha-${n.sub}`} data-off={n.col && !e.ok ? '1' : undefined} title={e.motivo ?? ''} onClick={() => { if (n.hijos.length) setAbiertos(a => { const x = new Set(a); if (x.has(n.sub)) x.delete(n.sub); else x.add(n.sub); return x; }); else { setSelSub(n.sub); setErr(''); setKItem(0); } }}
@@ -46,9 +51,13 @@ export function FichasDialog({ r, tipo, dn, cat, long, esRaiz, tipoNombre, iniTo
   };
   const inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 };
   const accNombre: Record<AccionNodo, string> = { cont: 'Continuación recta', codo: 'Codo…', d45: 'Derivación a 45°…', d90: 'Derivación a 90°…', dcono: 'Derivación cónica…', trans: 'Transición…' };
-  return <div data-testid="dlg-comp3d" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.3)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
-    <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '12px 14px', width: 820, maxWidth: '96vw', boxShadow: '0 8px 30px rgba(0,0,0,.4)' }}>
-      <div style={{ fontWeight: 700 }}>Componentes · final del tramo {r.codigo}</div>
+  // ventana flotante: no bloquea el área gráfica (zoom, giro y desplazamiento siguen activos) y se mueve arrastrando el título
+  return <div data-testid="dlg-comp3d" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div style={{ pointerEvents: 'auto', transform: `translate(${pos.x}px, ${pos.y}px)`, background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '12px 14px', width: 820, maxWidth: '96vw', boxShadow: '0 8px 30px rgba(0,0,0,.4)', border: '1px solid #888' }}>
+      <div data-testid="comp-titulo" title="Arrastra para mover la ventana" style={{ fontWeight: 700, cursor: 'move', userSelect: 'none', touchAction: 'none' }}
+        onPointerDown={e => { arr.current = { x: e.clientX - pos.x, y: e.clientY - pos.y }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}
+        onPointerMove={e => { if (arr.current) setPos({ x: e.clientX - arr.current.x, y: e.clientY - arr.current.y }); }}
+        onPointerUp={e => { arr.current = null; (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); }}>Componentes · final del tramo {r.codigo}</div>
       <div style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>{tipoNombre}{dn ? ` · Ø${dn}` : ''} · lo que no existe para este tramo sale en gris con su motivo</div>
       <div style={{ display: 'flex', gap: 12 }}>
         <div style={{ width: 340, flexShrink: 0 }}>
@@ -68,7 +77,7 @@ export function FichasDialog({ r, tipo, dn, cat, long, esRaiz, tipoNombre, iniTo
                 {item && <div data-testid="comp-detalle" style={{ fontSize: 12, color: '#444' }}>{item.nombre} · L {Math.round(item.largo)} mm{item.dSal != null ? ` · sale a Ø${item.dSal}` : ''}{item.copic ? ` · COPIC ${item.copic}` : ''}{item.masa != null ? ` · ${item.masa} kg` : ''}{item.avisos.map(a => <div key={a} style={{ color: '#b45309' }}>⚠ {a}</div>)}</div>}</>}
               {est?.ok && sel.col?.t === 'generica' && <label>Longitud: <input data-testid="comp-largo" style={inp} value={largo} onChange={e => setLargo(e.target.value)} onFocus={e => e.currentTarget.select()} /> mm <span style={{ color: '#b45309', fontSize: 12 }}>orientativa: la ficha no da longitud en línea; se puede editar después</span></label>}
               {est?.ok && sel.col?.t === 'brida' && <div style={{ display: 'flex', gap: 14 }}><label><input type="radio" data-testid="comp-brida-fin" checked={fin} onChange={() => setFin(true)} /> En el final del tramo</label><label style={{ opacity: esRaiz ? 1 : 0.45 }} title={esRaiz ? '' : 'Solo una línea principal tiene brida en el inicio'}><input type="radio" data-testid="comp-brida-ini" disabled={!esRaiz} checked={!fin} onChange={() => setFin(false)} /> En el inicio</label></div>}
-              {est?.ok && sel.col?.t === 'punto' && <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><label>Distancia al inicio: <input data-testid="comp-dist" style={inp} value={dist} onChange={e => setDist(e.target.value)} onFocus={e => e.currentTarget.select()} /> mm (tramo de {Math.round(long)})</label>{sel.col.cat === 'pen' && <label>Espesor de la estructura e1: <input data-testid="comp-e1" style={{ ...inp, width: 60 }} value={e1} onChange={e => setE1(e.target.value)} placeholder="—" /> mm</label>}</div>}
+              {est?.ok && sel.col?.t === 'punto' && <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><label>Distancia al inicio: <input data-testid="comp-dist" style={inp} value={dist} onChange={e => setDist(e.target.value)} onFocus={e => e.currentTarget.select()} /> mm (tramo de {Math.round(long)})</label>{sel.col.cat === 'pen' && <label>Espesor de la estructura e1: <select data-testid="comp-e1" style={{ ...inp, width: 70 }} value={e1} onChange={e => setE1(e.target.value)}><option value="">—</option>{E1.map(v => <option key={v} value={v}>{v}</option>)}</select> mm</label>}</div>}
               {est?.ok && sel.col?.t === 'accion' && <div style={{ fontSize: 12, color: '#444' }}>Abre «{accNombre[sel.col.id]}» con las orientaciones que valen desde este tramo{sel.col.ang ? ` (ángulo ${sel.col.ang}° ya elegido)` : ''}.</div>}
             </div>
             {err && <div data-testid="comp-err" style={{ color: '#c62828', fontSize: 12 }}>{err}</div>}
