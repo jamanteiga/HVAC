@@ -620,6 +620,8 @@ export function Editor3d() {
     if (col.t === 'brida') return null;
     const base = im.modo === 'ini' && row.continuaDe ? D.find(x => x.uid === row.continuaDe) ?? row : row;
     let largo = 0;
+    if (col.t === 'accion' || col.t === 'generica') { const e = estadoFicha(n, tipoBaseDeFila(base), diamDeFila(base), catalogoComp(base)); if (!e.ok) return e.motivo ?? 'No existe para este tramo'; }
+    if (col.t === 'accion' && col.id === 'trans') { const rc = base.forma === 'Rectangular' || base.forma === 'Oval'; if (n.sub === 'transRect' && !rc) return 'La transición rectangular es para un tramo rectangular; este tramo es circular (usa «circular-rectangular»)'; if (n.sub === 'transCirc' && rc) return 'La transición circular es para un tramo circular; este tramo es rectangular (usa «circular-rectangular»)'; }
     if (col.t === 'linea' || col.t === 'generica') {
       const it = col.t === 'generica' ? itemDe(n, col.largo) : itemsDeFicha(col, catalogoComp(base))[0];
       if (!it) return estadoFicha(n, tipoBaseDeFila(base), diamDeFila(base), catalogoComp(base)).motivo ?? 'No existe para este tramo';
@@ -1433,14 +1435,12 @@ function TransDialog({ codigo, deCirc, sub, base, onOk, onClose }: { codigo: str
   const f0 = (v?: number) => (v != null && v > 0 ? String(Math.round(v * 10) / 10) : '');
   // La ficha decide la sección de salida: «circular» y «rectangular» mantienen la forma del tramo (cambio de sección); «circular-rectangular» la cambia.
   const salida0: 'circ' | 'rect' = sub === 'transCirc' ? 'circ' : sub === 'transRect' ? 'rect' : deCirc ? 'rect' : 'circ';
-  const [sal, setSal] = useState<'circ' | 'rect'>(salida0), [lg, setLg] = useState('200'), [d, setD] = useState(f0(base.d) || '200'), [a, setA] = useState(f0(base.a) || '400'), [h, setH] = useState(f0(base.h) || '300');
+  const sal = salida0, [lg, setLg] = useState('200'), [d, setD] = useState(f0(base.d) || '200'), [a, setA] = useState(f0(base.a) || '400'), [h, setH] = useState(f0(base.h) || '300');
   const ok = sal === 'rect' ? Number(a) > 0 && Number(h) > 0 : Number(d) > 0, inp: React.CSSProperties = { width: 90, padding: '3px 6px', fontSize: 13 }, de = deCirc ? 'circular' : 'rectangular', mismo = (sal === 'circ') === deCirc;
   const acepta = () => { if (ok) onOk(sal === 'rect' ? { a: Number(a), h: Number(h), l: Number(lg) } : { d: Number(d), l: Number(lg) }); };
-  const sel = (z: 'circ' | 'rect', t: string) => <label style={{ marginRight: 12 }}><input type="radio" name="trs" data-testid={`trans-sal-${z}`} checked={sal === z} onChange={() => setSal(z)} /> {t}</label>;
   return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-trans3d" onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') acepta(); e.stopPropagation(); }}>
     <div style={{ background: 'Canvas', color: 'CanvasText', borderRadius: 6, padding: '14px 16px', width: 400, boxShadow: '0 8px 30px rgba(0,0,0,.4)', pointerEvents: 'auto' }}>
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Transición {de} → {sal === 'rect' ? 'rectangular' : 'circular'}{mismo ? ' (cambio de sección)' : ''} · tramo {codigo}</div>
-      <div style={{ fontSize: 13, marginBottom: 8 }}>Salida: {sel('circ', 'Circular')}{sel('rect', 'Rectangular')}</div>
       <div style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>Sección de salida:{sal === 'rect' ? <><input inputMode="decimal" data-testid="trans-a" autoFocus style={inp} value={a} onChange={e => setA(e.target.value)} onFocus={e => e.currentTarget.select()} />×<input inputMode="decimal" data-testid="trans-h" style={inp} value={h} onChange={e => setH(e.target.value)} onFocus={e => e.currentTarget.select()} />mm (ancho × alto)</> : <>Ø<input inputMode="decimal" data-testid="trans-d" autoFocus style={inp} value={d} onChange={e => setD(e.target.value)} onFocus={e => e.currentTarget.select()} />mm</>}</div>
       <div style={{ fontSize: 13, marginBottom: 12 }}>Longitud: <input inputMode="decimal" data-testid="trans-l" style={inp} value={lg} onChange={e => setLg(e.target.value)} /> mm (por defecto 200)</div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}><Button data-testid="trans-ok" appearance="primary" disabled={!ok} onClick={acepta}>Insertar</Button><Button onClick={onClose}>Cancelar</Button></div>
