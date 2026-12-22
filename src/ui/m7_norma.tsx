@@ -406,7 +406,7 @@ export function NormaRefuerzos() {
         pens={P.map(q => ({ tipo: q.tipo, A: nz(q.circ ? q.D[0] : q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
         {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
-            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>{q.circ ? `Ø = ${f(h)}` : `Ancho = ${f(a)} · Alto = ${f(h)}`}</div></div>; })}
+            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>{q.circ ? `Ø = ${f(h)}` : `Ancho = ${f(a)} · Alto = ${f(h)}`}</div><div style={{ fontSize: 10, color: '#5d4037' }}>medidas exteriores, con espesor incluido</div></div>; })}
         </div>; })()}
         </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
@@ -442,9 +442,9 @@ export function NormaRefuerzos() {
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
       <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
       {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
-        {q.circ ? <Row label={`Contraconducto ${q.i + 1} · Ø exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row> : <>
-        <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
-        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></>}</React.Fragment>; })}
+        {q.circ ? <Row label={`Contraconducto ${q.i + 1} · Ø exterior (con el espesor del material incluido) = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row> : <>
+        <Row label={`Contraconducto ${q.i + 1} · ancho exterior (con el espesor del material incluido) = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
+        <Row label={`Contraconducto ${q.i + 1} · alto exterior (con el espesor del material incluido) = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></>}</React.Fragment>; })}
       <ConjuntoEstanco pens={P.map(q => ({ A: q.Av, h: q.Dn, X: q.x ?? null, zona: q.zona, r: q.rEf ?? null }))} t={tN} ed={eN} L={L} H={Hn} />
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
       {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
