@@ -154,7 +154,10 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
         {zonas.map((z, i) => <g key={i}><rect x={x0 + z.x0 * kk} y={yE} width={(z.x1 - z.x0) * kk} height={36} fill={COL[z.zona as N.Zona]} stroke="#000" strokeWidth={0.8} /><text x={x0 + (z.x0 + z.x1) / 2 * kk} y={yE + 22} textAnchor="middle" fontSize={11}>{z.zona}</text></g>)}
         {Array.from({ length: 11 }, (_, i) => <g key={i}><line x1={x0 + i * Ln / 10 * kk} x2={x0 + i * Ln / 10 * kk} y1={yE - 4} y2={yE + 40} stroke="#000" strokeWidth={0.5} /><text x={x0 + i * Ln / 10 * kk} y={yE + 54} textAnchor="middle" fontSize={9}>{fz(i * Ln / 10)}</text></g>)}
         {pens.map((q, i) => { const xv = num(q.X ?? ''), Av = num(q.A ?? ''); if (xv == null || !Av) return null; const w = Av * kk, xl = x0 + (xv - Av / 2) * kk, g = Math.max(3, tn * kk);
-          return <g key={i}><rect x={xl} y={yE + 6} width={w} height={24} rx={8} fill="#fff" stroke="#000" strokeWidth={2} /><rect x={xl + g} y={yE + 9} width={Math.max(1, w - 2 * g)} height={18} rx={5} fill="#fff" stroke="#000" strokeWidth={1} /><text x={x0 + xv * kk} y={yE + 70} textAnchor="middle" fontSize={11} fontWeight={700}>{`${i + 1} · A${i + 1} = ${Av}`}</text></g>; })}
+          const tp = q.tipo ?? 'R', Dv = num(q.D ?? '') ?? 0, hh = tp === 'C' ? Math.min(30, Math.max(6, w)) : Math.min(30, Math.max(12, Dv * kk)), yc = yE + 18, gi = Math.min(g, w / 4, hh / 4);
+          const anillo = tp === 'C' ? <><circle cx={xl + w / 2} cy={yc} r={hh / 2} fill="#fff" stroke="#000" strokeWidth={2} /><circle cx={xl + w / 2} cy={yc} r={Math.max(0.5, hh / 2 - gi)} fill="#fff" stroke="#000" strokeWidth={1} /></>
+            : <><rect x={xl} y={yc - hh / 2} width={w} height={hh} rx={tp === 'O' ? Math.min(w, hh) / 2 : Math.min(8, w / 4, hh / 4)} fill="#fff" stroke="#000" strokeWidth={2} /><rect x={xl + gi} y={yc - hh / 2 + gi} width={Math.max(1, w - 2 * gi)} height={Math.max(1, hh - 2 * gi)} rx={tp === 'O' ? Math.max(0.5, Math.min(w, hh) / 2 - gi) : Math.min(5, w / 4, hh / 4)} fill="#fff" stroke="#000" strokeWidth={1} /></>;
+          return <g key={i}>{anillo}<text x={x0 + xv * kk} y={yE + 70} textAnchor="middle" fontSize={11} fontWeight={700}>{`${i + 1} · A${i + 1} = ${Av}`}</text></g>; })}
       </g>; })()}
     {T}
   </svg>;
