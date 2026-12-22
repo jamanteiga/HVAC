@@ -292,6 +292,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Quita las bridas del spooleado automático de la línea (árbol) del tramo y devuelve cuántas se quitaron. */
   const quitaSpoolLinea = (uid: string): number => { const raiz = raizDe(filas(), uid); if (!raiz) return 0; const antes = filas().length; quitaSpoolAuto(() => new Set([raiz.uid, ...descendientes(filas(), raiz.uid)])); return antes - filas().length; };
+  /** Quita las bridas de spooleado automático que rodean a un tramo (la de su inicio y la de su final); devuelve cuántas filas se han unido. */
+  const quitaSpoolTramo = (uid: string): number => { const r = filas().find(x => x.uid === uid); if (!r) return 0; const antes = filas().length; quitaSpoolAuto(() => new Set([uid, ...(r.continuaDe ? [r.continuaDe] : [])])); return antes - filas().length; };
+  /** Quita todo el spooleado automático del modelo. */
+  const quitaSpoolTodo = (): number => { const antes = filas().length; quitaSpoolAuto(); return antes - filas().length; };
   /** Derivación en mitad de un tubo: parte el tramo a d mm del inicio y sale una derivación (45°, 90° o cónica) en el punto de corte. */
   const derivarEn = (uid: string, d: number, tipo: '45' | '90' | 'cono', hacia: Dir3, pieza?: DuctRow['derivTipo']): string | null => {
     const antes = filas().find(x => x.uid === uid); if (!antes) return 'No existe el tramo';
@@ -371,5 +375,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { insertarPen, migraPenetraciones, quitaSpoolLinea, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { insertarPen, migraPenetraciones, quitaSpoolLinea, quitaSpoolTramo, quitaSpoolTodo, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }

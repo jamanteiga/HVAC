@@ -26,10 +26,11 @@ function Campos({ v, long, tm, longR, onTm, onLong }: { v: readonly number[]; lo
 }
 
 /** Toma lateral: ramal que sale del punto medio de una cara de un tramo a 30/45/60/90°. Con un ramal de toma seleccionado se edita; con otro tramo seleccionado se crea uno nuevo en él. */
-export function VentanaToma({ D, lay, selUid, onSel }: { D: DuctRow[]; lay: Map<string, Tramo3d>; selUid: string | null | undefined; onSel: (u: string) => void }) {
+export function VentanaToma({ D, lay, selUid, onSel, pick }: { D: DuctRow[]; lay: Map<string, Tramo3d>; selUid: string | null | undefined; onSel: (u: string) => void; /** último clic en una cara del tramo (en el 3D) */ pick?: { uid: string; cara: Toma['cara']; d: number; n: number } | null }) {
   const update = useStore(s => s.update), C = 'ducts3d' as const;
   const sel = D.find(r => r.uid === selUid), tSel = sel ? lay.get(sel.uid) : undefined;
-  const [nuevo, setNuevo] = useState<Toma | null>(null), [longN, setLongN] = useState(500), [msg, setMsg] = useState('');
+  const [nuevo, setNuevo] = useState<Toma | null>(null), [longN, setLongN] = useState(500), [msg, setMsg] = useState(''), [pickVisto, setPickVisto] = useState(0);
+  if (pick && pick.n !== pickVisto && pick.uid === selUid) { setPickVisto(pick.n); setNuevo(o => ({ d: pick.d, cara: pick.cara, ang: o?.ang ?? 90, hacia: o?.hacia ?? 1 })); }
   if (!sel || !tSel) return <div style={{ fontSize: 12.5 }}>{t('Selecciona un tramo (en el árbol o en el 3D) para sacarle una toma lateral, o un ramal de toma para editarlo.')}</div>;
   if (sel.toma && sel.padre) {
     const padre = lay.get(sel.padre); if (!padre) return <div>{t('No existe el tramo padre')}</div>;
@@ -47,8 +48,8 @@ export function VentanaToma({ D, lay, selUid, onSel }: { D: DuctRow[]; lay: Map<
   };
   return <div data-testid="tm-nueva">
     <div style={{ fontWeight: 700, fontSize: 13 }}>{t('Nueva toma en')} {sel.codigo} {sel.linea}</div>
-    <div style={{ fontSize: 12, color: '#555' }}>{t('El ramal arranca en el punto medio de la cara elegida. Después se puede cambiar la posición, el ángulo y la longitud seleccionándolo.')}</div>
-    <Campos key={sel.uid} v={tSel.v} long={tSel.long} tm={tm} longR={longN} onTm={p => setNuevo({ ...tm, ...p })} onLong={setLongN} />
+    <div style={{ fontSize: 12, color: '#555' }}>{t('El ramal arranca en la cara elegida (se imanta al punto medio). Puedes hacer clic en una cara del tramo en el 3D para fijar la cara y la posición; después se puede cambiar el ángulo y la longitud seleccionándolo.')}</div>
+    <Campos key={`${sel.uid}|${pick?.n ?? 0}`} v={tSel.v} long={tSel.long} tm={tm} longR={longN} onTm={p => setNuevo({ ...tm, ...p })} onLong={setLongN} />
     <div style={fila}><Button size="small" appearance="primary" data-testid="tm-crear" onClick={crea}>{t('Insertar toma')}</Button>{msg && <span style={{ color: '#b91c1c' }}>{msg}</span>}</div>
   </div>;
 }
