@@ -1,5 +1,6 @@
 import type { DuctRow } from '../engine/types';
 import type { Tramo3d } from '../engine/ductos3d';
+import { esSoloCodo } from '../engine/ductos3d';
 import type { ResultadoLim } from '../engine/spools3d';
 import { JUNTA_MM } from '../engine/spools3d';
 import { distSeg } from '../engine/ruta3d';
@@ -31,7 +32,8 @@ export function bomSpools(D: DuctRow[], lay: Map<string, Tramo3d>, res: Resultad
     b.juntas = Math.round(Object.values(b.bridas).reduce((a, x) => a + x, 0)) / 2; b.aislM2 = Math.round(b.aislM2 * 100) / 100; return b;
   });
   const tubo = new Map<string, { metros: number; kg: number }>();
-  for (const t of lay.values()) { if (t.comp) continue; const k = medidasDe(t), a = tubo.get(k) ?? { metros: 0, kg: 0 }; a.metros += t.long / 1000; const per = t.forma === 'circ' ? Math.PI * t.d : 2 * (t.a + t.h); a.kg += per * t.pared * t.long * 7850 * 1e-9; tubo.set(k, a); }
+  const soloCodo = new Set(D.filter(esSoloCodo).map(r => r.uid));
+  for (const t of lay.values()) { if (t.comp || soloCodo.has(t.uid)) continue; const k = medidasDe(t), a = tubo.get(k) ?? { metros: 0, kg: 0 }; a.metros += t.long / 1000; const per = t.forma === 'circ' ? Math.PI * t.d : 2 * (t.a + t.h); a.kg += per * t.pared * t.long * 7850 * 1e-9; tubo.set(k, a); }
   const suma = (f: (s: BomSpool) => Record<string, number>) => { const o: Record<string, number> = {}; for (const s of spools) for (const [k, v] of Object.entries(f(s))) o[k] = (o[k] ?? 0) + v; return o; };
   const tor: Record<string, number> = {}; for (const u of unionesBridadas(D, lay)) { const q = tornilleriaDe(u.caraA, JUNTA_MM), k = `${q.m}×${q.largo}`; tor[`Tornillo ${k} DIN 933`] = (tor[`Tornillo ${k} DIN 933`] ?? 0) + q.n; tor[`Tuerca ${q.m} DIN 934`] = (tor[`Tuerca ${q.m} DIN 934`] ?? 0) + q.n; tor[`Arandela ${q.m} DIN 125`] = (tor[`Arandela ${q.m} DIN 125`] ?? 0) + 2 * q.n; for (const m of materialUnion(u.caraA)) tor[m.nombre] = (tor[m.nombre] ?? 0) + 1; }
   return { tornilleria: tor, spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: suma(s => s.componentes), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };

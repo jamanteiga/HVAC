@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
-import { riteMin, AJUSTES3D } from '../engine/ductos3d';
+import { riteMin, AJUSTES3D, esSoloCodo } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
 import { sigueAncla } from '../engine/dibujoObst3d';
@@ -576,7 +576,7 @@ export function Editor3d() {
     for (const q of pzA.reductores) if (q.uid === r.uid) L.push(`Reducción ${dm(q.A)} → ${dm(q.B)}`);
     for (const q of pzA.derivs) if (q.uid === r.uid) L.push(`Derivación ${q.tipo === 'zapato' ? 'zapato' : 'en T con radio'}`);
     for (const q of pzA.pantalones) if (q.uid === r.uid) L.push('Pantalón');
-    L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
+    if (r.comp || !esSoloCodo(r)) L.push(r.comp ? `Componente: ${r.comp.nombre}` : `Tubo ${t ? dm(t) : ''}${t ? ` · ${Math.round(t.long)} mm` : ''}`);
     for (const q of [...(r.puntos ?? [])].sort((x, y) => x.d - y.d)) L.push(`${q.nombre} (a ${Math.round(q.d)} mm)`);
     // unión circular sin brida con su continuación: remaches de Ø4 cada ~150 mm de perímetro (solo se cuentan, no se dibujan)
     if (!r.bridaFin && t?.forma === 'circ' && D.some(x => x.continuaDe === r.uid)) L.push(`Remaches Ø4 (${Math.max(4, Math.ceil(Math.PI * t.d / 150))} ud)`);

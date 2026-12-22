@@ -152,6 +152,8 @@ export function distSegmentos(p1: V3, q1: V3, p2: V3, q2: V3): number {
 }
 const radio = (t: Tramo3d) => Math.max(t.forma === 'circ' ? t.d : t.a, t.forma === 'circ' ? t.d : t.h) / 2;
 const areaT = (t: Tramo3d) => (t.forma === 'circ' ? Math.PI * t.d * t.d / 4 : t.a * t.h);
+/** Tramo creado solo para alojar un codo y no alargado después: no es tubo recto (ni en el árbol ni en materiales). */
+export const esSoloCodo = (r: { soloCodoL?: number; longitud?: number | null }) => !!r.soloCodoL && (r.longitud ?? 0) <= r.soloCodoL + 1;
 /** Avisos de la red: cruces entre conductos, cambios de sección sin transición, medidas por defecto y longitudes dudosas. */
 export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
   const out: Aviso3d[] = [], T = D.map(r => lay.get(r.uid)).filter((t): t is Tramo3d => !!t), cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';

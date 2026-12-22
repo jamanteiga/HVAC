@@ -206,7 +206,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const nv = giraHacia(t.v, ang, hacia); if (!nv) return 'Ese sentido va en la misma línea del tramo';
     const antes = new Set(D.map(x => x.uid)); continuacion(r); const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear el codo';
     const st = useStore.getState(), Rk = Math.max(100, (t.forma === 'circ' ? t.d : t.a) * (AJUSTES3D.radioK || 1)), Tg = Rk * Math.tan((ang * Math.PI / 180) / 2); // solo el codo: el nuevo tramo mide lo justo para alojarlo (tangente + 1 mm), sin ducto añadido
-    st.update(C, n.uid, { longitud: Math.ceil(Tg) + 1 }); st.update(C, n.uid, { ...parcheSentido(nv), elemento: `Codo ${ang}°`, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
+    st.update(C, n.uid, { longitud: Math.ceil(Tg) + 1, soloCodoL: Math.ceil(Tg) + 1 }); st.update(C, n.uid, { ...parcheSentido(nv), elemento: `Codo ${ang}°`, fDiam: r.fDiam, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv });
     if (r.terminal || r.termCuello) { st.update(C, n.uid, { terminal: r.terminal, termCuello: r.termCuello }); st.update(C, uid, { terminal: undefined, termCuello: undefined }); }
     st.setSelected(C, n.uid); return null;
   };
