@@ -249,7 +249,7 @@ export function Editor3d() {
     }, 700);
   }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Spoolear mostrando una ventana con la barra de avance (cada brida cede el control al navegador para repintar). */
-  const [cede, setCede] = useState<{ uid: string; mm: number } | null>(null);
+  const [cede, setCede] = useState<{ uid: string; mm: number; it?: CompItem } | null>(null);
   const [confSp, setConfSp] = useState(false), [manual, setManual] = useState(false), [expSp, setExpSp] = useState(false), [montAb, setMontAb] = useState(false), [accAb, setAccAb] = useState(false), [resSp, setResSp0] = useState<{ ok: boolean; txt: string } | null>(null), [popSp, setPopSp] = useState<{ ok: boolean; txt: string } | null>(null);
   /** Resultado del spooleado: queda en la ventana Spools y además sale en una ventana emergente (éxito o fallo). */
   const setResSp = (v: { ok: boolean; txt: string } | null) => { setResSp0(v); if (v) setPopSp(v); };
@@ -550,8 +550,8 @@ export function Editor3d() {
   const pzA = piezas3d([...lay.values()]);
   /** Cota editada: no se admite una longitud con la que un codo ya no cabe (sin codo el ducto queda abierto y descolocado) */
   /** Cambia la longitud de un componente (damper, junta, reducción…) y readapta el resto del ducto: los tramos rectos contiguos (anterior y siguiente) ceden o recuperan esa longitud a partes iguales para que la línea no se alargue ni se acorte. Devuelve true si lo ha resuelto (aplicado o rechazado). */
-  const longComp = (r: DuctRow, mm: number, modo?: string): boolean => {
-    const pl = planLongComp(D, r.uid, mm, modo);
+  const longComp = (r: DuctRow, mm: number, modo?: string, forzar = false): boolean => {
+    const pl = planLongComp(D, r.uid, mm, modo, forzar);
     if (pl.elegir) { setCede({ uid: r.uid, mm }); return true; } // dos vecinos: se pregunta cuál cede
     if (pl.error) { avisar(pl.error); setCotaV(v => v + 1); return true; }
     for (const [u, l] of Object.entries(pl.nuevo)) update(C, u, { longitud: l });
@@ -704,9 +704,11 @@ export function Editor3d() {
   /** Candidatos para cambiar un componente: los del catálogo de su línea con la misma sección (sin reducciones, transiciones ni penetraciones). */
   const candidatosCambio = (c: DuctRow): CompItem[] => { const lv = vecinosLongComp(D, c.uid, lay), base = lv.ant ?? lv.sig ?? c, d = diamDeFila(c); return catalogoComp(base).filter(i => i.kind !== 'reduccion' && i.kind !== 'transicion' && (i.dSal == null || i.dSal === d) && i.clave !== (c.comp?.sub ? 'gen:' + c.comp.sub : '')); };
   const cambiaPor = (c: DuctRow, it: CompItem) => {
-    const pl = planLongComp(D, c.uid, it.largo); if (pl.error) { avisar(pl.error); return; }
+    const pl = planLongComp(D, c.uid, it.largo, undefined, true); if (pl.error) { avisar(pl.error); return; }
+    const m0 = opsSil.cambiarComp(c.uid, it, true); if (m0) { avisar(m0); return; } // solo valida
+    if (pl.elegir) { setCambiaC(null); setCede({ uid: c.uid, mm: it.largo, it }); return; }
     const m = opsSil.cambiarComp(c.uid, it); if (m) { avisar(m); return; }
-    if (pl.elegir) setCede({ uid: c.uid, mm: it.largo }); else for (const [u, l] of Object.entries(pl.nuevo)) update(C, u, { longitud: l });
+    for (const [u, l] of Object.entries(pl.nuevo)) update(C, u, { longitud: l });
     setCambiaC(null); setSelected(C, c.uid); avisar(`${c.comp?.nombre} cambiado por ${it.nombre}${pl.aviso ? ` · ${pl.aviso}` : ''}`);
   };
   const [libre, setLibre] = useState<{ on: boolean; z: string; paso: string; dir: Dir3; x: string; y: string }>({ on: false, z: '0', paso: '10', dir: '+X', x: '', y: '' });
@@ -1299,7 +1301,8 @@ export function Editor3d() {
         <div style={{ background: '#fff', borderRadius: 8, padding: 16, width: 460, boxShadow: '0 8px 30px rgba(0,0,0,.3)' }}>
           <div style={{ fontWeight: 700, marginBottom: 6 }}>¿Qué tramo cede? Componente {old} → {Math.round(cede.mm)} mm</div>
           <div style={{ fontSize: 12.5, color: '#555', marginBottom: 8 }}>{dl > 0 ? 'El componente se alarga: el tramo elegido se acorta' : 'El componente se acorta: el tramo elegido se alarga'} para que la línea mantenga su longitud.</div>
-          {ops.map(o => <div key={o.id} style={{ marginTop: 6 }}><Button size="small" data-testid={`cede-${o.id === 'mitad' ? 'mitad' : o.id === ant.uid ? 'ant' : 'sig'}`} disabled={!o.ok} style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { const m = cede; setCede(null); longComp(r, m.mm, o.id); }}>{o.txt}{o.ok ? '' : ' (no cabe)'}</Button></div>)}
+          {ops.map(o => <div key={o.id} style={{ marginTop: 6 }}><Button size="small" data-testid={`cede-${o.id === 'mitad' ? 'mitad' : o.id === ant.uid ? 'ant' : 'sig'}`} disabled={!o.ok} style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { const m = cede; setCede(null); if (m.it && opsSil.cambiarComp(r.uid, m.it)) return; longComp(r, m.mm, o.id, !!m.it); if (m.it) { setCambiaC(null); setSelected(C, r.uid); } }}>{o.txt}{o.ok ? '' : ' (no cabe)'}</Button></div>)}
+          {cede.it && <div style={{ marginTop: 6 }}><Button size="small" data-testid="cede-forzar" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { const m = cede; setCede(null); if (m.it && opsSil.cambiarComp(r.uid, m.it)) return; longComp(r, m.mm, 'mitad', true); setCambiaC(null); setSelected(C, r.uid); }}>Que cedan lo posible (hasta su mínimo) y la línea se alargue el resto</Button></div>}
           <div style={{ marginTop: 10, textAlign: 'right' }}><Button size="small" data-testid="cede-cancel" onClick={cierra}>Cancelar</Button></div>
         </div></div>;
     })()}

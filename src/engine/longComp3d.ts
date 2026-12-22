@@ -25,7 +25,7 @@ export function vecinosLongComp(D: DuctRow[], uid: string, lay = layout3d(D)): {
 }
 /** Cambia la longitud de un componente y readapta los tramos rectos contiguos (anterior/siguiente) para que la línea mantenga su longitud.
  *  modo: uid del vecino que cede, 'mitad' (ambos a partes iguales) o undefined (si hay dos vecinos devuelve `elegir`). Pura: no toca el almacén. */
-export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: string): PlanLongComp {
+export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: string, forzar = false): PlanLongComp {
   const lay = layout3d(D), r = D.find(x => x.uid === uid), t = r && lay.get(uid);
   if (!r || !t || !Number.isFinite(mm)) return { nuevo: {}, error: 'Valor no válido' };
   const old = r.longitud ?? t.long, dl = Math.round(mm - old); if (!dl) return { nuevo: {} };
@@ -37,13 +37,17 @@ export function planLongComp(D: DuctRow[], uid: string, mm: number, modo?: strin
   const nuevo: Record<string, number> = { [uid]: mm };
   if (dl > 0) {
     const disp = vec.reduce((a, x) => a + cap(x), 0);
+    if (disp < dl && forzar) { // el cambio de componente no se rechaza: los vecinos ceden todo lo que pueden (hasta su longitud mínima) y el resto alarga la línea
+      const nuevoF: Record<string, number> = { [uid]: mm }; for (const x of vec) nuevoF[x.uid] = len(x) - cap(x);
+      return { nuevo: nuevoF, aviso: `Componente +${dl} mm · los tramos contiguos ceden ${disp} mm (quedan en su longitud mínima) y la línea se alarga ${dl - disp} mm` };
+    }
     if (disp < dl) return { nuevo: {}, error: `No hay longitud suficiente en los tramos contiguos para alargar el componente ${dl} mm (disponible ${disp} mm)` };
     let resto = dl; const orden = [...vec].sort((x, y) => cap(y) - cap(x));
     orden.forEach((x, i) => { const parte = Math.min(cap(x), i === orden.length - 1 ? resto : Math.ceil(resto / (orden.length - i))); nuevo[x.uid] = len(x) - parte; resto -= parte; });
     if (resto > 0) for (const x of orden) { const m = Math.min(cap(x) - (len(x) - nuevo[x.uid]), resto); nuevo[x.uid] -= m; resto -= m; }
   } else { const dev = -dl; vec.forEach((x, i) => { nuevo[x.uid] = len(x) + (i === vec.length - 1 ? dev - Math.floor(dev / vec.length) * i : Math.floor(dev / vec.length)); }); }
   const nCodos = (rows: DuctRow[]) => piezas3d(Array.from(layout3d(rows).values())).codos.length;
-  if (nCodos(D.map(x => (nuevo[x.uid] != null ? { ...x, longitud: nuevo[x.uid] } : x))) < nCodos(D)) return { nuevo: {}, error: 'No se realiza: algún codo dejaría de caber en el tramo contiguo al readaptarlo' };
+  if (nCodos(D.map(x => (nuevo[x.uid] != null ? { ...x, longitud: nuevo[x.uid] } : x))) < nCodos(D)) return forzar ? { nuevo: { [uid]: mm }, aviso: `Componente ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · los tramos contiguos no pueden readaptarse sin que un codo deje de caber: la línea se ${dl > 0 ? 'alarga' : 'acorta'} ${Math.abs(dl)} mm` } : { nuevo: {}, error: 'No se realiza: algún codo dejaría de caber en el tramo contiguo al readaptarlo' };
   return { nuevo, aviso: `Componente ${dl > 0 ? '+' : '−'}${Math.abs(dl)} mm · ${vec.map(x => `${x.codigo ?? ''} ${nuevo[x.uid] > len(x) ? '+' : '−'}${Math.abs(nuevo[x.uid] - len(x))}`).join(', ')} mm (la línea mantiene su longitud)` };
 }
 

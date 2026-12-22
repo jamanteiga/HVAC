@@ -136,11 +136,12 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     st.setSelected(C, n.uid); return null;
   };
   /** Cambia un componente por otro compatible conservando su posición, su línea y lo que cuelga de él (la longitud la readapta el editor con planLongComp). */
-  const cambiarComp = (uid: string, it: CompItem): string | null => {
+  const cambiarComp = (uid: string, it: CompItem, soloValida = false): string | null => {
     const r = filas().find(x => x.uid === uid); if (!r?.comp) return 'No es un componente';
     if (r.comp.pen) return 'Las penetraciones no se cambian por otro componente: elimínala y coloca la nueva';
     if (it.kind === 'reduccion' || it.kind === 'transicion' || r.comp.kind === 'reduccion' || r.comp.kind === 'transicion') return 'Las reducciones y transiciones cambian la sección: no se pueden intercambiar por otro componente';
     if (it.cierra && filas().some(x => x.uid !== uid && (x.padre === uid || x.continuaDe === uid))) return 'Un tapón cierra la línea: este componente tiene tramos a continuación.';
+    if (soloValida) return null;
     useStore.getState().update(C, uid, { elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa, sub: it.clave.startsWith('gen:') ? it.clave.slice(4) : undefined, orient: it.kind === 'generico' ? true : undefined } });
     return null;
   };
