@@ -96,7 +96,7 @@ export function DialogoLote({ filas, ambito, grilles, onClose, onApply }: { fila
           <div style={{ marginTop: 8 }}>
             {fila('estado', 'Estado', <select style={inp} value={v.estado} onChange={e => setV({ ...v, estado: e.target.value })}>{ESTADOS_LINEA.map(e => <option key={e[0]} value={e[0]}>{e[1]}</option>)}</select>)}
             {fila('bloque', 'Bloque', <input style={inp} value={v.bloque} onChange={e => setV({ ...v, bloque: e.target.value })} />)}
-            {fila('sistema', 'Sistema', <input style={inp} type="number" value={v.sistema} onChange={e => setV({ ...v, sistema: e.target.value })} />)}
+            {fila('sistema', 'Sistema', <input style={inp} inputMode="decimal" value={v.sistema} onChange={e => setV({ ...v, sistema: e.target.value })} />)}
             {fila('forma', 'Tipo de conducto', <select style={inp} value={v.forma} onChange={e => setV({ ...v, forma: e.target.value })}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(f => <option key={f}>{f}</option>)}</select>)}
             {fila('tipo', 'Tipo (velocidad)', <select style={inp} value={v.tipo} onChange={e => setV({ ...v, tipo: e.target.value })}>{DUCT_TYPE_TABLE.map(t => <option key={t.id} value={t.id}>{t.id} · {t.label}</option>)}</select>)}
             {fila('terminal', 'Terminal', <select style={inp} value={v.terminal} onChange={e => setV({ ...v, terminal: e.target.value })}><option value="">Ninguno</option>{cat.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}</select>)}

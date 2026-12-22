@@ -20,6 +20,7 @@ import { BarraRed3d } from './BarraRed3d';
 import { crearOps } from './opsDuctos';
 import { DialogoDir3d } from './Editor3d';
 import { DuctDialog } from './DuctDialog';
+import { NumBox, NumInput } from './NumBox';
 import { CalculoFlotante, type DatosFila } from './Calculo3dPanel';
 import { abrirVisor3dPestana } from './sync3d';
 import { layout3d, type Tramo3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire, raizDe } from '../engine/ductos3d';
@@ -262,8 +263,8 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
             <b style={{ minWidth: 26 }}>{r.codigo || r.id}</b>{r.bifurca && <span title="Tramo de bifurcación: sus ramales deben sumar su caudal" style={{ color: '#0067c0' }}>⑂</span>}
             <input id={'ln-' + r.uid} placeholder="Denotación" value={r.linea ?? ''} onClick={e => e.stopPropagation()} onChange={e => { const el = e.target, pos = el.selectionStart; update(C, r.uid, { linea: el.value.toUpperCase() }); requestAnimationFrame(() => { try { el.setSelectionRange(pos, pos); } catch { /* */ } }); }}
               style={{ width: 92, fontSize: 12, padding: '1px 3px', fontWeight: on ? 600 : 400 }} />-
-            <input type="number" placeholder="m³/h" value={r.eCaudal ?? ''} disabled={conHijos.has(r.uid)} title={conHijos.has(r.uid) ? 'Suma automática del caudal de sus ramales y continuaciones' : undefined} onClick={e => e.stopPropagation()}
-              onChange={e => setCaudal(r.uid, e.target.value === '' ? null : Number(e.target.value))}
+            <NumBox placeholder="m³/h" value={r.eCaudal} disabled={conHijos.has(r.uid)} title={conHijos.has(r.uid) ? 'Suma automática del caudal de sus ramales y continuaciones' : undefined} onClick={e => e.stopPropagation()}
+              onNum={n => setCaudal(r.uid, n)}
               style={{ width: 54, fontSize: 12, padding: '1px 3px' }} />
             <span style={{ flex: 1 }} />
             <Button size="small" appearance="subtle" style={{ minWidth: 24, padding: '0 4px' }} title="Añadir ramal o continuación" onClick={e => { e.stopPropagation(); setMn({ r, x: e.clientX, y: e.clientY }); }}>+</Button>
@@ -404,7 +405,7 @@ function Sizing() {
   const rough = p.materials.find(x => x.name === mat)?.roughness ?? 0.15;
   const res = useMemo(() => sizeDuct({ method: m, shape, q, roughness: rough, tC: d.tIntVerano, pPa: d.presion, ratio: d.relacionAspecto, step: d.paso, frictionTarget: d.fricObjetivo, velTarget: d.velTipos[vt], v1: d.regainV1, regain: d.regainFactor, length: len, maxHeight: parseNum(maxH) }), [m, shape, q, rough, d, vt, len, maxH]);
   const names: Record<Method, string> = { friccion: 'Fricción igual', velocidad: 'Velocidad reducida', recuperacion: 'Recuperación estática' };
-  const num = (v: number, set: (n: number) => void) => <Input type="number" value={String(v)} onChange={(_, x) => set(parseNum(x.value) ?? 0)} />;
+  const num = (v: number, set: (n: number) => void) => <NumInput value={v} onNum={n => set(n ?? 0)} />;
   const apply = (c: 'losses' | 'ducts') => {
     const id = selected[c]; if (!id) return;
     if (c === 'losses') update('losses', id, { tipo: shape, alto: shape === 'Rectangular' ? res.alto : null, ancho: shape === 'Rectangular' ? res.ancho : null, ovAlto: shape === 'Oval' ? res.alto : null, ovAncho: shape === 'Oval' ? res.ancho : null, diam: shape === 'Circular' ? res.diam : null, caudal: q, material: mat });

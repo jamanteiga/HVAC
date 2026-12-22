@@ -3,12 +3,13 @@ import { Button, Subtitle2 } from '@fluentui/react-components';
 import { descendientes, esContenedor, dhDeLinea, esCirc } from '../engine/ducts';
 import { ESPIRO_DIAMETROS } from '../engine/components';
 import { DuctRow, ESTADOS_LINEA } from '../engine/types';
+import { NumBox } from './NumBox';
 
 /** Editar (datos y medidas de la línea) / Modificar (de qué línea sale) una línea de la tabla de ductos. */
 export function DuctDialog({ r, modo, todos, onSave, onClose, incrustado }: { r: DuctRow; modo: 'editar' | 'modificar'; todos: DuctRow[]; onSave: (p: Partial<DuctRow>) => void; onClose: () => void; /** sin fondo ni marco: se dibuja dentro de otra ventana */ incrustado?: boolean }) {
   const [v, setV] = useState<Partial<DuctRow>>({ ...r });
   const set = (k: keyof DuctRow, x: any) => setV(o => ({ ...o, [k]: x }));
-  const num = (k: keyof DuctRow) => (e: any) => set(k, e.target.value === '' ? null : Number(String(e.target.value).replace(',', '.')));
+  const num = (k: keyof DuctRow) => (n: number | null) => set(k, n);
   const prohibidos = new Set([r.uid, ...descendientes(todos, r.uid)]);
   const fila = (t: string, c: React.ReactNode) => <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}><span style={{ width: incrustado ? 120 : 170, fontSize: 13 }}>{t}</span>{c}</label>;
   const inp: React.CSSProperties = { flex: 1, padding: '3px 6px', fontSize: 13 };
@@ -22,19 +23,19 @@ export function DuctDialog({ r, modo, todos, onSave, onClose, incrustado }: { r:
         {todos.filter(x => !prohibidos.has(x.uid)).map(x => <option key={x.uid} value={x.uid}>{x.codigo} {x.linea}</option>)}</select>)}
       {modo === 'editar' && <>
         {fila('Bloque', <input style={inp} value={v.bloque ?? ''} onChange={e => set('bloque', e.target.value)} />)}
-        {fila('Sistema', <input style={inp} type="number" value={v.sistema ?? ''} onChange={num('sistema')} />)}
+        {fila('Sistema', <NumBox style={inp} value={v.sistema} onNum={num('sistema')} />)}
         {fila('Tipo conducto', <select style={inp} value={v.forma ?? 'Circular'} onChange={e => setV(o => ({ ...o, forma: e.target.value as any, ...(e.target.value.startsWith('Circular') ? { fAlto: null, fAncho: null } : { fDiam: null }) }))}>{['Circular', 'Circular-espiro', 'Rectangular', 'Oval'].map(t => <option key={t}>{t}</option>)}</select>)}
-        {fila('V teórica (m/s)', <input style={inp} type="number" step="any" value={v.velTeorica ?? ''} onChange={num('velTeorica')} />)}
-        {fila('Q diagrama (m³/h)', <input style={inp} type="number" step="any" value={v.eCaudal ?? ''} onChange={num('eCaudal')} disabled={esContenedor(todos, r.uid)} title={esContenedor(todos, r.uid) ? 'Suma automática de sus ramales y continuaciones' : undefined} />)}
+        {fila('V teórica (m/s)', <NumBox style={inp} value={v.velTeorica} onNum={num('velTeorica')} />)}
+        {fila('Q diagrama (m³/h)', <NumBox style={inp} value={v.eCaudal} onNum={num('eCaudal')} disabled={esContenedor(todos, r.uid)} title={esContenedor(todos, r.uid) ? 'Suma automática de sus ramales y continuaciones' : undefined} />)}
         {esCirc(v as DuctRow)
           ? fila('Diámetro conducto (mm)', v.forma === 'Circular-espiro'
             ? <select style={inp} value={v.fDiam ?? ''} onChange={e => set('fDiam', e.target.value === '' ? null : Number(e.target.value))}><option value="">—</option>{[...new Set([...(v.fDiam != null && !ESPIRO_DIAMETROS.includes(v.fDiam) ? [v.fDiam] : []), ...ESPIRO_DIAMETROS])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select>
-            : <input style={inp} type="number" value={v.fDiam ?? ''} onChange={num('fDiam')} />)
-          : <>{fila('Alto conducto (mm)', <input style={inp} type="number" value={v.fAlto ?? ''} onChange={num('fAlto')} />)}
-            {fila('Ancho conducto (mm)', <input style={inp} type="number" value={v.fAncho ?? ''} onChange={num('fAncho')} />)}</>}
+            : <NumBox style={inp} value={v.fDiam} onNum={num('fDiam')} />)
+          : <>{fila('Alto conducto (mm)', <NumBox style={inp} value={v.fAlto} onNum={num('fAlto')} />)}
+            {fila('Ancho conducto (mm)', <NumBox style={inp} value={v.fAncho} onNum={num('fAncho')} />)}</>}
         {fila('Estado', <select style={inp} value={v.estado ?? 'pendiente'} onChange={e => set('estado', e.target.value)}>{ESTADOS_LINEA.map(e => <option key={e[0]} value={e[0]}>{e[1]}</option>)}</select>)}
         {fila('Comentario', <input style={inp} value={v.comentario ?? ''} onChange={e => set('comentario', e.target.value)} />)}
-        {fila('ØDh diagrama (mm)', <input style={inp} type="number" step="any" value={dhDeLinea(v.linea) ?? v.dhDiagrama ?? ''} onChange={num('dhDiagrama')} disabled={dhDeLinea(v.linea) != null} title={dhDeLinea(v.linea) != null ? 'Automático: cifras iniciales del Nº de línea' : undefined} />)}
+        {fila('ØDh diagrama (mm)', <NumBox style={inp} value={dhDeLinea(v.linea) ?? v.dhDiagrama} onNum={num('dhDiagrama')} disabled={dhDeLinea(v.linea) != null} title={dhDeLinea(v.linea) != null ? 'Automático: cifras iniciales del Nº de línea' : undefined} />)}
 </>}
       {modo === 'editar' && (r.hist?.length ?? 0) > 0 && <details style={{ marginTop: 8, fontSize: 12 }}><summary style={{ cursor: 'pointer' }}>Historial de cambios ({r.hist!.length})</summary>
         <div style={{ maxHeight: 160, overflow: 'auto', marginTop: 4 }}>{[...r.hist!].reverse().map((h, i) => <div key={i} style={{ borderBottom: '1px solid var(--border, #ddd)', padding: '2px 0' }}>
