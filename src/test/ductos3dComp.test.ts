@@ -242,10 +242,10 @@ describe('Bifurcación, trifurcación y ramal', () => {
     expect(t.p0[0]).toBeCloseTo(a.p1[0]); expect((ram[0].eCaudal ?? 0) + (cont[0].eCaudal ?? 0)).toBe(6000);
     expect(piezas3d([...lay.values()]).pantalones.length).toBe(0);
   });
-  it('trifurcación: salidas a cada lado con medidas y zapato, sin solaparse', () => {
+  it('trifurcación: salidas a cada lado con medidas y Te, sin solaparse', () => {
     const ops = base(); ops.trifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);
-    expect(ram.map(r => r.dir).sort()).toEqual(['+Y', '-Y']); ram.forEach(r => { expect(r.fAncho).toBe(200); expect(r.fAlto).toBe(400); expect(r.derivTipo).toBe('zapato'); expect(lay.get(r.uid)!.p1[1]).not.toBe(lay.get(r.uid)!.p0[1]); });
+    expect(ram.map(r => r.dir).sort()).toEqual(['+Y', '-Y']); ram.forEach(r => { expect(r.fAncho).toBe(200); expect(r.fAlto).toBe(400); expect(r.derivTipo).toBe('cruce'); expect(lay.get(r.uid)!.p1[1]).not.toBe(lay.get(r.uid)!.p0[1]); });
     expect(ram.reduce((s, r) => s + (r.eCaudal ?? 0), 0) + R.find(r => r.continuaDe)!.eCaudal!).toBeCloseTo(6000, 0);
   });
   it('ramal: sale a un lado libre con la misma sección y el segundo al lado contrario; medidas por caudal', () => {

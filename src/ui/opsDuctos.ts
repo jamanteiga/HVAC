@@ -44,12 +44,12 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     return { fAncho: a, fAlto: h, eAncho: a, eAlto: h, medAuto: true };
   };
   /** Salidas laterales de una trifurcación (solo en el 3D): una a cada lado del eje del tramo (si el tramo va por X, ±Y; si no, ±X; si es vertical, ±Y), con medidas para la misma velocidad
-   *  y derivación en zapato si es rectangular, en vez de nacer solapadas con 200 mm y el mismo sentido. */
+   *  y derivación en Te (cruce simple) si es rectangular, en vez de nacer solapadas con 200 mm y el mismo sentido. */
   const salidasLaterales = (b: DuctRow, qRamal: number | null, qTramo: number | null): Partial<DuctRow>[] => {
     if (C !== 'ducts3d') return [{}, {}];
     const t = layout3d(filas()).get(b.uid); if (!t) return [{}, {}];
     const lat: [Dir3, Dir3] = Math.abs(t.v[2]) > 0.9 || Math.abs(t.v[0]) > 0.5 ? ['+Y', '-Y'] : ['+X', '-X'];
-    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5, med = medidasEscala(t, f), dv = t.forma === 'rect' ? { derivTipo: 'zapato' as const } : {};
+    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5, med = medidasEscala(t, f), dv = t.forma === 'rect' ? { derivTipo: 'cruce' as const } : {};
     return lat.map(dir => ({ dir, ...med, ...dv }));
   };
   /** Ramal nuevo con valores sensatos (3D): sale hacia un lado libre del eje, con la misma sección que el tramo (se reescala al dar el caudal) y derivación en zapato si es rectangular. */

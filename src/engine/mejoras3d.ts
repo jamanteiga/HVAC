@@ -50,8 +50,8 @@ export function alabesDe(c: Codo): { radios: number[]; W: number; H: number } {
     const pos = ov.pos && ov.pos.length === n ? ov.pos : Array.from({ length: n }, (_, k) => Math.log(Math.pow(Ro / Math.max(Ri, 1), (k + 1) / (n + 1))) / Math.log(Ro / Math.max(Ri, 1)));
     return { radios: pos.map(f => Math.round((Ri + Math.min(1, Math.max(0, f)) * (Ro - Ri)) * 10) / 10), W, H };
   }
-  const r = codoRectangular({ A: Math.min(W, H), B: Math.max(W, H), X: Math.round(c.theta * 180 / Math.PI), R: c.R, plano: W <= H ? 'A' : 'B', thk: t.pared, nAlabes: null });
-  return { radios: r.radios, W, H };
+  // Sin álabes salvo que se pidan a mano (panel «Más 3D»): ya no se añaden solos según la tabla 1E-1
+  return { radios: [], W, H };
 }
 
 // ───── 6. Relación de aspecto y velocidad ─────
