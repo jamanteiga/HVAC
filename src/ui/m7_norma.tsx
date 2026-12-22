@@ -110,9 +110,10 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
   const ln = (x1: number, y1: number, x2: number, y2: number, mal = false) => <line x1={x1} x2={x2} y1={y1} y2={y2} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 1.6 : 0.5} strokeDasharray="3 3" className={mal ? 'pn-mal-svg' : undefined} />;
   const hole = (x: number, dash = false, w = Wp, yt = 150, yb = yB, tipo: 'R' | 'O' | 'C' = 'R') => { // rectangular (esquinas redondeadas), oval (extremos semicirculares) o circular
     const hh = yb - yt, m = Math.min(w, hh), cxh = x + w / 2, cyh = (yt + yb) / 2, da = dash ? '5 4' : undefined;
-    if (tipo === 'C') return <g><circle cx={cxh} cy={cyh} r={m / 2} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><circle cx={cxh} cy={cyh} r={Math.max(2, m / 2 - 7)} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} /></g>;
+    const cotaT = !dash && t ? (() => { const xw = tipo === 'C' ? cxh + m / 2 - 3.5 : x + w - 3.5; return <g data-testid="cota-t-anillo"><circle cx={xw} cy={cyh} r={1.8} fill="#000" /><line x1={xw} y1={cyh} x2={xw + 16} y2={cyh} stroke="#000" strokeWidth={0.8} /><text x={xw + 19} y={cyh + 4} fontSize={11}>t = {t}</text></g>; })() : null;
+    if (tipo === 'C') return <g><circle cx={cxh} cy={cyh} r={m / 2} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><circle cx={cxh} cy={cyh} r={Math.max(2, m / 2 - 7)} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} />{cotaT}</g>;
     const r1 = tipo === 'O' ? m / 2 : Math.min(22, w / 4, hh / 4), r2 = tipo === 'O' ? Math.max(2, m / 2 - 7) : Math.min(16, w / 4, hh / 4);
-    return <g><rect x={x} y={yt} width={w} height={hh} rx={r1} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><rect x={x + 7} y={yt + 7} width={Math.max(4, w - 14)} height={Math.max(4, hh - 14)} rx={r2} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} /></g>;
+    return <g><rect x={x} y={yt} width={w} height={hh} rx={r1} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><rect x={x + 7} y={yt + 7} width={Math.max(4, w - 14)} height={Math.max(4, hh - 14)} rx={r2} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} />{cotaT}</g>;
   };
   const ext = (x: number, ya: number, yb: number, mal = false) => ln(x, ya, x, yb, mal);
   const svg = <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 930, background: '#fff', display: 'block' }} data-testid="fig-ref">
