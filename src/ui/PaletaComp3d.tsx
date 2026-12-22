@@ -12,9 +12,9 @@ import { miniatura } from './FichasDialog';
  * (a su inicio, a su final o a un punto del tubo); el botón «+» la pone al final del tramo seleccionado.
  * Lo que no existe para el tipo y el Ø del tramo de referencia sale atenuado, con su motivo.
  */
-export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onArrastra, propios = [], onGuardaPropio, onBorraPropio }: {
+export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onColocar, onArrastra, propios = [], onGuardaPropio, onBorraPropio }: {
   tipo: TipoId; dn: number | null; cat: CompItem[]; tipoNombre: string; refCodigo: string;
-  onAdd: (n: NodoFicha) => void; onArrastra: (n: NodoFicha | null, ev?: React.DragEvent<HTMLElement>) => void;
+  onAdd: (n: NodoFicha) => void; /** modo colocar: clic sobre varios tramos seguidos (con cota opcional) hasta Esc */ onColocar?: (n: NodoFicha) => void; onArrastra: (n: NodoFicha | null, ev?: React.DragEvent<HTMLElement>) => void;
   /** biblioteca propia del usuario (componentes guardados a partir de uno colocado) */ propios?: NodoFicha[]; onGuardaPropio?: () => void; onBorraPropio?: (sub: string) => void;
 }) {
   const arbol = useMemo(() => arbolFichas(), []), [q, setQ] = useState(''), [abiertos, setAbiertos] = useState<Set<string>>(new Set());
@@ -29,6 +29,7 @@ export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onAr
       {n.hijos.length ? <span style={{ width: 10, color: '#0d9488' }}>{abiertos.has(n.sub) ? '▾' : '▸'}</span> : <span style={{ width: 10 }} />}
       <span style={{ width: 28, height: 22, flexShrink: 0, background: '#fff', border: '1px solid #ddd', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{img && <img src={img} alt="" loading="lazy" draggable={false} style={{ maxWidth: '100%', maxHeight: '100%' }} />}</span>
       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{numVista(n.num)} {n.titulo}</span>
+      {!n.hijos.length && n.col && onColocar && <button type="button" data-testid={`pal-col-${n.sub}`} disabled={off} title="Colocar sobre el tramo que pulses (varias veces seguidas, con cota opcional; Esc termina)" onClick={ev => { ev.stopPropagation(); onColocar(n); }} style={{ border: '1px solid #0d9488', color: '#0d9488', background: 'transparent', borderRadius: 4, width: 22, height: 20, cursor: 'pointer', lineHeight: 1 }}>◎</button>}
       {!n.hijos.length && n.col && <button type="button" data-testid={`pal-add-${n.sub}`} disabled={off} title="Poner al final del tramo seleccionado" onClick={ev => { ev.stopPropagation(); onAdd(n); }} style={{ border: '1px solid #0d9488', color: '#0d9488', background: 'transparent', borderRadius: 4, width: 22, height: 20, cursor: off ? 'not-allowed' : 'pointer', lineHeight: 1 }}>+</button>}
     </div>;
   };
@@ -38,6 +39,7 @@ export function PaletaComp3d({ tipo, dn, cat, tipoNombre, refCodigo, onAdd, onAr
       <button type="button" data-testid="pal-guarda-propio" onClick={onGuardaPropio} title="Guarda en tu biblioteca el componente seleccionado (nombre, tipo, ficha y longitud)" style={{ fontSize: 11, border: '1px solid #0d9488', color: '#0d9488', background: 'none', borderRadius: 4, cursor: 'pointer' }}>+ Guardar el seleccionado</button></div>
     {propios.map(n => <div key={n.sub} data-testid={`pal-${n.sub}`} draggable title="Arrástralo al visor: se imanta al tramo" onDragStart={ev => { ev.dataTransfer.setData('text/plain', n.sub); ev.dataTransfer.effectAllowed = 'copy'; onArrastra(n, ev); }} onDragEnd={() => onArrastra(null)} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 6px', fontSize: 12.5, cursor: 'grab' }}>
       <span style={{ flex: 1 }}>★ {n.titulo}</span>
+      {onColocar && <button type="button" data-testid={`pal-col-${n.sub}`} title="Colocar sobre el tramo que pulses (varias veces seguidas, con cota opcional; Esc termina)" onClick={ev => { ev.stopPropagation(); onColocar(n); }} style={{ border: '1px solid #0d9488', color: '#0d9488', background: 'transparent', borderRadius: 4, width: 22, height: 20, cursor: 'pointer', lineHeight: 1 }}>◎</button>}
       <button type="button" data-testid={`pal-add-${n.sub}`} title="Poner al final del tramo seleccionado" onClick={() => onAdd(n)} style={{ border: '1px solid #0d9488', color: '#0d9488', background: 'none', borderRadius: 4, cursor: 'pointer' }}>+</button>
       <button type="button" title="Quitar de mi biblioteca" onClick={() => onBorraPropio?.(n.sub)} style={{ border: 0, color: '#c62828', background: 'none', cursor: 'pointer' }}>✕</button></div>)}
   </div>;
