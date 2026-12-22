@@ -87,7 +87,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
     useStore.getState().update(C, cont.uid, { bifurca: true });
-    if (C === 'ducts3d') { pantalon(cont.uid, 30); return; } // bifurcación en Y (pantalón) con las dos salidas a ±30° y medidas a la mitad
+    if (C === 'ducts3d') { pantalon(cont.uid, 90); return; } // bifurcación en Te: las dos salidas a ±90° del eje y medidas a la mitad
     for (let k = 0; k < 2; k++) {
       const P = filas(), nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1, ds = descendientes(P, cont.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
       crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
@@ -185,7 +185,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   const pantalon = (uid: string, ang = 30): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid), t = r && layout3d(D).get(uid); if (!r || !t) return 'No existe el tramo';
     if (D.some(x => x.continuaDe === uid || x.padre === uid)) return 'El final ya tiene salidas: quítalas antes';
-    if (!(ang > 0 && ang < 90)) return 'El ángulo debe estar entre 0° y 90°';
+    if (!(ang > 0 && ang <= 90)) return 'El ángulo debe estar entre 0° y 90°';
     const K: [number, number, number] = Math.abs(t.v[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], a = ang * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
     const rot = (v: readonly number[], sg: number): [number, number, number] => { const d = K[0] * v[0] + K[1] * v[1] + K[2] * v[2], x = [K[1] * v[2] - K[2] * v[1], K[2] * v[0] - K[0] * v[2], K[0] * v[1] - K[1] * v[0]], o = [0, 1, 2].map(i => v[i] * co + sg * x[i] * si + K[i] * d * (1 - co)); const l = Math.hypot(...o) || 1; return [o[0] / l, o[1] / l, o[2] / l]; };
     const n2 = [K[1] * t.v[2] - K[2] * t.v[1], K[2] * t.v[0] - K[0] * t.v[2], K[0] * t.v[1] - K[1] * t.v[0]], ex = t.ex ?? [1, 0, 0], enPlanoA = Math.abs(ex[0] * n2[0] + ex[1] * n2[1] + ex[2] * n2[2]) > 0.7 * Math.hypot(...n2);
