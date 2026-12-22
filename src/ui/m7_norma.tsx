@@ -4,6 +4,7 @@ import { FigPletina1, FigPletina2, FigPletinaAlt } from './m7_figpletina';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Input } from '@fluentui/react-components';
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
+import { tuboCompensacion, TUBO_DN } from '../engine/components';
 import { Hoja, num } from './m6_reg';
 import { ConjuntoEstanco, FilasTipoConducto } from './m7_conjunto';
 import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
@@ -233,6 +234,7 @@ export function NormaRefuerzos() {
   const [circ] = usePS('pn.circ', '0'), huecoCirc = circ === '1'; // (antiguo, de 6.14.3) solo da el tipo por defecto
   const tpS = [usePS('pn.tipo', ''), usePS('pn.tipo2', ''), usePS('pn.tipo3', '')];
   const tipoDe = (i: number): 'R' | 'O' | 'C' => { const v = tpS[i][0]; return v === 'R' || v === 'O' || v === 'C' ? v : huecoCirc ? 'C' : 'R'; };
+  const dnS = [usePS('pn.dn', ''), usePS('pn.dn2', ''), usePS('pn.dn3', '')]; // Ø nominal del espirotubo de cada penetración circular (tabla 3S-1)
   const NOMT: Record<'R' | 'O' | 'C', string> = { R: 'Rectangular (esquinas redondeadas)', O: 'Oval', C: 'Circular' };
   const dws = [usePS('pn.ducto.ancho', ''), usePS('pn.ducto.ancho2', ''), usePS('pn.ducto.ancho3', '')], dls = [usePS('pn.ducto.alto', ''), usePS('pn.ducto.alto2', ''), usePS('pn.ducto.alto3', '')];
   const ducI = (i: number) => ({ w: num(dws[i][0]) ?? num(dws[0][0]) ?? 0, hh: num(dls[i][0]) ?? num(dls[0][0]) ?? 0 }); // la 2 y la 3 heredan las de la 1 si se dejan vacías // hueco circular (viene de 7.14.3 con ducto circular): no hay esquinas, así que no hay radio r
@@ -241,10 +243,10 @@ export function NormaRefuerzos() {
   // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
   const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
-    const tipo = tipoDe(i), circ = tipo === 'C', x = num(X[0]), Dn = num(D[0]) ?? (circ ? num(A[0]) ?? 0 : 0), Av = circ ? Dn : num(A[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
+    const tipo = tipoDe(i), circ = tipo === 'C', x = num(X[0]), dnT = circ ? num(dnS[i][0]) ?? 0 : 0, tubo = dnT > 0 && tN > 0 ? tuboCompensacion(dnT, tN) : null, tuboDe = tubo && tubo !== 'fuera' && tubo.tubo ? tubo.tubo.De : null, Dn = tuboDe ?? num(D[0]) ?? (circ ? num(A[0]) ?? 0 : 0), Av = circ ? Dn : num(A[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
     const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = tipo !== 'R' ? null : pl ? m.rMinPletina : m.rMin;
-    const { w: dW, hh: dA } = ducI(i), dMin = dW > 0 && (circ || dA > 0) && tN > 0 && eN > 0 ? { A: dW + 2 * tN - 2 * eN, h: (circ ? dW : dA) + 2 * tN - 2 * eN } : undefined; // hueco mínimo que deja pasar el ducto: ancho/alto (Ø) + 2t − 2e
+    const { w: dW, hh: dA } = ducI(i), dMin = tuboDe != null ? { A: tuboDe, h: tuboDe } : dW > 0 && (circ || dA > 0) && tN > 0 && eN > 0 ? { A: dW + 2 * tN - 2 * eN, h: (circ ? dW : dA) + 2 * tN - 2 * eN } : undefined; // hueco mínimo que deja pasar el ducto: ancho/alto (Ø) + 2t − 2e
     const sA = circ ? (v: string) => { A[1](v); D[1](v); } : A[1], sD = circ ? (v: string) => { A[1](v); D[1](v); } : D[1];
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
     const techo = (v: number) => Math.ceil(v - 1e-9), suelo = (v: number) => Math.floor(v + 1e-9);
@@ -257,9 +259,12 @@ export function NormaRefuerzos() {
     const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
     const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn, tipo, ducto: dMin }); // sin zona calculada: la más conservadora (azul)
-    return { i, tipo, circ, dMin, dW, dA, sA, sD, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
+    return { i, tipo, circ, dnT, tubo, tuboDe, dMin, dW, dA, sA, sD, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
   const [elegido, setElegido] = React.useState<Record<number, number>>({});
+  // Circular con espirotubo: A = h = ØDe del tubo pasante de la tabla 3S-1 (DN nominal × espesor t); se mantiene al cambiar DN, t o el tipo.
+  const sincTubo = P.map(q => (q.tuboDe != null ? `${q.i}:${q.tuboDe}` : '')).join('|');
+  React.useEffect(() => { P.forEach(q => { if (q.tuboDe != null) { const v = String(Math.round(q.tuboDe * 10) / 10); if (q.A[0] !== v || q.D[0] !== v) q.sA(v); } }); }, [sincTubo]); // eslint-disable-line react-hooks/exhaustive-deps
   const vuela = (src: Element | null, dst: Element | null, texto: string, fin: () => void, ancho = 0) => {
     if (!src || !dst) { fin(); return; }
     const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect(), v = document.createElement('div'), w = ancho || a.width, hh = Math.max(a.height, 20);
@@ -405,13 +410,15 @@ export function NormaRefuerzos() {
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
         {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} xt={caso === 'B' && xts.trim() ? xts : undefined} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
         pens={P.map(q => ({ tipo: q.tipo, A: nz(q.circ ? q.D[0] : q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
-        {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 930, height: 76 }}>
-          {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: -14, minWidth: 138, whiteSpace: 'nowrap', background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
-            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>{q.circ ? `Ø = ${f(h)}` : `Ancho = ${f(a)} · Alto = ${f(h)}`}</div><div style={{ fontSize: 10, color: '#5d4037' }}>exterior, con espesor incluido</div><div style={{ fontSize: 11, marginTop: 2 }} data-testid={`cc-int-${q.i}`}>{q.circ ? `Interior Ø = ${f(Math.round((h - 2 * eN) * 10) / 10)}` : `Interior = ${f(Math.round((a - 2 * eN) * 10) / 10)} × ${f(Math.round((h - 2 * eN) * 10) / 10)}`} <span style={{ fontSize: 10, color: '#5d4037' }}>(= interior del anillo)</span></div></div>; })}
+        {P.some(q => (q.circ && q.dnT > 0) || (cc(q.Av) != null && cc(q.Dn) != null)) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 930, height: 76 }}>
+          {P.map(q => { const esp = q.circ && q.dnT > 0, a = esp ? q.dnT : cc(q.Av), h = esp ? q.dnT : cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: -14, minWidth: 138, whiteSpace: 'nowrap', background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
+            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>{q.circ ? `Ø = ${f(h)}` : `Ancho = ${f(a)} · Alto = ${f(h)}`}</div><div style={{ fontSize: 10, color: '#5d4037' }}>exterior, con espesor incluido</div><div style={{ fontSize: 11, marginTop: 2 }} data-testid={`cc-int-${q.i}`}>{q.circ ? `Interior Ø = ${f(Math.round((h - 2 * eN) * 10) / 10)}` : `Interior = ${f(Math.round((a - 2 * eN) * 10) / 10)} × ${f(Math.round((h - 2 * eN) * 10) / 10)}`} <span style={{ fontSize: 10, color: '#5d4037' }}>{esp ? (q.tuboDe != null ? `(tubo pasante Ø${f(q.tuboDe)})` : '') : '(= interior del anillo)'}</span></div></div>; })}
         </div>; })()}
         </div></div><div style={{ height: 40 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       {P.map(q => <Row key={q.i} label={`Tipo de la penetración ${q.i + 1}`} color={C.in} unit="">{sel(q.tipo, v => cambiaTipo(q.i, v as 'R' | 'O' | 'C'), [['R', NOMT.R], ['O', NOMT.O], ['C', NOMT.C]], `pn-tipo-${q.i + 1}`)}</Row>)}
+      {P.filter(q => q.circ).map(q => <React.Fragment key={q.i}><Row label={`Penetración ${q.i + 1} · Ø nominal del espirotubo (tubo pasante, tabla 3S-1)`} color={C.in} unit="mm">{sel(dnS[q.i][0], dnS[q.i][1], [['', '— sin espirotubo (medidas a mano) —'], ...TUBO_DN.map(v => [String(v), String(v)] as [string, string])], `pn-dn-${q.i + 1}`)}</Row>
+        {q.dnT > 0 && <Row label={`Penetración ${q.i + 1} · tubo pasante (tabla 3S-1, e1 = t)`} color={C.out} unit="" bold>{q.tubo === 'fuera' ? 'e1 = t fuera de tabla (máx. 14,5)' : q.tubo?.tubo ? `ØDe ${f(q.tubo.tubo.De)} × ${f(q.tubo.tubo.e)} mm · ${q.tubo.tubo.tipo === 'tubo' ? 'tubo' : 'barra hueca'} (e1 de tabla = ${f(q.tubo.e1Tabla)})` : tN > 0 ? 'Sin tubo en la tabla 3S-1 para ese DN y espesor' : 'Falta t'}</Row>}</React.Fragment>)}
       <FilasTipoConducto n={n} />
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL, '', false, 'L')}</Row>
@@ -419,7 +426,7 @@ export function NormaRefuerzos() {
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH, '', false, 'H')}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
-      <Row label="e · espesor del material del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, [...(['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8', '9', '10'].includes(ed) ? [] : [[ed, ed || '—']]), ...['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8', '9', '10'].map(v => [v, v])] as [string, string][], 'pn-ed')}</Row>
+      <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8', '9', '10'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
@@ -442,9 +449,8 @@ export function NormaRefuerzos() {
         <Row label={`b1 · ancho mínimo de la pletina ${q.i + 1}: Sc = b1·t1 ≥ 0,25·h${q.i + 1}·t`} color={C.out} unit="mm" bold>{fv(q.m.b1Min, '≥ ')}</Row>
       </React.Fragment>)}
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
-      <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
-      {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
-        {q.circ ? <Row label={`Contraconducto ${q.i + 1} · Ø exterior (con el espesor del material incluido) = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row> : <>
+      {P.map(q => { const esp = q.circ && q.dnT > 0, a = esp ? q.dnT : cc(q.Av), h = esp ? q.dnT : cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
+        {q.circ ? <Row label={esp ? `Contraconducto ${q.i + 1} · Ø exterior = Ø nominal del espirotubo` : `Contraconducto ${q.i + 1} · Ø exterior (con el espesor del material incluido) = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row> : <>
         <Row label={`Contraconducto ${q.i + 1} · ancho exterior (con el espesor del material incluido) = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
         <Row label={`Contraconducto ${q.i + 1} · alto exterior (con el espesor del material incluido) = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></>}</React.Fragment>; })}
       <ConjuntoEstanco pens={P.map(q => ({ A: q.Av, h: q.Dn, X: q.x ?? null, zona: q.zona, r: q.rEf ?? null }))} t={tN} ed={eN} L={L} H={Hn} />
