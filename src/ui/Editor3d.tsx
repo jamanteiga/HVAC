@@ -652,6 +652,8 @@ export function Editor3d() {
   const verFicha = (r: DuctRow) => { const sub = subDeComp(r); if (!sub) { avisar('Este componente no tiene ficha asociada en Componentes'); return; } const q = new URLSearchParams({ ficha: sub }), t = lay.get(r.uid); const rect = r.forma === 'Rectangular' || r.forma === 'Oval';
     const d = r.fDiam ?? r.eDiam, a = r.fAlto ?? r.eAlto ?? t?.h, b = r.fAncho ?? r.eAncho ?? t?.a; if (!rect && d != null) q.set('d', String(d)); else if (rect && a != null && b != null) { q.set('a', String(a)); q.set('b', String(b)); } else if (t?.forma === 'circ') q.set('d', String(t.d));
     const w = window.open(`${location.href.split('#')[0]}#${q.toString()}`, '_blank'); if (!w) avisar('El navegador ha bloqueado la nueva pestaña: permite las ventanas emergentes para este sitio'); };
+  /** Si la ficha admite varias piezas (p. ej. reducciones a distintos Ø), se propone la más próxima por debajo del Ø del tramo (no la más pequeña de la serie). */
+  const elige = (its: CompItem[], d: number | null) => { if (its.length > 1 && d != null && its.every(i => i.kind === 'reduccion' && i.dSal != null)) { const m = its.filter(i => i.dSal! < d).sort((a, b) => b.dSal! - a.dSal!)[0]; if (m) return m; } return its[0]; };
   const colocaFicha = (n: NodoFicha, im: { uid: string; modo: 'ini' | 'fin' | 'medio'; d: number }) => {
     const col = n.col; if (!col) return; const f = () => useStore.getState().project[C] as DuctRow[]; let uid = im.uid;
     const row0 = f().find(x => x.uid === uid); if (!row0) return;
@@ -675,7 +677,7 @@ export function Editor3d() {
     if (col.t === 'accion') {
       if (col.id === 'cont') ops.continuacion(row); else if (col.id === 'codo') setDlg({ uid, k: 'codo', d: col.ang }); else if (col.id === 'trans') setDlg({ uid, k: 'trans', ini: n.sub }); else setDlg({ uid, k: 'deriv', t: col.id === 'd45' ? '45' : col.id === 'd90' ? '90' : 'cono' }); return;
     }
-    const tipo = tipoBaseDeFila(row), cat = catalogoComp(row), it = col.t === 'generica' ? itemDe(n, col.largo) : itemsDeFicha(col, cat)[0];
+    const tipo = tipoBaseDeFila(row), cat = catalogoComp(row), it = col.t === 'generica' ? itemDe(n, col.largo) : elige(itemsDeFicha(col, cat), diamDeFila(row));
     if (!it) { avisar(estadoFicha(n, tipo, diamDeFila(row), cat).motivo ?? 'No existe para este tramo'); return; }
     const mot = motivoNoInsertar(f(), uid, it); if (mot) { avisar(mot); return; }
     const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh); else { const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu); if (rn?.comp && !rn.comp.sub) update(C, rn.uid, { comp: { ...rn.comp, sub: n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub)?.sub : n.sub } }); }
@@ -1371,7 +1373,7 @@ export function Editor3d() {
 
 /** Giro respecto al tramo de partida (codo o derivación): solo las orientaciones de proa, popa, babor, estribor, arriba y abajo que valen desde su sentido. */
 function GiroDialog({ titulo, v, angulos, angFijo, angIni, onOk, onClose, deriv }: { titulo: string; angIni?: number; v: readonly number[]; /** null = ángulo fijo */ angulos: number[] | null; angFijo: number; onOk: (ang: number, hacia: Dir3, extra?: { d?: number; pieza?: DuctRow['derivTipo'] }) => void; onClose: () => void; /** derivación: dónde sale y, si es rectangular, con qué pieza */ deriv?: { rect: boolean; long: number } }) {
-  const [donde, setDonde] = useState<'fin' | 'dist'>('fin'), [dist, setDist] = useState(String(Math.round((deriv?.long ?? 1000) / 2))), [pieza, setPieza] = useState<NonNullable<DuctRow['derivTipo']>>('cruce');
+  const [donde, setDonde] = useState<'fin' | 'dist'>(deriv && deriv.long >= 300 ? 'dist' : 'fin'), [dist, setDist] = useState(String(Math.round((deriv?.long ?? 1000) / 2))), [pieza, setPieza] = useState<NonNullable<DuctRow['derivTipo']>>('cruce');
   const ejes = useMemo(() => ejesGiro(v), [v]), [ang, setAng] = useState(angulos ? (angIni && [15, 30, 45, 60, 90].includes(angIni) ? angIni : 90) : angFijo), [h, setH] = useState<Dir3>(() => (ejes.find(e => e.d === '-Y') ?? ejes[0]).d), a = angulos ? ang : angFijo;
   const chip = (on: boolean): React.CSSProperties => ({ padding: '4px 12px', borderRadius: 14, border: '1px solid ' + (on ? '#0d9488' : '#aaa'), background: on ? '#0d9488' : 'transparent', color: on ? '#fff' : 'inherit', cursor: 'pointer', fontSize: 13 });
   return <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1300, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '100px 24px' }} data-testid="dlg-codo3d" tabIndex={-1} ref={el => el?.focus()} onKeyDown={e => { if (e.key === 'Escape') onClose(); else if (e.key === 'Enter') onOk(a, h); }}>

@@ -156,8 +156,12 @@ const areaT = (t: Tramo3d) => (t.forma === 'circ' ? Math.PI * t.d * t.d / 4 : t.
 export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
   const out: Aviso3d[] = [], T = D.map(r => lay.get(r.uid)).filter((t): t is Tramo3d => !!t), cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
   const cerca = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1;
+  /** Dos tramos de la misma línea recta (unidos por continuaciones alineadas, p. ej. con un damper o una reducción en medio) no se cruzan aunque sus ejes queden a menos de la suma de radios. */
+  const porUid = new Map(D.map(r => [r.uid, r])), par = (a: Tramo3d, b: Tramo3d) => { const u = sub(a.p1, a.p0), w = sub(b.p1, b.p0), l = Math.hypot(...u) * Math.hypot(...w); return l > 0 && Math.abs(dot(u, w)) / l > 0.999; };
+  const mismaLinea = (A: Tramo3d, B: Tramo3d) => { for (const [x, y] of [[A, B], [B, A]]) { let u = porUid.get(y.uid)?.continuaDe, n = 0; while (u && n++ < 60) { if (u === x.uid) return true; const t = lay.get(u); if (!t || !par(t, x)) break; u = porUid.get(u)?.continuaDe; } } return false; };
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
     const A = T[i], B = T[j]; if (cerca(A.p0, B.p0) || cerca(A.p0, B.p1) || cerca(A.p1, B.p0) || cerca(A.p1, B.p1)) continue; // comparten un nudo: es una unión, no un cruce
+    if (par(A, B) && mismaLinea(A, B)) continue;
     if (distSegmentos(A.p0, A.p1, B.p0, B.p1) < radio(A) + radio(B) - 1e-6) { out.push({ uid: A.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(B.uid)}` }); out.push({ uid: B.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(A.uid)}` }); }
   }
   for (const r of D) {
@@ -173,7 +177,7 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
     const par = r.continuaDe || r.padre, pt = par ? lay.get(par) : undefined;
     if (pt && pt.flujo !== t.flujo) out.push({ uid: r.uid, tipo: 'flecha', texto: `Flecha incongruente con ${cod(par!)}: el aire va en sentido contrario al de su tramo de origen` });
     else if (pt && pt.aire !== t.aire) out.push({ uid: r.uid, tipo: 'flecha', texto: `Tipo de aire distinto al de su tramo de origen ${cod(par!)}` });
-    if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && r.comp?.kind !== 'reduccion' && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
+    if (r.continuaDe) { const p = lay.get(r.continuaDe); if (p && r.comp?.kind !== 'reduccion' && r.comp?.kind !== 'transicion' && Math.abs(areaT(p) - areaT(t)) / Math.max(areaT(p), 1) > 0.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Cambia de sección respecto a ${cod(r.continuaDe)}: falta reducción o transición` }); }
     else if (r.padre) { const p = lay.get(r.padre); if (p && areaT(t) > areaT(p) * 1.02) out.push({ uid: r.uid, tipo: 'seccion', texto: `Ramal mayor que su tramo de origen ${cod(r.padre)}` }); }
   }
   return out;
