@@ -13,6 +13,18 @@ const f = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const OPC = Object.keys(TIPOS_CC) as TipoCC[];
 export interface PenConj { A: number; h: number; X?: number | null; zona?: string | null; r?: number | null }
 
+/** Datos del contraconducto de cada penetración (tipo de ducto, Ø y zona de fuego): van justo debajo del número de penetraciones. */
+export function FilasTipoConducto({ n: np }: { n: number }) {
+  const k = [0, 1, 2].map(i => ({ tipo: usePS<TipoCC>(`pn.cj${i + 1}.tipo`, 'rectE6'), dn: usePS(`pn.cj${i + 1}.dn`, ''), fu: usePS(`pn.cj${i + 1}.fuego`, '0') }));
+  return <>{k.slice(0, np).map((_, i) => { const cfg = TIPOS_CC[k[i].tipo[0]], n = i + 1; return <React.Fragment key={i}>
+        <Row label={`Penetración ${n} · tipo de ducto del contraconducto`} color={C.in} unit=""><select data-testid={`cj-tipo-${n}`} value={k[i].tipo[0]} onChange={e => k[i].tipo[1](e.target.value as TipoCC)} style={selJ}>{OPC.map(o => <option key={o} value={o}>{`${TIPOS_CC[o].txt} · ${TIPOS_CC[o].ficha}`}</option>)}</select></Row>
+        {cfg.circ && <Row label={`Penetración ${n} · ${k[i].tipo[0] === 'espiro' ? 'Ø nominal del espirotubo' : 'Ø exterior del ducto circular'}`} color={C.in} unit="mm">{k[i].tipo[0] === 'espiro'
+          ? <select value={k[i].dn[0]} onChange={e => k[i].dn[1](e.target.value)} style={field}><option value="">—</option>{ESPIRO_DIAMETROS.map(d => <option key={d} value={String(d)}>{d}</option>)}</select>
+          : <input value={k[i].dn[0]} onChange={e => k[i].dn[1](e.target.value)} inputMode="decimal" style={field} />}</Row>}
+        <Row label={`Penetración ${n} · ¿atraviesa zona de fuego? (junta de fibra de vidrio; si no, goma)`} color={C.in} unit=""><select data-testid={`cj-fuego-${n}`} value={k[i].fu[0]} onChange={e => k[i].fu[1](e.target.value)} style={selJ}><option value="0">No · línea (junta de goma)</option><option value="1">Sí · zona de fuego (fibra de vidrio)</option></select></Row>
+      </React.Fragment>; })}</>;
+}
+
 /** Filas del conjunto estanco por penetración: brida estanca (6.2.6), contraconducto, contrabrida (6.2.x), junta, y enlaces con 6.14.3 e informe. */
 export function ConjuntoEstanco({ pens, t, ed, L, H }: { pens: PenConj[]; t: number; ed: number; L: number; H: number }) {
   const ir = useNav(s => s.setModule);
@@ -41,13 +53,8 @@ export function ConjuntoEstanco({ pens, t, ed, L, H }: { pens: PenConj[]; t: num
   return <>
     <tr><td colSpan={3} style={{ background: '#e8e8e8', fontWeight: 700, padding: '6px 8px', borderTop: '2px solid #555' }} data-testid="conjunto-estanco">Conjunto estanco por penetración · brida {FICHA_BRIDA_PEN} · contrabrida · junta (3 mm)</td></tr>
     {datos.map(({ p, i, c }) => {
-      const cfg = TIPOS_CC[k[i].tipo[0]], n = i + 1;
+      const n = i + 1;
       return <React.Fragment key={i}>
-        <Row label={`Penetración ${n} · tipo de ducto del contraconducto`} color={C.in} unit=""><select data-testid={`cj-tipo-${n}`} value={k[i].tipo[0]} onChange={e => k[i].tipo[1](e.target.value as TipoCC)} style={selJ}>{OPC.map(o => <option key={o} value={o}>{`${TIPOS_CC[o].txt} · ${TIPOS_CC[o].ficha}`}</option>)}</select></Row>
-        {cfg.circ && <Row label={`Penetración ${n} · ${k[i].tipo[0] === 'espiro' ? 'Ø nominal del espirotubo' : 'Ø exterior del ducto circular'}`} color={C.in} unit="mm">{k[i].tipo[0] === 'espiro'
-          ? <select value={k[i].dn[0]} onChange={e => k[i].dn[1](e.target.value)} style={field}><option value="">—</option>{ESPIRO_DIAMETROS.map(d => <option key={d} value={String(d)}>{d}</option>)}</select>
-          : <input value={k[i].dn[0]} onChange={e => k[i].dn[1](e.target.value)} inputMode="decimal" style={field} />}</Row>}
-        <Row label={`Penetración ${n} · ¿atraviesa zona de fuego? (junta de fibra de vidrio; si no, goma)`} color={C.in} unit=""><select data-testid={`cj-fuego-${n}`} value={k[i].fu[0]} onChange={e => k[i].fu[1](e.target.value)} style={selJ}><option value="0">No · línea (junta de goma)</option><option value="1">Sí · zona de fuego (fibra de vidrio)</option></select></Row>
         {c && <>
           <Row label={`Brida estanca ${n} (${FICHA_BRIDA_PEN}) · B × C hueco · D × E exterior`} color={C.out} unit="mm" bold>{`${f(c.brida.B)} × ${f(c.brida.C)} · ${f(c.brida.D)} × ${f(c.brida.E)}`}</Row>
           <Row label={`Brida estanca ${n} · M × N entre ejes · nº de taladros · espesor`} color={C.out} unit="mm" bold>{`${f(c.brida.M)} × ${f(c.brida.N)} · ${c.brida.n} · ${c.brida.espesor} mm`}</Row>

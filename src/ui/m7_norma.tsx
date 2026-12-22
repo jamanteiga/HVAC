@@ -5,7 +5,7 @@ import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface
 import { usePS } from '../calcState';
 import * as N from '../engine/penNorma';
 import { Hoja, num } from './m6_reg';
-import { ConjuntoEstanco } from './m7_conjunto';
+import { ConjuntoEstanco, FilasTipoConducto } from './m7_conjunto';
 import { C, Fila3D, Row, field, fotoVal, fotoJ, selJ, cellT } from './m6common';
 import { escenaRefPrimario, escenaTaladro, escenaHuecoPuerta, escenaPenProximidad } from '../engine/escena3d_b';
 
@@ -406,6 +406,7 @@ export function NormaRefuerzos() {
         </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
       {P.map(q => <Row key={q.i} label={`Tipo de la penetración ${q.i + 1}`} color={C.in} unit="">{sel(q.tipo, v => cambiaTipo(q.i, v as 'R' | 'O' | 'C'), [['R', NOMT.R], ['O', NOMT.O], ['C', NOMT.C]], `pn-tipo-${q.i + 1}`)}</Row>)}
+      <FilasTipoConducto n={n} />
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL, '', false, 'L')}</Row>
       {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (opcional: vacío si no hay)" color={C.in} unit="mm">{inp(xts, setXt, '', false, 'xt')}</Row>}
