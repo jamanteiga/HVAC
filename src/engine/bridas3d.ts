@@ -6,6 +6,7 @@ export interface BridaGeo {
   forma: 'circ' | 'rect'; sub: string; estanca: boolean; /** espesor de la brida */ t: number; /** Ø de los taladros */ dTal: number; n: number;
   /** circular: ØDe, ØDi, ØDb (círculo de taladros) */ De?: number; Di?: number; Db?: number;
   /** rectangular: exterior D×E, hueco B×C, rectángulo de taladros M×N */ D?: number; E?: number; B?: number; C?: number; M?: number; N?: number; nM?: number; nN?: number;
+  /** rectangular: radio de las esquinas del hueco B×C (si falta, esquinas vivas) */ R?: number;
 }
 const ESTANCAS = new Set(['brCirc2', 'brRect2', 'brRect3', 'brRect6']);
 export const subEstanca = (sub: string) => ESTANCAS.has(sub);

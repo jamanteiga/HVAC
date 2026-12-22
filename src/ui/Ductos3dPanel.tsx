@@ -215,10 +215,11 @@ export function Ductos3dPanel(props: Props3d) {
             void fl;
             if (t.pen) {
               // Penetración tipo 2 (7.14.3 / 8.2): [brida del ducto · junta · brida del anillo] · anillo rectangular de esquinas redondeadas · [brida del anillo · junta · brida del ducto]
-              const pn = penetracion2De(t, t.pen.e1, null, t.pen.estanca !== false), circP = t.forma === 'circ', Lp = pn?.L ?? 208, bg = pn?.brida, bt = bg?.t ?? 6, cE = pn?.cExt ?? dw + 2 * 8, dE = pn?.dExt ?? dh + 2 * 8, qt = new Set(t.pen.quita ?? []), ps = P.piezaSel?.uid === t.uid ? P.piezaSel.id : null;
+              const pn = penetracion2De(t, t.pen.e1, null, t.pen.estanca !== false), circP = t.forma === 'circ', Lp = pn?.L ?? 208, bg0 = pn?.brida, eA = pn?.e ?? 8, e1P = pn?.e1 ?? 8, rExtA = (pn?.R ?? 0) + e1P, bg = bg0 && !circP && bg0.forma === 'rect' ? { ...bg0, R: rExtA + 1 } : bg0, bt = bg?.t ?? 6, cE = pn?.cExt ?? dw + 2 * 8, dE = pn?.dExt ?? dh + 2 * 8, qt = new Set(t.pen.quita ?? []), ps = P.piezaSel?.uid === t.uid ? P.piezaSel.id : null;
               const resalta = (m: THREE.Material, id: string) => (ps === id ? getMat(`penSel|${ok}`, () => new THREE.MeshStandardMaterial({ color: COL.sel, metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide, emissive: 0x551155 })) : m);
               const pon = (id: string, g: THREE.BufferGeometry, dz: number, m: THREE.Material) => { if (qt.has(id)) return; const me = new THREE.Mesh(g, resalta(m, id)); me.quaternion.copy(q); me.position.copy(cen).add(new THREE.Vector3(0, 0, dz).applyQuaternion(q)); me.userData.uid = t.uid; me.userData.pieza = id; me.userData.mat0 = me.material; grupo.add(me); if (ok) mallas.push(me); if (ps === id) { const th = id === 'anillo' ? Lp : id.startsWith('ju') ? 3 : bt; for (const dd of [dz - th / 2, dz + th / 2]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), getMat('pzPt', () => new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false }))); sp.position.copy(cen).add(u.clone().multiplyScalar(dd)); sp.renderOrder = 9; grupo.add(sp); } } };
-              pon('anillo', geoAnilloPen(circP, cE, dE, pn?.e ?? 8, pn?.R ?? 0, Lp), 0, mc);
+              // cE × dE son medidas EXTERIORES del anillo: interior = exterior − 2e, radio interior = R + e1 − e
+              pon('anillo', geoAnilloPen(circP, cE - 2 * eA, dE - 2 * eA, eA, Math.max(0, rExtA - eA), Lp), 0, mc);
               if (bg) { const gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mB = getMat(`penB|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.3, roughness: 0.55, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide })), mJ = getMat(`penJ|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x111111, transparent: !ok, opacity: ok ? 1 : 0.12 }));
                 [-1, 1].forEach((sg, k) => { pon(`br${k + 1}`, gb, sg * (Lp / 2 - bt / 2), mB); pon(`ju${k + 1}`, gj, sg * (Lp / 2 + 1.5), mJ); pon(`bd${k + 1}`, gb, sg * (Lp / 2 + 3 + bt / 2), mat); }); 
                 if (ok && (!lod || esSel)) [-1, 1].forEach((sg, k) => { if (!qt.has(`tor${k + 1}`) && !qt.has(`br${k + 1}`) && !qt.has(`bd${k + 1}`)) ponTornillos(grupo, bg, cen.clone().add(u.clone().multiplyScalar(sg * (Lp / 2 + 1.5))), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg > 0 ? 0 : Math.PI)), 2 * bt + 3, { uid: t.uid, pieza: `tor${k + 1}`, sel: ps === `tor${k + 1}`, mallas }); }); }
@@ -248,11 +249,14 @@ export function Ductos3dPanel(props: Props3d) {
               if (p.cat === 'pen') {
                 // Penetración tipo 2 (7.14.3 y 8.2): anillo estanco (rectangular con esquinas redondeadas) con una brida estanca real en cada extremo y,
                 // pegada a ella, la brida del ducto (con su junta). El ducto se corta ahí y dentro del anillo no hay ducto; la estructura que atraviesa no se dibuja.
-                const pn = penetracion2De(t, p.e1, null, p.estanca !== false), e1p = pn?.e1 ?? 8, Lp = pn?.L ?? 208, cE = pn?.cExt ?? dw + 2 * e1p, dE = pn?.dExt ?? dh + 2 * e1p, eA = pn?.e ?? e1p, bg = pn?.brida, bt = bg?.t ?? 6;
+                const pn = penetracion2De(t, p.e1, null, p.estanca !== false), e1p = pn?.e1 ?? 8, Lp = pn?.L ?? 208, cE = pn?.cExt ?? dw + 2 * e1p, dE = pn?.dExt ?? dh + 2 * e1p, eA = pn?.e ?? e1p, bg0 = pn?.brida;
                 const pon = (g: THREE.BufferGeometry, d: number, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.quaternion.copy(q); me.position.copy(a).add(u.clone().multiplyScalar(d)); me.userData.uid = t.uid; me.userData.mat0 = m; grupo.add(me); if (ok) mallas.push(me); };
                 const mAnillo = mk(0x92400e);
-                pon(geoAnilloPen(circ, cE, dE, eA, pn?.R ?? 0, Lp), p.d, mAnillo);
-                if (bg) {
+                // cE × dE son las medidas EXTERIORES del anillo (ducto + 2·e1): su interior es cE − 2e; el radio exterior de las esquinas es R + e1 (R = radio interior del ducto)
+                const rExtA = (pn?.R ?? 0) + e1p, rIntA = Math.max(0, rExtA - eA);
+                pon(geoAnilloPen(circ, cE - 2 * eA, dE - 2 * eA, eA, rIntA, Lp), p.d, mAnillo);
+                if (bg0) {
+                  const bg = !circ && bg0.forma === 'rect' ? { ...bg0, R: rExtA + 1 } : bg0, bt = bg.t;
                   const mB = mk(0x1e3a8a), gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mJ = mk(p.junta === 'fibra' ? 0xf5f5f4 : 0x111111);
                   for (const sg of [-1, 1]) { pon(gb, p.d + sg * (Lp / 2 - bt / 2), mB); pon(gj, p.d + sg * (Lp / 2 + 1.5), mJ); pon(gb, p.d + sg * (Lp / 2 + 3 + bt / 2), mat); }
                   if (!lod || esSel) for (const sg of [-1, 1]) ponTornillos(grupo, bg, a.clone().add(u.clone().multiplyScalar(p.d + sg * (Lp / 2 + 1.5))), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg > 0 ? 0 : Math.PI)), 2 * bt + 3);

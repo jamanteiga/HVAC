@@ -142,13 +142,15 @@ export function geoPantalon(d: Pantalon): THREE.BufferGeometry {
 const cacheBrida = new Map<string, THREE.BufferGeometry>();
 /** Brida real: contorno exterior (círculo, o rectángulo con esquinas redondeadas), hueco del conducto y taladros de fijación; espesor `b.t` centrado en Z. Con `solo` = 'junta' sin taladros. */
 export function geoBrida(b: BridaGeo, grosor = b.t, taladrosSi = true): THREE.BufferGeometry {
-  const k = `${b.forma}|${b.sub}|${b.De ?? b.D}|${b.Di ?? b.B}|${b.E ?? ''}|${b.C ?? ''}|${b.Db ?? b.M}|${b.N ?? ''}|${b.n}|${b.dTal}|${grosor}|${taladrosSi}`, c = cacheBrida.get(k); if (c) return c;
+  const k = `${b.forma}|${b.sub}|${b.De ?? b.D}|${b.Di ?? b.B}|${b.E ?? ''}|${b.C ?? ''}|${b.Db ?? b.M}|${b.N ?? ''}|${b.R ?? ''}|${b.n}|${b.dTal}|${grosor}|${taladrosSi}`, c = cacheBrida.get(k); if (c) return c;
   const sh = new THREE.Shape();
   if (b.forma === 'circ') { sh.absarc(0, 0, b.De! / 2, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, b.Di! / 2, 0, Math.PI * 2, true); sh.holes.push(h); }
   else {
     const W = b.D!, H = b.E!, r = Math.min(14, W / 4, H / 4), x = -W / 2, y = -H / 2;
     sh.moveTo(x + r, y); sh.lineTo(x + W - r, y); sh.quadraticCurveTo(x + W, y, x + W, y + r); sh.lineTo(x + W, y + H - r); sh.quadraticCurveTo(x + W, y + H, x + W - r, y + H); sh.lineTo(x + r, y + H); sh.quadraticCurveTo(x, y + H, x, y + H - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
-    const h = new THREE.Path(), bw = b.B!, bh = b.C!; h.moveTo(-bw / 2, -bh / 2); h.lineTo(-bw / 2, bh / 2); h.lineTo(bw / 2, bh / 2); h.lineTo(bw / 2, -bh / 2); h.closePath(); sh.holes.push(h);
+    const h = new THREE.Path(), bw = b.B!, bh = b.C!, rh = Math.max(0, Math.min(b.R ?? 0, bw / 2 - 0.01, bh / 2 - 0.01));
+    if (rh > 0.01) { const hx = -bw / 2, hy = -bh / 2; h.moveTo(hx + rh, hy); h.absarc(hx + rh, hy + rh, rh, -Math.PI / 2, -Math.PI, true); h.lineTo(hx, hy + bh - rh); h.absarc(hx + rh, hy + bh - rh, rh, Math.PI, Math.PI / 2, true); h.lineTo(hx + bw - rh, hy + bh); h.absarc(hx + bw - rh, hy + bh - rh, rh, Math.PI / 2, 0, true); h.lineTo(hx + bw, hy + rh); h.absarc(hx + bw - rh, hy + rh, rh, 0, -Math.PI / 2, true); h.closePath(); }
+    else { h.moveTo(-bw / 2, -bh / 2); h.lineTo(-bw / 2, bh / 2); h.lineTo(bw / 2, bh / 2); h.lineTo(bw / 2, -bh / 2); h.closePath(); } sh.holes.push(h);
   }
   if (taladrosSi) for (const [tx, ty] of taladros(b)) { const h = new THREE.Path(); h.absarc(tx, ty, b.dTal / 2, 0, Math.PI * 2, true); sh.holes.push(h); }
   const g = new THREE.ExtrudeGeometry(sh, { depth: grosor, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -grosor / 2); cacheBrida.set(k, g); return g;
