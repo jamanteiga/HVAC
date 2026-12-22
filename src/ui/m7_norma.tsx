@@ -418,7 +418,7 @@ export function NormaRefuerzos() {
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH, '', false, 'H')}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
-      <Row label="e · espesor del material del ducto (contraconducto)" color={C.in} unit="mm">{inp(ed, setEd, '', false, 'ed')}</Row>
+      <Row label="e · espesor del material del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, [...(['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '4', '5', '6', '7', '8', '9', '10'].includes(ed) ? [] : [[ed, ed || '—']]), ...['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '4', '5', '6', '7', '8', '9', '10'].map(v => [v, v])] as [string, string][], 'pn-ed')}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
@@ -482,7 +482,7 @@ export function NormaRefuerzos() {
               {!q.circ && <><label>Alto nominal del ducto (mm)</label><input data-testid={q.i ? `dd-alto${q.i + 1}` : 'dd-alto'} inputMode="decimal" style={campo} value={dls[q.i][0]} placeholder={q.i ? dls[0][0] : ''} onChange={e2 => dls[q.i][1](e2.target.value)} /></>}
               {res[q.i] && <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{q.circ ? <>Ø penetración = <b>{res[q.i]!.A}</b> mm (A = h = Ø nominal + 2·t − 2·e)</> : <><b>A = {res[q.i]!.A}</b> y <b>h = {res[q.i]!.h}</b> mm (A = ancho + 2·t − 2·e)</>}</div>}
             </React.Fragment>)}
-            <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e2 => setEDd(e2.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
+            <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e2 => setEDd(e2.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '4', '5', '6', '7', '8', '9', '10'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
             <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{tt > 0 ? <>t (espesor del alma) = {tt} mm. </> : <b style={{ color: '#d32f2f' }}>Indica antes t · espesor del alma. </b>}Las penetraciones 2 y 3 toman las medidas de la 1 si las dejas vacías. Después ajustas a mano lo que haga falta.</div>
           </div>; })()}
       </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(eDd) ?? 0) > 0 && (num(t) ?? 0) > 0 && P.every(q => { const { w, hh } = ducI(q.i); return w > 0 && (q.circ || hh > 0); }))} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
