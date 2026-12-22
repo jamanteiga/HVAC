@@ -97,8 +97,11 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
   };
   const RJ = '#d32f2f';
   const T: React.ReactNode[] = []; // las etiquetas se dibujan al final, por encima de todas las líneas
-  const tg = (...a: Parameters<typeof tag>) => { T.push(<g key={T.length}>{tag(...a)}</g>); return null; };
-  const tgv = (...a: Parameters<typeof tag>) => { T.push(<g key={T.length} transform={`rotate(-90 ${a[0]} ${a[1]})`}>{tag(...a)}</g>); return null; };
+  // Clave estable por etiqueta (nombre + variante + orden entre las del mismo nombre): si cambia el número de etiquetas, la casilla que se está editando NO se vuelve a crear (se perdía el foco y se autoseleccionaba).
+  const cuenta: Record<string, number> = {};
+  const clave = (a: Parameters<typeof tag>, v: string) => { const b = `${v}|${a[2]}|${a[8] ? 'p' : ''}`; cuenta[b] = (cuenta[b] ?? 0) + 1; return `${b}#${cuenta[b]}`; };
+  const tg = (...a: Parameters<typeof tag>) => { T.push(<g key={clave(a, 'h')}>{tag(...a)}</g>); return null; };
+  const tgv = (...a: Parameters<typeof tag>) => { T.push(<g key={clave(a, 'v')} transform={`rotate(-90 ${a[0]} ${a[1]})`}>{tag(...a)}</g>); return null; };
   const wTag = (nm: string, v?: string) => (v ? `${nm} = ${v}` : nm).length * fs * 0.55 + 10;
   const hueco = (i: number) => (i === 0 ? 1e9 : lf(i) - (lf(i - 1) + wp(i - 1))); // hueco libre a la izquierda del anillo i
   const fz = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
