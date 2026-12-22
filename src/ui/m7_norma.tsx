@@ -119,7 +119,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
     <defs><marker id="fa" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker><marker id="far" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d32f2f" /></marker></defs>
     <rect x={x0} y={yP} width={webR - x0} height={yF - yP} fill="#fff" stroke="#000" strokeWidth={1.2} />
     <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
-    <text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
+    {estrecho && tg(x0 + 70, yP + 22, 't (anillo)', t, true, 'm', undefined, 't')}<text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
     {conLong && stif.map((x, i) => <g key={i}><line x1={x} x2={x} y1={yP} y2={96} stroke="#000" strokeWidth={2.2} /><line x1={x - 9} x2={x + 9} y1={96} y2={96} stroke="#000" strokeWidth={2.2} /></g>)}
     {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB, pens[i]?.tipo)}</g>)}
     {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB, pens[0]?.tipo)}
