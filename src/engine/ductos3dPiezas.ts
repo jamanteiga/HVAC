@@ -26,8 +26,8 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
     if (cs.length === 1) {
       const B = cs[0], uB = dirV(B), c = Math.max(-1, Math.min(1, dot(uA, uB))), th = Math.acos(c);
       if (th < 0.02) { // misma dirección: reducción si cambia la sección
-        if (compat(A, B) && dif(A, B) > 0.02 * Math.max(1, tam(A))) {
-          const Lr = Math.max(120, Math.min(dif(A, B) * 3, 0.4 * Math.min(A.long, B.long))); trim.get(B.uid)![0] += Lr; const of: V3 = [B.p0[0] - A.p1[0], B.p0[1] - A.p1[1], B.p0[2] - A.p1[2]], vv = Math.abs(uB[2]) > 0.9, eX: V3 = vv ? [1, 0, 0] : (() => { const c: V3 = [uB[1], -uB[0], 0], l = Math.hypot(...c) || 1; return [c[0] / l, c[1] / l, 0]; })(), eY: V3 = [uB[1] * eX[2] - uB[2] * eX[1], uB[2] * eX[0] - uB[0] * eX[2], uB[0] * eX[1] - uB[1] * eX[0]];
+        if (!compat(A, B) || dif(A, B) > 0.02 * Math.max(1, tam(A))) {
+          const Lr = Math.max(120, Math.min((compat(A, B) ? dif(A, B) : Math.max(Math.abs(tam(A) - tam(B)), 0.5 * Math.max(tam(A), tam(B)))) * 3, 0.4 * Math.min(A.long, B.long))); trim.get(B.uid)![0] += Lr; const of: V3 = [B.p0[0] - A.p1[0], B.p0[1] - A.p1[1], B.p0[2] - A.p1[2]], vv = Math.abs(uB[2]) > 0.9, eX: V3 = vv ? [1, 0, 0] : (() => { const c: V3 = [uB[1], -uB[0], 0], l = Math.hypot(...c) || 1; return [c[0] / l, c[1] / l, 0]; })(), eY: V3 = [uB[1] * eX[2] - uB[2] * eX[1], uB[2] * eX[0] - uB[0] * eX[2], uB[0] * eX[1] - uB[1] * eX[0]];
           reductores.push({ uid: B.uid, p0: A.p1, p1: add(A.p1, uB, Lr), A, B, offL: Math.hypot(...of) > 0.5 ? [dot(of, eX), dot(of, eY)] : undefined });
         }
       } else if (th < Math.PI - 0.05) { // codo
