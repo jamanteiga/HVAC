@@ -24,7 +24,7 @@ import { ClipBar3d } from './ClipBar3d';
 import { crearOps } from './opsDuctos';
 import { DIRS, AIRES, infoAire, nomenclatura, nombreServicio, layout3d, dirPorDefecto, validar, raizDe, giroRama, vectorAE, aeDeVector, comoEje, ejeCercano } from '../engine/ductos3d';
 import { ejesArrastre, longHasta, planUnir } from '../engine/ductos3dEdit';
-import { catalogoComp, motivoNoInsertar, diamDeFila } from '../engine/ductos3dComp';
+import { catalogoComp, filtraComp, motivoNoInsertar, diamDeFila } from '../engine/ductos3dComp';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { TIPOS } from '../engine/compat';
 import { FichasDialog } from './FichasDialog';
@@ -700,6 +700,15 @@ export function Editor3d() {
     const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh); else { const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu); if (rn?.comp && !rn.comp.sub) update(C, rn.uid, { comp: { ...rn.comp, sub: n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub)?.sub : n.sub } }); }
   };
   const [pendiente, setPendiente] = useState<NodoFicha | null>(null), [cotaIns, setCotaIns] = useState<{ mm: string; desde: 'ini' | 'fin' }>({ mm: '', desde: 'ini' });
+  const [cambiaC, setCambiaC] = useState<{ uid: string; q: string } | null>(null);
+  /** Candidatos para cambiar un componente: los del catálogo de su línea con la misma sección (sin reducciones, transiciones ni penetraciones). */
+  const candidatosCambio = (c: DuctRow): CompItem[] => { const lv = vecinosLongComp(D, c.uid, lay), base = lv.ant ?? lv.sig ?? c, d = diamDeFila(c); return catalogoComp(base).filter(i => i.kind !== 'reduccion' && i.kind !== 'transicion' && (i.dSal == null || i.dSal === d) && i.clave !== (c.comp?.sub ? 'gen:' + c.comp.sub : '')); };
+  const cambiaPor = (c: DuctRow, it: CompItem) => {
+    const pl = planLongComp(D, c.uid, it.largo); if (pl.error) { avisar(pl.error); return; }
+    const m = opsSil.cambiarComp(c.uid, it); if (m) { avisar(m); return; }
+    if (pl.elegir) setCede({ uid: c.uid, mm: it.largo }); else for (const [u, l] of Object.entries(pl.nuevo)) update(C, u, { longitud: l });
+    setCambiaC(null); setSelected(C, c.uid); avisar(`${c.comp?.nombre} cambiado por ${it.nombre}${pl.aviso ? ` · ${pl.aviso}` : ''}`);
+  };
   const [libre, setLibre] = useState<{ on: boolean; z: string; paso: string; dir: Dir3; x: string; y: string }>({ on: false, z: '0', paso: '10', dir: '+X', x: '', y: '' });
   const num0 = (t: string, def: number) => { const v = Number(t.replace(',', '.')); return t.trim() !== '' && isFinite(v) ? v : def; };
   /** Coloca el componente «suelto» en el espacio (línea independiente); toma tipo y medidas del tramo seleccionado (o del último). */
@@ -1038,6 +1047,12 @@ export function Editor3d() {
         <div style={{ fontWeight: 700, marginBottom: 8 }}>Spooleando… insertando bridas y juntas</div>
         <div style={{ height: 14, background: '#d9dee7', borderRadius: 7, overflow: 'hidden' }}><div data-testid="ed3-prog-barra" style={{ width: `${prog}%`, height: '100%', background: 'linear-gradient(90deg,#1f3a8a,#6aa6dc)', transition: 'width .12s' }} /></div>
         <div data-testid="ed3-prog-pct" style={{ textAlign: 'right', marginTop: 4 }}>{prog} %</div></div></div>}
+    {cambiaC && (() => { const c = D.find(x => x.uid === cambiaC.uid); if (!c?.comp) return null; const its = filtraComp(candidatosCambio(c), cambiaC.q, null);
+      return <Flotante id="ed3-cambia" titulo={`Cambiar «${c.comp.nombre}» (tramo ${c.codigo ?? ''})`} x={Math.max(10, window.innerWidth / 2 - 250)} y={120} ancho={500} onClose={() => setCambiaC(null)}>
+        <div style={{ fontSize: 12, color: '#666', marginBottom: 4 }}>Mismo sitio y misma línea; solo piezas compatibles con el tipo y Ø del ducto. Si cambia la longitud, los tramos rectos contiguos se readaptan.</div>
+        <input data-testid="cambia-q" autoFocus placeholder="Buscar: damper, junta, válvula…" style={{ width: '100%', fontSize: 13, padding: '3px 6px', marginBottom: 6 }} value={cambiaC.q} onChange={e => setCambiaC(v => (v ? { ...v, q: e.target.value } : v))} />
+        <div style={{ maxHeight: 320, overflow: 'auto' }}>{its.length ? its.map(i => <div key={i.clave} data-testid={`cambia-${i.clave}`} onClick={() => cambiaPor(c, i)} title={i.detalle} style={{ display: 'flex', gap: 8, padding: '4px 6px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid #eee' }}><span style={{ flex: 1 }}>{i.nombre}</span><span style={{ color: '#666' }}>{i.familia} · L {i.largo}</span></div>) : <div style={{ padding: 8, color: '#666' }}>No hay otros componentes compatibles con este ducto.</div>}</div>
+      </Flotante>; })()}
     {win.bom && bom && <Flotante id="ed3-bom" titulo={`Materiales · ${bom.spools.length} spools · ${bom.juntas} juntas de 3 mm`} x={Math.max(10, window.innerWidth / 2 - 330)} y={110} ancho={660} onClose={() => setWin(w => ({ ...w, bom: false }))}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
         <Button size="small" data-testid="bom-xlsx" onClick={async () => descarga(URL.createObjectURL(await bomExcel(bom)), 'materiales_spools.xlsx')}>Excel</Button>
@@ -1314,6 +1329,7 @@ export function Editor3d() {
           {item('Rama: derivación en el tubo, Ø, tipo, aislamiento…', () => setDlg({ uid: filaMenu.uid, k: 'rama' }))}
           {filaMenu.linea && <>{sep}{item(`Aislar línea ${filaMenu.linea}`, () => aislaLinea(filaMenu.linea!, 'ocultar'))}{item('Atenuar el resto de líneas', () => aislaLinea(filaMenu.linea!, 'atenuar'))}{item(`Aislar sistema (${infoAire(filaMenu.aire ?? 'impulsion').nombre})`, () => aislaAire(filaMenu.aire ?? 'impulsion', 'ocultar'))}{item('Mostrar todo', verTodo)}{item(congeladas.includes(filaMenu.linea) ? `Descongelar línea ${filaMenu.linea}` : `Congelar línea ${filaMenu.linea}`, () => setCongeladas(c => (c.includes(filaMenu.linea!) ? c.filter(x => x !== filaMenu.linea) : [...c, filaMenu.linea!])))}{sep}</>}
           {filaMenu.comp && item('Ver ficha (nueva pestaña)', () => verFicha(filaMenu))}
+          {filaMenu.comp && !filaMenu.comp.pen && item('Cambiar por otro componente…', () => { setSelected(C, filaMenu.uid); setCambiaC({ uid: filaMenu.uid, q: '' }); })}
           {(filaMenu.comp || filaMenu.bridaFin) && item('Mover pieza…', () => { setSelected(C, filaMenu.uid); setWin(w => ({ ...w, movpz: true })); })}
           {item('Separar (que no dependa de su origen)', () => { const m = opsSil.separar(filaMenu.uid); avisar(m ?? `Tramo ${filaMenu.codigo} separado: ahora es una línea independiente`); })}
           {item('Unión ductos (con el tramo seleccionado)', () => { const otro = multi.size === 2 && multi.has(filaMenu.uid) ? [...multi].find(u => u !== filaMenu.uid) : sel && sel.uid !== filaMenu.uid ? sel.uid : null; if (!otro) { avisar('Selecciona primero el otro tramo (clic), luego clic derecho en el segundo y elige «Unión ductos»'); return; } const m = opsSil.unirDuctos(otro, filaMenu.uid); avisar(m ?? 'Unión de ductos hecha: pertenecen a la misma línea y se mueven solidariamente'); })}
