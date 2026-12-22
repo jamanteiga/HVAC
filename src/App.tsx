@@ -80,7 +80,7 @@ export default function App() {
           <TabList vertical selectedValue={m} onTabSelect={(_, x) => { const v = x.value as string; if (v.startsWith('6.') && SECCIONES.find(z => z.num === v)?.conHijos && m === v) { setCerr(c => (c.includes(v) ? c.filter(z => z !== v) : [...c, v])); return; } if (v === '7') { setOpen6(false); setM('7'); return; } if (v === '6') { if (m === '6') setOpen6(o => !o); else { setOpen6(true); setM('6'); } } else { if (!v.startsWith('6')) setOpen6(false); setM(v); } }} size="large">
             {!SOLO6 && <Tab value="0" icon={<I3 />}>0 · Datos importantes</Tab>}
             {!SOLO6 && <Tab value="1" icon={<I1 />}>1 · Datos de diseño</Tab>}
-            {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos</Tab>}
+            {!SOLO6 && <Tab value="2" icon={<I2 />}>2 · Ductos 2D</Tab>}
             {!SOLO6 && <Tab value="D3" icon={<I2 />}>3 · Ductos 3D</Tab>}
             {!SOLO6 && <Tab value="3" icon={<I3 />}>4 · Reportes</Tab>}
             {!SOLO6 && <Tab value="4" icon={<I4 />}>5 · Proyectos</Tab>}

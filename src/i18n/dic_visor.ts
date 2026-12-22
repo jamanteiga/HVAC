@@ -2,6 +2,7 @@
 export const VISOR: [string, string, string, string, string][] = [
   ["Visor 3D", "Visor 3D", "3D Viewer", "Visualizador 3D", "3D 뷰어"],
   ["Ductos 3D", "Condutos 3D", "3D Ducts", "Dutos 3D", "3D 덕트"],
+  ["Ductos 2D", "Condutos 2D", "2D Ducts", "Dutos 2D", "2D 덕트"],
   ["— sincronizado con la tabla de la pestaña principal (proa +X · babor +Y · arriba +Z, mm)", "— sincronizado coa táboa da pestana principal (proa +X · babor +Y · arriba +Z, mm)", "— synchronised with the main tab table (bow +X · port +Y · up +Z, mm)", "— sincronizado com a tabela da aba principal (proa +X · bombordo +Y · cima +Z, mm)", "— 메인 탭 표와 동기화됨 (선수 +X · 좌현 +Y · 위 +Z, mm)"],
   ["Nuevo ramal que sale del final del tramo seleccionado", "Novo ramal que sae do final do tramo seleccionado", "New branch leaving the end of the selected run", "Novo ramal que sai do fim do trecho selecionado", "선택한 구간의 끝에서 나오는 새 분기"],
   ["Ramal (R)", "Ramal (R)", "Branch (R)", "Ramal (R)", "분기 (R)"],
