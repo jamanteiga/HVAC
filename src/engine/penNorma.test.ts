@@ -144,6 +144,17 @@ describe('alternativasPenetracion', () => {
     const a = alternativasPenetracion({ H: 470, zona: 'azul', A: 200, h: 100 }), b = alternativasPenetracion({ H: 470, zona: 'azul', A: 250, h: 130 });
     expect(JSON.stringify(a)).not.toBe(JSON.stringify(b));
   });
+  it('con ducto: del hueco justo (ancho+2t−2e) al máximo de la norma, pasando por una holgura intermedia', () => {
+    const r = alternativasPenetracion({ H: 600, zona: 'gris', ducto: { A: 316, h: 216 } });
+    expect(r).toHaveLength(3);
+    expect(r[0]).toMatchObject({ A: 316, h: 216, nombre: 'Ajustado al ducto' });
+    expect(r[r.length - 1]).toMatchObject({ A: 600, h: 300 });
+    r.forEach(a => { expect(a.A).toBeGreaterThanOrEqual(316); expect(a.h).toBeGreaterThanOrEqual(216); expect(a.A).toBeLessThanOrEqual(2 * a.h); expect(a.fuera).toBeUndefined(); });
+  });
+  it('con ducto que no cabe en la zona: se avisa (fuera de norma)', () => {
+    const r = alternativasPenetracion({ H: 470, zona: 'azul', ducto: { A: 616, h: 416 } });
+    expect(r.every(a => a.fuera)).toBe(true); expect(r[0].A).toBe(616);
+  });
   it('zona gris: máximo 470 x 235; zona roja o sin H: ninguna', () => {
     expect(alternativasPenetracion({ H: 470, zona: 'gris', A: 300, h: 150 })[0]).toMatchObject({ A: 470, h: 235 });
     expect(alternativasPenetracion({ H: 470, zona: 'roja' })).toEqual([]);

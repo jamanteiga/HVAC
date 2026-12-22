@@ -170,10 +170,18 @@ export function unionPlanchas(p: { dist: number; sigma?: number; tubo?: number }
 /** Tres tamaños alternativos (A × h) entre el tamaño actual (recortado a la norma) y el máximo: h = Dmax (H/3 azul, H/2 gris, redondeado arriba) y A = 2·h.
  *  Salen el máximo y dos intermedios (1/3 y 2/3 del recorrido); cambian al modificar A o h. Si el actual ya es el máximo (o no hay valores), se usan A = 2·h, 1,75·h y 1,5·h.
  *  Zona roja: inviolable, sin alternativas. */
-export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A?: number; h?: number }): { A: number; h: number; nombre: string }[] {
+export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A?: number; h?: number; /** hueco mínimo para que el ducto quepa: A = ancho + 2t − 2e, h = alto + 2t − 2e */ ducto?: { A: number; h: number } }): { A: number; h: number; nombre: string; fuera?: boolean }[] {
   const { H, zona } = p;
   if (!(H > 0) || !zona || zona === 'roja') return [];
   const hM = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), aM = 2 * hM, e = 1e-9;
+  if (p.ducto && p.ducto.A > 0 && p.ducto.h > 0) { // se parte del ducto: del hueco justo que lo deja pasar al máximo de la norma
+    const A0 = Math.ceil(p.ducto.A - e), h0 = Math.max(Math.ceil(p.ducto.h - e), Math.ceil(A0 / 2 - e));
+    if (h0 > hM || A0 > aM) return [{ A: A0, h: h0, nombre: `Mínimo para el ducto: supera el máximo de la zona ${zona} (${aM} × ${hM})`, fuera: true }, { A: aM, h: hM, nombre: 'Máximo de la norma (el ducto no cabe)', fuera: true }];
+    const t = (f: number, nombre: string) => { const h = Math.ceil(h0 + (hM - h0) * f - e), A = Math.min(Math.max(Math.ceil(A0 + (aM - A0) * f - e), A0), 2 * h); return { A, h, nombre }; };
+    const vistas = new Set<string>(), out: { A: number; h: number; nombre: string }[] = [];
+    for (const a of [t(0, 'Ajustado al ducto'), t(0.5, 'Con holgura'), t(1, 'Máximo (A = 2·h)')]) { const k = `${a.A}x${a.h}`; if (!vistas.has(k)) { vistas.add(k); out.push(a); } }
+    return out;
+  }
   const h0 = Math.min(Math.max(p.h ?? 0, 0), hM), a0 = Math.min(Math.max(p.A ?? 0, 0), aM, 2 * h0 || aM);
   const mk = (f: number, nombre: string) => { const h = Math.ceil(h0 + (hM - h0) * f - e), A = Math.min(Math.floor(a0 + (aM - a0) * f + e), 2 * h); return { A, h, nombre }; };
   const base = [mk(1, 'Máximo (A = 2·h)'), mk(2 / 3, 'Intermedio alto'), mk(1 / 3, 'Intermedio bajo')];

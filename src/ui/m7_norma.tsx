@@ -223,6 +223,8 @@ export function NormaRefuerzos() {
   const tr = N.zonasL(caso, L, xt);
   // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
   const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
+  // Hueco mínimo que deja pasar el ducto (si se han dado sus dimensiones en «Dimensiones ducto»): ancho/alto + 2t − 2e.
+  const dW = num(usePS('pn.ducto.ancho', '')[0]) ?? 0, dA = num(usePS('pn.ducto.alto', '')[0]) ?? 0, dMin = !huecoCirc && dW > 0 && dA > 0 && tN > 0 && eN > 0 ? { A: dW + 2 * tN - 2 * eN, h: dA + 2 * tN - 2 * eN } : undefined;
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
     const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
@@ -237,7 +239,7 @@ export function NormaRefuerzos() {
     const mH = malD ? `h${i + 1} = ${f(Dn)} mm supera el máximo ${f(m.Dmax ?? 0)} mm (${zona === 'azul' ? 'zona azul: D ≤ H/3' : 'zona gris: D ≤ H/2'})` : undefined;
     const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
-    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn }); // sin zona calculada: la más conservadora (azul)
+    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn, ducto: dMin }); // sin zona calculada: la más conservadora (azul)
     return { i, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
   const [elegido, setElegido] = React.useState<Record<number, number>>({});
@@ -366,10 +368,10 @@ export function NormaRefuerzos() {
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}><div style={{ overflowX: 'auto' }} data-testid="fig-scroll"><div style={{ minWidth: 760 }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
         {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
-          <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles</div>
-          {q.alts.map((a, k) => { const cp = datosOk ? N.anchoCompatible(pensXA.map((p, k) => (pX[k] != null ? { ...p, X: pX[k]! } : p)), q.i, a.A, tr) : { ok: true, motivo: undefined }; const igual = a.A === q.Av && a.h === q.Dn, off = !cp.ok || igual; return <label key={k} data-alt={`${q.i}-${k}`} title={igual ? 'Coincide con los valores actuales de la tabla' : cp.ok ? a.nombre : `No válido: ${cp.motivo}`} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: off ? 'not-allowed' : 'pointer', margin: '1px 0', opacity: off ? 0.55 : 1 }}>
+          <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles{dMin ? ` (ducto ${f(dW)}×${f(dA)})` : ''}</div>
+          {q.alts.map((a, k) => { const cp = datosOk ? N.anchoCompatible(pensXA.map((p, k) => (pX[k] != null ? { ...p, X: pX[k]! } : p)), q.i, a.A, tr) : { ok: true, motivo: undefined }; const fuera = !!a.fuera, igual = a.A === q.Av && a.h === q.Dn, off = !cp.ok || igual || fuera; return <label key={k} data-alt={`${q.i}-${k}`} title={igual ? 'Coincide con los valores actuales de la tabla' : fuera ? a.nombre : cp.ok ? a.nombre : `No válido: ${cp.motivo}`} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: off ? 'not-allowed' : 'pointer', margin: '1px 0', opacity: off ? 0.55 : 1 }}>
             <input type="checkbox" disabled={off} data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
-            <span style={{ border: `1px solid ${cp.ok || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok || igual ? undefined : '#d32f2f', textDecoration: cp.ok || igual ? undefined : 'line-through' }}>{cp.ok || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
+            <span style={{ border: `1px solid ${cp.ok && !fuera || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok && !fuera || igual ? undefined : '#d32f2f', textDecoration: cp.ok && !fuera || igual ? undefined : 'line-through' }}>{cp.ok && !fuera || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
         </div>)}
       </div>; })()}<div data-html2canvas-ignore="true" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
         <Button data-testid="btn-dims-ducto" onClick={() => { setEDd(ed); setDd(true); }} title="Calcula A y h del anillo de cada penetración a partir del ancho y el alto nominales del ducto rectangular">Dimensiones ducto</Button>
