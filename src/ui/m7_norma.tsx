@@ -269,6 +269,7 @@ export function NormaRefuerzos() {
   const cambiaTipo = (i: number, v: 'R' | 'O' | 'C') => { // al pasar a circular, A y h pasan a ser el mismo diámetro (el mayor de los dos no: se conserva h)
     tpS[i][1](v); const q = P[i];
     if (v === 'C') { const d = q.D[0].trim() ? q.D[0] : q.A[0]; if (d.trim()) { q.A[1](d); q.D[1](d); } }
+    else if (q.circ) { const d = num(q.D[0]); if (d != null && d > 0) { q.D[1](String(d)); q.A[1](String(Math.min(Math.round(1.5 * d), Math.floor(2 * d)))); } } // de circular a oval/rectangular: A y h dejan de ser iguales (A = 1,5·h, dentro de A ≤ 2·h)
   };
   const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
   const [dd, setDd] = React.useState(false), [eDd, setEDd] = React.useState('');
