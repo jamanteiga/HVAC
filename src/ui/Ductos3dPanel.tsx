@@ -55,7 +55,7 @@ export interface Api3d {
   /** captura PNG a alta resolución (ancho en px, máx. 4096) */ capturaHD: (ancho: number) => string | null;
   /** animación de cámara; con grabar se graba un vídeo webm */ anima: (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => void; hayHistorial: () => [boolean, boolean];
   /** ratón 3D: 6 ejes (tx, ty, tz, rx, ry, rz) en −1…1 y sensibilidad */ espacio: (v: number[], sens: number) => void;
-  /** tramo bajo el puntero (coordenadas de pantalla) con la distancia d (mm) de su inicio al punto proyectado sobre su eje, o null */ sondea: (cx: number, cy: number) => { uid: string; d: number; long: number; p: [number, number, number] } | null;
+  /** tramo bajo el puntero (coordenadas de pantalla) con la distancia d (mm) de su inicio al punto proyectado sobre su eje, o null */ /** punto del plano horizontal z bajo el puntero (redondeado a `paso` mm; se imanta a extremos de tramo a menos de 150 mm), o null */ sondeaPlano: (cx: number, cy: number, z: number, paso: number) => [number, number, number] | null; sondea: (cx: number, cy: number) => { uid: string; d: number; long: number; p: [number, number, number] } | null;
   /** marca de imán en el modelo (null la quita); r = radio en mm */ fantasma: (p: [number, number, number] | null, r?: number) => void;
 }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor' | 'spool';
@@ -412,7 +412,7 @@ export function Ductos3dPanel(props: Props3d) {
       pintar();
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), girarZ: g => { const r = cam.position.clone().sub(ctl.target), a = g * Math.PI / 180, c = Math.cos(a), si = Math.sin(a); mover(ctl.target.clone(), ctl.target.clone().add(new THREE.Vector3(r.x * c - r.y * si, r.x * si + r.y * c, r.z))); }, setGizmo, previa: () => {}, quitaPrevia: () => {} };
-    const apiObj: Api3d = { previaRutas: () => {}, sondea: () => null, fantasma: () => {}, previaSegs: () => {},
+    const apiObj: Api3d = { previaRutas: () => {}, sondea: () => null, sondeaPlano: () => null, fantasma: () => {}, previaSegs: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = (ponFov(dir), calc(bbTodo(), dir)); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -475,6 +475,13 @@ export function Ductos3dPanel(props: Props3d) {
       const uid = hit.object.userData.uid as string, t = tramosAct.find(x => x.uid === uid); if (!t) return null;
       const a = new THREE.Vector3(...t.p0), v = new THREE.Vector3(...t.p1).sub(a), L = v.length(); if (L < 1e-6) return null; const u = v.clone().normalize(), d = Math.max(0, Math.min(L, hit.point.clone().sub(a).dot(u)));
       const q = a.clone().add(u.multiplyScalar(d)); return { uid, d, long: L, p: [q.x, q.y, q.z] };
+    };
+    apiObj.sondeaPlano = (cx, cy, z, paso) => {
+      const b = renderer.domElement.getBoundingClientRect(); if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return null;
+      rc.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1), cam); const q = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), q)) return null;
+      const st = Math.max(1, paso); let P: [number, number, number] = [Math.round(q.x / st) * st, Math.round(q.y / st) * st, z], mejor = 150;
+      for (const t of tramosAct) for (const e of [t.p0, t.p1]) { const dd = Math.hypot(e[0] - q.x, e[1] - q.y, e[2] - z); if (dd < mejor) { mejor = dd; P = [e[0], e[1], e[2]]; } }
+      return P;
     };
     apiObj.fantasma = (q, r = 120) => { if (!q) fan.visible = false; else { fan.position.set(q[0], q[1], q[2]); fan.scale.setScalar(r); fan.visible = true; } pintar(); };
     if (pr.current.apiRef) pr.current.apiRef.current = apiObj;

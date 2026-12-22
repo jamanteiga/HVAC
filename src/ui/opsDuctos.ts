@@ -135,6 +135,14 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
     st.setSelected(C, n.uid); return null;
   };
+  /** Componente «suelto»: línea independiente con un solo componente, centrado en `pos` y orientado hacia `dir`; hereda tipo, medidas y aire del tramo de referencia. */
+  const insertarCompLibre = (refUid: string, it: CompItem, pos: [number, number, number], dir: Dir3, extra: Partial<DuctRow> = {}): string | null => {
+    const D = filas(), r = D.find(x => x.uid === refUid); if (!r) return 'Selecciona antes un tramo de referencia: de él toma el tipo de ducto y las medidas';
+    const no = motivoNoInsertar(D, refUid, it); if (no) return no;
+    const V: Record<string, [number, number, number]> = { '+X': [1, 0, 0], '-X': [-1, 0, 0], '+Y': [0, 1, 0], '-Y': [0, -1, 0], '+Z': [0, 0, 1], '-Z': [0, 0, -1] }, v = V[dir] ?? V['+X'], h = it.largo / 2, d = it.dSal ?? r.fDiam ?? r.eDiam ?? null;
+    crear(null, { ...heredar(r), codigo: nuevaLinea(D, 1), padre: null, continuaDe: null, x0: Math.round(pos[0] - v[0] * h), y0: Math.round(pos[1] - v[1] * h), z0: Math.round(pos[2] - v[2] * h), dir, dirV: null, eCaudal: r.eCaudal ?? null, fDiam: d, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: it.dSal != null ? it.dSal : r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv, longitud: it.largo, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa, sub: it.clave.startsWith('gen:') ? it.clave.slice(4) : undefined, orient: it.kind === 'generico' ? true : undefined }, ...extra });
+    return null;
+  };
   /** Longitud mínima de un tramo (mm): 100, o 80 en espirotubo. */
   const minTr = (r: DuctRow) => (r.forma === 'Circular-espiro' ? 80 : 100);
   /** Hueco que ofrecen el tramo y su continuación recta para alojar una pieza sin alargar la línea: cada uno cede lo que puede (la mitad cada uno si ambos pueden). */
@@ -375,5 +383,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { insertarPen, migraPenetraciones, quitaSpoolLinea, quitaSpoolTramo, quitaSpoolTodo, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { insertarCompLibre, insertarPen, migraPenetraciones, quitaSpoolLinea, quitaSpoolTramo, quitaSpoolTodo, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }
