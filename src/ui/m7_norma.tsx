@@ -418,6 +418,7 @@ export function NormaRefuerzos() {
       {caso === 'B' && L > 0 && !tr && aviso('Caso B: indica xt (entre 0 y L) para calcular las zonas y ver el esquema de zonas bajo la figura.')}
       <Row label="H · canto del refuerzo" color={C.in} unit="mm">{inp(H, setH, '', false, 'H')}</Row>
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
+      <Row label="e · espesor del material del ducto (contraconducto)" color={C.in} unit="mm">{inp(ed, setEd, '', false, 'ed')}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
