@@ -170,10 +170,24 @@ export function unionPlanchas(p: { dist: number; sigma?: number; tubo?: number }
 /** Tres tamaños alternativos (A × h) entre el tamaño actual (recortado a la norma) y el máximo: h = Dmax (H/3 azul, H/2 gris, redondeado arriba) y A = 2·h.
  *  Salen el máximo y dos intermedios (1/3 y 2/3 del recorrido); cambian al modificar A o h. Si el actual ya es el máximo (o no hay valores), se usan A = 2·h, 1,75·h y 1,5·h.
  *  Zona roja: inviolable, sin alternativas. */
-export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A?: number; h?: number; /** hueco mínimo para que el ducto quepa: A = ancho + 2t − 2e, h = alto + 2t − 2e */ ducto?: { A: number; h: number } }): { A: number; h: number; nombre: string; fuera?: boolean }[] {
+export function alternativasPenetracion(p: { H: number; zona: Zona | null | undefined; A?: number; h?: number; /** forma: R rectangular, O oval, C circular (A = h = Ø) */ tipo?: 'R' | 'O' | 'C'; /** hueco mínimo para que el ducto quepa: A = ancho + 2t − 2e, h = alto + 2t − 2e */ ducto?: { A: number; h: number } }): { A: number; h: number; nombre: string; fuera?: boolean }[] {
   const { H, zona } = p;
   if (!(H > 0) || !zona || zona === 'roja') return [];
   const hM = Math.ceil((zona === 'azul' ? H / 3 : H / 2) - 1e-9), aM = 2 * hM, e = 1e-9;
+  if (p.tipo === 'C') { // circular: una sola medida (Ø = A = h), de lo que deja pasar el ducto (o de la actual) al máximo de la zona
+    const sal: { A: number; h: number; nombre: string; fuera?: boolean }[] = [], vistas = new Set<string>();
+    const mkC = (d: number, nombre: string, fuera = false) => { if (d >= 1 && !vistas.has(String(d))) { vistas.add(String(d)); sal.push({ A: d, h: d, nombre, ...(fuera ? { fuera } : {}) }); } };
+    if (p.ducto && p.ducto.A > 0) {
+      const d0 = Math.ceil(Math.max(p.ducto.A, p.ducto.h || 0) - e);
+      if (d0 > hM) { mkC(d0, `Mínimo para el ducto: supera el máximo de la zona ${zona} (Ø ${hM})`, true); mkC(hM, 'Máximo de la norma (el ducto no cabe)', true); return sal; }
+      mkC(d0, 'Ajustado al ducto'); mkC(Math.ceil(d0 + (hM - d0) * 0.5 - e), 'Con holgura'); mkC(hM, 'Máximo de la norma');
+      return sal;
+    }
+    const c0 = Math.min(Math.max(p.h || p.A || 0, 0), hM);
+    if (c0 > 0) { mkC(hM, 'Máximo de la norma'); mkC(Math.ceil(c0 + (hM - c0) * 2 / 3 - e), 'Intermedio alto'); mkC(Math.ceil(c0 + (hM - c0) / 3 - e), 'Intermedio bajo'); }
+    mkC(hM, 'Máximo de la norma'); mkC(Math.ceil(hM * 0.85 - e), 'Ø = 85 % del máximo'); mkC(Math.ceil(hM * 0.7 - e), 'Ø = 70 % del máximo');
+    return sal.slice(0, 3);
+  }
   if (p.ducto && p.ducto.A > 0 && p.ducto.h > 0) { // se parte del ducto: del hueco justo que lo deja pasar al máximo de la norma
     const A0 = Math.ceil(p.ducto.A - e), h0 = Math.max(Math.ceil(p.ducto.h - e), Math.ceil(A0 / 2 - e));
     if (h0 > hM || A0 > aM) return [{ A: A0, h: h0, nombre: `Mínimo para el ducto: supera el máximo de la zona ${zona} (${aM} × ${hM})`, fuera: true }, { A: aM, h: hM, nombre: 'Máximo de la norma (el ducto no cabe)', fuera: true }];

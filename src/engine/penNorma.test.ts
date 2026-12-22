@@ -155,6 +155,12 @@ describe('alternativasPenetracion', () => {
     const r = alternativasPenetracion({ H: 470, zona: 'azul', ducto: { A: 616, h: 416 } });
     expect(r.every(a => a.fuera)).toBe(true); expect(r[0].A).toBe(616);
   });
+  it('circular: A = h = Ø, del ducto al máximo de la zona', () => {
+    const r = alternativasPenetracion({ H: 600, zona: 'azul', tipo: 'C', ducto: { A: 120, h: 120 } });
+    expect(r.map(a => a.A)).toEqual([120, 160, 200]); r.forEach(a => expect(a.A).toBe(a.h));
+    expect(alternativasPenetracion({ H: 300, zona: 'azul', tipo: 'C', ducto: { A: 250, h: 250 } }).every(a => a.fuera)).toBe(true);
+    const s = alternativasPenetracion({ H: 600, zona: 'gris', tipo: 'C', h: 100, A: 100 }); expect(s).toHaveLength(3); expect(s[0].A).toBe(300);
+  });
   it('zona gris: máximo 470 x 235; zona roja o sin H: ninguna', () => {
     expect(alternativasPenetracion({ H: 470, zona: 'gris', A: 300, h: 150 })[0]).toMatchObject({ A: 470, h: 235 });
     expect(alternativasPenetracion({ H: 470, zona: 'roja' })).toEqual([]);

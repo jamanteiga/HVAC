@@ -55,7 +55,7 @@ function EsquemaL({ tr, L, pens, t }: { tr: N.Tramo[]; L: number; pens: { x?: nu
 }
 
 /** Figura de 1–3 penetraciones en el alma de un refuerzo primario, con los valores sobre cada cota (verde: dato; amarillo: calculado). */
-interface FigPen { A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string; pX?: string }
+interface FigPen { tipo?: 'R' | 'O' | 'C'; A?: string; D?: string; X?: string; e?: string; dp?: string; r?: string; hmax?: string; mX?: string; mA?: string; mH?: string; mDp?: string; pH?: string; pA?: string; pX?: string }
 const figGeom = (n: number) => { const Wp = 150, G = 120, h1 = 190, lf = (i: number) => h1 + i * (Wp + G), fin = lf(n - 1) + Wp, webR = fin + (n === 1 ? Wp + G : 0) + 110; return { Wp, G, h1, lf, cx: (i: number) => lf(i) + Wp / 2, fin, webR, VW: Math.max(webR + 40, 700) }; };
 function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zonas?: { x0: number; x1: number; zona: string }[]; n: number; pens: FigPen[]; H?: string; L?: string; t?: string; b?: string; S?: string; de?: string; dh?: string }) {
   const wrap = React.useRef<HTMLDivElement>(null), malRef = React.useRef<Record<string, string | undefined>>({}), prevMal = React.useRef<Record<string, string | undefined>>({});
@@ -105,7 +105,12 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
   const hd = (xa: number, xb: number, y: number, dash = false, mal = false) => <line x1={xa} x2={xb} y1={y} y2={y} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} strokeDasharray={dash ? '3 3' : undefined} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
   const vd = (x: number, ya: number, yb: number, mal = false) => <line x1={x} x2={x} y1={ya} y2={yb} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 2 : 1} markerStart={`url(#${mal ? 'far' : 'fa'})`} markerEnd={`url(#${mal ? 'far' : 'fa'})`} className={mal ? 'pn-mal-svg' : undefined} />;
   const ln = (x1: number, y1: number, x2: number, y2: number, mal = false) => <line x1={x1} x2={x2} y1={y1} y2={y2} stroke={mal ? RJ : '#000'} strokeWidth={mal ? 1.6 : 0.5} strokeDasharray="3 3" className={mal ? 'pn-mal-svg' : undefined} />;
-  const hole = (x: number, dash = false, w = Wp, yt = 150, yb = yB) => <g><rect x={x} y={yt} width={w} height={yb - yt} rx={Math.min(22, w / 4, (yb - yt) / 4)} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={dash ? '5 4' : undefined} /><rect x={x + 7} y={yt + 7} width={Math.max(4, w - 14)} height={Math.max(4, yb - yt - 14)} rx={Math.min(16, w / 4, (yb - yt) / 4)} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={dash ? '5 4' : undefined} /></g>;
+  const hole = (x: number, dash = false, w = Wp, yt = 150, yb = yB, tipo: 'R' | 'O' | 'C' = 'R') => { // rectangular (esquinas redondeadas), oval (extremos semicirculares) o circular
+    const hh = yb - yt, m = Math.min(w, hh), cxh = x + w / 2, cyh = (yt + yb) / 2, da = dash ? '5 4' : undefined;
+    if (tipo === 'C') return <g><circle cx={cxh} cy={cyh} r={m / 2} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><circle cx={cxh} cy={cyh} r={Math.max(2, m / 2 - 7)} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} /></g>;
+    const r1 = tipo === 'O' ? m / 2 : Math.min(22, w / 4, hh / 4), r2 = tipo === 'O' ? Math.max(2, m / 2 - 7) : Math.min(16, w / 4, hh / 4);
+    return <g><rect x={x} y={yt} width={w} height={hh} rx={r1} fill="#fff" stroke="#000" strokeWidth={1.6} strokeDasharray={da} /><rect x={x + 7} y={yt + 7} width={Math.max(4, w - 14)} height={Math.max(4, hh - 14)} rx={r2} fill="none" stroke="#000" strokeWidth={1} strokeDasharray={da} /></g>;
+  };
   const ext = (x: number, ya: number, yb: number, mal = false) => ln(x, ya, x, yb, mal);
   const svg = <svg viewBox={`0 0 ${VW} ${H2}`} style={{ width: '100%', maxWidth: 960, background: '#fff', display: 'block' }} data-testid="fig-ref">
     <defs><marker id="fa" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000" /></marker><marker id="far" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d32f2f" /></marker></defs>
@@ -113,8 +118,8 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
     <line x1={x0} x2={webR} y1={yP - 5} y2={yP - 5} stroke="#000" strokeWidth={1} /><line x1={x0} x2={webR} y1={yF + 5} y2={yF + 5} stroke="#000" strokeWidth={1} />
     <text x={webR - 4} y={yP - 12} textAnchor="end" fontSize={11}>Plancha asociada</text><text x={webR - 4} y={yF + 20} textAnchor="end" fontSize={11}>Ala</text>
     {conLong && stif.map((x, i) => <g key={i}><line x1={x} x2={x} y1={yP} y2={96} stroke="#000" strokeWidth={2.2} /><line x1={x - 9} x2={x + 9} y1={96} y2={96} stroke="#000" strokeWidth={2.2} /></g>)}
-    {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB)}</g>)}
-    {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB)}
+    {Array.from({ length: n }, (_, i) => <g key={i}>{hole(lf(i), false, wp(i), yTs[i], yB, pens[i]?.tipo)}</g>)}
+    {n === 1 && hole(lf(0) + wp(0) + gapR(0), true, wp(0), yTs[0], yB, pens[0]?.tipo)}
     {/* S */}
     {conLong && <g>    {ext(stif[0], 40, yP)}{ext(stif[1], 40, yP)}{hd(stif[0], stif[1], 40)}{tg((stif[0] + stif[1]) / 2, 28, 'S', S, true, 'm', undefined, 'S')}</g>}
     {/* H y b */}
@@ -134,7 +139,7 @@ function FigRef({ n, pens, H, L, t, b, S, de, dh, zonas, xt }: { xt?: string; zo
       {vd(lf(i) - 14, yTs[i], yB, !!q.mH)}{hueco(i) < wTag(`h${i + 1}`, q.D) + 26 ? <>{tgv(lf(i) - 25, (yTs[i] + yB) / 2, `h${i + 1}`, q.D, true, 'm', q.mH, `h${i + 1}`)}{q.pH && tgv(lf(i) - 46, (yTs[i] + yB) / 2, `h${i + 1}`, q.pH, false, 'm', undefined, undefined, true)}</> : <>{tg(lf(i) - 20, yTm(i), `h${i + 1}`, q.D, true, 'e', q.mH, `h${i + 1}`)}{q.pH && tg(lf(i) - 20, yTm(i) + 22, `h${i + 1}`, q.pH, false, 'e', undefined, undefined, true)}</>}
       {/* A */}
       {ext(lf(i), yB, yA, !!q.mA)}{ext(lf(i) + wp(i), yB, yA, !!q.mA)}{hd(lf(i), lf(i) + wp(i), yA, false, !!q.mA)}{tg(cx(i), yA, `A${i + 1}`, q.A, true, 'm', q.mA, `A${i + 1}`)}{q.pA && tg(cx(i), yA + 21, `A${i + 1}`, q.pA, false, 'm', undefined, undefined, true)}
-      {!estrecho && <>{tg(cx(i), esc ? (yTs[i] + yB) / 2 - 20 : 180, 'r', q.r)}{tg(cx(i), esc ? (yTs[i] + yB) / 2 : 200, `h${i + 1}`, q.hmax)}{i === 0 && tg(cx(0), esc ? (yTs[0] + yB) / 2 + 20 : 220, 't (anillo)', t, true, 'm', undefined, 't')}</>}
+      {!estrecho && <>{(q.tipo ?? 'R') === 'R' && tg(cx(i), esc ? (yTs[i] + yB) / 2 - 20 : 180, 'r', q.r)}{tg(cx(i), esc ? (yTs[i] + yB) / 2 : 200, `h${i + 1}`, q.hmax)}{i === 0 && tg(cx(0), esc ? (yTs[0] + yB) / 2 + 20 : 220, 't (anillo)', t, true, 'm', undefined, 't')}</>}
       {(i < n - 1 || n === 1) && <g>{ext(lf(i) + wp(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{ext(lf(i) + wp(i) + gapR(i), esc ? yB : yDp - 12, yDp, !!q.mDp)}{hd(lf(i) + wp(i), lf(i) + wp(i) + gapR(i), yDp, false, !!q.mDp)}{tg(lf(i) + wp(i) + gapR(i) / 2, esc && wTag(`dp${i + 1}`, q.dp) > gapR(i) - 4 ? yDp + 11 : yDp, `dp${i + 1}`, q.dp, false, 'm', q.mDp)}</g>}
       {ext(cx(i), yB, yX0 + 22 * i, !!q.mX)}{hd(x0, cx(i), yX0 + 22 * i, false, !!q.mX)}{tg((x0 + cx(i)) / 2, yX0 + 22 * i, `X${i + 1}`, q.X, true, 'm', q.mX, `X${i + 1}`)}{q.pX && tg(cx(i) + 16, yX0 + 22 * i, `X${i + 1}`, q.pX, false, 's', undefined, undefined, true)}
     </g>)}
@@ -218,17 +223,22 @@ export function NormaRefuerzos() {
   const [caso, setCaso] = usePS<N.CasoL>('pn.caso', 'A'), [Ls, setL] = usePS('pn.L', ''), [xts, setXt] = usePS('pn.xt', ''), [ns, setN] = usePS('pn.n', '1');
   const [H, setH] = usePS('pn.H', ''), [t, setT] = usePS('pn.t', ''), [s, setS] = usePS('pn.s', ''), [t1, setT1] = usePS('pn.t1', ''), [ed, setEd] = usePS('pn.ed', '1');
   const st = [0, 1, 2].map(i => ({ X: usePS(i ? `pn.x${i + 1}` : 'pn.x', ''), A: usePS(i ? `pn.A${i + 1}` : 'pn.A', ''), D: usePS(i ? `pn.D${i + 1}` : 'pn.D', '') }));
-  const [circ] = usePS('pn.circ', '0'), huecoCirc = circ === '1'; // hueco circular (viene de 7.14.3 con ducto circular): no hay esquinas, así que no hay radio r
+  const [circ] = usePS('pn.circ', '0'), huecoCirc = circ === '1'; // (antiguo, de 6.14.3) solo da el tipo por defecto
+  const tpS = [usePS('pn.tipo', ''), usePS('pn.tipo2', ''), usePS('pn.tipo3', '')];
+  const tipoDe = (i: number): 'R' | 'O' | 'C' => { const v = tpS[i][0]; return v === 'R' || v === 'O' || v === 'C' ? v : huecoCirc ? 'C' : 'R'; };
+  const NOMT: Record<'R' | 'O' | 'C', string> = { R: 'Rectangular (esquinas redondeadas)', O: 'Oval', C: 'Circular' };
+  const dws = [usePS('pn.ducto.ancho', ''), usePS('pn.ducto.ancho2', ''), usePS('pn.ducto.ancho3', '')], dls = [usePS('pn.ducto.alto', ''), usePS('pn.ducto.alto2', ''), usePS('pn.ducto.alto3', '')];
+  const ducI = (i: number) => ({ w: num(dws[i][0]) ?? num(dws[0][0]) ?? 0, hh: num(dls[i][0]) ?? num(dls[0][0]) ?? 0 }); // la 2 y la 3 heredan las de la 1 si se dejan vacías // hueco circular (viene de 7.14.3 con ducto circular): no hay esquinas, así que no hay radio r
   const n = Math.min(3, Math.max(1, parseInt(ns) || 1)), L = num(Ls) ?? 0, xt = xts.trim() ? (num(xts) ?? 0) : undefined, Hn = num(H) ?? 0;
   const tr = N.zonasL(caso, L, xt);
   // Contraconducto (tramo que se conecta al anillo): ancho/alto exterior = medida de la penetración − 2·t + 2·e (e = espesor del ducto).
   const tN = num(t) ?? 0, eN = num(ed) ?? 0, cc = (v: number) => (v > 0 && tN > 0 && v - 2 * tN + 2 * eN > 0 ? Math.round((v - 2 * tN + 2 * eN) * 10) / 10 : null);
-  // Hueco mínimo que deja pasar el ducto (si se han dado sus dimensiones en «Dimensiones ducto»): ancho/alto + 2t − 2e.
-  const dW = num(usePS('pn.ducto.ancho', '')[0]) ?? 0, dA = num(usePS('pn.ducto.alto', '')[0]) ?? 0, dMin = !huecoCirc && dW > 0 && dA > 0 && tN > 0 && eN > 0 ? { A: dW + 2 * tN - 2 * eN, h: dA + 2 * tN - 2 * eN } : undefined;
   const P = st.slice(0, n).map(({ X, A, D }, i) => {
-    const x = num(X[0]), Av = num(A[0]) ?? 0, Dn = num(D[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
+    const tipo = tipoDe(i), circ = tipo === 'C', x = num(X[0]), Dn = num(D[0]) ?? (circ ? num(A[0]) ?? 0 : 0), Av = circ ? Dn : num(A[0]) ?? 0, zona = tr && x != null && Av > 0 ? N.zonaPenetracion(tr, x, Av) : null, toca = tr && x != null && Av > 0 ? N.zonasTocadas(tr, x, Av) : [];
     const m = N.refuerzoMin({ H: num(H) ?? undefined, t: num(t) ?? undefined, s: num(s) ?? undefined, D: Dn || undefined, A: Av, zona, t1: num(t1) ?? undefined });
-    const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = huecoCirc ? null : pl ? m.rMinPletina : m.rMin;
+    const pl = m.pletina === 'obligatoria', b1v = pl && m.b1Min ? m.b1Min : 0, e = m.D1Rec, rEf = tipo !== 'R' ? null : pl ? m.rMinPletina : m.rMin;
+    const { w: dW, hh: dA } = ducI(i), dMin = dW > 0 && (circ || dA > 0) && tN > 0 && eN > 0 ? { A: dW + 2 * tN - 2 * eN, h: (circ ? dW : dA) + 2 * tN - 2 * eN } : undefined; // hueco mínimo que deja pasar el ducto: ancho/alto (Ø) + 2t − 2e
+    const sA = circ ? (v: string) => { A[1](v); D[1](v); } : A[1], sD = circ ? (v: string) => { A[1](v); D[1](v); } : D[1];
     const cabe = Hn > 0 && Dn > 0 && e != null && e > 0 && b1v <= Math.min(e, m.bMin ?? 0);
     const techo = (v: number) => Math.ceil(v - 1e-9), suelo = (v: number) => Math.floor(v + 1e-9);
     const hMin = Av > 0 ? techo(Av / 2) : null, aMax = Dn > 0 ? suelo(2 * Dn) : null, hTope = m.Dmax != null ? suelo(m.Dmax) : null, aTope = hTope != null ? 2 * hTope : null;
@@ -239,8 +249,8 @@ export function NormaRefuerzos() {
     const mH = malD ? `h${i + 1} = ${f(Dn)} mm supera el máximo ${f(m.Dmax ?? 0)} mm (${zona === 'azul' ? 'zona azul: D ≤ H/3' : 'zona gris: D ≤ H/2'})` : undefined;
     const mA = m.reglas.some(r => r.id === 'A' && r.est === 'no') ? `A${i + 1} = ${f(Av)} mm supera 2·h = ${f(2 * Dn)} mm (A ≤ 2D). Mínimo h${i + 1} = ${techo(Av / 2)} mm, o bien A${i + 1} ≤ ${suelo(2 * Dn)} mm` : zona === 'roja' ? 'Zona roja: inviolable' : undefined;
     const mX = zona === 'roja' ? 'Zona roja: inviolable, la penetración no puede estar aquí' : undefined;
-    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn, ducto: dMin }); // sin zona calculada: la más conservadora (azul)
-    return { i, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
+    const alts = N.alternativasPenetracion({ H: Hn, zona: zona ?? 'azul', A: Av, h: Dn, tipo, ducto: dMin }); // sin zona calculada: la más conservadora (azul)
+    return { i, tipo, circ, dMin, dW, dA, sA, sD, alts, X, A, D, x, Av, Dn, zona, toca, malD, mH, mA, mX, hMin, aMax, hTope, aTope, malA, sinSol, pH, pA, prop, m, pl, b1v, e, rEf, cabe };
   });
   const [elegido, setElegido] = React.useState<Record<number, number>>({});
   const vuela = (src: Element | null, dst: Element | null, texto: string, fin: () => void, ancho = 0) => {
@@ -253,8 +263,12 @@ export function NormaRefuerzos() {
     const an = v.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 40}px) scale(1.25)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.9)` }], { duration: 1500, easing: 'ease-in-out', fill: 'forwards' });
     an.onfinish = () => { v.remove(); fin(); dst.animate([{ boxShadow: '0 0 0 0 rgba(33,150,243,.9)' }, { boxShadow: '0 0 0 12px rgba(33,150,243,0)' }], { duration: 700 }); };
   };
+  const cambiaTipo = (i: number, v: 'R' | 'O' | 'C') => { // al pasar a circular, A y h pasan a ser el mismo diámetro (el mayor de los dos no: se conserva h)
+    tpS[i][1](v); const q = P[i];
+    if (v === 'C') { const d = q.D[0].trim() ? q.D[0] : q.A[0]; if (d.trim()) { q.A[1](d); q.D[1](d); } }
+  };
   const [snap, setSnap] = React.useState<{ X: string[]; A: string[]; D: string[] } | null>(null);
-  const [dd, setDd] = React.useState(false), [anN, setAnN] = usePS('pn.ducto.ancho', ''), [alN, setAlN] = usePS('pn.ducto.alto', ''), [eDd, setEDd] = React.useState('');
+  const [dd, setDd] = React.useState(false), [eDd, setEDd] = React.useState('');
   const restaurar = () => { if (!snap) return; P.forEach(q => { q.X[1](snap.X[q.i]); q.A[1](snap.A[q.i]); q.D[1](snap.D[q.i]); }); setSnap(null); setLatentes([]); document.querySelectorAll('[data-lat-on]').forEach(el => el.removeAttribute('data-lat-on')); };
   // Valores modificados por Adaptar: quedan "latentes" (parpadeo suave) durante 20 s.
   const [latentes, setLatentes] = React.useState<string[]>([]);
@@ -278,7 +292,7 @@ export function NormaRefuerzos() {
     const m = {
       proyecto: [d.codigo, d.nombre].filter(Boolean).join(' · '), fecha: nowD.toLocaleString('es-ES'), caso: String(caso) + (xts.trim() ? ` (xt = ${xts})` : ''),
       global: estT(est).replace('✓ ', '').replace('✗ No cumple', 'NO CUMPLE').replace('Cumple', 'Cumple todas las comprobaciones'),
-      datos: [['H · altura del alma', `${H} mm`], ['t · espesor del alma', `${t} mm`], ['L · longitud del refuerzo', `${Ls} mm`], ['s · separación de longitudinales', s ? `${s} mm` : 'sin longitudinales'], ['t1 · espesor de pletina', t1 ? `${t1} mm` : '—'], ['e · espesor del ducto', `${ed} mm`], ['Nº de penetraciones', String(n)]] as [string, string][],
+      datos: [['H · altura del alma', `${H} mm`], ['t · espesor del alma', `${t} mm`], ['L · longitud del refuerzo', `${Ls} mm`], ['s · separación de longitudinales', s ? `${s} mm` : 'sin longitudinales'], ['t1 · espesor de pletina', t1 ? `${t1} mm` : '—'], ['e · espesor del ducto', `${ed} mm`], ['Nº de penetraciones', String(n)], ['Tipo de cada penetración', P.map(q => `${q.i + 1}: ${NOMT[q.tipo]}`).join(' · ')]] as [string, string][],
       pens: P.map(q => ({ n: q.i + 1, X: q.x != null ? f(q.x) : '—', A: f(q.Av), h: f(q.Dn), zona: q.zona ?? '—', b: q.m.bMin != null ? f(q.m.bMin) : '—', D1: q.e != null ? f(q.e) : '—', hMax: q.m.Dmax != null ? f(q.m.Dmax) : '—', est: estT(q.m.est) })),
       reglas: reglasAll.map(r => ({ txt: r.txt, valor: String(r.valor), lim: String(r.lim), est: r.est === 'ok' ? '✓ ok' : r.est === 'cond' ? '✓ con condiciones' : '✗ no cumple' })),
       avisos: [...P.filter(q => q.mH).map(q => q.mH as string), ...P.filter(q => q.mA).map(q => q.mA as string)],
@@ -291,7 +305,7 @@ export function NormaRefuerzos() {
   const propuesta = React.useMemo(() => propAb && Hn > 0 && L > 0 ? N.proponerSolucion({ H: Hn, L, tr, pens: P.map(q => ({ A: q.Av, h: q.Dn, X: q.x })) }) : [], [propAb, Hn, L, tr, P.map(q => `${q.Av}|${q.Dn}|${q.x}`).join(';')]); // eslint-disable-line
   const aplicarProp = () => {
     const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
-    propuesta.forEach(r => { const q = P[r.i], k = r.i + 1, sx = String(Math.round(r.X! * 10) / 10); if (r.X != null && q.x !== r.X) { q.X[1](sx); marca(`X${k}`); } if (r.A !== q.Av) { q.A[1](String(r.A)); marca(`A${k}`); } if (r.h !== q.Dn) { q.D[1](String(r.h)); marca(`h${k}`); } });
+    propuesta.forEach(r => { const q = P[r.i], k = r.i + 1, sx = String(Math.round(r.X! * 10) / 10); if (r.X != null && q.x !== r.X) { q.X[1](sx); marca(`X${k}`); } if (q.circ) { const d = Math.min(r.A, r.h); if (d !== q.Dn || d !== q.Av) { q.sD(String(d)); marca(`A${k}`); marca(`h${k}`); } return; } if (r.A !== q.Av) { q.A[1](String(r.A)); marca(`A${k}`); } if (r.h !== q.Dn) { q.D[1](String(r.h)); marca(`h${k}`); } });
     window.setTimeout(() => marcaDerivados(antes), 600); setPropAb(false); setRearmar(true);
   };
   const enGris = () => {
@@ -306,13 +320,14 @@ export function NormaRefuerzos() {
     window.setTimeout(() => marcaDerivados(antes), 1900);
     cambios.forEach(c => vuela(btn, document.querySelector(`[data-foco="${c.k}"]`), `${c.k} = ${c.v}`, () => { c.set(c.v); marca(c.k); }));
   };
-  /** Dimensiones del ducto rectangular → medidas del anillo de cada penetración: A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e (inversa del contraconducto). Después se ajusta a mano. */
+  /** Dimensiones del ducto de cada penetración → medidas del anillo: A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e (circular: Ø = Ø nominal + 2·t − 2·e, A = h). Después se ajusta a mano. */
   const dimsDucto = () => {
-    const w = num(anN) ?? 0, hh = num(alN) ?? 0, e = num(eDd) ?? 0, tt = num(t) ?? 0; if (!(w > 0 && hh > 0 && e > 0 && tt > 0)) return;
-    const r1 = (v: number) => String(Math.round(v * 10) / 10), A = r1(w + 2 * tt - 2 * e), Hh = r1(hh + 2 * tt - 2 * e);
+    const e = num(eDd) ?? 0, tt = num(t) ?? 0, r1 = (v: number) => String(Math.round(v * 10) / 10);
+    const med = P.map(q => { const { w, hh } = ducI(q.i); return q.circ ? (w > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(w + 2 * tt - 2 * e) } : null) : (w > 0 && hh > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
+    if (!(e > 0 && tt > 0) || med.some(m => !m)) return;
     const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     if (eDd !== ed) setEd(eDd);
-    P.forEach(q => { q.A[1](A); q.D[1](Hh); marca(`A${q.i + 1}`); marca(`h${q.i + 1}`); });
+    P.forEach(q => { const m = med[q.i]!; q.A[1](m.A); q.D[1](m.h); marca(`A${q.i + 1}`); marca(`h${q.i + 1}`); });
     window.setTimeout(() => marcaDerivados(antes), 600); setDd(false); setRearmar(true);
   };
   const adaptar = () => {
@@ -326,12 +341,12 @@ export function NormaRefuerzos() {
       if (alt) {
         // Tamaño elegido: vuela desde su caja hasta el valor de la figura y cambia a la vez la tabla.
         const src = q$(`[data-alt="${q.i}-${elegido[q.i]}"]`);
-        if (alt.A !== q.Av) vuela(src, q$(`[data-fig="A${k}"]`), `A = ${alt.A}`, () => { q.A[1](String(alt.A)); marca(`A${k}`); });
-        if (alt.h !== q.Dn) vuela(src, q$(`[data-fig="h${k}"]`), `h = ${alt.h}`, () => { q.D[1](String(alt.h)); marca(`h${k}`); });
+        if (alt.A !== q.Av) vuela(src, q$(`[data-fig="A${k}"]`), `A = ${alt.A}`, () => { q.sA(String(alt.A)); marca(`A${k}`); });
+        if (alt.h !== q.Dn) vuela(src, q$(`[data-fig="h${k}"]`), `h = ${alt.h}`, () => { q.sD(String(alt.h)); marca(`h${k}`); });
         return;
       }
       const nuevaD = q.malD && q.hTope != null ? q.hTope : q.Dn;
-      if (q.malD && q.hTope != null) vuela(q$(`[data-azul="h${k}"]`), q$(`[data-foco="h${k}"]`), `h${k} = ${q.hTope}`, () => { q.D[1](String(q.hTope)); marca(`h${k}`); });
+      if (q.malD && q.hTope != null) vuela(q$(`[data-azul="h${k}"]`), q$(`[data-foco="h${k}"]`), `h${k} = ${q.hTope}`, () => { q.sD(String(q.hTope)); marca(`h${k}`); });
       if (q.malA) { const val = String(Math.min(q.Av, Math.floor(2 * nuevaD + 1e-9))); vuela(q$(`[data-azul="A${k}"]`), q$(`[data-foco="A${k}"]`), `A${k} = ${val}`, () => { q.A[1](val); marca(`A${k}`); }); }
     });
     setElegido({});
@@ -341,7 +356,7 @@ export function NormaRefuerzos() {
   const ests = P.map(q => q.m.est), est: N.Estado | null = reglasAll.some(r => r.est === 'no') || ests.includes('no') ? 'no' : ests.includes(null) ? null : ests.includes('cond') ? 'cond' : 'ok';
   const m1 = P[0], D1v = m1.e;
   const hayRoja = P.some(q => q.zona === 'roja'), todasCaben = P.every(q => q.cabe && q.Av > 0);
-  const escena = !hayRoja && todasCaben && (n === 1 || colocar) && sep.every(r => r.est !== 'no') ? escenaRefPrimario({ H: Hn, t: num(t) || 8, tr: tr && colocar ? tr : undefined, pens: P.map(q => ({ A: q.Av, D: q.Dn, D1: Math.round((q.e ?? 0) * 10) / 10, r: q.rEf ?? 25, x: q.x ?? undefined, zona: (q.zona ?? 'gris') as N.Zona })) }) : null;
+  const escena = !hayRoja && todasCaben && (n === 1 || colocar) && sep.every(r => r.est !== 'no') ? escenaRefPrimario({ H: Hn, t: num(t) || 8, tr: tr && colocar ? tr : undefined, pens: P.map(q => ({ A: q.Av, D: q.Dn, D1: Math.round((q.e ?? 0) * 10) / 10, r: q.tipo === 'R' ? q.rEf ?? 25 : q.Dn / 2, x: q.x ?? undefined, zona: (q.zona ?? 'gris') as N.Zona })) }) : null;
   const mq = (nm: string, v: number | null, pre = '') => (v != null ? q(nm, pre + f(v)) : undefined), fv = (v: number | null, pre = '') => (v != null ? pre + f(v) : '');
   const m = m0, D = m1.D[0], A = m1.A[0];
   const sepMal: Record<number, string> = {};
@@ -368,10 +383,10 @@ export function NormaRefuerzos() {
     <Hoja titulo="PENETRACIONES EN REFUERZOS PRIMARIOS (BAOS Y ESLORAS)">
       <tr><td colSpan={3} style={{ ...cellT, background: '#fff', position: 'relative' }}><div style={{ overflowX: 'auto' }} data-testid="fig-scroll"><div style={{ minWidth: 760 }}>{P.some(q => q.alts.length > 0) && (() => { const g = figGeom(n); return <div data-testid="alternativas" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 104 }}>
         {P.map(q => q.alts.length > 0 && <div key={q.i} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 0, minWidth: 138, background: '#f3f8ff', border: '1px solid #1565c0', borderRadius: 6, padding: '3px 6px', fontSize: 12 }}>
-          <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles{dMin ? ` (ducto ${f(dW)}×${f(dA)})` : ''}</div>
+          <div style={{ fontWeight: 700, color: '#0d47a1', marginBottom: 2 }}>Penetración {q.i + 1}: tamaños posibles{q.dMin ? ` (ducto ${q.circ ? 'Ø' + f(q.dW) : `${f(q.dW)}×${f(q.dA)}`})` : ''}</div>
           {q.alts.map((a, k) => { const cp = datosOk ? N.anchoCompatible(pensXA.map((p, k) => (pX[k] != null ? { ...p, X: pX[k]! } : p)), q.i, a.A, tr) : { ok: true, motivo: undefined }; const fuera = !!a.fuera, igual = a.A === q.Av && a.h === q.Dn, off = !cp.ok || igual || fuera; return <label key={k} data-alt={`${q.i}-${k}`} title={igual ? 'Coincide con los valores actuales de la tabla' : fuera ? a.nombre : cp.ok ? a.nombre : `No válido: ${cp.motivo}`} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: off ? 'not-allowed' : 'pointer', margin: '1px 0', opacity: off ? 0.55 : 1 }}>
             <input type="checkbox" disabled={off} data-testid={`alt-${q.i}-${k}`} checked={elegido[q.i] === k} onChange={e => setElegido(o => { const r = { ...o }; if (e.target.checked) r[q.i] = k; else delete r[q.i]; return r; })} />
-            <span style={{ border: `1px solid ${cp.ok && !fuera || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok && !fuera || igual ? undefined : '#d32f2f', textDecoration: cp.ok && !fuera || igual ? undefined : 'line-through' }}>{cp.ok && !fuera || igual ? '' : '⚠ '}A {a.A} × h {a.h}{igual ? ' (actual)' : ''}</span></label>; })}
+            <span style={{ border: `1px solid ${cp.ok && !fuera || igual ? '#90a4ae' : '#d32f2f'}`, borderRadius: 3, background: '#fff', padding: '0 5px', color: cp.ok && !fuera || igual ? undefined : '#d32f2f', textDecoration: cp.ok && !fuera || igual ? undefined : 'line-through' }}>{cp.ok && !fuera || igual ? '' : '⚠ '}{q.circ ? `Ø ${a.h}` : `A ${a.A} × h ${a.h}`}{igual ? ' (actual)' : ''}</span></label>; })}
         </div>)}
       </div>; })()}<div data-html2canvas-ignore="true" style={{ position: 'absolute', right: 12, bottom: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
         <Button data-testid="btn-dims-ducto" onClick={() => { setEDd(ed); setDd(true); }} title="Calcula A y h del anillo de cada penetración a partir del ancho y el alto nominales del ducto rectangular">Dimensiones ducto</Button>
@@ -380,10 +395,10 @@ export function NormaRefuerzos() {
         <div style={{ display: 'flex', gap: 8, minHeight: 32 }}>
         {snap && <Button data-testid="btn-restaurar" onClick={restaurar} title="Vuelve a los valores que había antes de pulsar Adaptar">Restaurar valores anteriores</Button>}
         {(P.some(q => q.malD || q.malA) || Object.keys(elegido).length > 0 || pX.some(v => v != null)) && <Button appearance="primary" data-testid="btn-adaptar" onClick={adaptar} title="Sustituye los valores en rojo por los propuestos en azul">Adaptar</Button>}</div></div><FigRef n={n} xt={caso === 'B' && xts.trim() ? xts : undefined} zonas={tr ?? undefined} H={nz(H)} L={L > 0 ? f(L) : undefined} t={nz(t)} S={nz(s)} b={sf(m0.bMin)} de={sf(m0.deMin, '≥ ')} dh={sf(m0.dMin, '≥ ')}
-        pens={P.map(q => ({ A: nz(q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
+        pens={P.map(q => ({ tipo: q.tipo, A: nz(q.circ ? q.D[0] : q.A[0]), D: nz(q.D[0]), X: nz(q.X[0]), e: sf(q.e), dp: sf(q.m.dpMin), r: sf(q.rEf, '≥ '), hmax: Hn > 0 && q.zona !== 'roja' && q.m.Dmax != null ? sf(q.zona === 'azul' ? Hn / 3 : Hn / 2, '≤ ') : sf(q.m.Dmax, '≤ '), mH: q.mH, mA: q.mA, pH: q.pH, pA: q.pA, pX: pX[q.i] != null ? String(pX[q.i]) : undefined, mX: q.mX ?? (q.i > 0 && sepMal[q.i] && sepMal[q.i].startsWith('X') ? sepMal[q.i] : undefined), mDp: sepMal[q.i + 1] && !sepMal[q.i + 1].startsWith('X') ? sepMal[q.i + 1] : undefined }))} />
         {P.some(q => cc(q.Av) != null && cc(q.Dn) != null) && (() => { const g = figGeom(n); return <div data-testid="contraconductos" style={{ position: 'relative', width: '100%', maxWidth: 960, height: 62 }}>
           {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <div key={q.i} data-testid={`cc-${q.i}`} style={{ position: 'absolute', left: `${g.cx(q.i) / g.VW * 100}%`, transform: 'translateX(-50%)', top: 4, minWidth: 138, background: '#fff8c4', border: '1px solid #8d8d4a', borderRadius: 6, padding: '3px 6px', fontSize: 12, textAlign: 'center' }}>
-            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>Ancho = {f(a)} · Alto = {f(h)}</div></div>; })}
+            <div style={{ fontWeight: 700 }}>Contraconducto {q.i + 1}</div><div>{q.circ ? `Ø = ${f(h)}` : `Ancho = ${f(a)} · Alto = ${f(h)}`}</div></div>; })}
         </div>; })()}
         </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
@@ -395,9 +410,10 @@ export function NormaRefuerzos() {
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
+        <Row label={`Tipo de la penetración ${q.i + 1}`} color={C.in} unit="">{sel(q.tipo, v => cambiaTipo(q.i, v as 'R' | 'O' | 'C'), [['R', NOMT.R], ['O', NOMT.O], ['C', NOMT.C]], `pn-tipo-${q.i + 1}`)}</Row>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
-        <Row label={`A${q.i + 1} · longitud de la penetración ${q.i + 1}`} color={q.mA ? '#d32f2f' : C.in} unit="mm">{inp(q.A[0], q.A[1], "", q.mA, `A${q.i + 1}`)}</Row>
-        <Row label={`h${q.i + 1} · altura de la penetración ${q.i + 1}`} color={q.malD ? '#d32f2f' : C.in} unit="mm">{inp(q.D[0], q.D[1], '', q.mH, `h${q.i + 1}`)}</Row>
+        <Row label={q.circ ? `A${q.i + 1} · longitud de la penetración ${q.i + 1} (circular: A = h = Ø)` : `A${q.i + 1} · longitud de la penetración ${q.i + 1}${q.tipo === 'O' ? ' (oval: E, largo total)' : ''}`} color={q.mA ? '#d32f2f' : C.in} unit="mm">{inp(q.circ ? q.D[0] : q.A[0], q.sA, "", q.mA, `A${q.i + 1}`)}</Row>
+        <Row label={q.circ ? `h${q.i + 1} · diámetro Ø de la penetración ${q.i + 1}` : `h${q.i + 1} · altura de la penetración ${q.i + 1}${q.tipo === 'O' ? ' (oval: F, ancho de la ranura)' : ''}`} color={q.malD ? '#d32f2f' : C.in} unit="mm">{inp(q.D[0], q.sD, '', q.mH, `h${q.i + 1}`)}</Row>
       </React.Fragment>)}
       {P.map(q => q.zona && <Row key={q.i} label={`Zona más restrictiva que toca la penetración ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'roja' ? 'roja · INVIOLABLE' : q.zona === 'azul' ? 'azul · avisar a Estructuras' : 'gris'}</Row>)}
       {reglas(reglasAll)}
@@ -410,15 +426,16 @@ export function NormaRefuerzos() {
         {q.m.Dmax != null && <Row label={`h${q.i + 1} máx. (D de la norma): H/2 en zona gris, H/3 en zona azul`} color={q.malD || q.sinSol ? AZ : C.out} unit="mm" bold>{fv(q.m.Dmax, '≤ ')}</Row>}
         {(q.i < n - 1 || n === 1) && <Row label={`dp${q.i + 1} · separación a la penetración contigua (dp${q.i + 1} = A${q.i + 1})`} color={C.out} unit="mm" bold>{fv(q.m.dpMin)}</Row>}
         <Row label={`D${SB[q.i]} = H − (b + h${q.i + 1}) · distancia de la penetración ${q.i + 1} a la plancha asociada`} color={C.mid} unit="mm">{fv(q.e)}</Row>
-        {huecoCirc ? <Row label={`r${q.i + 1} · radio de las esquinas (hueco circular: no aplica)`} color={C.mid} unit="">—</Row> : <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>}
+        {q.tipo !== 'R' ? <Row label={`r${q.i + 1} · radio de las esquinas (${q.circ ? 'hueco circular' : 'hueco oval: extremos semicirculares'}: no aplica)`} color={C.mid} unit="">—</Row> : <Row label={`r${q.i + 1} · radio mínimo de las esquinas${q.pl ? ' (con pletina: mayor de D/8, 25 mm y 0,2·D)' : ' (r ≥ D/8, mín. 25 mm)'}`} color={C.out} unit="mm" bold>{fv(q.rEf, '≥ ')}</Row>}
         {q.m.pletina && <Row label={`Compensación tipo pletina ${q.i + 1}`} color={C.mid} unit="">{q.zona === 'azul' ? 'obligatoria en zona azul' : 'opcional en zona gris'}</Row>}
         <Row label={`b1 · ancho mínimo de la pletina ${q.i + 1}: Sc = b1·t1 ≥ 0,25·h${q.i + 1}·t`} color={C.out} unit="mm" bold>{fv(q.m.b1Min, '≥ ')}</Row>
       </React.Fragment>)}
       <Row label="t1 · espesor de la pletina (≥ t; opcional, por defecto t)" color={C.in} unit="mm">{inp(t1, setT1, fv(m0.t1))}</Row>
       <Row label="Espesor del ducto (contraconducto)" color={C.in} unit="mm">{sel(ed, setEd, ['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => [v, v.replace('.', ',')] as [string, string]), 'pn-ed')}</Row>
       {P.map(q => { const a = cc(q.Av), h = cc(q.Dn); return a != null && h != null && <React.Fragment key={q.i}>
+        {q.circ ? <Row label={`Contraconducto ${q.i + 1} · Ø exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row> : <>
         <Row label={`Contraconducto ${q.i + 1} · ancho exterior = A${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(a)}</Row>
-        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></React.Fragment>; })}
+        <Row label={`Contraconducto ${q.i + 1} · alto exterior = h${q.i + 1} − 2·t + 2·e`} color={C.out} unit="mm" bold>{f(h)}</Row></>}</React.Fragment>; })}
       <ConjuntoEstanco pens={P.map(q => ({ A: q.Av, h: q.Dn, X: q.x ?? null, zona: q.zona, r: q.rEf ?? null }))} t={tN} ed={eN} L={L} H={Hn} />
       {est && resumen(est, 'Cumple', 'Cumple con condiciones: avisar a Estructuras y compensar con pletina', 'NO CUMPLE')}
       {P.map(q => q.toca.includes('azul') && q.toca.includes('gris') && <React.Fragment key={q.i}>{aviso(`Penetración ${q.i + 1}: confluye en zona azul y gris; se aplica el valor más restrictivo (zona azul, h ≤ H/3) y hay que avisar a Estructuras.`)}</React.Fragment>)}
@@ -445,16 +462,20 @@ export function NormaRefuerzos() {
       {aviso('Zona roja inviolable; zona azul: se puede tocar avisando a Estructuras y con pletina obligatoria (criterio conservador); en gris, opcional. Con pletina, r mínimo = mayor de D/8 (25 mm) y 0,2·D. Los valores dp, b, de, d y r son los que fija la norma, calculados.')}
     </Hoja>
     <Dialog open={dd} onOpenChange={(_, d) => { if (!d.open) setDd(false); }}>
-      <DialogSurface data-testid="dlg-dims-ducto"><DialogBody><DialogTitle>Dimensiones del ducto rectangular</DialogTitle><DialogContent>
-        {(() => { const w = num(anN) ?? 0, hh = num(alN) ?? 0, e = num(eDd) ?? 0, tt = num(t) ?? 0, ok = w > 0 && hh > 0 && e > 0 && tt > 0, r1 = (v: number) => Math.round(v * 10) / 10; const campo: React.CSSProperties = { width: 110, padding: '4px 6px', fontSize: 14 };
+      <DialogSurface data-testid="dlg-dims-ducto"><DialogBody><DialogTitle>Dimensiones del ducto de cada penetración</DialogTitle><DialogContent>
+        {(() => { const e = num(eDd) ?? 0, tt = num(t) ?? 0, r1 = (v: number) => Math.round(v * 10) / 10; const campo: React.CSSProperties = { width: 110, padding: '4px 6px', fontSize: 14 };
+          const res = P.map(q => { const { w, hh } = ducI(q.i); return q.circ ? (w > 0 && e > 0 && tt > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(w + 2 * tt - 2 * e) } : null) : (w > 0 && hh > 0 && e > 0 && tt > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
           return <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 10px', alignItems: 'center' }}>
-            <label>Ancho nominal del ducto (mm)</label><input data-testid="dd-ancho" autoFocus inputMode="decimal" style={campo} value={anN} onChange={e => setAnN(e.target.value)} />
-            <label>Alto nominal del ducto (mm)</label><input data-testid="dd-alto" inputMode="decimal" style={campo} value={alN} onChange={e => setAlN(e.target.value)} />
-            <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e => setEDd(e.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
-            <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{tt > 0 ? <>t (espesor del alma) = {tt} mm. </> : <b style={{ color: '#d32f2f' }}>Indica antes t · espesor del alma. </b>}
-              {ok ? <>Resultado en {n === 1 ? 'la penetración' : `las ${n} penetraciones`}: <b>A = {r1(w + 2 * tt - 2 * e)}</b> y <b>h = {r1(hh + 2 * tt - 2 * e)}</b> mm (A = ancho + 2·t − 2·e). Después ajustas a mano lo que haga falta.</> : 'A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e.'}</div>
+            {P.map(q => <React.Fragment key={q.i}>
+              <div style={{ gridColumn: '1 / -1', fontWeight: 700, marginTop: q.i ? 6 : 0 }}>Penetración {q.i + 1} · {NOMT[q.tipo]}</div>
+              <label>{q.circ ? 'Diámetro nominal del ducto Ø (mm)' : 'Ancho nominal del ducto (mm)'}</label><input data-testid={q.i ? `dd-ancho${q.i + 1}` : 'dd-ancho'} autoFocus={q.i === 0} inputMode="decimal" style={campo} value={dws[q.i][0]} placeholder={q.i ? dws[0][0] : ''} onChange={e2 => dws[q.i][1](e2.target.value)} />
+              {!q.circ && <><label>Alto nominal del ducto (mm)</label><input data-testid={q.i ? `dd-alto${q.i + 1}` : 'dd-alto'} inputMode="decimal" style={campo} value={dls[q.i][0]} placeholder={q.i ? dls[0][0] : ''} onChange={e2 => dls[q.i][1](e2.target.value)} /></>}
+              {res[q.i] && <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{q.circ ? <>Ø penetración = <b>{res[q.i]!.A}</b> mm (A = h = Ø nominal + 2·t − 2·e)</> : <><b>A = {res[q.i]!.A}</b> y <b>h = {res[q.i]!.h}</b> mm (A = ancho + 2·t − 2·e)</>}</div>}
+            </React.Fragment>)}
+            <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e2 => setEDd(e2.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
+            <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{tt > 0 ? <>t (espesor del alma) = {tt} mm. </> : <b style={{ color: '#d32f2f' }}>Indica antes t · espesor del alma. </b>}Las penetraciones 2 y 3 toman las medidas de la 1 si las dejas vacías. Después ajustas a mano lo que haga falta.</div>
           </div>; })()}
-      </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(anN) ?? 0) > 0 && (num(alN) ?? 0) > 0 && (num(eDd) ?? 0) > 0 && (num(t) ?? 0) > 0)} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
+      </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(eDd) ?? 0) > 0 && (num(t) ?? 0) > 0 && P.every(q => { const { w, hh } = ducI(q.i); return w > 0 && (q.circ || hh > 0); }))} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
     </Dialog>
     <Dialog open={msgGris != null} onOpenChange={(_, d) => { if (!d.open) setMsgGris(null); }}>
       <DialogSurface data-testid="dlg-gris"><DialogBody><DialogTitle>En zona gris</DialogTitle><DialogContent>{msgGris}</DialogContent>
