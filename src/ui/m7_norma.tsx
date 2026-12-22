@@ -405,6 +405,7 @@ export function NormaRefuerzos() {
         </div>; })()}
         </div></div><div style={{ height: 88 }} /></td></tr>
       <Row label="Número de penetraciones" color={C.in} unit="">{sel(ns, setN, [['1', '1'], ['2', '2'], ['3', '3']], 'pn-n')}</Row>
+      {P.map(q => <Row key={q.i} label={`Tipo de la penetración ${q.i + 1}`} color={C.in} unit="">{sel(q.tipo, v => cambiaTipo(q.i, v as 'R' | 'O' | 'C'), [['R', NOMT.R], ['O', NOMT.O], ['C', NOMT.C]], `pn-tipo-${q.i + 1}`)}</Row>)}
       <Row label="Caso del refuerzo" color={C.in} unit="">{sel(caso, v2 => setCaso(v2 as N.CasoL), [['A', 'A · apoyado en dos mamparos o puntales'], ['B', 'B · apoyado en dos mamparos, con elemento transversal'], ['C', 'C · tramo con un elemento transversal en cada extremo'], ['D', 'D · apoyado en un extremo y transversal en el otro']], 'pn-caso')}</Row>
       <Row label={caso === 'C' ? 'L · distancia entre los dos transversales' : caso === 'D' ? 'L · distancia del apoyo al transversal' : 'L · clara del refuerzo'} color={C.in} unit="mm">{inp(Ls, setL, '', false, 'L')}</Row>
       {caso === 'B' && <Row label="xt · distancia del origen de L al elemento transversal (opcional: vacío si no hay)" color={C.in} unit="mm">{inp(xts, setXt, '', false, 'xt')}</Row>}
@@ -413,7 +414,6 @@ export function NormaRefuerzos() {
       <Row label="t · espesor del alma" color={C.in} unit="mm">{inp(t, setT, '', false, 't')}</Row>
       <Row label="s · separación entre longitudinales (vacío si no aplica)" color={C.in} unit="mm">{inp(s, setS, '', false, 'S')}</Row>
       {P.map(q => <React.Fragment key={q.i}>
-        <Row label={`Tipo de la penetración ${q.i + 1}`} color={C.in} unit="">{sel(q.tipo, v => cambiaTipo(q.i, v as 'R' | 'O' | 'C'), [['R', NOMT.R], ['O', NOMT.O], ['C', NOMT.C]], `pn-tipo-${q.i + 1}`)}</Row>
         <Row label={`X${q.i + 1} · distancia del centro de la penetración ${q.i + 1} al borde izquierdo`} color={q.mX || sepMal[q.i] ? '#d32f2f' : C.in} unit="mm">{inp(q.X[0], q.X[1], '', q.mX || sepMal[q.i], `X${q.i + 1}`)}</Row>
         <Row label={q.circ ? `A${q.i + 1} · longitud de la penetración ${q.i + 1} (circular: A = h = Ø)` : `A${q.i + 1} · longitud de la penetración ${q.i + 1}${q.tipo === 'O' ? ' (oval: E, largo total)' : ''}`} color={q.mA ? '#d32f2f' : C.in} unit="mm">{inp(q.circ ? q.D[0] : q.A[0], q.sA, "", q.mA, `A${q.i + 1}`)}</Row>
         <Row label={q.circ ? `h${q.i + 1} · diámetro Ø de la penetración ${q.i + 1}` : `h${q.i + 1} · altura de la penetración ${q.i + 1}${q.tipo === 'O' ? ' (oval: F, ancho de la ranura)' : ''}`} color={q.malD ? '#d32f2f' : C.in} unit="mm">{inp(q.D[0], q.sD, '', q.mH, `h${q.i + 1}`)}</Row>
