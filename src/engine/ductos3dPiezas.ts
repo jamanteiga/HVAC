@@ -46,7 +46,9 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
     } else { // derivaciones: los ramales perpendiculares a la continuación arrancan en su pared
       const paso = cs.find(x => x.cont === A.uid); if (!paso) continue; const uC = dirV(paso), rC = tam(paso) / 2;
       for (const r of cs) if (r !== paso) { const cd = Math.abs(dot(dirV(r), uC)); if (cd < 0.7) {
-          const t0 = rC / Math.max(0.5, Math.sqrt(1 - cd * cd)); trim.get(r.uid)![0] += t0;
+          const dr0 = dirV(r), exC = paso.ex ?? ejeAnchoBase(uC), eyC: V3 = [uC[1] * exC[2] - uC[2] * exC[1], uC[2] * exC[0] - uC[0] * exC[2], uC[0] * exC[1] - uC[1] * exC[0]], cx = Math.abs(dot(dr0, exC as V3)), cy = Math.abs(dot(dr0, eyC));
+          // la pared de la continuación está a la distancia que marca SU sección en la dirección del ramal (rectangular: a/2 según el ancho, h/2 según el alto), no a la mitad de su mayor dimensión
+          const t0 = paso.forma === 'circ' ? rC / Math.max(0.5, Math.sqrt(1 - cd * cd)) : Math.min(cx > 1e-6 ? paso.a / 2 / cx : Infinity, cy > 1e-6 ? paso.h / 2 / cy : Infinity); trim.get(r.uid)![0] += t0;
           if ((r.derivTipo === 'zapato' || r.derivTipo === 'tRadio') && cd < 0.3 && r.forma !== 'circ' && paso.forma !== 'circ') {
             const dr = dirV(r), ex = r.ex ?? ejeAnchoBase(dr), wb = Math.abs(dot(ex as V3, uC)) > 0.7 ? r.a : r.h, hb = Math.abs(dot(ex as V3, uC)) > 0.7 ? r.h : r.a, rr = Math.min(150, Math.max(40, 0.25 * wb)), fl = (paso.flujo ?? 1) as number;
             const fa: V3 = [uC[0] * fl, uC[1] * fl, uC[2] * fl]; trim.get(r.uid)![0] += rr; derivs.push({ uid: r.uid, p0: add(A.p1, dr, t0), dir: dr, fa, L: rr, wb, hb, r: rr, tipo: r.derivTipo, B: r });
