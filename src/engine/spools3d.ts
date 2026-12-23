@@ -1,5 +1,7 @@
 import type { DuctRow } from './types';
 import type { Tramo3d } from './ductos3d';
+import { piezas3d } from './ductos3dPiezas';
+import { layout3d } from './ductos3d';
 
 /** Componentes en línea que cortan el spool (llevan brida/junta en sus dos extremos). Reducciones y tapones se quedan dentro del spool. */
 const CORTAN = new Set(['damper', 'valvula', 'junta', 'juntaFlex', 'acoplamiento', 'generico', 'brida', 'terminal']);
@@ -68,6 +70,8 @@ export function calcularSpools(D: DuctRow[], lay: Map<string, Tramo3d>): Resulta
 export interface LimitesSpool { /** longitud máxima desarrollada entre caras de brida (mm); 0 = sin límite */ maxL: number; /** peso máximo de chapa (kg); 0 = sin límite */ maxP: number }
 export interface ResultadoLim extends ResultadoSpools { /** red con los tramos partidos en los cortes automáticos (uid `x#2`, `x#3`…), para dibujar y exportar */ D2: DuctRow[]; lay2: Map<string, Tramo3d>; cortes: number }
 const MINP = 150;
+/** Ducto espiro: entre una brida de spooleado y el codo debe quedar, como mínimo, este tramo de ducto recto (mm). */
+export const RECTO_MIN_ESPIRO = 500;
 
 /** Calcula los spools y, si un spool supera la longitud o el peso máximos, lo parte con bridas de corte (solo en el cálculo, sin tocar el modelo). */
 export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: LimitesSpool | null): ResultadoLim {
@@ -75,6 +79,9 @@ export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: 
   if (!isFinite(maxL) && !isFinite(maxP)) return { ...base, D2: D, lay2: lay, cortes: 0 };
   const porUid = new Map(D.map(r => [r.uid, r])), origenDe = (r: DuctRow) => r.continuaDe || r.padre || null;
   const cortes = new Map<string, number[]>(), cortaIni = new Set<string>();
+  // Espiro: la brida nunca va al final de un codo; entre ella y el codo (antes o después) queda un tramo recto de, al menos, RECTO_MIN_ESPIRO mm → intervalo [lo, hi] donde se puede cortar cada tramo
+  const pz = piezas3d([...lay.values()]), conCodoIni = new Set(pz.codos.map(c => c.B.uid)), conCodoFin = new Set(pz.codos.map(c => c.A.uid));
+  const rango = (u: string): [number, number] | null => { const t = lay.get(u); if (!t?.espiro) return null; const tr = pz.trim.get(u) ?? [0, 0]; return [conCodoIni.has(u) ? tr[0] + RECTO_MIN_ESPIRO : 0, t.long - (conCodoFin.has(u) ? tr[1] + RECTO_MIN_ESPIRO : 0)]; };
   for (const sp of base.spools) {
     const set = new Set(sp.uids), hijos = (u: string) => D.filter(x => set.has(x.uid) && origenDe(x) === u).map(x => x.uid), raiz = sp.uids.find(u => { const o = origenDe(porUid.get(u)!); return !o || !set.has(o); }) ?? sp.uids[0];
     type Pz = { len: number; kg: number };
@@ -83,7 +90,17 @@ export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: 
       const t = lay.get(u)!, w = t.long > 0 ? pesoChapa(t) / t.long : 0; let pos = 0, c = cur;
       for (let guard = 0; pos < t.long - 0.5 && guard < 200; guard++) {
         const resto = t.long - pos, room = Math.min(maxL - c.len, w > 0 ? (maxP - c.kg) / w : Infinity);
+        const rgU = rango(u), hc = rgU && conCodoFin.has(u) ? hijos(u).find(h => conCodoIni.has(h) && rango(h)) : undefined, loH = hc ? rango(hc)![0] : 0;
+        if (hc && rgU && rgU[1] - pos >= MINP && resto + loH > room + 0.5 && room >= resto - 0.5) { // no cabe hasta 500 mm pasado el codo: se corta antes del codo, a 500 mm de él
+          const corte = rgU[1]; c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; continue;
+        }
         if (room >= resto - 0.5) { c.len += resto; c.kg += resto * w; pos = t.long; break; }
+        const rg = rango(u);
+        if (rg && (conCodoIni.has(u) || conCodoFin.has(u))) { // espiro junto a un codo: la brida solo puede ir dentro de [lo, hi]
+          let corte = pos + Math.max(room - JUNTA_MM / 2, MINP); corte = Math.min(corte, rg[1]); corte = Math.max(corte, rg[0]);
+          if (rg[1] < rg[0] || corte <= pos + 0.5 || corte >= t.long - 0.5) { c.len += resto; c.kg += resto * w; pos = t.long; break; }
+          c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; continue;
+        }
         if (room >= MINP || c.len === 0) { const r = Math.max(room - JUNTA_MM / 2, MINP), corte = Math.min(t.long - 1, pos + r); if (corte >= t.long - MINP / 2 && room < resto) { const alt = t.long - MINP; if (alt - pos >= MINP) { c.len += alt - pos; c.kg += (alt - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(alt)); pos = alt; c = { len: -JUNTA_MM / 2, kg: 0 }; continue; } c.len += resto; c.kg += resto * w; pos = t.long; break; } c.len += corte - pos; c.kg += (corte - pos) * w; (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(corte)); pos = corte; c = { len: -JUNTA_MM / 2, kg: 0 }; }
         else { if (pos === 0) cortaIni.add(u); else (cortes.get(u) ?? cortes.set(u, []).get(u)!).push(Math.round(pos)); c = { len: -JUNTA_MM / 2, kg: 0 }; }
       }
@@ -110,4 +127,10 @@ export function calcularSpoolsLim(D: DuctRow[], lay: Map<string, Tramo3d>, lim: 
   }
   for (let i = 0; i < D2.length; i++) { const r = D2[i], o = r.continuaDe && !r.uid.includes('#') ? ultima.get(r.continuaDe) : undefined, o2 = r.padre && !r.uid.includes('#') ? ultima.get(r.padre) : undefined; if (o || o2) D2[i] = { ...r, ...(o ? { continuaDe: o } : {}), ...(o2 ? { padre: o2 } : {}) }; }
   return { ...calcularSpools(D2, lay2), D2, lay2, cortes: n };
+}
+
+/** ¿El spool lleva un codo de ducto espiro? Ahí se exige RECTO_MIN_ESPIRO a cada lado de la brida, así que puede superar el límite si los tramos son cortos. */
+export function spoolConCodoEspiro(res: ResultadoLim, s: Spool3d): boolean {
+  const l3 = layout3d(res.D2), pz = piezas3d([...l3.values()]), set = new Set(s.uids);
+  return pz.codos.some(c => (set.has(c.A.uid) || set.has(c.B.uid)) && c.A.espiro);
 }

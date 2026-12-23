@@ -4,7 +4,7 @@ import { crearOps } from '../ui/opsDuctos';
 import { useStore } from '../store';
 import { layout3d, validar, raizDe } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
-import { calcularSpools, calcularSpoolsLim, pesoChapa } from '../engine/spools3d';
+import { calcularSpools, calcularSpoolsLim, pesoChapa, spoolConCodoEspiro } from '../engine/spools3d';
 import { bomSpools, colisiones3d, auditar3d, redParaInv3d } from '../ui/informes3d';
 import { comprobacionesExtra, anguloEntre, distanciaMin } from '../engine/edicion3d';
 import { aIfc, aStep } from '../io/stepIfc';
@@ -87,7 +87,7 @@ describe('simulación 100 ductos · 5 niveles · todas las fichas', () => {
       const cuenta = new Map<string, number>(); for (const s of res.spools) for (const u of s.uids) cuenta.set(u.split('#')[0], (cuenta.get(u.split('#')[0]) ?? 0) + 1);
       for (const [u, n] of cuenta) if (n > 1 && !lim) fallos.push(`tramo ${u} en ${n} spools`);
       const sin = D.filter(r => res.lay2.has(r.uid) && !r.comp && !r.inactivo && !cuenta.has(r.uid)); if (sin.length) fallos.push(`sin spool (${JSON.stringify(lim)}): ${sin.slice(0, 6).map(r => r.codigo).join(',')}`);
-      if (lim?.maxL) for (const s of res.spools) if (s.largo > lim.maxL + 1) fallos.push(`spool ${s.id} mide ${s.largo} > ${lim.maxL}`);
+      if (lim?.maxL) for (const s of res.spools) if (s.largo > lim.maxL + 1 && !spoolConCodoEspiro(res, s)) fallos.push(`spool ${s.id} mide ${s.largo} > ${lim.maxL}`);
       if (lim?.maxP) for (const s of res.spools) if (s.peso > lim.maxP * 1.02 + 0.5) { const un = s.uids.length === 1; if (!un) fallos.push(`spool ${s.id} pesa ${s.peso.toFixed(1)} > ${lim.maxP}`); }
       // el peso total de los spools = peso de todos los tramos
       const pTot = [...res.lay2.values()].filter(t => !t.comp).reduce((a, t) => a + pesoChapa(t), 0), pSp = res.spools.reduce((a, s) => a + s.peso, 0); if (Math.abs(pTot - pSp) > 0.5 + pTot * 0.001) fallos.push(`peso spools ${pSp.toFixed(1)} ≠ peso tramos ${pTot.toFixed(1)} (${JSON.stringify(lim)})`);
@@ -114,7 +114,7 @@ describe('simulación 100 ductos · 5 niveles · todas las fichas', () => {
     for (const r of hondo) { intenta('medidasRama n5', () => ops.medidasRama(r.uid, { d: 160, a: 300, h: 200 })); intenta('aislar n5', () => ops.aislarRama(r.uid, 'ext', 'frio')); intenta('convertir n5', () => ops.convertirRama(r.uid, 'Rectangular')); intenta('separar n5', () => ops.separar(r.uid)); }
     for (const r of D.filter(x => !x.padre && !x.continuaDe).slice(0, 3)) intenta('copiar', () => ops.copiarRama(r.uid, { dx: 0, dy: 30000, dz: 0 }));
     const D2 = F(), lay2 = layout3d(D2); for (const t of lay2.values()) if ([...t.p0, ...t.p1].some(x => !Number.isFinite(x))) fallos.push(`NaN tras editar ${t.uid}`);
-    const sp = intenta('spoolear', () => ops.spoolear({ maxL: 3000, maxP: 0 })); const lay3 = layout3d(F()); const r3 = calcularSpoolsLim(F(), lay3, { maxL: 3000, maxP: 0 }); for (const s of r3.spools) if (s.largo > 3001) fallos.push(`tras spoolear: ${s.id} mide ${s.largo}`);
+    const sp = intenta('spoolear', () => ops.spoolear({ maxL: 3000, maxP: 0 })); const lay3 = layout3d(F()); const r3 = calcularSpoolsLim(F(), lay3, { maxL: 3000, maxP: 0 }); for (const s of r3.spools) if (s.largo > 3001 && !spoolConCodoEspiro(r3, s)) fallos.push(`tras spoolear: ${s.id} mide ${s.largo}`);
     const j = JSON.parse(JSON.stringify(F())) as DuctRow[], n1 = normalizarDuctos(j); if (JSON.stringify(normalizarDuctos(n1)) !== JSON.stringify(n1)) fallos.push('normalizar no idempotente');
     const tTot = Date.now() - t0;
     const informe = { filas: D.length, ductos: duc.length, componentes: comps.length, maxNivel, porNivel: [1, 2, 3, 4, 5].map(n => duc.filter(r => niv.get(r.uid) === n).length), fichasColocadas: colocadas.size, fichasIntentadas: fichas.length, avisosValidar: av, colisiones: col, codos: pz.codos.length, reductores: pz.reductores.length, derivs: pz.derivs.length, pantalones: pz.pantalones.length, tBuildMs: tBuild, tLayoutMs: tLay, tTotalMs: tTot, spoolear: typeof sp === 'string' ? sp : sp?.n };
