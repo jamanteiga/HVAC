@@ -1,7 +1,7 @@
 import { arbolFichas } from './fichas3d';
 import { enviarInsertar3d, ES_VISOR } from './sync3d';
 import React, { Suspense } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Input, Text, Title3 } from '@fluentui/react-components';
 import { lazyRetry } from './lazyRetry';
 import { useFavM6 } from './favM6';
@@ -307,7 +307,8 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
   );
 }
 const Portada6 = ({ ir }: { ir?: (num: string) => void }) => {
-  const [tipo, setTipo] = useTipoTrab();
+  const [, setTipoTrab] = useTipoTrab(); // el tipo de trabajo de las fichas se guarda; el filtro de la portada arranca siempre en «todos los apartados»
+  const [tipo, setTipoL] = useState<TipoId | ''>(''), setTipo = (v: TipoId | '') => { setTipoL(v); setTipoTrab(v); };
   const todos = SECCIONES.filter(x => x.nivel === 0);
   const items = tipo ? todos.filter(x => { const c = compDeSub(x.sub); return c ? c.celdas[tipo as TipoId][0] !== 'no' : true; }) : todos; // sin entrada en la matriz (difusores, notas, series…) → siempre visibles
   return (
