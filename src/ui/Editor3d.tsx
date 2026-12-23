@@ -58,6 +58,7 @@ import type { ModoMover } from '../engine/ducts';
 import { DuctDialog } from './DuctDialog';
 import { PaletaComp3d } from './PaletaComp3d';
 import { guardarEstructura3d, alRecibirInsertar3d } from './sync3d';
+import { fondoRej, ductoDeRejilla, type CfgRejilla } from '../engine/rejImp';
 import { comprobacionesExtra, anguloEntre, distanciaMin, planAlinear, planDistribuir, planGiroLibre, parcheProps, segsRama, type Eje3, type CampoProp } from '../engine/edicion3d';
 import { estadoFicha, itemsDeFicha, itemGenerico, arbolFichas, nivelComponentes } from './fichas3d';
 interface PropioComp { sub?: string; id: string; nombre: string; kind: string; familia: string; ficha: string; copic?: string; masa?: number | null; largo: number }
@@ -683,6 +684,19 @@ export function Editor3d() {
       const Lr = lay.get(uid)?.long ?? 0, m = opsSil.insertarPen(uid, im.modo === 'medio' && im.d < Lr - 0.5 ? im.d : null, null, n.sub, n.titulo, window.confirm('Bridas de la penetración:\n\nAceptar = ESTANCAS (tipo 2, según 7.14.3)\nCancelar = NO ESTANCAS (tipo 1)')); avisar(m ?? `${n.titulo} insertada${im.modo === 'medio' ? ` a ${im.d} mm del inicio, hacia el final` : ''}: puedes seguir con un ducto desde su brida`); return;
     }
     if (col.t === 'punto') { const m = opsSil.punto(uid, { cat: col.cat, sub: n.sub, nombre: n.titulo, d: im.d, e1: null }); avisar(m ?? `${n.titulo} añadido a ${im.d} mm del inicio`); return; }
+    if (n.sub === 'rejImp') {
+      if (im.modo !== 'fin') { avisar('La rejilla cierra el ducto: suéltala sobre el extremo final del tramo'); return; }
+      if (f().some(x => x.continuaDe === uid)) { avisar('Ese tramo continúa con otro: la rejilla solo va en el extremo final de una línea'); return; }
+      const cf = rejCfg.current; if (!cf) { avisar('Rejilla circular o sin configurar: elige en 7.8.6 una rejilla rectangular y pulsa «Insertar en 3D»'); return; }
+      if (row0.forma !== 'Rectangular') { avisar('La rejilla rectangular solo se acopla a un ducto rectangular'); return; }
+      const dc = ductoDeRejilla(cf.L, cf.H), a = row0.eAncho ?? row0.fAncho, b = row0.eAlto ?? row0.fAlto;
+      if (a == null || b == null || Math.abs(a - dc.a) > 1 || Math.abs(b - dc.b) > 1) { avisar(`${cf.des}: el ducto debe medir ${dc.a}×${dc.b} mm (7,5 mm de holgura interior por cara); este tramo mide ${a ?? '—'}×${b ?? '—'}`); return; }
+      const it0: CompItem = { clave: 'gen:rejImp', kind: 'terminal', familia: 'Difusores y rejillas', nombre: cf.des, detalle: `${cf.L}×${cf.H}`, largo: fondoRej(cf.comp), dSal: null, ficha: 'Rejillas de impulsión', copic: '', masa: null, avisos: [], cierra: true };
+      const mot1 = motivoNoInsertar(f(), uid, it0); if (mot1) { avisar(mot1); return; }
+      const mr = opsSil.insertarCompHueco(uid, it0); if (mr) { avisar(mr); return; }
+      const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu);
+      if (rn?.comp) update(C, rn.uid, { comp: { ...rn.comp, sub: 'rejImp', rej: cf } }); avisar(`${cf.des} colocada al final del ducto ${dc.a}×${dc.b}`); return;
+    }
     if (im.modo === 'ini') {
       if (col.t === 'brida' && !row0.padre && !row0.continuaDe) { const m = opsSil.brida(uid, n.sub, false); avisar(m ?? 'Brida puesta en el inicio'); return; }
       if (row0.continuaDe) uid = row0.continuaDe; else { avisar('El inicio de una línea principal o de un ramal solo admite bridas (línea principal) y puntos; suéltalo hacia el final'); return; }
@@ -702,6 +716,7 @@ export function Editor3d() {
     const mot = motivoNoInsertar(f(), uid, it); if (mot) { avisar(mot); return; }
     const mh = opsSil.insertarCompHueco(uid, it); if (mh) avisar(mh); else { const nu = useStore.getState().selected[C], rn = (useStore.getState().project[C] as DuctRow[]).find(x => x.uid === nu); if (rn?.comp && !rn.comp.sub) update(C, rn.uid, { comp: { ...rn.comp, sub: n.sub.startsWith('propio:') ? propios.find(x => 'propio:' + x.id === n.sub)?.sub : n.sub } }); }
   };
+  const rejCfg = useRef<CfgRejilla | null>(null);
   const [pendiente, setPendiente] = useState<NodoFicha | null>(null), [cotaIns, setCotaIns] = useState<{ mm: string; desde: 'ini' | 'fin' }>({ mm: '', desde: 'ini' });
   const [cambiaC, setCambiaC] = useState<{ uid: string; q: string } | null>(null);
   /** Candidatos para cambiar un componente: los del catálogo de su línea con la misma sección (sin reducciones, transiciones ni penetraciones). */
@@ -725,7 +740,7 @@ export function Editor3d() {
     const m = opsSil.insertarCompLibre(ref.uid, it, pos, libre.dir); avisar(m ?? `${n.titulo} colocado en X ${pos[0]} · Y ${pos[1]} · Z ${pos[2]} (línea independiente; usa «Mover pieza (G)» para ajustarlo)`);
   };
   const cotaDe = (): { mm: number; desde: 'ini' | 'fin' } | undefined => { const v = Number(cotaIns.mm.replace(',', '.')); return cotaIns.mm.trim() !== '' && isFinite(v) && v >= 0 ? { mm: v, desde: cotaIns.desde } : undefined; };
-  useEffect(() => { alRecibirInsertar3d(sub => { const n = [...arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t]))].find(x => x.sub === sub); if (n?.col) { setPendiente(n); avisar(`«${n.titulo}»: haz clic sobre el tramo donde colocarla; sigue activa para colocar más (Esc termina)`); } }); return () => alRecibirInsertar3d(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { alRecibirInsertar3d((sub, cfg) => { if (sub === 'rejImp') rejCfg.current = (cfg as CfgRejilla | null | undefined) ?? null; const n = [...arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t]))].find(x => x.sub === sub); if (n?.col) { setPendiente(n); avisar(`«${n.titulo}»: haz clic sobre el tramo donde colocarla; sigue activa para colocar más (Esc termina)`); } }); return () => alRecibirInsertar3d(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!pendiente) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPendiente(null); apiRef.current?.fantasma(null); setIman(''); avisar('Inserción terminada'); } }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [pendiente]); // eslint-disable-line react-hooks/exhaustive-deps
   const aniadeAlFinal = (n: NodoFicha) => { if (!sel) { avisar('Selecciona un tramo para poner el componente al final'); return; } colocaFicha(n, { uid: sel.uid, modo: n.col?.t === 'punto' ? 'medio' : 'fin', d: n.col?.t === 'punto' ? Math.round(lay.get(sel.uid)?.long ?? 1000) : 0 }); };
   const [fant, setFant] = useState<{ x: number; y: number; txt: string; vuelve: boolean } | null>(null), origenDrag = useRef<{ x: number; y: number } | null>(null), rechazado = useRef(false);

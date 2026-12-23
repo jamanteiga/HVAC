@@ -21,17 +21,17 @@ export function iniciarSync3d() {
     if (m.t === 'rows' && m.rows) { esperandoDatos = false; remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
     else if (m.t === 'sel') { remoto = true; try { useStore.getState().setSelected('ducts3d', m.uid ?? null); } finally { remoto = false; ultSel = useStore.getState().selected.ducts3d; } }
     else if (m.t === 'guardar' && !ES_VISOR && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } c.postMessage({ t: 'guardado', ok: guardaAhora(), n: m.rows!.length }); }
-    else if (m.t === 'insertar' && ES_VISOR && (m as { sub?: string }).sub) { const f = alInsertar; f?.((m as unknown as { sub: string }).sub); }
+    else if (m.t === 'insertar' && ES_VISOR && (m as { sub?: string }).sub) { const f = alInsertar; f?.((m as unknown as { sub: string }).sub, (m as unknown as { cfg?: unknown }).cfg); }
     else if (m.t === 'guardado') { const f = esperaG; esperaG = null; f?.(m as unknown as { ok: boolean; n: number }); }
     else if (m.t === 'pedir' && !ES_VISOR) { c.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); c.postMessage({ t: 'sel', uid: useStore.getState().selected.ducts3d }); }
   };
 }
-let alInsertar: ((sub: string) => void) | null = null;
+let alInsertar: ((sub: string, cfg?: unknown) => void) | null = null;
 /** El visor registra qué hacer cuando una ficha del apartado 7 le envía una pieza para insertar. */
-export function alRecibirInsertar3d(f: ((sub: string) => void) | null) { iniciarSync3d(); alInsertar = f; }
+export function alRecibirInsertar3d(f: ((sub: string, cfg?: unknown) => void) | null) { iniciarSync3d(); alInsertar = f; }
 /** Desde una ficha: abre (o reutiliza) el visor 3D y le envía la pieza para que el usuario la coloque con un clic. */
-export function enviarInsertar3d(sub: string): boolean {
-  const ok = abrirVisor3dPestana(); const env = () => canal?.postMessage({ t: 'insertar', sub });
+export function enviarInsertar3d(sub: string, cfg?: unknown): boolean {
+  const ok = abrirVisor3dPestana(); const env = () => canal?.postMessage({ t: 'insertar', sub, cfg });
   env(); window.setTimeout(env, 1500); return ok;
 }
 let esperaG: ((r: { ok: boolean; n: number }) => void) | null = null;

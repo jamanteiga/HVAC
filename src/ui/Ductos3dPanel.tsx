@@ -224,10 +224,17 @@ export function Ductos3dPanel(props: Props3d) {
               if (bg) { const gb = geoBrida(bg, bt), gj = geoBrida(bg, 3, false), mB = getMat(`penB|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.3, roughness: 0.55, transparent: !ok, opacity: ok ? 1 : 0.12, side: THREE.DoubleSide })), mJ = getMat(`penJ|${ok}`, () => new THREE.MeshStandardMaterial({ color: 0x111111, transparent: !ok, opacity: ok ? 1 : 0.12 }));
                 [-1, 1].forEach((sg, k) => { pon(`br${k + 1}`, gb, sg * (Lp / 2 - bt / 2), mB); pon(`ju${k + 1}`, gj, sg * (Lp / 2 + 1.5), mJ); pon(`bd${k + 1}`, gb, sg * (Lp / 2 + 3 + bt / 2), mat); }); 
                 if (ok && (!lod || esSel)) [-1, 1].forEach((sg, k) => { if (!qt.has(`tor${k + 1}`) && !qt.has(`br${k + 1}`) && !qt.has(`bd${k + 1}`)) ponTornillos(grupo, bg, cen.clone().add(u.clone().multiplyScalar(sg * (Lp / 2 + 1.5))), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg > 0 ? 0 : Math.PI)), 2 * bt + 3, { uid: t.uid, pieza: `tor${k + 1}`, sel: ps === `tor${k + 1}`, mallas }); }); }
-            } else { flr(-Lr / 2 + bgc.t / 2); flr(Lr / 2 - bgc.t / 2); }
+            } else if (!t.rej) { flr(-Lr / 2 + bgc.t / 2); flr(Lr / 2 - bgc.t / 2); }
             if (t.comp === 'damper' || t.comp === 'valvula') { const ang = t.comp === 'damper' ? 0.6 : 0.35; put(circ ? new THREE.CircleGeometry(rad * 0.94, 28) : new THREE.PlaneGeometry(dw * 0.94, dh * 0.94), [0, 0, 0], new THREE.Euler(circ ? ang : ang, 0, 0)); put(new THREE.CylinderGeometry(7, 7, rad + 90, 10), [0, (rad + 90) / 2, 0]); put(new THREE.BoxGeometry(t.comp === 'valvula' ? 90 : 50, 24, 24), [0, rad + 100, 0]); }
             else if (t.comp === 'junta' || t.comp === 'juntaFlex') { const n = t.comp === 'juntaFlex' ? 5 : 3; for (let i = 0; i < n; i++) put(circ ? new THREE.CylinderGeometry(rad + 12, rad + 12, 6, 24) : new THREE.BoxGeometry(dw + 24, dh + 24, 6), [0, 0, -Lr / 2 + 18 + (i * (Lr - 36)) / Math.max(1, n - 1)], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined); }
             else if (t.comp === 'acoplamiento') put(circ ? new THREE.CylinderGeometry(rad + 14, rad + 14, Lr * 0.8, 28, 1, true) : new THREE.BoxGeometry(dw + 28, dh + 28, Lr * 0.8), [0, 0, 0], circ ? new THREE.Euler(Math.PI / 2, 0, 0) : undefined);
+            else if (t.rej) { // rejilla de impulsión (7.8.6): marco (L+28)×(H+28)×6 en la cara exterior, cuerpo (L−20)×(H−20) y aletas cada 20 mm
+              const { L: rL, H: rH, aletas: al } = t.rej, z0 = Lr / 2 - 3;
+              put(new THREE.BoxGeometry(rL + 28, rH + 28, 6), [0, 0, z0]);
+              put(new THREE.BoxGeometry(rL - 20, rH - 20, Math.max(2, Lr - 8)), [0, 0, -3]);
+              const nb = Math.max(1, Math.floor(((al === 'H' ? rH : rL) - 20) / 20));
+              for (let i = 0; i < nb; i++) { const o = (i - (nb - 1) / 2) * 20; put(al === 'H' ? new THREE.BoxGeometry(rL - 20, 2, 10) : new THREE.BoxGeometry(2, rH - 20, 10), al === 'H' ? [0, o, z0 + 6] : [o, 0, z0 + 6]); }
+            }
             else if (t.comp === 'tapon') put(circ ? new THREE.CircleGeometry(rad + 10, 28) : new THREE.PlaneGeometry(dw + 20, dh + 20), [0, 0, Lr / 2 + 1]);
           }
           if (!simb && (t.brIni || t.brFin || t.pts?.length || P.uniones?.has(t.uid)) && (!lod || esSel)) {

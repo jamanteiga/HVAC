@@ -1,5 +1,7 @@
 import { arbolFichas } from './fichas3d';
 import { enviarInsertar3d, ES_VISOR } from './sync3d';
+import { cfgRejillaDeCalc } from '../engine/rejImp';
+import { useStore } from '../store';
 import React, { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Input, Text, Title3 } from '@fluentui/react-components';
@@ -399,7 +401,7 @@ function BotonInsertar3d({ sub }: { sub: string }) {
   const [env, setEnv] = React.useState(false);
   const n = React.useMemo(() => arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t])).find(x => x.sub === sub), [sub]);
   if (!n || !n.col || ES_VISOR) return null;
-  return <Button size="small" appearance="primary" data-testid="ins3d" title="Abre el visor 3D y te deja colocar esta pieza con un clic sobre el tramo (se imanta al inicio, al final o al punto que marques)" onClick={() => { enviarInsertar3d(sub); setEnv(true); window.setTimeout(() => setEnv(false), 1800); }}>{env ? 'Enviada al visor ✓' : 'Insertar en 3D'}</Button>;
+  return <Button size="small" appearance="primary" data-testid="ins3d" title="Abre el visor 3D y te deja colocar esta pieza con un clic sobre el tramo (se imanta al inicio, al final o al punto que marques)" onClick={() => { enviarInsertar3d(sub, sub === 'rejImp' ? cfgRejillaDeCalc(useStore.getState().project.calc as Record<string, unknown> | undefined) : undefined); setEnv(true); window.setTimeout(() => setEnv(false), 1800); }}>{env ? 'Enviada al visor ✓' : 'Insertar en 3D'}</Button>;
 }
 export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void }) {
   const favs = useFavM6(); const esFav = favs.fav.includes(sub); const [lote, setLote] = React.useState<SubM6[] | null>(null);

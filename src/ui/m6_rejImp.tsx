@@ -2,27 +2,11 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { C, Row, Ampliable, Fila3D, fotoJ, notaJ, selJ } from './m6common';
+import { REJ_L, REJ_H, REJ_CIRC, LAMA_MAX, designacionRej, huecoRej, refuerzosAleta } from '../engine/rejImp';
 import { FigRejillaImp } from './FigRejillaImp';
 import { escenaRejillaImpulsion, escenaKoolair } from '../engine/escena3d';
 
-/** Rejillas de impulsión KOOLAIR serie 20.1 (catálogo 0196-4): rectangulares 20-xx (aluminio) / 21-xx (acero) y para conducto circular 21-xVC. */
-export const REJ_L = [200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
-export const REJ_H = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
-/** Rejillas para conducto circular: [L, H, Ø conducto mín., Ø conducto máx., grosor de la unidad A] (tabla de dimensiones generales). */
-export const REJ_CIRC: [number, number, number, number, number][] = [
-  [425, 75, 100, 400, 25], [525, 75, 100, 400, 25], [625, 75, 100, 400, 25],
-  [425, 125, 315, 900, 34], [525, 125, 315, 900, 34], [625, 125, 315, 900, 34],
-  [425, 225, 630, 1400, 43], [525, 225, 630, 1400, 43], [625, 225, 630, 1400, 43], [825, 225, 630, 1400, 43], [1025, 225, 630, 1400, 43],
-];
-export const LAMA_MAX = 490;
-/** Designación: material 20/21 · S|D · H|V · O (compuerta 29-O) · marco (Con MM / Para MM) · L x H. */
-export function designacionRej(p: { mat: '20' | '21'; defl: 'S' | 'D'; aletas: 'H' | 'V'; comp: boolean; marco: '' | 'Con MM' | 'Para MM'; L: number; H: number }) {
-  return `${p.mat}-${p.defl}${p.aletas}${p.comp ? 'O' : ''}${p.marco ? ` ${p.marco}` : ''} ${p.L}x${p.H}`;
-}
-/** Hueco libre en el paramento: L×H con marco metálico; (L−5)×(H−5) si se atornilla directamente. */
-export const huecoRej = (L: number, H: number, conMarco: boolean) => conMarco ? { L, H } : { L: L - 5, H: H - 5 };
-/** Refuerzos intermedios de aleta: la aleta (L si es horizontal, H si es vertical) no puede pasar de 490 mm. */
-export const refuerzosAleta = (aletas: 'H' | 'V', L: number, H: number) => Math.max(0, Math.ceil((aletas === 'H' ? L : H) / LAMA_MAX) - 1);
+export { REJ_L, REJ_H, REJ_CIRC, LAMA_MAX, designacionRej, huecoRej, refuerzosAleta } from '../engine/rejImp';
 
 const sel = (v: string, set: (s: string) => void, o: [string, string][], id: string) => <select data-testid={id} value={v} onChange={e => set(e.target.value)} style={selJ}>{o.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>;
 
