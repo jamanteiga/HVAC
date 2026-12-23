@@ -600,3 +600,25 @@ export function escenaValvula(p: { nd: number; D1: number; D2: number; d: number
     { k: 'placa', nombre: 'Contrabrida', forma: { t: 'circ', d: p.D2 }, hueco: { t: 'circ', d: p.nd }, agujeros: agujerosCirculo(p.D1, p.n, p.d), t: p.e, z: p.e + p.C + p.e / 2, color: PIEZA },
   ], nota: 'Válvula de mariposa (24A-1): brida y contrabrida de acero (e) separadas la anchura C del cuerpo. Cuerpo, eje y mariposa esquemáticos (solo el cuerpo como tubo).' };
 }
+
+/** Rejilla de impulsión rectangular KOOLAIR serie 20/21 (catálogo 20.1, págs. 2–3 y 8): marco exterior (L+28)×(H+28) de 6 mm sobre el paramento, zona de lamas (L−20)×(H−20),
+ *  fondo de 33 mm (69 mm con la compuerta 29-O) y, opcional, marco metálico MM. Aletas a 0°, de 14 mm de cuerda cada 20 mm (esquemático: el catálogo no acota las aletas). */
+export function escenaRejillaImpulsion(p: { L: number; H: number; aletas: 'H' | 'V'; doble: boolean; acero: boolean; comp: boolean; marco: boolean }): Escena {
+  const { L, H } = p, wL = L - 20, wH = H - 20, MAT = p.acero ? '#e8ebee' : '#c9d1d9', GALV = '#b8bfc6', PASO = 20;
+  const piezas: Pieza[] = [
+    { k: 'placa', nombre: `Marco exterior (L+28)×(H+28) = ${L + 28}×${H + 28}, 6 mm`, forma: { t: 'rect', w: L + 28, h: H + 28 }, hueco: { t: 'rect', w: wL, h: wH }, t: 6, z: 3, color: MAT },
+    { k: 'tubo', nombre: 'Cuerpo de la rejilla (L−20)×(H−20), fondo 27 mm', forma: { t: 'rect', w: wL, h: wH }, pared: 1.5, largo: 27, z: 19.5, color: MAT },
+  ];
+  if (p.marco) piezas.push({ k: 'tubo', nombre: `Marco metálico de montaje MM (hueco ${L}×${H})`, forma: { t: 'rect', w: L, h: H }, pared: 1.5, largo: 27, z: 19.5, color: GALV });
+  const bancoH = (z: number, cuerda: number, nombre: string, color: string) => { const n = Math.max(2, Math.floor(wH / PASO)), s = wH / n; for (let i = 0; i < n; i++) { const y = (i - (n - 1) / 2) * s; piezas.push({ k: 'barra', nombre: `${nombre} ${i + 1}`, a: [-wL / 2 + 1, y, z], b: [wL / 2 - 1, y, z], ancho: cuerda, esp: 1.5, color }); } };
+  const bancoV = (z: number, cuerda: number, nombre: string, color: string) => { const n = Math.max(2, Math.floor(wL / PASO)), s = wL / n; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * s; piezas.push({ k: 'barra', nombre: `${nombre} ${i + 1}`, a: [x, -wH / 2 + 1, z], b: [x, wH / 2 - 1, z], ancho: cuerda, esp: 1.5, color }); } };
+  const [b1, b2] = p.aletas === 'H' ? [bancoH, bancoV] : [bancoV, bancoH];
+  b1(13, 14, p.aletas === 'H' ? 'Aleta horizontal' : 'Aleta vertical', MAT);
+  if (p.doble) b2(26, 12, p.aletas === 'H' ? 'Aleta vertical (2ª deflexión)' : 'Aleta horizontal (2ª deflexión)', MAT);
+  if (p.comp) {
+    piezas.push({ k: 'tubo', nombre: 'Compuerta 29-O: bastidor (acero galvanizado)', forma: { t: 'rect', w: wL, h: wH }, pared: 1, largo: 36, z: 51, color: GALV });
+    const n = Math.max(2, Math.floor(wH / 28)), s = wH / n;
+    for (let i = 0; i < n; i++) piezas.push({ k: 'barra', nombre: `Aleta opuesta ${i + 1}`, a: [-wL / 2 + 1, (i - (n - 1) / 2) * s, 51], b: [wL / 2 - 1, (i - (n - 1) / 2) * s, 51], ancho: 24, esp: 1.2, color: GALV });
+  }
+  return { piezas, nota: `Rejilla de impulsión KOOLAIR ${p.acero ? '21 (acero)' : '20 (aluminio)'} ${L}×${H} ${p.doble ? 'de doble' : 'de simple'} deflexión: marco exterior (L+28)×(H+28) y 6 mm, zona de lamas (L−20)×(H−20), fondo 33 mm${p.comp ? ' (69 mm con compuerta 29-O)' : ''}. Cotas del catálogo 20.1 (págs. 2 y 8); aletas esquemáticas (a 0°, cuerda 14 mm cada 20 mm).` };
+}

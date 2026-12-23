@@ -1,7 +1,8 @@
 import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
-import { C, Row, Ampliable, fotoJ, notaJ, selJ } from './m6common';
+import { C, Row, Ampliable, Fila3D, fotoJ, notaJ, selJ } from './m6common';
+import { escenaRejillaImpulsion, escenaKoolair } from '../engine/escena3d';
 
 /** Rejillas de impulsión KOOLAIR serie 20.1 (catálogo 0196-4): rectangulares 20-xx (aluminio) / 21-xx (acero) y para conducto circular 21-xVC. */
 export const REJ_L = [200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
@@ -67,6 +68,7 @@ export function RejillasImpulsion() {
           <Row label={circ ? 'Hueco libre (L−5) × (H−5)' : m === 'Con MM' ? 'Hueco libre con marco MM: L × H' : 'Hueco libre sin marco (atornillada): (L−5) × (H−5)'} color={C.out} unit="mm" bold><span data-testid="rimp-hueco">{`${hu.L} × ${hu.H}`}</span></Row>
           {!circ && <Row label={`Refuerzos de aleta (aleta máx. ${LAMA_MAX} mm)`} color={C.out} unit="" bold><span data-testid="rimp-ref">{nRef ? `${nRef} refuerzo${nRef > 1 ? 's' : ''} por aleta` : 'No necesita'}</span></Row>}
           {circ && !dentro && <Row label="Comprobación" color={C.out} unit="" bold><span data-testid="rimp-aviso" style={{ color: '#d32f2f' }}>{`Ø ${ds} fuera del rango ${rc[2]}–${rc[3]} mm de este tamaño`}</span></Row>}
+          <Fila3D id="rimp" escena={circ ? (dd > 0 ? escenaKoolair({ D: dd, L: rc[0], H: rc[1], A: rc[4] }) : null) : (L > 0 && H > 0 ? escenaRejillaImpulsion({ L, H, aletas: al === 'V' ? 'V' : 'H', doble: defl !== 'S', acero: mat !== '20', comp: comp === 'si', marco: m === 'Con MM' || m === 'Para MM' }) : null)} />
           {fotoJ(<div style={{ fontSize: 13, textAlign: 'left', maxWidth: 760 }}>Identificación (L × H): la primera dimensión es la longitud (horizontal) y la segunda la altura (vertical). Dimensiones normalizadas: L = {REJ_L.join(', ')} · H = {REJ_H.join(', ')} mm; otras bajo demanda.</div>)}
           {notaJ('Rejillas de impulsión de aletas orientables, serie 20.1 de KOOLAIR. Las rejillas de chapa de acero (21) se suministran pintadas en blanco RAL 9010 y las de aluminio (20) anodizadas; acabados especiales bajo demanda. El marco metálico MM se fija por patillas y la rejilla se encaja con clips; la compuerta 29-O (acero galvanizado, aletas opuestas) se regula desde el frente con destornillador. Velocidades de descarga recomendadas en confort: 2–3,5 m/s (rectangulares) y 2–4 m/s (conducto circular).')}
         </tbody>
