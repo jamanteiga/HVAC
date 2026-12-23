@@ -36,7 +36,7 @@ export function geoAristas(g: THREE.BufferGeometry, ang = 30): THREE.BufferGeome
 
 /** Codo: arco de radio R con la sección del tramo de entrada (barrido del perfil hueco). */
 export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
-  const k = `c|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
+  const k = `c|${c.a.map(v => v.toFixed(1))}|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
