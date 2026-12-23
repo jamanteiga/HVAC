@@ -342,8 +342,8 @@ export function NormaRefuerzos() {
   /** Dimensiones del ducto de cada penetración → medidas del anillo: A = ancho + 2·t − 2·e ; h = alto + 2·t − 2·e (circular: Ø = Ø nominal + 2·t − 2·e, A = h). Después se ajusta a mano. */
   const dimsDucto = () => {
     const e = num(eDd) ?? 0, tt = num(t) ?? 0, r1 = (v: number) => String(Math.round(v * 10) / 10);
-    const med = P.map(q => { const { w, hh } = ducI(q.i); return q.circ ? (w > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(w + 2 * tt - 2 * e) } : null) : (w > 0 && hh > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
-    if (!(e > 0 && tt > 0) || med.some(m => !m)) return;
+    const med = P.map(q => { const { w, hh } = ducI(q.i), wc = q.circ && q.espD ? q.espD.ext : w, ec = q.circ && q.espD ? q.espD.e : e; return q.circ ? (wc > 0 && ec > 0 ? { A: r1(wc + 2 * tt - 2 * ec), h: r1(wc + 2 * tt - 2 * ec) } : null) : (w > 0 && hh > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
+    if (!(tt > 0) || P.some(q => !(q.circ && q.espD) && !(e > 0)) || med.some(m => !m)) return;
     const antes = instantanea(); setSnap({ X: P.map(q => q.X[0]), A: P.map(q => q.A[0]), D: P.map(q => q.D[0]) });
     if (eDd !== ed) setEd(eDd);
     P.forEach(q => { const m = med[q.i]!; q.A[1](m.A); q.D[1](m.h); marca(`A${q.i + 1}`); marca(`h${q.i + 1}`); });
@@ -490,18 +490,20 @@ export function NormaRefuerzos() {
     <Dialog open={dd} onOpenChange={(_, d) => { if (!d.open) setDd(false); }}>
       <DialogSurface data-testid="dlg-dims-ducto"><DialogBody><DialogTitle>Dimensiones del ducto de cada penetración</DialogTitle><DialogContent>
         {(() => { const e = num(eDd) ?? 0, tt = num(t) ?? 0, r1 = (v: number) => Math.round(v * 10) / 10; const campo: React.CSSProperties = { width: 110, padding: '4px 6px', fontSize: 14 };
-          const res = P.map(q => { const { w, hh } = ducI(q.i); return q.circ ? (w > 0 && e > 0 && tt > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(w + 2 * tt - 2 * e) } : null) : (w > 0 && hh > 0 && e > 0 && tt > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
+          const res = P.map(q => { const { w, hh } = ducI(q.i), wc = q.circ && q.espD ? q.espD.ext : w, ec = q.circ && q.espD ? q.espD.e : e; return q.circ ? (wc > 0 && ec > 0 && tt > 0 ? { A: r1(wc + 2 * tt - 2 * ec), h: r1(wc + 2 * tt - 2 * ec) } : null) : (w > 0 && hh > 0 && e > 0 && tt > 0 ? { A: r1(w + 2 * tt - 2 * e), h: r1(hh + 2 * tt - 2 * e) } : null); });
           return <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 10px', alignItems: 'center' }}>
             {P.map(q => <React.Fragment key={q.i}>
               <div style={{ gridColumn: '1 / -1', fontWeight: 700, marginTop: q.i ? 6 : 0 }}>Penetración {q.i + 1} · {NOMT[q.tipo]}</div>
-              <label>{q.circ ? 'Diámetro nominal del ducto Ø (mm)' : 'Ancho nominal del ducto (mm)'}</label><input data-testid={q.i ? `dd-ancho${q.i + 1}` : 'dd-ancho'} autoFocus={q.i === 0} inputMode="decimal" style={campo} value={dws[q.i][0]} placeholder={q.i ? dws[0][0] : ''} onChange={e2 => dws[q.i][1](e2.target.value)} />
+              {q.circ && <><label>Tipo de ducto circular</label><select data-testid={`dd-cct${q.i + 1}`} style={{ ...campo, width: 'auto' }} value={q.cct} onChange={e2 => { cctS[q.i][1](e2.target.value); const lista = TAB_CCT[e2.target.value as CCT].filas.map(r => String(r[0])); if (!lista.includes(dnS[q.i][0])) dnS[q.i][1](''); }}>{(Object.keys(TAB_CCT) as CCT[]).map(k => <option key={k} value={k}>{TAB_CCT[k].nom}</option>)}</select>
+                <label>Ød nominal de tabla (mm)</label><select data-testid={`dd-dn${q.i + 1}`} style={campo} value={dnS[q.i][0]} onChange={e2 => dnS[q.i][1](e2.target.value)}><option value="">— medida manual —</option>{TAB_CCT[q.cct].filas.map(r => <option key={r[0]} value={String(r[0])}>{r[0]}</option>)}</select></>}
+              {q.circ && q.espD ? <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>Ø exterior del ducto = <b>{q.espD.ext}</b> mm · e = <b>{q.espD.e}</b> mm (de tabla)</div> : <><label>{q.circ ? 'Diámetro nominal del ducto Ø (mm)' : 'Ancho nominal del ducto (mm)'}</label><input data-testid={q.i ? `dd-ancho${q.i + 1}` : 'dd-ancho'} autoFocus={q.i === 0} inputMode="decimal" style={campo} value={dws[q.i][0]} placeholder={q.i ? dws[0][0] : ''} onChange={e2 => dws[q.i][1](e2.target.value)} /></>}
               {!q.circ && <><label>Alto nominal del ducto (mm)</label><input data-testid={q.i ? `dd-alto${q.i + 1}` : 'dd-alto'} inputMode="decimal" style={campo} value={dls[q.i][0]} placeholder={q.i ? dls[0][0] : ''} onChange={e2 => dls[q.i][1](e2.target.value)} /></>}
               {res[q.i] && <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{q.circ ? <>Ø penetración = <b>{res[q.i]!.A}</b> mm (A = h = Ø nominal + 2·t − 2·e)</> : <><b>A = {res[q.i]!.A}</b> y <b>h = {res[q.i]!.h}</b> mm (A = ancho + 2·t − 2·e)</>}</div>}
             </React.Fragment>)}
             <label>Espesor del ducto e (mm)</label><select data-testid="dd-e" style={campo} value={eDd} onChange={e2 => setEDd(e2.target.value)}><option value="">—</option>{['0.5', '0.8', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8', '9', '10'].map(v => <option key={v} value={v}>{v.replace('.', ',')}</option>)}</select>
             <div style={{ gridColumn: '1 / -1', fontSize: 13 }}>{tt > 0 ? <>t (espesor del alma) = {tt} mm. </> : <b style={{ color: '#d32f2f' }}>Indica antes t · espesor del alma. </b>}Las penetraciones 2 y 3 toman las medidas de la 1 si las dejas vacías. Después ajustas a mano lo que haga falta.</div>
           </div>; })()}
-      </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(eDd) ?? 0) > 0 && (num(t) ?? 0) > 0 && P.every(q => { const { w, hh } = ducI(q.i); return w > 0 && (q.circ || hh > 0); }))} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
+      </DialogContent><DialogActions><Button onClick={() => setDd(false)}>Cancelar</Button><Button appearance="primary" data-testid="dd-ok" disabled={!((num(t) ?? 0) > 0 && P.every(q => { const { w, hh } = ducI(q.i); return q.circ && q.espD ? true : (num(eDd) ?? 0) > 0 && w > 0 && (q.circ || hh > 0); }))} onClick={dimsDucto}>Aceptar</Button></DialogActions></DialogBody></DialogSurface>
     </Dialog>
     <Dialog open={msgGris != null} onOpenChange={(_, d) => { if (!d.open) setMsgGris(null); }}>
       <DialogSurface data-testid="dlg-gris"><DialogBody><DialogTitle>En zona gris</DialogTitle><DialogContent>{msgGris}</DialogContent>
