@@ -841,6 +841,8 @@ export const DIC: [string, string, string][] = [
   ["Dampers", "Dampers", "Dampers"],
   ["Derivaciones", "Derivacións", "Branch fittings"],
   ["Difusores", "Difusores", "Diffusers"],
+  ["Difusores y rejillas", "Difusores e reixas", "Diffusers and grilles"],
+  ["Rejillas de impulsión", "Reixas de impulsión", "Supply grilles"],
   ["Juntas", "Xuntas", "Joints"],
   ["Juntas pasamuros", "Xuntas pasamuros", "Wall-penetration joints"],
   ["Mallas metálicas", "Mallas metálicas", "Metal meshes"],

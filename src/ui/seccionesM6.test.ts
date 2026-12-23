@@ -17,6 +17,7 @@ describe('i18n', () => {
     expect(tr('Plenum MBB, ØDN160 (22A)', 'en')).toBe('MBB plenum, ØDN160 (22A)');
     expect(tr('6.8 · Difusores', 'en')).toBe('6.8 · Diffusers');
     expect(tr('6.8 · Difusores', 'gl')).toBe('6.8 · Difusores');
+    expect(tr('6.8 · Difusores y rejillas', 'en')).toBe('6.8 · Diffusers and grilles');
     expect(tr('Codo 45', 'en')).toBe('Elbow 45');
     expect(tr('Texto que no existe', 'en')).toBe('Texto que no existe');
   });

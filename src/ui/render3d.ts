@@ -53,6 +53,7 @@ export const RENDER3D: Record<string, string> = {
  'montaje22d': 'montaje22d',
  'plenumMBB': 'plenumMBB',
  'rejGS23': 'rejGS23',
+ 'rejImp': 'rejImp',
  'jnFlex': 'jnFlex',
  'jnMacho': 'jnMacho',
  'jnHembra': 'jnHembra',

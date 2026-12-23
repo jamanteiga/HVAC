@@ -30,7 +30,7 @@ export function RejillasImpulsion() {
   const [fam, setFam] = usePS<string>('rimp.fam', 'rect');
   const [mat, setMat] = usePS<string>('rimp.mat', '21'), [defl, setDefl] = usePS<string>('rimp.defl', 'D'), [al, setAl] = usePS<string>('rimp.al', 'H');
   const [comp, setComp] = usePS<string>('rimp.comp', 'no'), [marco, setMarco] = usePS<string>('rimp.marco', 'Con MM');
-  const [ls, setL] = usePS<string>('rimp.L', '500'), [hs, setH] = usePS<string>('rimp.H', '150');
+  const [ls, setL] = usePS<string>('rimp.L', '250'), [hs, setH] = usePS<string>('rimp.H', '150');
   const [ci, setCi] = usePS<string>('rimp.ci', '0'), [ds, setDs] = usePS<string>('rimp.dd', '500'), [dflC, setDflC] = usePS<string>('rimp.deflC', 'D'), [alC, setAlC] = usePS<string>('rimp.alC', 'V'), [compC, setCompC] = usePS<string>('rimp.compC', 'no');
   const circ = fam === 'circ';
   const L = Number(ls), H = Number(hs), dd = Number(ds);
