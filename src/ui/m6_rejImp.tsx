@@ -2,6 +2,7 @@ import React from 'react';
 import { usePS } from '../calcState';
 import { Card } from '@fluentui/react-components';
 import { C, Row, Ampliable, Fila3D, fotoJ, notaJ, selJ } from './m6common';
+import { FigRejillaImp } from './FigRejillaImp';
 import { escenaRejillaImpulsion, escenaKoolair } from '../engine/escena3d';
 
 /** Rejillas de impulsión KOOLAIR serie 20.1 (catálogo 0196-4): rectangulares 20-xx (aluminio) / 21-xx (acero) y para conducto circular 21-xVC. */
@@ -45,6 +46,7 @@ export function RejillasImpulsion() {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 16 }}>
         <thead><tr><th colSpan={3} style={{ background: C.head, color: '#111', padding: 6 }}>REJILLAS DE IMPULSIÓN · KOOLAIR SERIE 20.1 (CATÁLOGO 0196-4)</th></tr></thead>
         <tbody>
+          {!circ && L > 0 && H > 0 && fotoJ(<FigRejillaImp L={L} H={H} aletas={al === 'V' ? 'V' : 'H'} doble={defl !== 'S'} comp={comp === 'si'} marco={m === 'Con MM' || m === 'Para MM'} />)}
           <Row label="Tipo de rejilla" color={C.in} unit="">{sel(fam, setFam, [['rect', 'Rectangular (serie 20 aluminio · 21 acero)'], ['circ', 'Para conducto circular (21-xVC)']], 'rimp-fam')}</Row>
           {!circ && <>
             <Row label="Material" color={C.in} unit="">{sel(mat, setMat, [['20', '20 · aluminio anodizado'], ['21', '21 · chapa de acero pintada RAL 9010']], 'rimp-mat')}</Row>
