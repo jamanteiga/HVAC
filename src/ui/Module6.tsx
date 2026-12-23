@@ -32,6 +32,7 @@ const MontajeDampers = lazyRetry(() => import('./m6_dampers').then(m => ({ defau
 const DiafragmaPag = lazyRetry(() => import('./m6_dampers').then(m => ({ default: m.DiafragmaPag })));
 const PlenumMBB = lazyRetry(() => import('./m6_dif').then(m => ({ default: m.PlenumMBB })));
 const DifusorPKA = lazyRetry(() => import('./m6_dif').then(m => ({ default: m.DifusorPKA })));
+const RejillasImpulsion = lazyRetry(() => import('./m6_rejImp').then(m => ({ default: m.RejillasImpulsion })));
 const RejillaGS23 = lazyRetry(() => import('./m6_dif').then(m => ({ default: m.RejillaGS23 })));
 const MontajePlenums = lazyRetry(() => import('./m6_dif').then(m => ({ default: m.MontajePlenums })));
 const CodosRectangulares = lazyRetry(() => import('./m6_geom').then(m => ({ default: m.CodosRectangulares })));
@@ -308,7 +309,7 @@ function Tiles({ items, ir }: { items: typeof SECCIONES; ir?: (num: string) => v
 const Portada6 = ({ ir }: { ir?: (num: string) => void }) => {
   const [tipo, setTipo] = useTipoTrab();
   const todos = SECCIONES.filter(x => x.nivel === 0);
-  const items = tipo ? todos.filter(x => { const c = compDeSub(x.sub); return c ? c.celdas[tipo as TipoId][0] !== 'no' : false; }) : todos;
+  const items = tipo ? todos.filter(x => { const c = compDeSub(x.sub); return c ? c.celdas[tipo as TipoId][0] !== 'no' : true; }) : todos; // sin entrada en la matriz (difusores, notas, series…) → siempre visibles
   return (
     <>
       <Card style={{ flexShrink: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }} data-testid="filtro-portada">
@@ -488,6 +489,7 @@ export function Module6({ sub, ir }: { sub: SubM6; ir?: (num: string) => void })
       {sub === 'diafragma' && <div style={{ maxWidth: 1000 }}><DiafragmaPag /></div>}
       {sub === 'plenumMBB' && <div style={{ maxWidth: 1000 }}><PlenumMBB /></div>}
       {sub === 'difPKA' && <div style={{ maxWidth: 1000 }}><DifusorPKA /></div>}
+      {sub === 'rejImp' && <div style={{ maxWidth: 1000 }}><RejillasImpulsion /></div>}
       {sub === 'rejGS23' && <div style={{ maxWidth: 1000 }}><RejillaGS23 /></div>}
       {sub === 'montaje22d' && <div style={{ maxWidth: 1000 }}><MontajePlenums /></div>}
       {sub === 'vmValvula' && <div style={{ maxWidth: 1000 }}><ValvulaMariposa /></div>}
