@@ -56,9 +56,24 @@ const casa = (c: string, p: string) => (p.endsWith(':*') ? c.startsWith(p.slice(
 export const itemsDeFicha = (col: Extract<Colocacion, { t: 'linea' }>, cat: CompItem[]) => cat.filter(i => col.patrones.some(p => casa(i.clave, p)));
 export interface EstadoFicha { ok: boolean; motivo: string | null; aviso: string | null }
 /** ¿Se puede colocar esta ficha en el tramo (tipo de ducto y Ø)? Usa la matriz de compatibilidad del apartado «Componentes». */
+/** Forma de ducto a la que sirve una ficha (por su título): circular, rectangular, oval o cualquiera. Las piezas que cambian de sección (transiciones) se validan aparte. */
+export type FormaFicha = 'circ' | 'rect' | 'oval' | 'cualquiera';
+export function formaFicha(n: NodoFicha): FormaFicha {
+  const t = n.titulo.toLowerCase();
+  if (/\(conducto circular\)/.test(t)) return 'circ';
+  if (/derivaciones sobre conducto|rectangular y circular|circular y rectangular|transici|montaje de|penetraci|pasamuros|spool|compensaci|difusor|plenum|rejilla|diafragma|doble radio|tapas? de inspecci[oó]n|tapa de inspecci[oó]n/.test(t) && !/irrd-3pl circular/.test(t)) return 'cualquiera';
+  if (/oval/.test(t)) return 'oval';
+  if (/rectangular|\(2f|metu|codos rectangulares/.test(t)) return 'rect';
+  if (/circular|espiro|gajos|c[oó]nica|soldable|codo aislado|conducto estanco al agua|comerciales de 90|macho|hembra|manguito|abrazadera|unión bridada con conducto fabricado|acoplamiento/.test(t)) return 'circ';
+  return 'cualquiera';
+}
 export function estadoFicha(n: NodoFicha, tipo: TipoId, dn: number | null, cat: CompItem[]): EstadoFicha {
   const col = n.col; if (!col) return { ok: false, motivo: null, aviso: null };
   const nombreTipo = TIPOS.find(t => t.id === tipo)?.nombre.toLowerCase() ?? '';
+  const ff = formaFicha(n), tCirc = TIPOS.find(t => t.id === tipo)?.circ ?? true;
+  if (ff === 'circ' && !tCirc) return { ok: false, motivo: `Es para ducto circular; este tramo es ${tipo === 'oval' ? 'oval' : 'rectangular'}`, aviso: null };
+  if (ff === 'rect' && (tCirc || tipo === 'oval')) return { ok: false, motivo: `Es para ducto rectangular; este tramo es ${tCirc ? 'circular' : 'oval'}`, aviso: null };
+  if (ff === 'oval' && tipo !== 'oval') return { ok: false, motivo: `Es para ducto oval; este tramo es ${tCirc ? 'circular' : 'rectangular'}`, aviso: null };
   if (col.t === 'brida') return BRIDAS[n.sub].tipos.includes(tipo) ? { ok: true, motivo: null, aviso: null } : { ok: false, motivo: `Esta brida no es para ${nombreTipo}`, aviso: null };
   if (col.t === 'linea') return itemsDeFicha(col, cat).length ? { ok: true, motivo: null, aviso: null } : { ok: false, motivo: `No existe para ${nombreTipo}${dn ? ` o Ø${dn}` : ''}`, aviso: null };
   const c = compatFicha(n.top, tipo, dn); if (!c) return { ok: true, motivo: null, aviso: null };

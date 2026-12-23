@@ -133,6 +133,11 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     st.update(C, n.uid, { fDiam: d, fAncho, fAlto, eDiam: it.dSal != null ? it.dSal : eDiam, eAncho, eAlto, aireInv, terminal, termCuello, longitud: it.largo, dir: t.dir, dirV: t.libre ? t.v : null, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa, sub: it.clave.startsWith('gen:') ? it.clave.slice(4) : undefined, orient: it.kind === 'generico' ? true : undefined }, ...extra });
     if (terminal || termCuello) st.update(C, uid, { terminal: undefined, termCuello: undefined });
     for (const h of D) { if (h.uid === uid) continue; if (h.padre === uid) st.update(C, h.uid, { padre: n.uid }); else if (h.continuaDe === uid) st.update(C, h.uid, { continuaDe: n.uid }); }
+    // coherencia: una reducción o transición cambia la sección de todo lo que sigue (la continuación) hasta la siguiente reducción o transición
+    if (it.kind === 'reduccion' || it.kind === 'transicion') {
+      const nn = filas().find(x => x.uid === n.uid)!, sec = { forma: nn.forma, fDiam: nn.fDiam, eDiam: nn.eDiam, fAncho: nn.fAncho, fAlto: nn.fAlto, eAncho: nn.eAncho, eAlto: nn.eAlto }; let cur = n.uid, guard = 0;
+      for (;;) { const sg = filas().find(x => x.continuaDe === cur); if (!sg || guard++ > 200 || sg.comp?.kind === 'reduccion' || sg.comp?.kind === 'transicion') break; st.update(C, sg.uid, sec); cur = sg.uid; }
+    }
     st.setSelected(C, n.uid); return null;
   };
   /** Cambia un componente por otro compatible conservando su posición, su línea y lo que cuelga de él (la longitud la readapta el editor con planLongComp). */

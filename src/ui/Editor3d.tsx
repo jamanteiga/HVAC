@@ -644,10 +644,10 @@ export function Editor3d() {
     const circ = row.forma === 'Circular' || row.forma === 'Circular-espiro', minP = row.forma === 'Circular-espiro' ? 80 : 100;
     if (im.modo === 'ini' && !row.continuaDe && !(col.t === 'brida' && !row.padre)) return 'El inicio de una línea principal o de un ramal solo admite bridas y puntos';
     if (col.t === 'accion' && col.id === 'codo' && im.modo === 'medio' && !circ) return 'Un codo no se puede insertar en mitad de un conducto rectangular u oval; ponlo en un extremo';
-    if (col.t === 'brida') return null;
+    if (col.t === 'brida') { const e = estadoFicha(n, tipoBaseDeFila(row), diamDeFila(row), []); return e.ok ? null : e.motivo ?? 'No vale para este tramo'; }
     const base = im.modo === 'ini' && row.continuaDe ? D.find(x => x.uid === row.continuaDe) ?? row : row;
     let largo = 0;
-    if (col.t === 'accion' || col.t === 'generica') { const e = estadoFicha(n, tipoBaseDeFila(base), diamDeFila(base), catalogoComp(base)); if (!e.ok) return e.motivo ?? 'No existe para este tramo'; }
+    { const e = estadoFicha(n, tipoBaseDeFila(base), diamDeFila(base), catalogoComp(base)); if (!e.ok) return e.motivo ?? 'No existe para este tramo'; } // coherencia: la ficha debe servir al tipo y forma del ducto
     if (col.t === 'accion' && col.id === 'trans') { const rc = base.forma === 'Rectangular' || base.forma === 'Oval'; if (n.sub === 'transRect' && !rc) return 'La transición rectangular es para un tramo rectangular; este tramo es circular (usa «circular-rectangular»)'; if (n.sub === 'transCirc' && rc) return 'La transición circular es para un tramo circular; este tramo es rectangular (usa «circular-rectangular»)'; }
     if (col.t === 'linea' || col.t === 'generica') {
       const it = col.t === 'generica' ? itemDe(n, col.largo) : itemsDeFicha(col, catalogoComp(base))[0];
