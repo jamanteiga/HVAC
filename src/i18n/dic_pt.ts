@@ -781,6 +781,8 @@ export const PT: Record<string, string> = {
   "Dampers": "Dampers",
   "Derivaciones": "Derivações",
   "Difusores": "Difusores",
+  "Difusores y rejillas": "Difusores e grelhas",
+  "Rejillas de impulsión": "Grelhas de insuflação",
   "Juntas": "Juntas",
   "Juntas pasamuros": "Juntas passa-paredes",
   "Mallas metálicas": "Telas metálicas",

@@ -781,6 +781,8 @@ export const KO: Record<string, string> = {
   "Dampers": "댐퍼",
   "Derivaciones": "분기관",
   "Difusores": "디퓨저",
+  "Difusores y rejillas": "디퓨저 및 그릴",
+  "Rejillas de impulsión": "급기 그릴",
   "Juntas": "개스킷",
   "Juntas pasamuros": "관통 조인트",
   "Mallas metálicas": "금속 메시",
