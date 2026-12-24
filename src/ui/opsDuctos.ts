@@ -83,7 +83,8 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
   const bifurcar = (base: DuctRow | undefined) => {
-    if (!base) return; const q = base.eCaudal ?? null, antes = new Set(filas().map(r => r.uid));
+    if (!base) return; if (C === 'ducts3d' && layout3d(filas()).get(base.uid)?.forma === 'rect') { te(base); return; } // ducto rectangular: la bifurcación es una Te (continuación recta + ramal lateral a 90°)
+    const q = base.eCaudal ?? null, antes = new Set(filas().map(r => r.uid));
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
     useStore.getState().update(C, cont.uid, { bifurca: true });

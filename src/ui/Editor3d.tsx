@@ -844,7 +844,7 @@ export function Editor3d() {
       {tb('guardar3d', 'Guardar 3D', 'Guarda el 3D: imagen PNG, glTF, OBJ, DXF 3D o IFC', () => setWin(w => ({ ...w, guardar: !w.guardar })), win.guardar)}
       {cr('ramal', `Ramal (${ke('ramal')})`, 'Nuevo ramal que sale del final del tramo seleccionado', b => ops.ramalAuto(b))}
       {cr('cont', `Continuación (${ke('cont')})`, 'Mismo tramo en otra zona, a continuación', b => ops.continuacion(b))}
-      {cr('bif', `Bifurcación (${ke('bif')})`, 'Continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
+      {cr('bif', `Bifurcación (${ke('bif')})`, 'Ducto rectangular: instala una Te (continuación y un ramal a 90°). Circular: continuación y dos ramales que se reparten el caudal', b => ops.bifurcar(b))}
       {cr('trif', `Trifurcación (${ke('trif')})`, 'Dos ramales y una continuación, caudal a tercios', b => ops.trifurcar(b))}
       {tb('principal', `Línea principal (${ke('principal')})`, 'Nueva línea principal', nuevaPrincipal)}
       <span style={{ width: 8 }} />

@@ -226,12 +226,18 @@ describe('Continuación', () => {
 describe('Bifurcación, trifurcación y ramal', () => {
   const mk = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 600, fAlto: 400, aire: 'IMP', linea: '1', eCaudal: 6000, ...o }) as DuctRow;
   const base = () => { useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]); return crearOps('ducts3d', () => {}); };
-  it('bifurcación: pantalón con dos salidas a lados opuestos, caudal a la mitad y medidas', () => {
+  it('bifurcación en ducto rectangular: instala una Te (continuación recta + un ramal lateral), sin pantalón', () => {
     const ops = base(); ops.bifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
+    const R = useStore.getState().project.ducts3d as DuctRow[], ram = R.filter(r => r.padre), cont = R.filter(r => r.continuaDe);
+    expect(ram.length).toBe(1); expect(cont.length).toBe(1); expect(ram[0].derivTipo).toBe('cruce'); expect(ram[0].eCaudal).toBe(3000); expect(cont[0].eCaudal).toBe(3000);
+    expect(piezas3d([...layout3d(R).values()]).pantalones.length).toBe(0);
+  });
+  it('bifurcación en ducto circular: pantalón con dos salidas a lados opuestos, caudal a la mitad', () => {
+    useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', forma: 'Circular', fDiam: 400, eDiam: 400, fAncho: null, fAlto: null, dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]);
+    const ops = crearOps('ducts3d', () => {}); ops.bifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);
     expect(ram.length).toBe(2); expect(ram.every(r => r.derivTipo === 'pantalon' && r.eCaudal === 3000)).toBe(true);
     const ys = ram.map(r => lay.get(r.uid)!.p1[1] - lay.get(r.uid)!.p0[1]); expect(ys[0] * ys[1]).toBeLessThan(0);
-    expect(piezas3d([...lay.values()]).pantalones.length).toBe(2);
   });
   it('te: continuación recta y un solo ramal lateral perpendicular, sin pantalón', () => {
     const ops = base(); ops.te(useStore.getState().project.ducts3d![0] as DuctRow);
