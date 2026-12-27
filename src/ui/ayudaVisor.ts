@@ -116,6 +116,10 @@ export const AYUDA_VISOR: SeccionAyuda[] = [
       'Codos: son perpendiculares al ducto. Al cambiar la longitud del ducto entre dos codos, el segundo codo se recoloca con el nuevo tramo.',
       'Espirotubo: tras un codo se deja un tramo recto de 500 mm como mínimo antes de la brida de corte.',
       'Spooleado: cada corte inserta el montaje completo brida + junta + brida con sus elementos de fijación (tornillería).'] },
+    { t: 'img', src: 'montaje_rejilla.png', pie: 'Rejilla de impulsión 21-SH 250×150 al final de un ducto de 245×145 mm.' },
+    { t: 'img', src: 'montaje_te.png', pie: 'Bifurcar un ducto rectangular: Te con la derivación perpendicular al ducto base.' },
+    { t: 'img', src: 'montaje_cruz.png', pie: 'Cruz rectangular: las dos ramas arrancan perpendiculares, sin interferencias.' },
+    { t: 'img', src: 'montaje_spool_espiro.png', pie: 'Espirotubo spooleado: tramo recto tras el codo y montaje brida + junta + brida con tornillería.' },
     { t: 'nota', txt: 'Tramo recto mínimo entre piezas: 100 mm en rectangular y 80 mm en espirotubo. La regla de 500 mm del espirotubo solo afecta a las bridas de corte del spooleado.' },
   ] },
   { id: 'dudas', titulo: '16 · Preguntas frecuentes', bloques: [
