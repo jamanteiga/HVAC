@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr, useLang } from '../i18n';
 import { CasoJson } from './CasoJson';
 import { numVista } from './numVista';
 import { fijarFicha } from '../calcState';
@@ -67,6 +68,7 @@ function Portada7({ ir }: { ir: (n: string) => void }) {
 }
 
 export function Module7({ sub = '7.1' }: { sub?: string }) {
+  useLang(st => st.lang); // re-renderiza al cambiar de idioma (los títulos truncados se traducen antes de cortar)
   const ir = useNav(x => x.setModule);
   React.useEffect(() => () => fijarFicha(''), []);
   if (sub === '7') return <TituloCtx.Provider value="7 · Penetración estructural"><Portada7 ir={ir} /></TituloCtx.Provider>;
@@ -85,7 +87,7 @@ export function Module7({ sub = '7.1' }: { sub?: string }) {
           </nav>
           <div className="no-print" data-testid="apartados7" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
             <Text size={200} style={{ color: 'var(--subtle)', fontWeight: 600 }}>Apartados:</Text>
-            {M7_SUBS.map(([n, ti]) => <button key={n} type="button" data-testid={`ap7-${n}`} title={ti} aria-current={n === s ? 'page' : undefined} onClick={() => ir(n)} style={chip(n === s)}>{`${numVista(n)} · ${ti.length > 38 ? ti.slice(0, 36) + '…' : ti}`}</button>)}
+            {M7_SUBS.map(([n, ti]) => <button key={n} type="button" data-testid={`ap7-${n}`} title={ti} aria-current={n === s ? 'page' : undefined} onClick={() => ir(n)} style={chip(n === s)}>{`${numVista(n)} · ${((t: string) => t.length > 38 ? t.slice(0, 36) + '…' : t)(tr(ti))}`}</button>)}
           </div>
           <Text size={200} style={{ color: 'var(--subtle)' }}>Verde: dato manual · violeta: cálculo intermedio · amarillo: resultado. Decimales con punto o coma. Doble clic sobre una tabla para ampliarla.</Text>
         </Card>

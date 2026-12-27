@@ -53,6 +53,7 @@ export function tr(s: string, lang: Lang = useLang.getState().lang): string {
     r = ix.exact.get(core);
     if (r === undefined) for (const t of ix.tpl) { const mm = core.match(t.re); if (mm) { let i = 0; r = t.out.replace(TOK, k => { const v = mm[++i] ?? ''; return k === '{*}' ? tr(v, lang) : v; }); break; } }
     if (r === undefined && core.includes(' · ')) { const p = core.split(' · '), q = p.map(x => tr(x, lang)); if (q.some((x, i) => x !== p[i])) r = q.join(' · '); }
+    if (r === undefined) { const nm = core.match(/^(\d+(?:\.\d+)*)\s+(\S[\s\S]*)$/); if (nm) { const q = tr(nm[2], lang); if (q !== nm[2]) r = nm[1] + ' ' + q; } }
     if (r !== undefined) ix.cache.set(core, r);
   }
   if (r === undefined) { if (typeof window !== 'undefined' && (window as any).__i18nDebug && hayLetras.test(core)) FALTAN.add(core); return s; }
