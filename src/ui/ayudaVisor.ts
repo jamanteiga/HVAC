@@ -1,4 +1,4 @@
-// Contenido de la ayuda del visor 3D (solo castellano). Las imágenes están en public/ayuda/ (las genera scripts/ayuda_img.mjs).
+// Contenido de la ayuda del visor 3D (traducida al idioma de la interfaz). Las imágenes están en public/ayuda/ (las genera scripts/ayuda_img.mjs).
 export type BloqueAyuda =
   | { t: 'p'; txt: string }
   | { t: 'img'; src: string; pie: string }
@@ -106,7 +106,19 @@ export const AYUDA_VISOR: SeccionAyuda[] = [
     { t: 'img', src: 'atajos.png', pie: '«Atajos…» permite ver y cambiar cada atajo: pulsa el botón de una orden y luego la nueva combinación (Esc cancela, Supr borra).' },
     { t: 'tabla', cab: ['Orden', 'Atajo'], filas: [['Editar tramo', 'Intro'], ['Dibujar', 'D'], ['Ajustar', 'Inicio'], ['Ángulo ortogonal / libre', 'L'], ['Arrastrar tramo', 'W'], ['Continuación', 'C'], ['Bifurcación', 'B'], ['Copiar rama', 'Ctrl+C'], ['Pegar', 'Ctrl+V'], ['Deshacer', 'Ctrl+Z'], ['Obstáculos', 'Shift+O'], ['Dibujar obstáculos', 'Shift+B'], ['Trazado auto', 'Shift+T'], ['Cancelar', 'Esc']] },
   ] },
-  { id: 'dudas', titulo: '15 · Preguntas frecuentes', bloques: [
+  { id: 'piezas', titulo: '15 · Reglas de montaje y piezas', bloques: [
+    { t: 'p', txt: 'Estas reglas se aplican solas al insertar, editar o spoolear. Sirven para saber qué esperar del modelo.' },
+    { t: 'lista', items: [
+      'Rejillas de impulsión (7.8.6): genera la ficha, pulsa «Insertar en 3D» y haz clic sobre el ducto. La rejilla se coloca en su cara superior; el hueco libre es (L−5) × (H−5) sin marco o L × H con marco metálico MM.',
+      'Sobre la rejilla se instala un ducto con una holgura interior de 7,5 mm por cada cara.',
+      'Bifurcar un ducto rectangular instala una Te (no un simple corte): la derivación sale perpendicular al ducto base.',
+      'Cruz y trifurcación rectangular: los cortes de las ramas son perpendiculares al ducto y no se interfieren entre sí.',
+      'Codos: son perpendiculares al ducto. Al cambiar la longitud del ducto entre dos codos, el segundo codo se recoloca con el nuevo tramo.',
+      'Espirotubo: tras un codo se deja un tramo recto de 500 mm como mínimo antes de la brida de corte.',
+      'Spooleado: cada corte inserta el montaje completo brida + junta + brida con sus elementos de fijación (tornillería).'] },
+    { t: 'nota', txt: 'Tramo recto mínimo entre piezas: 100 mm en rectangular y 80 mm en espirotubo. La regla de 500 mm del espirotubo solo afecta a las bridas de corte del spooleado.' },
+  ] },
+  { id: 'dudas', titulo: '16 · Preguntas frecuentes', bloques: [
     { t: 'lista', items: ['«Apareció una brida sola»: al cambiar una longitud, el spooleado automático vuelve a repartir la línea y pone bridas de corte donde se superan los límites.', '«No hay paso con la holgura pedida»: baja la holgura, mueve el destino o quita un obstáculo; la ruta sin holgura se calcula igualmente y se avisa.', '«Tramo de menos de 100 mm»: ajusta el origen, el destino o los puntos intermedios; el mínimo es 100 mm (80 mm en espirotubo).', '«Perdí cambios al recargar»: el visor guarda una copia automática; si la de la pestaña principal es más antigua, se restaura la del visor.', '«La pieza no entra donde quiero»: comprueba que el tramo mide más que la pieza y que el punto no cae sobre otro componente.'] },
   ] },
 ];

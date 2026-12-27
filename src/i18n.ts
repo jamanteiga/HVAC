@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { DIC as DIC0 } from './i18n/dic';
 import { VISOR } from './i18n/dic_visor';
-import { EXTRA } from './i18n/dic_extra';
+import { EXTRA as EXTRA0 } from './i18n/dic_extra';
+import { AYUDA } from './i18n/dic_ayuda';
+const EXTRA = [...EXTRA0, ...AYUDA];
 import { PT as PT0 } from './i18n/dic_pt';
 import { KO as KO0 } from './i18n/dic_ko';
 const DIC: [string, string, string][] = [...DIC0, ...VISOR.map(r => [r[0], r[1], r[2]] as [string, string, string]), ...EXTRA.map(r => [r[0], r[1], r[2]] as [string, string, string])];

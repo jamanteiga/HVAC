@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AYUDA_VISOR, type BloqueAyuda } from './ayudaVisor';
+import { tr, useLang } from '../i18n';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const textoDe = (b: BloqueAyuda): string => b.t === 'p' || b.t === 'nota' ? b.txt : b.t === 'img' ? b.pie : b.t === 'pasos' || b.t === 'lista' ? b.items.join(' ') : [...b.cab, ...b.filas.flat()].join(' ');
+const textoDe = (b: BloqueAyuda): string => b.t === 'p' || b.t === 'nota' ? tr(b.txt) : b.t === 'img' ? tr(b.pie) : b.t === 'pasos' || b.t === 'lista' ? b.items.map(x => tr(x)).join(' ') : [...b.cab, ...b.filas.flat()].map(x => tr(x)).join(' ');
 const IMG = (n: string) => `./ayuda/${n}`;
 
 function Bloque({ b, ampliar }: { b: BloqueAyuda; ampliar: (src: string, pie: string) => void }) {
@@ -14,12 +15,12 @@ function Bloque({ b, ampliar }: { b: BloqueAyuda; ampliar: (src: string, pie: st
   return <figure style={{ margin: '12px 0' }}><img data-testid="ayuda-img" loading="lazy" src={IMG(b.src)} alt={b.pie} onClick={() => ampliar(b.src, b.pie)} title="Clic para ampliar" style={{ maxWidth: '100%', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'zoom-in', background: '#fff' }} /><figcaption style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{b.pie}</figcaption></figure>;
 }
 
-/** Ayuda del visor 3D: índice, buscador y secciones con imágenes (solo castellano) */
+/** Ayuda del visor 3D: índice, buscador y secciones con imágenes (traducida al idioma de la interfaz) */
 export function AyudaVisor({ onClose }: { onClose: () => void }) {
   const [sel, setSel] = useState(AYUDA_VISOR[0].id), [q, setQ] = useState(''), [zoom, setZoom] = useState<{ src: string; pie: string } | null>(null);
   useEffect(() => { const kd = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; e.stopPropagation(); e.preventDefault(); if (zoom) setZoom(null); else onClose(); }; window.addEventListener('keydown', kd, true); return () => window.removeEventListener('keydown', kd, true); }, [zoom, onClose]);
-  const nq = norm(q.trim());
-  const visibles = useMemo(() => (nq ? AYUDA_VISOR.filter(s => norm(s.titulo + ' ' + s.bloques.map(textoDe).join(' ')).includes(nq)) : AYUDA_VISOR), [nq]);
+  const lang = useLang(st => st.lang), nq = norm(q.trim());
+  const visibles = useMemo(() => (nq ? AYUDA_VISOR.filter(s => norm(tr(s.titulo) + ' ' + s.bloques.map(textoDe).join(' ')).includes(nq)) : AYUDA_VISOR), [nq, lang]);
   const activa = nq ? null : AYUDA_VISOR.find(s => s.id === sel) ?? AYUDA_VISOR[0];
   const lista = activa ? [activa] : visibles;
   return <div data-testid="ayuda-visor" onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
