@@ -1,4 +1,5 @@
 import type { DuctRow } from '../engine/types';
+import { huecoRej } from '../engine/rejImp';
 import type { Tramo3d } from '../engine/ductos3d';
 import { esSoloCodo } from '../engine/ductos3d';
 import type { ResultadoLim } from '../engine/spools3d';
@@ -35,8 +36,12 @@ export function bomSpools(D: DuctRow[], lay: Map<string, Tramo3d>, res: Resultad
   const soloCodo = new Set(D.filter(esSoloCodo).map(r => r.uid));
   for (const t of lay.values()) { if (t.comp || soloCodo.has(t.uid)) continue; const k = medidasDe(t), a = tubo.get(k) ?? { metros: 0, kg: 0 }; a.metros += t.long / 1000; const per = t.forma === 'circ' ? Math.PI * t.d : 2 * (t.a + t.h); a.kg += per * t.pared * t.long * 7850 * 1e-9; tubo.set(k, a); }
   const suma = (f: (s: BomSpool) => Record<string, number>) => { const o: Record<string, number> = {}; for (const s of spools) for (const [k, v] of Object.entries(f(s))) o[k] = (o[k] ?? 0) + v; return o; };
+  const compTotal = () => { const o = suma(s => s.componentes); for (const r of D) { const rj = r.comp?.rej; if (!rj) continue; // rejilla 7.8.6: no va en ningún spool; se cuenta aquí con su marco MM (si lo lleva) y el hueco del paramento
+    if (!res.spools.some(sp => sp.uids.includes(r.uid))) o[r.comp!.nombre] = (o[r.comp!.nombre] ?? 0) + 1;
+    if (rj.marco) { const k = `Marco metálico MM ${rj.L}x${rj.H}`; o[k] = (o[k] ?? 0) + 1; }
+    const hu = huecoRej(rj.L, rj.H, rj.marco), k2 = `Hueco libre en paramento ${hu.L}×${hu.H} mm`; o[k2] = (o[k2] ?? 0) + 1; } return o; };
   const tor: Record<string, number> = {}; for (const u of unionesBridadas(D, lay)) { const q = tornilleriaDe(u.caraA, JUNTA_MM), k = `${q.m}×${q.largo}`; tor[`Tornillo ${k} DIN 933`] = (tor[`Tornillo ${k} DIN 933`] ?? 0) + q.n; tor[`Tuerca ${q.m} DIN 934`] = (tor[`Tuerca ${q.m} DIN 934`] ?? 0) + q.n; tor[`Arandela ${q.m} DIN 125`] = (tor[`Arandela ${q.m} DIN 125`] ?? 0) + 2 * q.n; for (const m of materialUnion(u.caraA)) tor[m.nombre] = (tor[m.nombre] ?? 0) + 1; }
-  return { tornilleria: tor, spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: suma(s => s.componentes), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };
+  return { tornilleria: tor, spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: compTotal(), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };
 }
 const txt = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${v}× ${k}`).join('; ');
 export const bomFilas = (b: Bom) => b.spools.map(s => [s.id, s.linea, s.medidas, s.tramos, s.largo, s.peso, txt(s.bridas), s.juntas, s.codos, s.derivaciones, txt(s.componentes), s.aislM2]);

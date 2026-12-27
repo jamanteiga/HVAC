@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest';
+import { layout3d } from '../engine/ductos3d';
+import { piezas3d } from '../engine/ductos3dPiezas';
+import { calcularSpoolsLim, RECTO_MIN_ESPIRO } from '../engine/spools3d';
+import type { DuctRow } from '../engine/types';
+const e = (o: Partial<DuctRow>) => ({ forma: 'Circular-espiro', fDiam: 300, eDiam: 300, ...o }) as DuctRow;
+const red = (x0: number, L2 = 2600, linea = '1', base = 0) => [
+  e({ uid: `a${base}`, id: base + 1, codigo: `${base + 1}`, linea, dir: '+X', longitud: 3000, x0, y0: base * 5000, z0: 0 }),
+  e({ uid: `b${base}`, id: base + 2, codigo: `${base + 1}B`, linea, continuaDe: `a${base}`, dir: '+Y', longitud: L2 }),
+  e({ uid: `c${base}`, id: base + 3, codigo: `${base + 1}BC`, linea, continuaDe: `b${base}`, dir: '+X', longitud: 1500 })];
+describe('montaje: casos límite', () => {
+  it('mover toda la línea desplaza todos los tramos lo mismo y conserva la geometría', () => {
+    const l0 = layout3d(red(0)), l1 = layout3d(red(1234));
+    for (const [u, t] of l0) { const q = l1.get(u)!; expect(q.p0[0] - t.p0[0]).toBeCloseTo(1234, 3); expect(q.p1[0] - t.p1[0]).toBeCloseTo(1234, 3); expect(q.p0[1]).toBeCloseTo(t.p0[1], 3); expect(q.long).toBeCloseTo(t.long, 3); }
+  });
+  it('cambiar la longitud intermedia mueve el resto de la línea y los codos siguen perpendiculares', () => {
+    for (const L2 of [1000, 1800, 2600]) {
+      const pz = piezas3d([...layout3d(red(0, L2)).values()]);
+      expect(pz.codos.length).toBe(2);
+      for (const c of pz.codos) { const a = c.A as unknown as { p0: number[]; p1: number[] }, b = c.B as unknown as { p0: number[]; p1: number[] }; const da = [a.p1[0] - a.p0[0], a.p1[1] - a.p0[1], a.p1[2] - a.p0[2]], db = [b.p1[0] - b.p0[0], b.p1[1] - b.p0[1], b.p1[2] - b.p0[2]]; expect(Math.abs(da[0] * db[0] + da[1] * db[1] + da[2] * db[2])).toBeLessThan(1e-6 * Math.hypot(...da) * Math.hypot(...db) + 1e-6); }
+    }
+  });
+  it('dos líneas de espirotubo: cada corte queda a ≥500 mm de los codos', () => {
+    const D = [...red(0, 2600, '1', 0), ...red(0, 4000, '2', 3)], lay = layout3d(D), r = calcularSpoolsLim(D, lay, { maxL: 2000, maxP: 0 });
+    const l3 = layout3d(r.D2), pz = piezas3d([...l3.values()]), trm = (u: string) => pz.trim.get(u) ?? [0, 0];
+    const ini = (u: string) => pz.codos.some(c => c.B.uid === u), fin = (u: string) => pz.codos.some(c => c.A.uid === u);
+    let n = 0;
+    for (const [uid, t] of r.lay2) { if (t.brFin !== 'corte') continue; n++;
+      if (ini(uid)) expect(l3.get(uid)!.long - trm(uid)[0]).toBeGreaterThanOrEqual(RECTO_MIN_ESPIRO - 1);
+      for (const h of r.D2.filter(x => x.continuaDe === uid)) if (fin(h.uid)) expect(l3.get(h.uid)!.long - trm(h.uid)[1]).toBeGreaterThanOrEqual(RECTO_MIN_ESPIRO - 1); }
+    expect(n).toBeGreaterThan(1);
+  });
+});
