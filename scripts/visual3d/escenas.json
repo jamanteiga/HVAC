@@ -1,0 +1,2517 @@
+[
+ {
+  "nombre": "codo-circ-90",
+  "filas": [
+   {
+    "uid": "d6nhbeat520s",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504829,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504829,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504829,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "rlrxuke8520u",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 316,
+    "elemento": "Codo 90°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "d6nhbeat520s",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504830,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504830,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504830,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "soloCodoL": 316,
+    "dir": "+Y",
+    "dirV": null
+   }
+  ]
+ },
+ {
+  "nombre": "codo-rect-90",
+  "filas": [
+   {
+    "uid": "iidwhuwc520v",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "98pdq98g520v",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 601,
+    "elemento": "Codo 90°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "iidwhuwc520v",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "soloCodoL": 601,
+    "dir": "+Y",
+    "dirV": null
+   }
+  ]
+ },
+ {
+  "nombre": "codo-rect-45",
+  "filas": [
+   {
+    "uid": "wvz4hgnn520v",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "4zj3bzwe520v",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 250,
+    "elemento": "Codo 45°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "wvz4hgnn520v",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504831,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "soloCodoL": 250,
+    "dir": "+X",
+    "dirV": [
+     0.7071067811865476,
+     0.7071067811865475,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "codo-circ-sube",
+  "filas": [
+   {
+    "uid": "y8xb8vmh520w",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "5la3lzfl520w",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 316,
+    "elemento": "Codo 90°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "y8xb8vmh520w",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "soloCodoL": 316,
+    "dir": "+Z",
+    "dirV": null
+   }
+  ]
+ },
+ {
+  "nombre": "reductor-circ",
+  "filas": [
+   {
+    "uid": "8i94n2p8520w",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 600,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "s6x8pha7520w",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 200,
+    "eCaudal": 600,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 200,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "8i94n2p8520w",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "315",
+      "a": "200"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "reductor-rect",
+  "filas": [
+   {
+    "uid": "i1vyney5520w",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1200,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1200"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "brufyvkf520w",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1200,
+    "fAlto": 200,
+    "fAncho": 400,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "i1vyney5520w",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1200"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "300",
+      "a": "200"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "600",
+      "a": "400"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "te-rect-cruce",
+  "filas": [
+   {
+    "uid": "f8q7uack520w",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504832,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "unuwbjf9520x",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "f8q7uack520w",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "3000",
+      "a": "1500"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "yd8kcv7c520x",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "f8q7uack520w",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1500"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504833,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+Y",
+    "medAuto": true,
+    "derivTipo": "cruce"
+   }
+  ]
+ },
+ {
+  "nombre": "te-circ",
+  "filas": [
+   {
+    "uid": "wfk1lvps520y",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "v2fqm1rt520y",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "wfk1lvps520y",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "fqlm2z9k520y",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 225,
+    "eCaudal": 1000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 225,
+    "longitud": 500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "v2fqm1rt520y",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "225"
+     }
+    ],
+    "dir": "+Y",
+    "dirV": null,
+    "derivTipo": "pantalon"
+   },
+   {
+    "uid": "j9olme2d520y",
+    "id": 4,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 225,
+    "eCaudal": 1000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 225,
+    "longitud": 500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "",
+    "codigo": "2B",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "v2fqm1rt520y",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504834,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "225"
+     }
+    ],
+    "dir": "-Y",
+    "dirV": null,
+    "derivTipo": "pantalon"
+   }
+  ]
+ },
+ {
+  "nombre": "derivacion-zapato",
+  "filas": [
+   {
+    "uid": "5wbmiq9k520z",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "ybplqnod520z",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": null,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "5wbmiq9k520z",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     }
+    ],
+    "dir": "+Y",
+    "medAuto": true,
+    "derivTipo": "zapato",
+    "dirV": null
+   }
+  ]
+ },
+ {
+  "nombre": "derivacion-tradio",
+  "filas": [
+   {
+    "uid": "qy575x31520z",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "6es0exfk520z",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": null,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "qy575x31520z",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504835,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     }
+    ],
+    "dir": "+Y",
+    "medAuto": true,
+    "derivTipo": "tRadio",
+    "dirV": null
+   }
+  ]
+ },
+ {
+  "nombre": "pantalon-rect",
+  "filas": [
+   {
+    "uid": "ah81yugx5210",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "x1z0xcza5210",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 750,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "ah81yugx5210",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1500"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     }
+    ],
+    "dir": "+X",
+    "dirV": [
+     0.8660254037844387,
+     0.49999999999999994,
+     0
+    ],
+    "derivTipo": "pantalon"
+   },
+   {
+    "uid": "gnvc7slg5210",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 750,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2B",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "ah81yugx5210",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1500"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     }
+    ],
+    "dir": "+X",
+    "dirV": [
+     0.8660254037844387,
+     -0.49999999999999994,
+     0
+    ],
+    "derivTipo": "pantalon"
+   }
+  ]
+ },
+ {
+  "nombre": "pantalon-circ",
+  "filas": [
+   {
+    "uid": "rspbfbto5210",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "mj0b38cv5210",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 225,
+    "eCaudal": 1000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 225,
+    "longitud": 750,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "rspbfbto5210",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "225"
+     }
+    ],
+    "dir": "+X",
+    "dirV": [
+     0.8660254037844387,
+     0.49999999999999994,
+     0
+    ],
+    "derivTipo": "pantalon"
+   },
+   {
+    "uid": "7dy002fm5210",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 225,
+    "eCaudal": 1000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 225,
+    "longitud": 750,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "",
+    "codigo": "2B",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "rspbfbto5210",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "225"
+     }
+    ],
+    "dir": "+X",
+    "dirV": [
+     0.8660254037844387,
+     -0.49999999999999994,
+     0
+    ],
+    "derivTipo": "pantalon"
+   }
+  ]
+ },
+ {
+  "nombre": "oblicuo-reductor",
+  "filas": [
+   {
+    "uid": "9lwkkybe5210",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1200,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1200"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "5gki75ds5210",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1200,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 250,
+    "elemento": "Codo 45°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "9lwkkybe5210",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1200"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504836,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "soloCodoL": 250,
+    "dir": "+X",
+    "dirV": [
+     0.7071067811865476,
+     0.7071067811865475,
+     0
+    ]
+   },
+   {
+    "uid": "6mly1juk5211",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1200,
+    "fAlto": 200,
+    "fAncho": 400,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Codo 45°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1AB",
+    "continuaDe": "5gki75ds5210",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1200"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "300",
+      "a": "200"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "600",
+      "a": "400"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "te-doble",
+  "filas": [
+   {
+    "uid": "wuwandui5211",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 4000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "4000"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "efeuyr8m5211",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 2000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "wuwandui5211",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "4000"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "4000",
+      "a": "2000"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "x9etk0wn5211",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1AB",
+    "continuaDe": "efeuyr8m5211",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "2000",
+      "a": "1000"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "vwvw4lcc5211",
+    "id": 4,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 1000,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2B",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "efeuyr8m5211",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+Y",
+    "medAuto": true,
+    "derivTipo": "cruce"
+   },
+   {
+    "uid": "una9kk665211",
+    "id": 5,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 2000,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "wuwandui5211",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798462504837,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+Y",
+    "medAuto": true,
+    "derivTipo": "cruce"
+   }
+  ]
+ },
+ {
+  "nombre": "cadena-codos",
+  "filas": [
+   {
+    "uid": "emvxn8y35212",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+X"
+   },
+   {
+    "uid": "d65rgm175212",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 316,
+    "elemento": "Codo 90°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "emvxn8y35212",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "soloCodoL": 316,
+    "dir": "+Y",
+    "dirV": null
+   },
+   {
+    "uid": "4q31fl595212",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 2000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 316,
+    "elemento": "Codo 90°",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1AB",
+    "continuaDe": "d65rgm175212",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "2000"
+     },
+     {
+      "t": 1798462504838,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "soloCodoL": 316,
+    "dir": "+Z",
+    "dirV": null
+   }
+  ]
+ }
+]

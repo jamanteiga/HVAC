@@ -11,6 +11,7 @@
     "build:m6": "vite build --mode solo6",
     "preview": "vite preview",
     "e2e:3d": "node scripts/e2e3d.mjs",
+    "test:visual": "node scripts/visual3d.mjs",
     "test:3d": "vitest run src/engine/escenas.sanity.test.ts",
     "test:3d:vivo": "node scripts/miniaturas.mjs --estricto"
   },

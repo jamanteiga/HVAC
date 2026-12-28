@@ -1,0 +1,43 @@
+// Escenas de la prueba visual del visor 3D (npm run test:visual). Se construyen con las operaciones reales del editor y se guardan en scripts/visual3d/escenas.json.
+// Este test comprueba que el JSON versionado sigue siendo el que producen las operaciones actuales (GEN=1 lo regenera).
+import { describe, it, expect } from 'vitest';
+import { writeFileSync, readFileSync } from 'node:fs';
+import { crearOps } from '../ui/opsDuctos';
+import { useStore } from '../store';
+import type { DuctRow } from '../engine/types';
+
+const C = 'ducts3d' as const, rows = () => useStore.getState().project[C] as DuctRow[];
+const CIRC = { forma: 'Circular', fDiam: 315, eDiam: 315 }, RECT = { forma: 'Rectangular', fAncho: 600, fAlto: 300, eAncho: 600, eAlto: 300 };
+type Esc = { nombre: string; filas: DuctRow[] };
+function escena(nombre: string, med: object, q: number, paso: (ops: ReturnType<typeof crearOps>) => void): Esc {
+  useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+  ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 1500, eCaudal: q, ...med } as never); paso(ops);
+  return { nombre, filas: JSON.parse(JSON.stringify(rows())) };
+}
+const upd = (uid: string, p: Partial<DuctRow>) => useStore.getState().update(C, uid, p as never);
+const cont = (ops: ReturnType<typeof crearOps>, i = 0) => ops.continuacion(rows()[i]);
+const ESC = (): Esc[] => [
+  escena('codo-circ-90', CIRC, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); }),
+  escena('codo-rect-90', RECT, 3000, o => { o.codo(rows()[0].uid, 90, '+Y'); }),
+  escena('codo-rect-45', RECT, 3000, o => { o.codo(rows()[0].uid, 45, '+Y'); }),
+  escena('codo-circ-sube', CIRC, 2000, o => { o.codo(rows()[0].uid, 90, '+Z'); }),
+  escena('reductor-circ', CIRC, 600, o => { cont(o); upd(rows()[1].uid, { fDiam: 200, eDiam: 200 }); }),
+  escena('reductor-rect', RECT, 1200, o => { cont(o); upd(rows()[1].uid, { fAncho: 400, fAlto: 200 }); }),
+  escena('te-rect-cruce', RECT, 3000, o => { o.bifurcar(rows()[0]); }),
+  escena('te-circ', CIRC, 2000, o => { o.bifurcar(rows()[0]); }),
+  escena('derivacion-zapato', RECT, 3000, o => { o.ramalAuto(rows()[0]); upd(rows().find(r => r.padre)!.uid, { derivTipo: 'zapato' }); }),
+  escena('derivacion-tradio', RECT, 3000, o => { o.ramalAuto(rows()[0]); upd(rows().find(r => r.padre)!.uid, { derivTipo: 'tRadio' }); }),
+  escena('pantalon-rect', RECT, 3000, o => { o.pantalon(rows()[0].uid, 30); }),
+  escena('pantalon-circ', CIRC, 2000, o => { o.pantalon(rows()[0].uid, 30); }),
+  escena('oblicuo-reductor', RECT, 1200, o => { o.codo(rows()[0].uid, 45, '+Y'); o.continuacion(rows().find(r => r.continuaDe)!); upd(rows().find(r => r.continuaDe && r.continuaDe === rows()[1]?.uid)!.uid, { fAncho: 400, fAlto: 200 }); }),
+  escena('te-doble', RECT, 4000, o => { o.bifurcar(rows()[0]); o.bifurcar(rows().find(r => r.continuaDe)!); }),
+  escena('cadena-codos', CIRC, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); o.codo(rows().find(r => r.continuaDe)!.uid, 90, '+Z'); }),
+];
+describe('escenas de la prueba visual', () => {
+  it('el JSON versionado coincide con las operaciones actuales', () => {
+    const esc = ESC(), txt = JSON.stringify(esc, null, 1) + '\n', f = new URL('../../scripts/visual3d/escenas.json', import.meta.url);
+    expect(esc.length).toBe(15); for (const e of esc) expect(e.filas.length, e.nombre).toBeGreaterThan(1);
+    if (process.env.GEN) { writeFileSync(f, txt); return; }
+    expect(readFileSync(f, 'utf8')).toBe(txt);
+  });
+});
