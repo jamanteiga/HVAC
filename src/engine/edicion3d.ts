@@ -75,7 +75,11 @@ export function interfiereCon(tr: Tramo3d[], uid: string, p0: number[], p1: numb
 /** Comprobaciones adicionales: finales abiertos y holgura de mantenimiento alrededor de damper / válvula / tapa. */
 export function comprobacionesExtra(D: DuctRow[], lay: Map<string, Tramo3d>, holguraMant = 300): Aviso3d[] {
   const out: Aviso3d[] = [], hijos = new Set<string>(); for (const r of D) { if (r.continuaDe) hijos.add(r.continuaDe); if (r.padre) hijos.add(r.padre); }
-  const pzTrim = piezas3d([...lay.values()]).trim, T = [...lay.values()], cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
+  const pzAll = piezas3d([...lay.values()]), pzTrim = pzAll.trim, T = [...lay.values()], cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
+  for (const o of pzAll.omitidos) {
+    const r = D.find(x => x.uid === o.uid); if (!r || r.inactivo) continue;
+    out.push({ uid: o.uid, tipo: o.porLongitud ? 'longitud' : 'seccion', texto: `Codo de ${Math.round(o.theta * 180 / Math.PI)}° sin pieza curva: el radio disponible (${Math.round(o.R)} mm) es menor que el mínimo (${Math.round(o.min)} mm)${o.porLongitud ? ' porque los tramos son cortos: alárgalos' : ' con estas dos secciones: reduce la sección de un lado o pon antes del codo un reductor'}` });
+  }
   for (const r of D) {
     if (r.inactivo) continue;
     if (!hijos.has(r.uid) && !r.terminal && !r.termCuello && r.comp?.kind !== 'tapon' && r.comp?.kind !== 'terminal' && !r.bridaFin) out.push({ uid: r.uid, tipo: 'abierto', texto: 'Final abierto: sin continuación, terminal, brida ni tapón' });

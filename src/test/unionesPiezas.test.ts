@@ -44,10 +44,21 @@ function red(semilla: number) {
     else { ops.bifurcar(r); for (const x of rows()) if (x.padre && !x.continuaDe && x.forma === 'Rectangular' && x.derivTipo === 'cruce') useStore.getState().update(C, x.uid, { derivTipo: pick(['zapato', 'tRadio']) } as never); }
   }
   const L = layout3d(rows()), pz = piezas3d([...L.values()]), ref = `semilla ${semilla}`;
+  for (const h of pz.huecos) {   // la boca del ramal está sobre la pared del ducto principal (rectangular: en el contorno de su sección; circular: a su radio del eje)
+    const A = L.get(h.uids[1])!, m = marco(A), q = sub(h.c as V, A.p0 as V);   // la pared es la del tramo que continúa (su sección fija t0)
+    let dev: number; if (A.forma === 'circ') { const a = dot(q, m.u), perp = Math.hypot(q[0] - m.u[0] * a, q[1] - m.u[1] * a, q[2] - m.u[2] * a); dev = Math.abs(perp - A.d / 2); }
+    else { const qx = Math.abs(dot(q, m.ex)), qy = Math.abs(dot(q, m.ey)); dev = qx > A.a / 2 + 1 || qy > A.h / 2 + 1 ? Math.max(qx - A.a / 2, qy - A.h / 2) : Math.min(Math.abs(qx - A.a / 2), Math.abs(qy - A.h / 2)); }
+    anota('hueco de la Te sobre la pared del principal', { n: 1, dev }, ref);
+    anota('hueco de la Te: sección del ramal', { n: 1, dev: h.w > 0 && h.h > 0 ? 0 : 999 }, ref);
+  }
   for (const c of pz.codos) {
     if (c.tipo === 'dosRadios') continue; const A = c.A, B = c.B, Ls = c.recto ?? 0, pos = geoCodo(c, 24).getAttribute('position'), n = c.n as V, uA = c.uA as V, th = c.theta;
     const uOut = n.map((v, i) => v * Math.sin(th) + uA[i] * Math.cos(th)) as V, C0 = c.a.map((v, i) => v + n[i] * c.R), E = C0.map((v, i) => v - n[i] * c.R * Math.cos(th) + uA[i] * c.R * Math.sin(th) + uOut[i] * Ls), S = c.a.map((v, i) => v - uA[i] * Ls);
     const dA = dimsT(A), dB = dimsT(B), mA = marco(A), mB = marco(B), igual = A.forma === B.forma && Math.abs(dA.w - dB.w) < 1 && Math.abs(dA.h - dB.h) < 1;
+    if (!Ls) {   // sin pliegues: ningún vértice queda fuera del sector [0, θ] del arco (si el radio fuese menor que la semi-sección, el borde interior pasaría al otro lado del centro)
+      let exc = 0; for (let i = 0; i < pos.count; i++) { const v = [pos.getX(i), pos.getY(i), pos.getZ(i)], d = v.map((x, k) => x - C0[k]), x = d[0] * uA[0] + d[1] * uA[1] + d[2] * uA[2], y = -(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]), ang = Math.atan2(x, y), rad = Math.hypot(x, y); exc = Math.max(exc, Math.max(0, -ang, ang - th) * rad); }
+      anota('codo sin pliegues (sector del arco)', { n: pos.count, dev: exc }, ref);
+    }
     if (c.R < 0.6 * Math.max(dA.w, dA.h, dB.w, dB.h)) continue;   // radio casi igual a la semi-sección: el borde interior de las capas vecinas queda junto al centro del arco y se cuela en el plano medido
     anota('codo cara inicial', desviacion(pos, S, mA.u, mA.ex, mA.ey, dA.w, dA.h, A.forma === 'circ', A.pared), ref);
     anota(igual ? 'codo cara final' : 'codo cara final (sección distinta)', desviacion(pos, E, mB.u, mB.ex, mB.ey, dB.w, dB.h, B.forma === 'circ', B.pared), ref);
@@ -80,7 +91,7 @@ describe('uniones del visor 3D: la cara de cada pieza coincide con la sección d
   for (let b = D; b < N; b += 100) it(`redes ${b + 1}–${b + 100}`, () => { for (let s = b + 1; s <= b + 100; s++) red(s); }, 120000);
   afterAll(() => { /* se comprueba abajo */ });
   it('la muestra cubre todos los tipos de unión', () => {
-    for (const k of ['codo cara inicial', 'codo cara final', 'codo cara final (sección distinta)', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'pantalón cara de entrada', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(process.env.MASIVO ? 0 : 20);
+    for (const k of ['hueco de la Te sobre la pared del principal', 'codo sin pliegues (sector del arco)', 'codo cara inicial', 'codo cara final', 'codo cara final (sección distinta)', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'pantalón cara de entrada', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(process.env.MASIVO ? 0 : 20);
     if (process.env.MASIVO) appendFileSync(process.env.CARAS_LOG ?? '/tmp/caras.log', JSON.stringify(cuenta) + '\n');
   });
 });

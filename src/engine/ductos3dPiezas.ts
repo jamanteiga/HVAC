@@ -11,7 +11,9 @@ export interface Deriv { uid: string; p0: V3; dir: V3; /** eje del conducto prin
 export interface Pantalon { uid: string; p0: V3; dir: V3; /** desplazamiento lateral inicial del centro (hacia el lado de la salida) */ lat: V3; L: number; circ: boolean; w0: number; h0: number; wb: number; hb: number; /** giro (rad, |·| ≤ 45°) de la sección de salida respecto a los ejes de la pieza, cuando el ancho del ducto de salida no está alineado con el eje lateral */ rotB?: number; /** eje X de la pieza: lateral de la salida, siempre perpendicular a su sentido aunque el desplazamiento lateral sea paralelo a la salida (bifurcación a 90°) */ fa?: V3; /** sentido del ducto de origen: el anillo de arranque se apoya en su cara final (plano perpendicular a este eje) */ uA?: V3 }
 /** Hueco que el ramal abre en la pared del ducto principal: centro en la pared, sentido de salida, ejes de la sección del ramal y medidas (circular: w = h = Ø) */
 export interface Hueco { /** tramos cuya pared se recorta */ uids: string[]; c: V3; dir: V3; ex: V3; ey: V3; w: number; h: number; circ: boolean; /** distancia desde el eje (a lo largo de dir) a partir de la cual se recorta */ s0: number }
-export interface Piezas { huecos: Hueco[]; trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
+/** Codo que no se puede dibujar curvo (queda sin pieza): radio disponible R, mínimo necesario y si lo limita la longitud de los tramos */
+export interface CodoOmitido { uid: string; theta: number; R: number; min: number; porLongitud: boolean; A: Tramo3d; B: Tramo3d }
+export interface Piezas { omitidos: CodoOmitido[]; huecos: Hueco[]; trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
 
 /** Eje lateral unitario perpendicular a `dir`: la componente de `lat` perpendicular a `dir`; si `lat` es (casi) paralelo a `dir` (salida a 90° del tramo: el desplazamiento lateral coincide con la salida) esa componente es ruido numérico, y se toma un eje cualquiera perpendicular. */
 export function ejeLateral(lat: readonly number[], dir: readonly number[]): V3 {
@@ -28,7 +30,7 @@ const compat = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ') === (B.forma ===
 const dif = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ' ? Math.abs(A.d - B.d) : Math.max(Math.abs(A.a - B.a), Math.abs(A.h - B.h)));
 
 export function piezas3d(tr: Tramo3d[]): Piezas {
-  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], huecos: Hueco[] = [], hijos = new Map<string, Tramo3d[]>();
+  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], huecos: Hueco[] = [], omitidos: CodoOmitido[] = [], hijos = new Map<string, Tramo3d[]>();
   for (const t of tr) { trim.set(t.uid, [0, 0]); const up = t.cont || t.padre; if (up && !t.toma) { const a = hijos.get(up); if (a) a.push(t); else hijos.set(up, [t]); } }
   for (const A of tr) {
     const cs = hijos.get(A.uid); if (!cs?.length) continue; const uA = dirV(A);
@@ -43,11 +45,15 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
       } else if (th < Math.PI - 0.05) { // codo
         // Con secciones distintas a cada lado, el radio sale de la mayor (la sección pasa de una a otra a lo largo del codo).
         let R = Math.max(100, Math.max(A.forma === 'circ' ? tam(A) : A.a, B.forma === 'circ' ? tam(B) : B.a) * (B.radK ?? 1)); const tipo = B.codoTipo ?? 'arco', Ls = tipo === 'recto' ? Math.max(100, 0.5 * (A.forma === 'circ' ? A.d : A.a)) : 0, R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 1 - Ls; if (R * tg > disp) R = disp / tg;
-        if (R < 0.3 * tam(A)) continue;
+        if (R < 0.3 * tam(A)) { omitidos.push({ uid: B.uid, theta: th, R, min: 0.3 * tam(A), porLongitud: R < R0 - 0.5, A, B }); continue; }
         // Con secciones distintas, si el radio (reducido por la longitud disponible) es menor que la semi-dimensión mayor de las dos secciones, el barrido se cruzaría consigo mismo: sin codo curvo.
         const mayor = (t: Tramo3d) => (t.forma === 'circ' ? t.d : Math.max(t.a, t.h)), distinta = A.forma !== B.forma || Math.abs(mayor(A) - mayor(B)) > 0.5 || (A.forma !== 'circ' && Math.abs(Math.min(A.a, A.h) - Math.min(B.a, B.h)) > 0.5);
-        if (distinta && R < 0.5 * Math.max(mayor(A), mayor(B))) continue;
+        if (distinta && R < 0.5 * Math.max(mayor(A), mayor(B))) { omitidos.push({ uid: B.uid, theta: th, R, min: 0.5 * Math.max(mayor(A), mayor(B)), porLongitud: R < R0 - 0.5, A, B }); continue; }
         const T = R * tg, k: V3 = [uB[0] - c * uA[0], uB[1] - c * uA[1], uB[2] - c * uA[2]], kl = Math.hypot(...k) || 1, n: V3 = [k[0] / kl, k[1] / kl, k[2] / kl];
+        // Con cualquier sección, si el radio no supera la semi-dimensión de la sección en el plano del giro, el borde interior pasa al otro lado del centro del arco y el codo se pliega: sin codo curvo.
+        const semi = (t: Tramo3d, u: V3): number => { if (t.forma === 'circ') return t.d / 2; const ex = (t.ex ?? ejeAnchoBase(u)) as V3, ey: V3 = [u[1] * ex[2] - u[2] * ex[1], u[2] * ex[0] - u[0] * ex[2], u[0] * ex[1] - u[1] * ex[0]]; return (Math.abs(dot(n, ex)) * t.a + Math.abs(dot(n, ey)) * t.h) / 2; };
+        const semiMax = Math.max(semi(A, uA), semi(B, uB)) + 1;
+        if (R <= semiMax) { omitidos.push({ uid: B.uid, theta: th, R, min: semiMax, porLongitud: R < R0 - 0.5, A, B }); continue; }
         trim.get(A.uid)![1] += T + Ls; trim.get(B.uid)![0] += T + Ls; codos.push({ uid: B.uid, a: add(A.p1, uA, -T), uA, n, R, theta: th, A, B, reducido: R < R0 - 0.5, tipo, recto: Ls });
       }
     } else if (cs.length === 2 && !cs.some(x => x.cont === A.uid) && cs.every(x => x.derivTipo === 'pantalon')) { // pantalón: dos salidas simétricas desde el extremo
@@ -75,5 +81,5 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           } } } // en ramales oblicuos el recorte crece como 1/sen(ángulo)
     }
   }
-  return { huecos, trim, codos, reductores, derivs, pantalones };
+  return { omitidos, huecos, trim, codos, reductores, derivs, pantalones };
 }

@@ -29,8 +29,8 @@ try {
   }, [a, r, TOL_CANAL]));
   for (const e of escenas) {
     await pg.evaluate(f => { const st = window.__store.getState(); st.replaceRows('ducts3d', f); st.setSelected('ducts3d', null); }, e.filas); await v.waitForTimeout(600);
-    for (const vista of VISTAS) {
-      await v.getByTestId('tb3-vistas').dispatchEvent('click'); await v.waitForTimeout(150); await v.getByTitle(vista === 'iso' ? 'Vista isométrica' : 'Vista en planta').first().dispatchEvent('click'); await v.waitForTimeout(900);
+    for (const vista of e.vistas ?? VISTAS) {
+      await v.getByTestId('tb3-vistas').dispatchEvent('click'); await v.waitForTimeout(150); await v.getByTitle({ iso: 'Vista isométrica', planta: 'Vista en planta', alzado: 'Vista de alzado', perfil: 'Vista de perfil' }[vista]).first().dispatchEvent('click'); await v.waitForTimeout(900);
       const png = await v.locator('canvas').first().screenshot({ animations: 'disabled' }), nom = `${e.nombre}.${vista}.png`; writeFileSync(ACT + nom, png);
       if (actualiza || !existsSync(REF + nom)) { writeFileSync(REF + nom, png); console.log('  ＋ referencia', nom); continue; }
       const r = await cmp(png.toString('base64'), readFileSync(REF + nom).toString('base64')), mal = r.tam || r.dif > TOL_PX;

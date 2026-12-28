@@ -3,7 +3,7 @@
   "nombre": "codo-circ-90",
   "filas": [
    {
-    "uid": "wskz7q294b8r",
+    "uid": "6r39ctgcdif4",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -31,21 +31,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945900,
+      "t": 1798488093569,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945900,
+      "t": 1798488093569,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945900,
+      "t": 1798488093569,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -55,7 +55,7 @@
     "dir": "+X"
    },
    {
-    "uid": "he9inbj44b8t",
+    "uid": "ey1m2fvidif6",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -77,27 +77,27 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "wskz7q294b8r",
+    "continuaDe": "6r39ctgcdif4",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945901,
+      "t": 1798488093570,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945901,
+      "t": 1798488093570,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945901,
+      "t": 1798488093570,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -114,7 +114,7 @@
   "nombre": "codo-rect-90",
   "filas": [
    {
-    "uid": "nohs5s604b8u",
+    "uid": "0i5azvqwdif7",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -142,35 +142,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -180,7 +180,7 @@
     "dir": "+X"
    },
    {
-    "uid": "oqkyhi8h4b8u",
+    "uid": "uupdadimdif7",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -202,41 +202,41 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "nohs5s604b8u",
+    "continuaDe": "0i5azvqwdif7",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945902,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -253,7 +253,7 @@
   "nombre": "codo-rect-45",
   "filas": [
    {
-    "uid": "vf02dxi04b8v",
+    "uid": "gwtgnhvydif7",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -281,35 +281,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093571,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -319,7 +319,7 @@
     "dir": "+X"
    },
    {
-    "uid": "wjfynfdy4b8v",
+    "uid": "sh1itd7odif8",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -341,41 +341,41 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "vf02dxi04b8v",
+    "continuaDe": "gwtgnhvydif7",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -396,7 +396,7 @@
   "nombre": "codo-circ-sube",
   "filas": [
    {
-    "uid": "t9xcc2el4b8v",
+    "uid": "bviwi737dif8",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -424,21 +424,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -448,7 +448,7 @@
     "dir": "+X"
    },
    {
-    "uid": "nm6tuxx84b8v",
+    "uid": "tinu6owydif8",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -470,27 +470,27 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "t9xcc2el4b8v",
+    "continuaDe": "bviwi737dif8",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -507,7 +507,7 @@
   "nombre": "reductor-circ",
   "filas": [
    {
-    "uid": "g3r1n5f64b8v",
+    "uid": "fx03rkgudif8",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -535,21 +535,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -559,7 +559,7 @@
     "dir": "+X"
    },
    {
-    "uid": "wpx11kod4b8v",
+    "uid": "qbyp34wfdif8",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -581,34 +581,34 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "g3r1n5f64b8v",
+    "continuaDe": "fx03rkgudif8",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
       "a": "315"
      },
      {
-      "t": 1798480945903,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Diámetro",
       "de": "315",
@@ -622,7 +622,7 @@
   "nombre": "reductor-rect",
   "filas": [
    {
-    "uid": "pqsey6nx4b8w",
+    "uid": "bwg0sliddif8",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -650,35 +650,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1200"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -688,7 +688,7 @@
     "dir": "+X"
    },
    {
-    "uid": "80orv3og4b8w",
+    "uid": "16995dlgdif8",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -710,55 +710,55 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "pqsey6nx4b8w",
+    "continuaDe": "bwg0sliddif8",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1200"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Alto",
       "de": "300",
       "a": "200"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093572,
       "autor": "—",
       "campo": "Ancho",
       "de": "600",
@@ -772,7 +772,7 @@
   "nombre": "te-rect-cruce",
   "filas": [
    {
-    "uid": "p73jdndv4b8w",
+    "uid": "dsvsr9s6dif9",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -800,35 +800,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -838,7 +838,7 @@
     "dir": "+X"
    },
    {
-    "uid": "5sk7scyy4b8w",
+    "uid": "x7tho1fkdif9",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -860,48 +860,48 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "p73jdndv4b8w",
+    "continuaDe": "dsvsr9s6dif9",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945904,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "3000",
@@ -911,7 +911,7 @@
     "bifurca": true
    },
    {
-    "uid": "b8ujjn044b8x",
+    "uid": "b5ajby86dif9",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -935,32 +935,32 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "p73jdndv4b8w",
+    "padre": "dsvsr9s6dif9",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945905,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1500"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093573,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -977,7 +977,7 @@
   "nombre": "te-circ",
   "filas": [
    {
-    "uid": "748474i64b8x",
+    "uid": "yf32oakmdifa",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1005,21 +1005,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1029,7 +1029,7 @@
     "dir": "+X"
    },
    {
-    "uid": "sltl28d74b8x",
+    "uid": "kc2lxajtdifa",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1051,27 +1051,27 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "748474i64b8x",
+    "continuaDe": "yf32oakmdifa",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1081,7 +1081,7 @@
     "bifurca": true
    },
    {
-    "uid": "vk4cx4wk4b8x",
+    "uid": "gyif0vvrdifa",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -1105,18 +1105,18 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "sltl28d74b8x",
+    "padre": "kc2lxajtdifa",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945905,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1000"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1128,7 +1128,7 @@
     "derivTipo": "pantalon"
    },
    {
-    "uid": "diiv0vsj4b8y",
+    "uid": "bbvtrcvbdifa",
     "id": 4,
     "sistema": 5141,
     "tipo": 3,
@@ -1152,18 +1152,18 @@
     "codigo": "2B",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "sltl28d74b8x",
+    "padre": "kc2lxajtdifa",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945906,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1000"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093574,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1180,7 +1180,7 @@
   "nombre": "derivacion-zapato",
   "filas": [
    {
-    "uid": "894d98k24b8y",
+    "uid": "4eyk76t8difb",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1208,35 +1208,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -1246,7 +1246,7 @@
     "dir": "+X"
    },
    {
-    "uid": "3wzo53c04b8y",
+    "uid": "8goa1i3vdifb",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1270,25 +1270,25 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "894d98k24b8y",
+    "padre": "4eyk76t8difb",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
@@ -1306,7 +1306,7 @@
   "nombre": "derivacion-tradio",
   "filas": [
    {
-    "uid": "193dy49z4b8y",
+    "uid": "izkc44ihdifb",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1334,35 +1334,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -1372,7 +1372,7 @@
     "dir": "+X"
    },
    {
-    "uid": "9bmto3ke4b8y",
+    "uid": "r732nhkwdifb",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1396,25 +1396,25 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "193dy49z4b8y",
+    "padre": "izkc44ihdifb",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945906,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
@@ -1432,7 +1432,7 @@
   "nombre": "pantalon-rect",
   "filas": [
    {
-    "uid": "enjdy0sx4b8z",
+    "uid": "hzos6tmddifb",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1460,35 +1460,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "3000"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -1498,7 +1498,7 @@
     "dir": "+X"
    },
    {
-    "uid": "pm855zm04b8z",
+    "uid": "sfh1j4m2difb",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1522,32 +1522,32 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "enjdy0sx4b8z",
+    "padre": "hzos6tmddifb",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1500"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093575,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
@@ -1563,7 +1563,7 @@
     "derivTipo": "pantalon"
    },
    {
-    "uid": "871xgsql4b8z",
+    "uid": "oxzxu00vdifc",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -1587,32 +1587,32 @@
     "codigo": "2B",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "enjdy0sx4b8z",
+    "padre": "hzos6tmddifb",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1500"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
@@ -1633,7 +1633,7 @@
   "nombre": "pantalon-circ",
   "filas": [
    {
-    "uid": "e2lhw0644b8z",
+    "uid": "1ve6046hdifc",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1661,21 +1661,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1685,7 +1685,7 @@
     "dir": "+X"
    },
    {
-    "uid": "vrpx5oij4b8z",
+    "uid": "6qeqg9tmdifc",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1709,18 +1709,18 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "e2lhw0644b8z",
+    "padre": "1ve6046hdifc",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1000"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1736,7 +1736,7 @@
     "derivTipo": "pantalon"
    },
    {
-    "uid": "3olky6a24b8z",
+    "uid": "ig0hqf21difc",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -1760,18 +1760,18 @@
     "codigo": "2B",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "e2lhw0644b8z",
+    "padre": "1ve6046hdifc",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1000"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -1792,7 +1792,7 @@
   "nombre": "oblicuo-reductor",
   "filas": [
    {
-    "uid": "q77xdsb74b8z",
+    "uid": "z53ehohudifc",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -1820,35 +1820,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1200"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -1858,7 +1858,7 @@
     "dir": "+X"
    },
    {
-    "uid": "qss7vjgw4b8z",
+    "uid": "flyh8vn3difc",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -1880,41 +1880,41 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "q77xdsb74b8z",
+    "continuaDe": "z53ehohudifc",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1200"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -1930,7 +1930,7 @@
     ]
    },
    {
-    "uid": "pigraajo4b8z",
+    "uid": "1yxm06pldifc",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -1952,55 +1952,55 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1AB",
-    "continuaDe": "qss7vjgw4b8z",
+    "continuaDe": "flyh8vn3difc",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1200"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Alto",
       "de": "300",
       "a": "200"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093576,
       "autor": "—",
       "campo": "Ancho",
       "de": "600",
@@ -2011,10 +2011,660 @@
   ]
  },
  {
+  "nombre": "te-hueco",
+  "filas": [
+   {
+    "uid": "z1zolv5bdifc",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093576,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093576,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093576,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093576,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798488093576,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+Y"
+   },
+   {
+    "uid": "qf78999kdifd",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "z1zolv5bdifc",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "3000",
+      "a": "1500"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "g2oh3zu9difd",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 300,
+    "eDiam": null,
+    "eCaudal": 1500,
+    "fAlto": 300,
+    "fAncho": 300,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "z1zolv5bdifc",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1500"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X",
+    "medAuto": true,
+    "derivTipo": "cruce",
+    "inactivo": true
+   }
+  ],
+  "vistas": [
+   "iso",
+   "alzado",
+   "perfil"
+  ]
+ },
+ {
+  "nombre": "te-hueco-circ",
+  "filas": [
+   {
+    "uid": "4k695rf7difd",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 3000,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     }
+    ],
+    "dir": "+Y"
+   },
+   {
+    "uid": "fpugd0ghdifd",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 315,
+    "eCaudal": 1500,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 315,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "4k695rf7difd",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "315"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "3000",
+      "a": "1500"
+     }
+    ],
+    "bifurca": true
+   },
+   {
+    "uid": "bl37w7kmdifd",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": null,
+    "eAncho": null,
+    "eDiam": 230,
+    "eCaudal": 1500,
+    "fAlto": null,
+    "fAncho": null,
+    "fDiam": 230,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Circular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "4k695rf7difd",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1500"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Diámetro",
+      "de": "",
+      "a": "230"
+     }
+    ],
+    "dir": "+X",
+    "medAuto": true,
+    "inactivo": true
+   }
+  ],
+  "vistas": [
+   "iso",
+   "alzado",
+   "perfil"
+  ]
+ },
+ {
+  "nombre": "te-hueco-cruz",
+  "filas": [
+   {
+    "uid": "oe6l6ex1difd",
+    "id": 1,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 3000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1500,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+Y"
+   },
+   {
+    "uid": "t83k4cnvdifd",
+    "id": 2,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 600,
+    "eDiam": null,
+    "eCaudal": 1000,
+    "fAlto": 300,
+    "fAncho": 600,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "L",
+    "codigo": "1A",
+    "continuaDe": "oe6l6ex1difd",
+    "dhDiagrama": null,
+    "padre": null,
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Nº línea",
+      "de": "",
+      "a": "L"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "3000"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "600"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     },
+     {
+      "t": 1798488093577,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "3000",
+      "a": "1000"
+     }
+    ]
+   },
+   {
+    "uid": "19v8j366dife",
+    "id": 3,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 200,
+    "eDiam": null,
+    "eCaudal": 1000,
+    "fAlto": 300,
+    "fAncho": 200,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2A",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "oe6l6ex1difd",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "200"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "+X",
+    "medAuto": true,
+    "derivTipo": "cruce",
+    "inactivo": true
+   },
+   {
+    "uid": "l14wzr31dife",
+    "id": 4,
+    "sistema": 5141,
+    "tipo": 3,
+    "plenum": false,
+    "eAlto": 300,
+    "eAncho": 200,
+    "eDiam": null,
+    "eCaudal": 1000,
+    "fAlto": 300,
+    "fAncho": 200,
+    "fDiam": null,
+    "longitud": 1000,
+    "elemento": "Conducto",
+    "equipo": "",
+    "bloque": "",
+    "funcional": false,
+    "detalle": false,
+    "soportado": false,
+    "forma": "Rectangular",
+    "linea": "",
+    "codigo": "2B",
+    "continuaDe": null,
+    "dhDiagrama": null,
+    "padre": "oe6l6ex1difd",
+    "velTeorica": null,
+    "hist": [
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Q diagrama",
+      "de": "",
+      "a": "1000"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Alto",
+      "de": "",
+      "a": "300"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Ancho",
+      "de": "",
+      "a": "200"
+     },
+     {
+      "t": 1798488093578,
+      "autor": "—",
+      "campo": "Tipo conducto",
+      "de": "Circular",
+      "a": "Rectangular"
+     }
+    ],
+    "dir": "-X",
+    "medAuto": true,
+    "derivTipo": "cruce",
+    "inactivo": true
+   }
+  ],
+  "vistas": [
+   "iso",
+   "perfil"
+  ]
+ },
+ {
   "nombre": "te-doble",
   "filas": [
    {
-    "uid": "8nix0ale4b8z",
+    "uid": "7itfztjpdife",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -2042,35 +2692,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945907,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "4000"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945907,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -2080,7 +2730,7 @@
     "dir": "+X"
    },
    {
-    "uid": "szt680f14b90",
+    "uid": "ez395txtdife",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -2102,48 +2752,48 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "8nix0ale4b8z",
+    "continuaDe": "7itfztjpdife",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "4000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "4000",
@@ -2153,7 +2803,7 @@
     "bifurca": true
    },
    {
-    "uid": "gnxrop5p4b90",
+    "uid": "2vcoihiwdife",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -2175,48 +2825,48 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1AB",
-    "continuaDe": "szt680f14b90",
+    "continuaDe": "ez395txtdife",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "2000",
@@ -2226,7 +2876,7 @@
     "bifurca": true
    },
    {
-    "uid": "uqr43oid4b90",
+    "uid": "sabem5uddife",
     "id": 4,
     "sistema": 5141,
     "tipo": 3,
@@ -2250,32 +2900,32 @@
     "codigo": "2B",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "szt680f14b90",
+    "padre": "ez395txtdife",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "1000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -2287,7 +2937,7 @@
     "derivTipo": "cruce"
    },
    {
-    "uid": "1f2i1m144b90",
+    "uid": "ayhx2a2rdife",
     "id": 5,
     "sistema": 5141,
     "tipo": 3,
@@ -2311,32 +2961,32 @@
     "codigo": "2A",
     "continuaDe": null,
     "dhDiagrama": null,
-    "padre": "8nix0ale4b8z",
+    "padre": "7itfztjpdife",
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -2353,7 +3003,7 @@
   "nombre": "codo-rect-reduce",
   "filas": [
    {
-    "uid": "kmg6iayz4b90",
+    "uid": "xdc2v3gfdife",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -2381,35 +3031,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -2419,7 +3069,7 @@
     "dir": "+X"
    },
    {
-    "uid": "50sqyna24b90",
+    "uid": "8xeuu7m4dife",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -2441,55 +3091,55 @@
     "forma": "Rectangular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "kmg6iayz4b90",
+    "continuaDe": "xdc2v3gfdife",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Alto",
       "de": "300",
       "a": "200"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093578,
       "autor": "—",
       "campo": "Ancho",
       "de": "600",
@@ -2506,7 +3156,7 @@
   "nombre": "codo-rect-a-circ",
   "filas": [
    {
-    "uid": "fdfljhhf4b90",
+    "uid": "k0dwhblwdiff",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -2534,35 +3184,35 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
@@ -2572,7 +3222,7 @@
     "dir": "+X"
    },
    {
-    "uid": "v4vc4g0i4b90",
+    "uid": "z2t6cbo5diff",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -2594,55 +3244,55 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "fdfljhhf4b90",
+    "continuaDe": "k0dwhblwdiff",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Alto",
       "de": "",
       "a": "300"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Ancho",
       "de": "",
       "a": "600"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Circular",
       "a": "Rectangular"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
       "a": "315"
      },
      {
-      "t": 1798480945908,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Tipo conducto",
       "de": "Rectangular",
@@ -2659,7 +3309,7 @@
   "nombre": "cadena-codos",
   "filas": [
    {
-    "uid": "4tyfzpk14b91",
+    "uid": "t4hncnyndiff",
     "id": 1,
     "sistema": 5141,
     "tipo": 3,
@@ -2687,21 +3337,21 @@
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -2711,7 +3361,7 @@
     "dir": "+X"
    },
    {
-    "uid": "cjotdkeb4b91",
+    "uid": "llyoiaxmdiff",
     "id": 2,
     "sistema": 5141,
     "tipo": 3,
@@ -2723,7 +3373,7 @@
     "fAlto": null,
     "fAncho": null,
     "fDiam": 315,
-    "longitud": 316,
+    "longitud": 1200,
     "elemento": "Codo 90°",
     "equipo": "",
     "bloque": "",
@@ -2733,27 +3383,27 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1A",
-    "continuaDe": "4tyfzpk14b91",
+    "continuaDe": "t4hncnyndiff",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
@@ -2765,7 +3415,7 @@
     "dirV": null
    },
    {
-    "uid": "3skkpfy74b91",
+    "uid": "zo6fnjutdiff",
     "id": 3,
     "sistema": 5141,
     "tipo": 3,
@@ -2777,7 +3427,7 @@
     "fAlto": null,
     "fAncho": null,
     "fDiam": 315,
-    "longitud": 316,
+    "longitud": 1200,
     "elemento": "Codo 90°",
     "equipo": "",
     "bloque": "",
@@ -2787,27 +3437,27 @@
     "forma": "Circular",
     "linea": "L",
     "codigo": "1AB",
-    "continuaDe": "cjotdkeb4b91",
+    "continuaDe": "llyoiaxmdiff",
     "dhDiagrama": null,
     "padre": null,
     "velTeorica": null,
     "hist": [
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Nº línea",
       "de": "",
       "a": "L"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Q diagrama",
       "de": "",
       "a": "2000"
      },
      {
-      "t": 1798480945909,
+      "t": 1798488093579,
       "autor": "—",
       "campo": "Diámetro",
       "de": "",
