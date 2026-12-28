@@ -39,3 +39,16 @@ describe('avisos de montaje: rejilla', () => {
   it('ducto 245×145 cabe: sin aviso', () => expect(mk(245)).toHaveLength(0));
   it('ducto 300×145 no cabe: aviso', () => expect(mk(300)).toHaveLength(1));
 });
+describe('Te y cruz con alturas distintas', () => {
+  const R = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', ...o }) as DuctRow;
+  for (const hr of [150, 300, 500]) it(`cruz con ramales de ${hr} mm de alto sobre principal 600×300`, () => {
+    const D = [R({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 1000, x0: 0, y0: 0, z0: 0, fAncho: 600, fAlto: 300, eAncho: 600, eAlto: 300 }), R({ uid: 'c', id: 2, codigo: '1A', continuaDe: 'a', longitud: 1000, fAncho: 600, fAlto: 300, eAncho: 600, eAlto: 300 }),
+      R({ uid: 'p', id: 3, codigo: '2A', padre: 'a', dir: '+Y', longitud: 1000, fAncho: 200, fAlto: hr, eAncho: 200, eAlto: hr, derivTipo: 'cruce' }), R({ uid: 'q', id: 4, codigo: '2B', padre: 'a', dir: '-Y', longitud: 1000, fAncho: 200, fAlto: hr, eAncho: 200, eAlto: hr, derivTipo: 'cruce' })];
+    const pz = piezas3d([...layout3d(D).values()]); expect(pz.trim.get('p')![0]).toBeCloseTo(300, 3); expect(pz.trim.get('q')![0]).toBeCloseTo(300, 3);
+  });
+  for (const hr of [150, 300, 500]) it(`Te con derivación de ${hr} mm de alto: recorte ≥ ancho/2 del principal`, () => {
+    const D = [R({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0, fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 }), R({ uid: 'c', id: 2, codigo: '1A', continuaDe: 'a', longitud: 1000, fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 }),
+      R({ uid: 'p', id: 3, codigo: '2A', padre: 'a', dir: '+Y', longitud: 1000, fAncho: 200, fAlto: hr, eAncho: 200, eAlto: hr })];
+    const pz = piezas3d([...layout3d(D).values()]); expect(pz.trim.get('p')![0]).toBeGreaterThanOrEqual(250 - 1e-6);
+  });
+});
