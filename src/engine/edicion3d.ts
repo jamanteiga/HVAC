@@ -1,4 +1,5 @@
 import type { DuctRow } from './types';
+import { piezas3d } from './ductos3dPiezas';
 import { huecoRej } from './rejImp';
 import type { Tramo3d } from './ductos3d';
 import { raizDe } from './ductos3d';
@@ -73,10 +74,14 @@ export function interfiereCon(tr: Tramo3d[], uid: string, p0: number[], p1: numb
 /** Comprobaciones adicionales: finales abiertos y holgura de mantenimiento alrededor de damper / válvula / tapa. */
 export function comprobacionesExtra(D: DuctRow[], lay: Map<string, Tramo3d>, holguraMant = 300): Aviso3d[] {
   const out: Aviso3d[] = [], hijos = new Set<string>(); for (const r of D) { if (r.continuaDe) hijos.add(r.continuaDe); if (r.padre) hijos.add(r.padre); }
-  const T = [...lay.values()], cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
+  const pzTrim = piezas3d([...lay.values()]).trim, T = [...lay.values()], cod = (u: string) => D.find(r => r.uid === u)?.codigo || '';
   for (const r of D) {
     if (r.inactivo) continue;
     if (!hijos.has(r.uid) && !r.terminal && !r.termCuello && r.comp?.kind !== 'tapon' && r.comp?.kind !== 'terminal' && !r.bridaFin) out.push({ uid: r.uid, tipo: 'abierto', texto: 'Final abierto: sin continuación, terminal, brida ni tapón' });
+    const tt = lay.get(r.uid);
+    if (!r.comp && tt) { // recto útil entre los recortes de los codos vecinos: mínimo 100 mm (rectangular) / 80 mm (espirotubo)
+      const tr = pzTrim.get(r.uid), util = tr ? tt.long - tr[0] - tr[1] : tt.long, min = tt.espiro ? 80 : 100;
+      if (tr && (tr[0] > 0 || tr[1] > 0) && util >= 0 && util < min - 1e-6) out.push({ uid: r.uid, tipo: 'longitud', texto: `Tramo recto de ${Math.round(util)} mm entre codos: mínimo ${min} mm` }); }
     const rj = r.comp?.rej, tp = rj && r.continuaDe ? lay.get(r.continuaDe) : undefined; // rejilla 7.8.6: el ducto que llega debe caber en el hueco libre
     if (rj && tp && tp.forma !== 'circ') { const hu = huecoRej(rj.L, rj.H, rj.marco); if (tp.a > hu.L + 1e-6 || tp.h > hu.H + 1e-6) out.push({ uid: r.uid, tipo: 'seccion', texto: `La rejilla ${rj.L}×${rj.H} no cubre el ducto ${Math.round(tp.a)}×${Math.round(tp.h)} (hueco libre ${hu.L}×${hu.H})` }); }
     const k = r.comp?.kind; if (k === 'damper' || k === 'valvula') {

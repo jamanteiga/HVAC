@@ -52,3 +52,11 @@ describe('Te y cruz con alturas distintas', () => {
     const pz = piezas3d([...layout3d(D).values()]); expect(pz.trim.get('p')![0]).toBeGreaterThanOrEqual(250 - 1e-6);
   });
 });
+describe('aviso de recto mínimo entre codos', () => {
+  const rect = (L2: number) => { const R = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 400, fAlto: 300, eAncho: 400, eAlto: 300, ...o }) as DuctRow;
+    const D = [R({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 }), R({ uid: 'b', id: 2, codigo: '1B', continuaDe: 'a', dir: '+Y', longitud: L2 }), R({ uid: 'c', id: 3, codigo: '1BC', continuaDe: 'b', dir: '+X', longitud: 1500 })];
+    return comprobacionesExtra(D, layout3d(D)).filter(a => a.texto.startsWith('Tramo recto')); };
+  it('intermedio largo: sin aviso', () => expect(rect(2600)).toHaveLength(0));
+  it('intermedio que los codos casi consumen (700 mm con codos de 400): aviso', () => { const a = rect(700); expect(a).toHaveLength(1); expect(a[0].uid).toBe('b'); });
+  it('intermedio holgado (1600 mm): sin aviso', () => expect(rect(1600)).toHaveLength(0));
+});

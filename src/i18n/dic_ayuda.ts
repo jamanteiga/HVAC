@@ -326,4 +326,5 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Tubo {}×{}", "Tubo {}×{}", "Duct {}×{}", "Duto {}×{}", "덕트 {}×{}"],
   ["Penetración estanca", "Penetración estanca", "Airtight penetration", "Penetração estanque", "기밀 관통부"],
   ["Fuera de spools", "Fóra de spools", "Outside spools", "Fora de spools", "스풀 외"],
+  ["Tramo recto de {} mm entre codos: mínimo {} mm", "Tramo recto de {} mm entre cotovelos: mínimo {} mm", "Straight run of {} mm between elbows: minimum {} mm", "Troço reto de {} mm entre cotovelos: mínimo {} mm", "엘보 사이 직관 구간 {} mm: 최소 {} mm"],
 ];

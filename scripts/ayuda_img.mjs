@@ -52,7 +52,7 @@ try {
   await v.screenshot({ path: OUT + 'viewcube.png', clip: { x: 1270, y: 372, width: 150, height: 120 } });
   await lejos(); await lienzo('escena_obstaculos');
   // componentes
-  await btn(/^Componentes/).dispatchEvent('click'); await esp(700); await flt('Componentes (arrastra', 'paleta', 640); await btn(/^Componentes/).dispatchEvent('click'); await esp(300);
+  await btn(/^Componentes/).dispatchEvent('click'); await esp(700); await fl('ed3-paleta-fija', 'paleta'); await btn(/^Componentes/).dispatchEvent('click'); await esp(300);
   // editar tramo
   await btn(/^Editar tramo/).dispatchEvent('click'); await esp(700);
   await flt('Origen de la línea', 'editar_tramo');
