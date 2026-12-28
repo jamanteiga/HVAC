@@ -16,9 +16,12 @@ const slug = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
 const suggested = (p: Project) => `HVAC_${slug(p.design.codigo || p.design.nombre || 'proyecto')}.json`;
 const FILETYPES = [{ description: 'Proyecto HVAC (.json)', accept: { 'application/json': ['.json'] } }];
 
+/** Tamaño máximo admitido al abrir un .json (caracteres). */
+export const MAX_JSON = 60_000_000;
 /** Valida y completa un proyecto leído de fichero. */
 export function parseProject(text: string): Project {
-  const raw = JSON.parse(text);
+  if (text.length > MAX_JSON) throw new Error('El fichero es demasiado grande para ser un proyecto HVAC.');
+  const raw = JSON.parse(text, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); // sin claves que contaminen prototipos
   // Archivo de configuración del visor 3D (.cpv / .json con `cpv: 1` y `ductos3d`): se admite también como proyecto con esa red y el resto vacío
   // Si el archivo trae obstáculos del visor 3D (`obstaculos`), se dejan para cuando se abra el visor
   try { if (raw && Array.isArray(raw.obstaculos) && typeof localStorage !== 'undefined') localStorage.setItem('hvac.d3.obstaculos', JSON.stringify(raw.obstaculos)); } catch { /* sin almacenamiento */ }
