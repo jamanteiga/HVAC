@@ -84,5 +84,9 @@ describe('Te sobre un tramo que ya tenía continuación', () => {
     expect(hijas.length).toBe(1);
     expect(hijas[0].bifurca).toBe(true);
     expect(f().filter(r => r.continuaDe === hijas[0].uid).length).toBe(1);
+    // conservación de caudal: entrada 4000 = ramal 2000 + recto 2000, y lo que sigue detrás lleva 2000
+    expect(base.eCaudal).toBe(4000); expect(hijas[0].eCaudal).toBe(2000);
+    expect(f().find(r => r.continuaDe === hijas[0].uid)!.eCaudal).toBe(2000);
+    expect(f().find(r => r.padre === base.uid && !r.continuaDe)!.eCaudal).toBe(2000);
   });
 });

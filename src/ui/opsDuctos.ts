@@ -78,7 +78,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, antes = new Set(filas().map(r => r.uid));
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
-    useStore.getState().update(C, cont.uid, { bifurca: true, eCaudal: q != null ? red(q - (qr as number)) : null });
+    const qCont = q != null ? red(q - (qr as number)) : null;
+    useStore.getState().update(C, cont.uid, { bifurca: true, eCaudal: qCont });
+    // Conservación del caudal: lo que sigue detrás de la Te (continuaciones ya existentes, que heredaban el caudal de entrada) solo recibe lo que no se lleva el ramal.
+    if (q != null) { let u = cont.uid; for (;;) { const sig = filas().find(r => r.continuaDe === u); if (!sig || sig.eCaudal !== q) break; useStore.getState().update(C, sig.uid, { eCaudal: qCont }); u = sig.uid; } }
     const P = filas(), b = P.find(r => r.uid === base.uid)!, nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1, ds = descendientes(P, b.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b, sal = salidasLaterales(b, qr, q);
     const lado = (sal[0] ?? {}) as Partial<DuctRow>;
     crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: qr, ...heredar(b), ...lado });
