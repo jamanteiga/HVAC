@@ -1,6 +1,7 @@
 // Auditoría geométrica de las uniones del visor 3D: en cada cara donde una pieza (codo, reductor, pantalón, derivación) encuentra a su ducto contiguo, el anillo de vértices de la pieza debe
 // coincidir con la sección del ducto (mismo ancho × alto, misma orientación y mismo centro). Redes aleatorias con tramos inclinados, subidas verticales y secciones giradas.
 import { describe, it, expect, afterAll } from 'vitest';
+import { appendFileSync } from 'node:fs';
 import { crearOps } from '../ui/opsDuctos';
 import { useStore } from '../store';
 import { layout3d, ejeAnchoBase, validar } from '../engine/ductos3d';
@@ -68,10 +69,12 @@ function red(semilla: number) {
 }
 
 describe('uniones del visor 3D: la cara de cada pieza coincide con la sección del ducto', () => {
-  for (let s = 1; s <= 400; s++) it(`red ${s}`, () => red(s));
+  const D = Number(process.env.DESDE ?? 0), N = process.env.MASIVO ? Number(process.env.HASTA ?? 15000) : 400;   // DESDE/HASTA parten la tanda en procesos (la caché de geometrías crece)   // MASIVO=1 → 15000 redes (npm run test:masivo)
+  for (let b = D; b < N; b += 100) it(`redes ${b + 1}–${b + 100}`, () => { for (let s = b + 1; s <= b + 100; s++) red(s); }, 120000);
   afterAll(() => { /* se comprueba abajo */ });
   it('la muestra cubre todos los tipos de unión', () => {
-    for (const k of ['codo cara inicial', 'codo cara final', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(20);
+    for (const k of ['codo cara inicial', 'codo cara final', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(process.env.MASIVO ? 0 : 20);
+    if (process.env.MASIVO) appendFileSync(process.env.CARAS_LOG ?? '/tmp/caras.log', JSON.stringify(cuenta) + '\n');
   });
 });
 
