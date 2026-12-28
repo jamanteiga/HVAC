@@ -175,7 +175,9 @@ export function parcheAireSistema<T extends Record<string, unknown>>(patch: T): 
   else if ('sistema' in out && !('aire' in out)) { const a = SISTEMA_AIRE[Number(out.sistema)]; if (a) out.aire = a; }
   return out as T;
 }
-export function normalizarDuctos(rows: DuctRow[]): DuctRow[] {
+export function normalizarDuctos(rows0: DuctRow[]): DuctRow[] {
+  // Una continuación copia el padre de su tramo; si ese padre desaparece (o el tramo se desligó de él) y la continuación sigue enlazada a su tramo, el padre es solo herencia obsoleta y se limpia (la geometría usa continuaDe).
+  const uids = new Set(rows0.map(r => r.uid)), rows = rows0.some(r => r.padre && r.continuaDe && uids.has(r.continuaDe) && !uids.has(r.padre)) ? rows0.map(r => (r.padre && r.continuaDe && uids.has(r.continuaDe) && !uids.has(r.padre) ? { ...r, padre: null } : r)) : rows0;
   const hijos = new Map<string, DuctRow[]>();
   for (const r of rows) { const e = enlace(r); if (e && e !== r.uid) { const a = hijos.get(e); if (a) a.push(r); else hijos.set(e, [r]); } }
   const memo = new Map<string, number | null>(); const en = new Set<string>();

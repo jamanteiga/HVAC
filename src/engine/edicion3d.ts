@@ -83,6 +83,10 @@ export function comprobacionesExtra(D: DuctRow[], lay: Map<string, Tramo3d>, hol
     if (!r.comp && tt) { // recto útil entre los recortes de los codos vecinos: mínimo 100 mm (rectangular) / 80 mm (espirotubo)
       const tr = pzTrim.get(r.uid), util = tr ? tt.long - tr[0] - tr[1] : tt.long, min = tt.espiro ? 80 : 100;
       if (tr && (tr[0] > 0 || tr[1] > 0) && util >= 0 && util < min - 1e-6) out.push({ uid: r.uid, tipo: 'longitud', texto: `Tramo recto de ${Math.round(util)} mm entre codos: mínimo ${min} mm` }); }
+    const pa = r.padre ? lay.get(r.padre) : undefined, base = r.continuaDe ? lay.get(r.continuaDe) : undefined; // Te / bifurcación tras un cambio de forma: la salida ya no corresponde a la pieza
+    if (tt && pa && r.derivTipo === 'cruce' && pa.forma !== 'rect') out.push({ uid: r.uid, tipo: 'seccion', texto: 'Te en ducto rectangular, pero el tramo del que sale ya no lo es: rehaga la Te o inserte una transición' });
+    if (tt && pa && r.derivTipo === 'pantalon' && pa.forma === 'rect') out.push({ uid: r.uid, tipo: 'seccion', texto: 'Pantalón (derivación circular), pero el tramo del que sale ya es rectangular: rehaga la bifurcación o inserte una transición' });
+    if (tt && base && r.bifurca && !r.comp && base.forma !== tt.forma) out.push({ uid: r.uid, tipo: 'seccion', texto: 'La continuación de la bifurcación tiene otra forma que el tramo: rehaga la Te o inserte una transición' });
     const rj = r.comp?.rej, tp = rj && r.continuaDe ? lay.get(r.continuaDe) : undefined; // rejilla 7.8.6: el ducto que llega debe caber en el hueco libre
     if (rj && tp && tp.forma !== 'circ') { const hu = huecoRej(rj.L, rj.H, rj.marco); if (tp.a > hu.L + 1e-6 || tp.h > hu.H + 1e-6) out.push({ uid: r.uid, tipo: 'seccion', texto: `La rejilla ${rj.L}×${rj.H} no cubre el ducto ${Math.round(tp.a)}×${Math.round(tp.h)} (hueco libre ${hu.L}×${hu.H})` }); }
     const k = r.comp?.kind; if (k === 'damper' || k === 'valvula') {
