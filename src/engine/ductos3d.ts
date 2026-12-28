@@ -163,8 +163,13 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
   /** Dos tramos de la misma línea recta (unidos por continuaciones alineadas, p. ej. con un damper o una reducción en medio) no se cruzan aunque sus ejes queden a menos de la suma de radios. */
   const porUid = new Map(D.map(r => [r.uid, r])), par = (a: Tramo3d, b: Tramo3d) => { const u = sub(a.p1, a.p0), w = sub(b.p1, b.p0), l = Math.hypot(...u) * Math.hypot(...w); return l > 0 && Math.abs(dot(u, w)) / l > 0.999; };
   const mismaLinea = (A: Tramo3d, B: Tramo3d) => { for (const [x, y] of [[A, B], [B, A]]) { let u = porUid.get(y.uid)?.continuaDe, n = 0; while (u && n++ < 60) { if (u === x.uid) return true; const t = lay.get(u); if (!t || !par(t, x)) break; u = porUid.get(u)?.continuaDe; } } return false; };
+  const origen = (u: string) => { const r = porUid.get(u); return r?.continuaDe || r?.padre || null; };
+  const conectados = (a: string, b: string) => { const ra = porUid.get(a), rb = porUid.get(b); return !!ra && !!rb && (ra.continuaDe === b || ra.padre === b || rb.continuaDe === a || rb.padre === a || (!!origen(a) && origen(a) === origen(b))); };
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
-    const A = T[i], B = T[j]; if (cerca(A.p0, B.p0) || cerca(A.p0, B.p1) || cerca(A.p1, B.p0) || cerca(A.p1, B.p1)) continue; // comparten un nudo: es una unión, no un cruce
+    const A = T[i], B = T[j];
+    // Comparten un nudo y están conectados (continuación, ramal, o hermanos de un mismo origen: salidas de un pantalón, tramo recto y ramal de una Te): es una unión, no un cruce.
+    // Si comparten un nudo SIN estar conectados (la red vuelve sobre sí misma), sí se comprueba: se solapan.
+    if (cerca(A.p0, B.p0) || cerca(A.p0, B.p1) || cerca(A.p1, B.p0) || cerca(A.p1, B.p1)) { if (conectados(A.uid, B.uid)) continue; }
     if (par(A, B) && mismaLinea(A, B)) continue;
     if (distSegmentos(A.p0, A.p1, B.p0, B.p1) < radio(A) + radio(B) - 1e-6) { out.push({ uid: A.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(B.uid)}` }); out.push({ uid: B.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(A.uid)}` }); }
   }
