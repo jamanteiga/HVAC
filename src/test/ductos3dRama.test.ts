@@ -30,7 +30,7 @@ describe('rama: derivación en el tubo, tipo y aislamiento', () => {
     let D = useStore.getState().project.ducts3d!; expect(D.every(r => r.forma === 'Rectangular')).toBe(true);
     ops.convertirRama('a', 'espiroAis'); D = useStore.getState().project.ducts3d!; expect(D.every(r => r.aislado && r.forma === 'Circular-espiro')).toBe(true);
     ops.aislarRama('a', 'ext', 'frio'); D = useStore.getState().project.ducts3d!; expect(layout3d(D).get('a')!.ais).toBe(50);
-    ops.medidasRama('b', { d: 150 }); expect(useStore.getState().project.ducts3d!.find(r => r.uid === 'b')!.fDiam).toBe(150);
+    ops.medidasRama('b', { d: 150 }); expect(useStore.getState().project.ducts3d!.find(r => r.uid === 'b')!.fDiam).toBe(160);   // el espirotubo solo existe en los Ø de su serie: 150 → 160
   });
 });
 

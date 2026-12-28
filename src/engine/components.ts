@@ -90,6 +90,8 @@ export const ESPIRO_COPIC: Record<number, string> = {
   224: '11281117', 250: '11281108', 280: '11281134', 300: '11281114', 315: '11281133',
 };
 export const ESPIRO_DIAMETROS = Object.keys(ESPIRO_COPIC).map(Number);
+/** Diámetro de la serie de espirotubo igual o inmediatamente superior a d (el mayor de la serie si se pasa) */
+export const espiroSup = (d: number): number => [...ESPIRO_DIAMETROS].sort((a, b) => a - b).find(x => x >= d - 1e-6) ?? Math.max(...ESPIRO_DIAMETROS);
 export const espesorEspiro = (d: number) => (d <= 200 ? 0.5 : 0.8);
 
 // ── Peso de la brida (acero, 7850 kg/m³) ──

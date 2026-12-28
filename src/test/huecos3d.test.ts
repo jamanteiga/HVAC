@@ -49,3 +49,13 @@ describe('hueco del mamparo donde lo atraviesa una penetración', () => {
     expect(huecosDeObstaculos(tr, [{ ...mamparo(true), a: [900, -1500, -1500], b: [950, 1500, 1500] }]).size).toBe(0);
   });
 });
+
+describe('espirotubo: el Ø sale de la serie', () => {
+  it('convertir una rama a espirotubo ajusta Ø 200 / 315 a la serie y medidasRama también', async () => {
+    const { ESPIRO_DIAMETROS } = await import('../engine/components');
+    const ops = nueva({ forma: 'Circular', fDiam: 222, eDiam: 222 });
+    ops.convertirRama(rows()[0].uid, 'Circular-espiro'); expect(ESPIRO_DIAMETROS).toContain(rows()[0].fDiam);
+    ops.medidasRama(rows()[0].uid, { d: 233 }); expect(ESPIRO_DIAMETROS).toContain(rows()[0].fDiam);
+    expect(rows()[0].fDiam).toBeGreaterThanOrEqual(233);
+  });
+});

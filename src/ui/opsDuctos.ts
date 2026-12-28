@@ -10,7 +10,7 @@ import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
 import { tipoBaseDeFila } from '../engine/componentesLinea';
 import { BRIDAS } from './fichas3d';
 import { penetracion2De } from '../engine/bridas3d';
-import { ESPIRO_DIAMETROS } from '../engine/components';
+import { ESPIRO_DIAMETROS, espiroSup } from '../engine/components';
 import { planPartir, planUnir, aplicaUnir, planArrastre } from '../engine/ductos3dEdit';
 
 const VACIO: DuctRow[] = [];
@@ -335,7 +335,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   /** Cambia el Ø (circular) o las medidas (rectangular) de toda la rama; la reducción se genera sola en la unión con el tramo padre. */
   const medidasRama = (uid: string, m: { d?: number; a?: number; h?: number }): string | null => {
     const rs = rama(uid); if (!rs.length) return 'No existe la rama'; const st = useStore.getState();
-    for (const r of rs) { const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro' || (r.forma == null && r.fDiam != null); if (circ && m.d) st.update(C, r.uid, { fDiam: m.d }); else if (!circ && (m.a || m.h)) st.update(C, r.uid, { ...(m.a ? { fAncho: m.a } : {}), ...(m.h ? { fAlto: m.h } : {}) }); }
+    for (const r of rs) { const circ = r.forma === 'Circular' || r.forma === 'Circular-espiro' || (r.forma == null && r.fDiam != null); if (circ && m.d) st.update(C, r.uid, { fDiam: r.forma === 'Circular-espiro' && !ESPIRO_DIAMETROS.includes(m.d) ? espiroSup(m.d) : m.d }); else if (!circ && (m.a || m.h)) st.update(C, r.uid, { ...(m.a ? { fAncho: m.a } : {}), ...(m.h ? { fAlto: m.h } : {}) }); }
     return null;
   };
   /** Convierte la rama a otro tipo de conducto (circular, espirotubo, espirotubo aislado, rectangular, oval). Devuelve nº de piezas cambiadas. */
@@ -344,6 +344,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     for (const r of rama(uid)) {
       const forma = destino === 'espiroAis' ? 'Circular-espiro' : destino, circ = forma === 'Circular' || forma === 'Circular-espiro', p: Partial<DuctRow> = { forma, aislado: destino === 'espiroAis' ? true : r.aislado && destino === 'Circular-espiro' ? false : r.aislado };
       if (circ && r.fDiam == null) p.fDiam = (r.eDiam ?? Math.max(r.fAncho ?? 0, r.fAlto ?? 0, r.eAncho ?? 0, r.eAlto ?? 0)) || 200;
+      if (forma === 'Circular-espiro') { const d0 = p.fDiam ?? r.fDiam; if (d0 != null && !ESPIRO_DIAMETROS.includes(d0)) p.fDiam = espiroSup(d0); }   // el espirotubo solo existe en los diámetros de su serie
       if (!circ && r.fAncho == null && r.fAlto == null) { p.fAncho = r.eAncho ?? r.fDiam ?? r.eDiam ?? 200; p.fAlto = r.eAlto ?? r.fDiam ?? r.eDiam ?? 200; }
       st.update(C, r.uid, p); n++;
     }
