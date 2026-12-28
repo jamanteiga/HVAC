@@ -44,7 +44,10 @@ export function bomSpools(D: DuctRow[], lay: Map<string, Tramo3d>, res: Resultad
   return { tornilleria: tor, spools, tubo: [...tubo].map(([medidas, v]) => ({ medidas, metros: Math.round(v.metros * 100) / 100, kg: Math.round(v.kg * 10) / 10 })), bridas: suma(s => s.bridas), juntas: res.nJuntas, componentes: compTotal(), codos: spools.reduce((a, s) => a + s.codos, 0), derivaciones: spools.reduce((a, s) => a + s.derivaciones, 0), aislM2: Math.round(spools.reduce((a, s) => a + s.aislM2, 0) * 100) / 100 };
 }
 const txt = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${v}× ${k}`).join('; ');
-export const bomFilas = (b: Bom) => b.spools.map(s => [s.id, s.linea, s.medidas, s.tramos, s.largo, s.peso, txt(s.bridas), s.juntas, s.codos, s.derivaciones, txt(s.componentes), s.aislM2]);
+export const FUERA_SPOOLS = 'Fuera de spools';
+/** Componentes del total que no figuran en ningún spool (rejillas, marcos MM, huecos de paramento…). */
+const fueraDeSpools = (b: Bom) => { const o: Record<string, number> = {}; for (const [k, v] of Object.entries(b.componentes)) { const n = v - b.spools.reduce((a, s) => a + (s.componentes[k] ?? 0), 0); if (n > 0) o[k] = n; } return o; };
+export const bomFilas = (b: Bom): (string | number)[][] => { const f: (string | number)[][] = b.spools.map(s => [s.id, s.linea, s.medidas, s.tramos, s.largo, s.peso, txt(s.bridas), s.juntas, s.codos, s.derivaciones, txt(s.componentes), s.aislM2]), x = fueraDeSpools(b); if (Object.keys(x).length) f.push([FUERA_SPOOLS, '', '', '', '', '', '', '', '', '', txt(x), '']); return f; };
 export const BOM_CAB = ['Spool', 'Línea', 'Medidas', 'Tramos', 'Long. entre caras (mm)', 'Peso chapa (kg)', 'Bridas', `Juntas ${JUNTA_MM} mm (½ por brida)`, 'Codos', 'Derivaciones', 'Componentes', 'Aislamiento (m²)'];
 
 export async function bomExcel(b: Bom): Promise<Blob> {
