@@ -33,11 +33,13 @@ const ESC = (): Esc[] => [
   escena('te-doble', RECT, 4000, o => { o.bifurcar(rows()[0]); o.bifurcar(rows().find(r => r.continuaDe)!); }),
   escena('cadena-codos', CIRC, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); o.codo(rows().find(r => r.continuaDe)!.uid, 90, '+Z'); }),
 ];
+/** Firma estable de una escena: sin uid ni marcas de tiempo (aleatorios), con las relaciones padre/continuación por posición. */
+const firma = (e: Esc) => ({ nombre: e.nombre, filas: e.filas.map(r => ({ forma: r.forma, dir: r.dir, longitud: Math.round(r.longitud ?? 0), d: r.fDiam, a: r.fAncho, h: r.fAlto, q: r.eCaudal, derivTipo: r.derivTipo, bifurca: r.bifurca, padre: e.filas.findIndex(x => x.uid === r.padre), cont: e.filas.findIndex(x => x.uid === r.continuaDe) })) });
 describe('escenas de la prueba visual', () => {
   it('el JSON versionado coincide con las operaciones actuales', () => {
-    const esc = ESC(), txt = JSON.stringify(esc, null, 1) + '\n', f = new URL('../../scripts/visual3d/escenas.json', import.meta.url);
+    const esc = ESC(), f = new URL('../../scripts/visual3d/escenas.json', import.meta.url);
     expect(esc.length).toBe(15); for (const e of esc) expect(e.filas.length, e.nombre).toBeGreaterThan(1);
-    if (process.env.GEN) { writeFileSync(f, txt); return; }
-    expect(readFileSync(f, 'utf8')).toBe(txt);
+    if (process.env.GEN) { writeFileSync(f, JSON.stringify(esc, null, 1) + '\n'); return; }
+    expect((JSON.parse(readFileSync(f, 'utf8')) as Esc[]).map(firma)).toEqual(esc.map(firma));
   });
 });
