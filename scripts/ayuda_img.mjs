@@ -52,7 +52,9 @@ try {
   await v.screenshot({ path: OUT + 'viewcube.png', clip: { x: 1270, y: 372, width: 150, height: 120 } });
   await lejos(); await lienzo('escena_obstaculos');
   // componentes
-  await btn(/^Componentes/).dispatchEvent('click'); await esp(700); await fl('ed3-paleta-fija', 'paleta'); await btn(/^Componentes/).dispatchEvent('click'); await esp(300);
+  const hayPaleta = async () => (await v.getByTestId('ed3-paleta-fija').count()) + (await v.getByTestId('ed3-paleta').count()) > 0; // puede estar ya abierta (se recuerda en localStorage)
+  const yaAbierta = await hayPaleta(); if (!yaAbierta) { await btn(/^Componentes/).dispatchEvent('click'); await esp(700); }
+  await fl((await v.getByTestId('ed3-paleta-fija').count()) ? 'ed3-paleta-fija' : 'ed3-paleta', 'paleta'); if (!yaAbierta) { await btn(/^Componentes/).dispatchEvent('click'); await esp(300); }
   // editar tramo
   await btn(/^Editar tramo/).dispatchEvent('click'); await esp(700);
   await flt('Origen de la línea', 'editar_tramo');
