@@ -72,3 +72,17 @@ describe('borrar una salida de una Te rectangular', () => {
   it('sin el ramal: la continuación deja de ser «bifurca»', () => { const c = cambiosTrasBorrarSalida(te.filter(r => r.uid !== 'p'), 'a'); expect(c).toEqual([{ uid: 'c', patch: { bifurca: false } }]); });
   it('Te completa: no cambia nada', () => expect(cambiosTrasBorrarSalida(te, 'a')).toEqual([]));
 });
+
+describe('Te sobre un tramo que ya tenía continuación', () => {
+  it('intercala la continuación en la cadena (sin dos continuaciones del mismo tramo)', async () => {
+    const { crearOps } = await import('../ui/opsDuctos'); const { useStore } = await import('../store');
+    useStore.getState().replaceRows('ducts3d', []); const ops = crearOps('ducts3d', () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eCaudal: 4000 } as never);
+    const f = () => useStore.getState().project.ducts3d as DuctRow[];
+    ops.continuacion(f()[0]); ops.bifurcar(f()[0]);
+    const base = f()[0], hijas = f().filter(r => r.continuaDe === base.uid);
+    expect(hijas.length).toBe(1);
+    expect(hijas[0].bifurca).toBe(true);
+    expect(f().filter(r => r.continuaDe === hijas[0].uid).length).toBe(1);
+  });
+});

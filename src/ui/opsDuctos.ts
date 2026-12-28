@@ -32,8 +32,10 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   // La continuación (2B → 2BC) se coloca justo debajo de su tramo, no al final de la tabla ni tras sus ramales.
   const continuacion = (base: DuctRow | undefined) => {
-    if (!base) return; const D = filas();
+    if (!base) return; const D = filas(), antes = new Set(D.map(r => r.uid)), previas = D.filter(r => r.continuaDe === base.uid).map(r => r.uid);
     crear({ uid: base.uid, where: 'below' }, { padre: base.padre ?? null, continuaDe: base.uid, linea: base.linea ?? '', codigo: codigoContinuacion(D, base.codigo || String(nivelesDuctos(D).get(base.uid) ?? 1)), eCaudal: base.eCaudal ?? null, ...heredarCont(base) });
+    // Si el tramo ya tenía continuación, la nueva se intercala en la cadena (base → nueva → anterior) en vez de quedar dos continuaciones del mismo tramo, superpuestas.
+    const nueva = filas().find(r => !antes.has(r.uid)); if (nueva) for (const u of previas) useStore.getState().update(C, u, { continuaDe: nueva.uid });
   };
   /** Medidas de un tramo cuya sección se escala por f (misma velocidad: sección ∝ caudal): circular redondea a 10 mm (espiro: siguiente de la serie), rectangular conserva el alto y
    *  escala el ancho a múltiplos de 10 mm, respetando la relación máxima 3,5:1. */
