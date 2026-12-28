@@ -321,7 +321,7 @@ export function Ductos3dPanel(props: Props3d) {
           }
           for (const dv of pz.derivs) pieza(geoDeriv(dv), dv.uid);
           for (const pa of pz.pantalones) pieza(geoPantalon(pa), pa.uid);
-          for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), vv = Math.abs(uB.z) > 0.9, eX = vv ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(uB, new THREE.Vector3(0, 0, 1)).normalize(); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
+          for (const r of pz.reductores) { const uB = new THREE.Vector3(r.p1[0] - r.p0[0], r.p1[1] - r.p0[1], r.p1[2] - r.p0[2]).normalize(), eX = new THREE.Vector3(...r.ex); pieza(geoReductor(r, seg), r.uid, new THREE.Vector3(...r.p0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eX, new THREE.Vector3().crossVectors(uB, eX), uB))); }
         }
       }
       // Flujo de aire: partículas que recorren cada tramo en el sentido del aire (sin test de profundidad, para verlas dentro del conducto)
