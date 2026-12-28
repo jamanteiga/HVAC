@@ -35,19 +35,31 @@ const aristasCache5 = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 export function geoAristas(g: THREE.BufferGeometry, ang = 30): THREE.BufferGeometry { const C = ang < 10 ? aristasCache5 : aristasCache; let a = C.get(g); if (!a) { a = new THREE.EdgesGeometry(g, ang); a.userData.c = 1; C.set(g, a); } return a; }
 
 /** Codo: arco de radio R con la sección del tramo de entrada (barrido del perfil hueco). */
+/** Eje del codo: tramo recto propio (si lo hay) + arco circular exacto + tramo recto. Curva analítica (parametrizada por longitud de arco) para que las caras de los extremos queden
+ *  exactamente perpendiculares a los ductos contiguos: una Catmull-Rom por puntos del arco tiene una tangente final aproximada y deja una cuña entre el codo y el ducto. */
+class CurvaCodo extends THREE.Curve<THREE.Vector3> {
+  private C: THREE.Vector3; private uOut: THREE.Vector3;
+  constructor(private a: THREE.Vector3, private n: THREE.Vector3, private u: THREE.Vector3, private R: number, private th: number, private Ls: number) {
+    super(); this.C = a.clone().addScaledVector(n, R); this.uOut = n.clone().multiplyScalar(Math.sin(th)).addScaledVector(u, Math.cos(th));
+  }
+  private arco(f: number, o: THREE.Vector3) { return o.copy(this.C).addScaledVector(this.n, -this.R * Math.cos(f)).addScaledVector(this.u, this.R * Math.sin(f)); }
+  getPoint(t: number, target = new THREE.Vector3()) {
+    const { R, th, Ls } = this, arc = R * th, s = Math.min(Math.max(t, 0), 1) * (arc + 2 * Ls);
+    if (s < Ls) return target.copy(this.a).addScaledVector(this.u, s - Ls);
+    if (s <= Ls + arc) return this.arco((s - Ls) / R, target);
+    return this.arco(th, target).addScaledVector(this.uOut, s - Ls - arc);
+  }
+}
 export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
   const k = `c|${c.a.map(v => v.toFixed(1))}|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
   if (c.tipo === 'dosRadios' && A.forma !== 'circ') { g = geoCodoAncho(c, N); g.userData.c = 1; cache.set(k, g); return g; }
-  const Ls = c.recto ?? 0, uOut = n.clone().multiplyScalar(Math.sin(c.theta)).addScaledVector(u, Math.cos(c.theta));
-  if (Ls > 0) pts.push(a.clone().addScaledVector(u, -Ls));
-  for (let i = 0; i <= N; i++) { const f = c.theta * i / N; pts.push(C.clone().addScaledVector(n, -c.R * Math.cos(f)).addScaledVector(u, c.R * Math.sin(f))); }
-  if (Ls > 0) pts.push(pts[pts.length - 1].clone().addScaledVector(uOut, Ls));
+  const Ls = c.recto ?? 0;
   // El perfil se orienta con el marco real de la curva (el que usa ExtrudeGeometry): el ancho de la sección va siempre según el eje del ancho del tramo
   // y el alto en la otra dirección, sea cual sea la orientación inicial arbitraria del marco.
-  const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray()))), pasos = (N + (Ls > 0 ? 2 : 0)) * 2, curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), fr = curva.computeFrenetFrames(pasos, false);
+  const ejeX = new THREE.Vector3(...(c.A.ex ?? ejeAnchoBase(u.toArray()))), pasos = (N + (Ls > 0 ? 2 : 0)) * 2, curva = new CurvaCodo(a, n, u, c.R, c.theta, Ls), fr = curva.computeFrenetFrames(pasos, false);
   const ew = ejeX.clone().addScaledVector(fr.tangents[0], -ejeX.dot(fr.tangents[0])).normalize(), cx = ew.dot(fr.normals[0]), cy = ew.dot(fr.binormals[0]);
   const base = perfilHueco(A.forma, w, h, A.pared), rot = (q: THREE.Vector2) => new THREE.Vector2(q.x * cx - q.y * cy, q.x * cy + q.y * cx), ext = base.extractPoints(seg), sh = new THREE.Shape(ext.shape.map(rot));
   for (const ho of ext.holes) sh.holes.push(new THREE.Path(ho.map(rot)));
