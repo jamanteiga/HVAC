@@ -13,9 +13,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx vitest run
-      - name: Auditoría de dependencias (informativa)
+      - name: Auditoría de dependencias (falla con vulnerabilidades altas)
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       - run: npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
