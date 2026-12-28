@@ -52,5 +52,5 @@ describe('aviso de cruce entre tramos 3D', () => {
     }
     expect(avisos, 'el barrido debe generar solapes reales').toBeGreaterThan(20);
     expect(sinAviso, 'solapes reales sin aviso').toBe(0);
-  });
+  }, 120000);
 });

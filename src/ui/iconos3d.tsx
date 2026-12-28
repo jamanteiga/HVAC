@@ -97,11 +97,52 @@ export const ICONOS: Record<string, React.ReactNode> = {
   'guardar-est': <>{T('M4 3h13l3 3v15H4z', 'A')}{T('M7 3h8v6H7z', 'W')}{T('M7 13h10v8H7z', 'K')}{S('M9 15h6M9 18h6M12 14v5', '#2c9a58')}</>,
   ayuda: <>{O(12, 12, 10, 'A')}{Tx(12, 17.2, '?', 15, '#fff')}</>,
   compLinea: <>{tubo}{O(18, 18, 5, 'G')}{S('M15.5 18l2 2 3.8-4', '#fff')}</>,
+
+  ok: <>{O(12, 12, 10, 'G')}{S('M7 12.5l3.4 3.4L17 9', '#fff')}</>,
+  cancel: <>{O(12, 12, 10, 'R')}{S('M8 8l8 8M16 8l-8 8', '#fff')}</>,
+  eliminar: <>{T('M5 7h14l-1.2 14H6.2z', 'R')}{T('M3 4.5h18v2.5H3z', 'K')}{T('M9 2h6v2.5H9z', 'K')}{S('M10 10.5v7M14 10.5v7', '#fff')}</>,
+  descarga: <>{T('M3 15h18v6H3z', 'K')}{S('M12 3v10M7.5 9l4.5 4.5L16.5 9', '#2e9d57')}{O(17.5, 18, 1, 'A')}</>,
+  excel: <>{T('M4 2h12l4 4v16H4z', 'K')}{S('M16 2v4h4')}{T('M3 11h11v9H3z', 'G')}{Tx(8.5, 18, 'X', 9, '#fff')}</>,
+  csv: <>{T('M4 2h12l4 4v16H4z', 'K')}{S('M16 2v4h4')}{S('M8 11h8M8 14h8M8 17h8M11 10v8M14 10v8', '#2c9a58')}</>,
+  json: <>{T('M4 2h12l4 4v16H4z', 'K')}{S('M16 2v4h4')}{Tx(12, 18, '{ }', 9, '#6b3fa0')}</>,
+  ifc: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'C')}{S('M12 12l9-5M12 12v10M12 12L3 7')}{T('M2 13h12v7H2z', 'D')}{Tx(8, 19, 'IFC', 5.6, '#fff')}</>,
+  step: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'C')}{S('M12 12l9-5M12 12v10M12 12L3 7')}{T('M2 13h14v7H2z', 'O')}{Tx(9, 19, 'STP', 5.6, '#5a2d00')}</>,
+  gltf: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'G')}{S('M12 12l9-5M12 12v10M12 12L3 7')}{Tx(12, 14.8, 'glTF', 5.2, '#fff')}</>,
+  obj: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'P')}{S('M12 12l9-5M12 12v10M12 12L3 7')}{Tx(12, 14.8, 'OBJ', 5.4, '#fff')}</>,
+  dxf: <>{T('M4 2h12l4 4v16H4z', 'K')}{S('M16 2v4h4')}{S('M7 18l4-8 4 8z', '#d9822b')}{Tx(12, 21, 'DXF', 4.6)}</>,
+  png: <>{T('M3 4h18v16H3z', 'C')}{T('M3 20l6-8 4 5 3-3 5 6z', 'G')}{O(16.5, 9, 2, 'O')}</>,
+  quitar: <>{O(12, 12, 10, 'K')}{S('M7 12h10', '#cf3030')}</>,
+  apagar: <>{S('M12 3v8', '#cf3030')}{S('M6.5 6.5a8 8 0 1 0 11 0', '#cf3030')}</>,
+  ficha: <>{T('M4 2h12l4 4v16H4z', 'K')}{S('M16 2v4h4')}{O(10, 11, 2.2, 'A')}{S('M6.5 17c.8-3 6.2-3 7 0M14 11h3M14 14h3')}</>,
+  similar: <>{T('M2 4h9v7H2z', 'A')}{T('M13 4h9v7h-9z', 'A')}{S('M6 17h12M6 20h12', '#2e9d57')}</>,
+  ninguno: <>{<rect x="3" y="3" width="18" height="18" rx="1.5" fill="none" stroke={D} strokeWidth="1.5" strokeDasharray="3 2" />}{S('M8 8l8 8M16 8l-8 8', '#cf3030')}</>,
+  play: <>{O(12, 12, 10, 'G')}{<path d="M10 7.5v9l7-4.5z" fill="#fff" />}</>,
+  parar: <>{O(12, 12, 10, 'R')}{<rect x="8" y="8" width="8" height="8" rx="1" fill="#fff" />}</>,
+  orbita: <>{<ellipse cx="12" cy="12" rx="10" ry="4.5" fill="none" stroke={D} strokeWidth="1.6" />}{O(12, 12, 3.5, 'A')}{S('M19 5.5l2.5 2-3 1', '#2e9d57')}{Tx(12, 14.2, '360', 4.6, '#fff')}</>,
+  conectar: <>{T('M6 3h12v18H6z')}{S('M12 3v7M6 10h12')}{S('M12 21v2', '#2e9d57')}{O(12, 23, .6, 'G')}</>,
+  desconectar: <>{T('M6 3h12v18H6z', 'K')}{S('M12 3v7M6 10h12')}{S('M3 21L21 3', '#cf3030')}</>,
+  reset: <>{S('M4 12a8 8 0 1 0 2.6-5.9', '#d9822b')}{S('M4 3v5h5', '#d9822b')}</>,
+  insertar: <>{T('M3 8h18v8H3z')}{O(18.5, 6, 4.4, 'G')}{S('M18.5 3.8v4.4M16.3 6h4.4', '#fff')}</>,
+  punto3d: <>{O(12, 12, 8, 'C')}{S('M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5')}{O(12, 12, 2, 'R')}</>,
+  distribuir: <>{S('M3 2v20M21 2v20', '#d9822b')}{T('M6 4h4v5H6z', 'A')}{T('M10 10h4v5h-4z', 'G')}{T('M14 16h4v5h-4z', 'O')}</>,
+  mostrar: <>{T('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'C')}{O(12, 12, 3.4, 'D')}</>,
+  arbol: <>{T('M9 2h6v5H9z', 'A')}{T('M2 17h6v5H2z', 'G')}{T('M16 17h6v5h-6z', 'G')}{S('M12 7v5M5 17v-5h14v5')}</>,
+  cancelar: <>{O(12, 12, 10, 'K')}{S('M8 8l8 8M16 8l-8 8', '#cf3030')}</>,
+  rama: <>{T('M2 14h20v6H2z')}{T('M9 3h6v11H9z', 'A')}</>,
+  marcaIr: <>{T('M6 2h12v20l-6-5-6 5z', 'A')}{S('M9 9h6M12 6l3 3-3 3', '#fff')}</>,
+  mecha: <>{T('M3 3h18v18H3z', 'K')}{S('M7 12h10M13 8l4 4-4 4', '#2e9d57')}</>,
+  montaje: <>{T('M2 10h6v6H2z', 'A')}{T('M9 10h6v6H9z', 'D')}{T('M16 10h6v6h-6z', 'A')}{S('M8.5 5l-1 3M15.5 5l1 3', '#d9822b')}{<path d="M10 3.5l2-2 2 2" fill="none" stroke="#2e9d57" strokeWidth="1.6" strokeLinecap="round" />}</>,
+  accesorios: <>{T('M3 9h18v6H3z', 'A')}{T('M8 4h3v16H8z', 'W')}{T('M14 4h3v16h-3z', 'W')}</>,
+  nota_del: <>{T('M4 3h16v14l-5 4H4z', 'Y')}{S('M8 8l6 6M14 8l-6 6', '#cf3030')}</>,
+  geoArista: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'C')}{S('M12 12l9-5M12 12v10M12 12L3 7')}{S('M12 12v10', '#cf3030')}<path d="M12 12v10" stroke="#cf3030" strokeWidth="3" strokeLinecap="round" fill="none" /></>,
+  geoCara: <>{T('M12 2l9 5v10l-9 5-9-5V7z', 'C')}{T('M12 12l9-5v10l-9 5z', 'R')}{S('M12 12l9-5M12 12v10M12 12L3 7')}</>,
 };
+/** Órdenes del buscador (Ctrl+K) y otros ids → icono propio de la barra. */
+export const ALIAS: Record<string, string> = { repetir: 'rep', dibujar: 'dibujo', angulo: 'angulos', comp: 'paleta', geoPunto: 'punto3d', geoVertice: 'geo', geoArista: 'geoArista', geoCara: 'geoCara', obstaculos: 'obst', trazadoAuto: 'ruta', holgura50: 'holg', tomaLateral: 'toma', girarPivote: 'girarPiv', interferencias: 'interf', dibujarObst: 'barraObst', moverPieza: 'movpz', nuevoRed: 'redNuevo', cerrarRed: 'redCerrar', guardarRed: 'redGuardar', deshacer: 'undo', rehacer: 'redo', crear: 'redNuevo', 'guardar-est': 'guardar-est' };
 const BASE = ICONOS.principal;
 /** Icono 26×26 para una orden de la barra (por su id). */
 export function Ico3d({ id, size = 26 }: { id: string; size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block' }}>{DEFS}{g(ICONOS[id] ?? BASE)}</svg>;
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block' }}>{DEFS}{g(ICONOS[ALIAS[id] ?? id] ?? ICONOS[id] ?? BASE)}</svg>;
 }
 
 /** Miniatura (14 px) del tipo de elemento del árbol, deducida de su nombre. */
