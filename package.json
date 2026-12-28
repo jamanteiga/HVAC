@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest",
+    "test:masivo": "MASIVO=1 vitest run src/test/recorridoMasivo",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && npm run build:m6",
     "build:m6": "vite build --mode solo6",
