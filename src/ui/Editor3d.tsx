@@ -59,7 +59,7 @@ import { DuctDialog } from './DuctDialog';
 import { PaletaComp3d } from './PaletaComp3d';
 import { guardarEstructura3d, alRecibirInsertar3d } from './sync3d';
 import { fondoRej, ductoDeRejilla, type CfgRejilla } from '../engine/rejImp';
-import { comprobacionesExtra, anguloEntre, distanciaMin, planAlinear, planDistribuir, planGiroLibre, parcheProps, segsRama, type Eje3, type CampoProp } from '../engine/edicion3d';
+import { comprobacionesExtra, cambiosTrasBorrarSalida, anguloEntre, distanciaMin, planAlinear, planDistribuir, planGiroLibre, parcheProps, segsRama, type Eje3, type CampoProp } from '../engine/edicion3d';
 import { estadoFicha, itemsDeFicha, itemGenerico, arbolFichas, nivelComponentes } from './fichas3d';
 interface PropioComp { sub?: string; id: string; nombre: string; kind: string; familia: string; ficha: string; copic?: string; masa?: number | null; largo: number }
 import type { NodoFicha } from './fichas3d';
@@ -353,9 +353,7 @@ export function Editor3d() {
   const eliminar = (r: DuctRow) => { if (piezaPen && piezaPen.uid === r.uid && !quitadas(r).includes(piezaPen.id)) { quitaPiezaPen(r.uid, piezaPen.id); return; } setElim({ uid: r.uid }); };
   /** Al borrar una de las dos salidas de una bifurcación, la que queda se endereza como continuación recta (si no, la salida en ángulo se convertiría en un codo). */
   const enderezaBifurcacion = (padreUid: string | null | undefined) => {
-    if (!padreUid) return; const st = useStore.getState(), rows = st.project[C] ?? VACIO, hijos = rows.filter(h => h.padre === padreUid && !h.toma), pa = layout3d(rows).get(padreUid);
-    if (!pa || rows.some(h => h.continuaDe === padreUid) || hijos.length !== 1 || hijos[0].derivTipo !== 'pantalon') return;
-    st.update(C, hijos[0].uid, { padre: null, continuaDe: padreUid, derivTipo: undefined, deriv: undefined, dir: pa.dir, dirV: pa.libre ? pa.v : null }); avisar('Queda una sola salida de la bifurcación: se ha enderezado como continuación recta de la línea (sin codo)');
+    const st = useStore.getState(); for (const c of cambiosTrasBorrarSalida(st.project[C] ?? VACIO, padreUid)) { st.update(C, c.uid, c.patch); if (c.aviso) avisar(c.aviso); }
   };
   const elimElemento = (r: DuctRow) => {
     const st = useStore.getState(), rows = st.project[C] ?? VACIO, L = layout3d(rows);

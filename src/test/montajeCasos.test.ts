@@ -60,3 +60,15 @@ describe('aviso de recto mínimo entre codos', () => {
   it('intermedio que los codos casi consumen (700 mm con codos de 400): aviso', () => { const a = rect(700); expect(a).toHaveLength(1); expect(a[0].uid).toBe('b'); });
   it('intermedio holgado (1600 mm): sin aviso', () => expect(rect(1600)).toHaveLength(0));
 });
+import { cambiosTrasBorrarSalida } from '../engine/edicion3d';
+describe('borrar una salida de una Te rectangular', () => {
+  const R = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300, ...o }) as DuctRow;
+  const te = [R({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 2000, x0: 0, y0: 0, z0: 0 }), R({ uid: 'c', id: 2, codigo: '1A', continuaDe: 'a', longitud: 1000, bifurca: true }), R({ uid: 'p', id: 3, codigo: '2A', padre: 'a', dir: '+Y', longitud: 1000, derivTipo: 'cruce' })];
+  it('sin el tramo recto: el ramal lateral se endereza (sin codo)', () => {
+    const D = te.filter(r => r.uid !== 'c'), c = cambiosTrasBorrarSalida(D, 'a'); expect(c).toHaveLength(1);
+    const D2 = D.map(r => r.uid === 'p' ? { ...r, ...c[0].patch } as DuctRow : r), pz = piezas3d([...layout3d(D2).values()]);
+    expect(pz.codos).toHaveLength(0); expect(layout3d(D2).get('p')!.dir).toBe('+X');
+  });
+  it('sin el ramal: la continuación deja de ser «bifurca»', () => { const c = cambiosTrasBorrarSalida(te.filter(r => r.uid !== 'p'), 'a'); expect(c).toEqual([{ uid: 'c', patch: { bifurca: false } }]); });
+  it('Te completa: no cambia nada', () => expect(cambiosTrasBorrarSalida(te, 'a')).toEqual([]));
+});

@@ -1,5 +1,6 @@
 import type { DuctRow } from './types';
 import { piezas3d } from './ductos3dPiezas';
+import { layout3d } from './ductos3d';
 import { huecoRej } from './rejImp';
 import type { Tramo3d } from './ductos3d';
 import { raizDe } from './ductos3d';
@@ -99,4 +100,16 @@ export function anguloEntre(a: Tramo3d, b: Tramo3d): { entre: number; recta: num
 /** Distancia mínima entre ejes y entre superficies (descontando los radios) de dos tramos. */
 export function distanciaMin(a: Tramo3d, b: Tramo3d): { ejes: number; libre: number } {
   const e = distSegmentos(a.p0, a.p1, b.p0, b.p1); return { ejes: Math.round(e * 10) / 10, libre: Math.round((e - rad(a) - rad(b)) * 10) / 10 };
+}
+
+/** Tras borrar una salida de una bifurcación (pantalón circular o Te/cruz rectangular), cambios que dejan lo que queda sin codo sospechoso:
+ *  · la única salida lateral que queda sin continuación se endereza como continuación recta de la línea;
+ *  · si de una Te rectangular desaparece el ramal, la continuación deja de estar marcada como bifurcación. */
+export function cambiosTrasBorrarSalida(rows: DuctRow[], padreUid: string | null | undefined): { uid: string; patch: Partial<DuctRow>; aviso?: string }[] {
+  if (!padreUid) return [];
+  const lay = layout3d(rows), pa = lay.get(padreUid); if (!pa) return [];
+  const hijos = rows.filter(h => h.padre === padreUid && !h.toma), cont = rows.find(h => h.continuaDe === padreUid);
+  if (cont) return cont.bifurca && hijos.length === 0 && pa.forma === 'rect' ? [{ uid: cont.uid, patch: { bifurca: false } }] : [];
+  if (hijos.length !== 1 || (hijos[0].derivTipo !== 'pantalon' && !(pa.forma === 'rect' && hijos[0].derivTipo === 'cruce'))) return [];
+  return [{ uid: hijos[0].uid, patch: { padre: null, continuaDe: padreUid, derivTipo: undefined, deriv: undefined, dir: pa.dir, dirV: pa.libre ? pa.v : null }, aviso: 'Queda una sola salida de la bifurcación: se ha enderezado como continuación recta de la línea (sin codo)' }];
 }
