@@ -31,6 +31,8 @@ const ESC = (): Esc[] => [
   escena('pantalon-circ', CIRC, 2000, o => { o.pantalon(rows()[0].uid, 30); }),
   escena('oblicuo-reductor', RECT, 1200, o => { o.codo(rows()[0].uid, 45, '+Y'); o.continuacion(rows().find(r => r.continuaDe)!); upd(rows().find(r => r.continuaDe && r.continuaDe === rows()[1]?.uid)!.uid, { fAncho: 400, fAlto: 200 }); }),
   escena('te-doble', RECT, 4000, o => { o.bifurcar(rows()[0]); o.bifurcar(rows().find(r => r.continuaDe)!); }),
+  escena('codo-rect-reduce', RECT, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); upd(rows().find(r => r.continuaDe)!.uid, { fAncho: 300, fAlto: 200 }); }),
+  escena('codo-rect-a-circ', RECT, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); upd(rows().find(r => r.continuaDe)!.uid, { forma: 'Circular', fDiam: 315, eDiam: 315 }); }),
   escena('cadena-codos', CIRC, 2000, o => { o.codo(rows()[0].uid, 90, '+Y'); o.codo(rows().find(r => r.continuaDe)!.uid, 90, '+Z'); }),
 ];
 /** Firma estable de una escena: sin uid ni marcas de tiempo (aleatorios), con las relaciones padre/continuación por posición. */
@@ -38,7 +40,7 @@ const firma = (e: Esc) => ({ nombre: e.nombre, filas: e.filas.map(r => ({ forma:
 describe('escenas de la prueba visual', () => {
   it('el JSON versionado coincide con las operaciones actuales', () => {
     const esc = ESC(), f = new URL('../../scripts/visual3d/escenas.json', import.meta.url);
-    expect(esc.length).toBe(15); for (const e of esc) expect(e.filas.length, e.nombre).toBeGreaterThan(1);
+    expect(esc.length).toBe(17); for (const e of esc) expect(e.filas.length, e.nombre).toBeGreaterThan(1);
     if (process.env.GEN) { writeFileSync(f, JSON.stringify(esc, null, 1) + '\n'); return; }
     expect((JSON.parse(readFileSync(f, 'utf8')) as Esc[]).map(firma)).toEqual(esc.map(firma));
   });

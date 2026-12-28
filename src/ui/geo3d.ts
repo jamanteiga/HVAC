@@ -51,7 +51,7 @@ class CurvaCodo extends THREE.Curve<THREE.Vector3> {
   }
 }
 export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
-  const k = `c|${c.a.map(v => v.toFixed(1))}|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
+  const k = `c|${c.a.map(v => v.toFixed(1))}|${c.tipo ?? ''}|${c.recto ?? 0}|${c.B.forma}|${c.B.d}|${c.B.a}|${c.B.h}|${c.A.forma}|${c.A.d}|${c.A.a}|${c.A.h}|${c.A.pared}|${c.R.toFixed(1)}|${c.theta.toFixed(3)}|${c.n.map(v => v.toFixed(2))}|${c.uA.map(v => v.toFixed(2))}|${(c.A.ex ?? []).map(v => v.toFixed(2))}|${seg}`; let g = cache.get(k);
   if (g) return g;
   const A = c.A, { w, h } = dimsT(A), pts: THREE.Vector3[] = [], N = Math.max(8, Math.round(c.theta / (Math.PI / 2) * (seg >= 20 ? 24 : 10)));
   const a = new THREE.Vector3(...c.a), n = new THREE.Vector3(...c.n), u = new THREE.Vector3(...c.uA), C = a.clone().addScaledVector(n, c.R);
@@ -63,7 +63,43 @@ export function geoCodo(c: Codo, seg: number): THREE.BufferGeometry {
   const ew = ejeX.clone().addScaledVector(fr.tangents[0], -ejeX.dot(fr.tangents[0])).normalize(), cx = ew.dot(fr.normals[0]), cy = ew.dot(fr.binormals[0]);
   const base = perfilHueco(A.forma, w, h, A.pared), rot = (q: THREE.Vector2) => new THREE.Vector2(q.x * cx - q.y * cy, q.x * cy + q.y * cx), ext = base.extractPoints(seg), sh = new THREE.Shape(ext.shape.map(rot));
   for (const ho of ext.holes) sh.holes.push(new THREE.Path(ho.map(rot)));
-  g = new THREE.ExtrudeGeometry(sh, { steps: pasos, bevelEnabled: false, curveSegments: seg, extrudePath: curva }); g.userData.c = 1; cache.set(k, g); return g;
+  const B = c.B, b = dimsT(B), distinta = B.forma !== A.forma || Math.abs(b.w - w) > 0.5 || Math.abs(b.h - h) > 0.5;
+  if (distinta) g = barridoCodo(curva, pasos, ext.shape, ext.holes, cx, cy, A.forma, { w, h }, B.forma, b);
+  else g = new THREE.ExtrudeGeometry(sh, { steps: pasos, bevelEnabled: false, curveSegments: seg, extrudePath: curva });
+  g.userData.c = 1; cache.set(k, g); return g;
+}
+/** Medida de «tamaño» de un punto respecto a una sección centrada: 1 en su contorno exterior (cuadro para rectangular, elipse para circular/oval). */
+const calibre = (f: FormaT, w: number, h: number, x: number, y: number) => (f === 'rect' ? Math.max(Math.abs(x) / (w / 2), Math.abs(y) / (h / 2)) : Math.hypot(x / (w / 2), y / (h / 2)));
+/** Codo entre dos secciones distintas (A a la entrada, B a la salida): barrido capa a capa en el que el perfil pasa de la sección de A a la de B a lo largo del eje, sin escalón.
+ *  A escala si las dos formas son iguales; por «calibre» radial si una es circular y la otra rectangular (el contorno de A pasa exactamente al contorno de B). La última capa queda
+ *  en la sección de B. Cada capa se coloca con el marco de Frenet de la curva (igual que ExtrudeGeometry, con el perfil girado cx, cy para que el ancho siga el eje `ex`). */
+function barridoCodo(curva: THREE.Curve<THREE.Vector3>, pasos: number, shape: THREE.Vector2[], huecos: THREE.Vector2[][], cx: number, cy: number, fA: FormaT, a: { w: number; h: number }, fB: FormaT, b: { w: number; h: number }): THREE.BufferGeometry {
+  const P = curva.getSpacedPoints(pasos), F = curva.computeFrenetFrames(pasos, false), mismaForma = fA === fB;
+  const limpia = (pts: THREE.Vector2[]) => (pts.length > 1 && pts[0].equals(pts[pts.length - 1]) ? pts.slice(0, -1) : pts);
+  const contornos = [limpia(shape), ...huecos.map(limpia)];
+  const morfa = (q: THREE.Vector2, t: number): [number, number] => {
+    if (mismaForma) return [q.x * (1 - t + t * b.w / a.w), q.y * (1 - t + t * b.h / a.h)];
+    const m = calibre(fA, a.w, a.h, q.x, q.y), r = Math.hypot(q.x, q.y); let tx = q.x, ty = q.y;
+    if (r > 1e-9) { const ux = q.x / r, uy = q.y / r, gb = calibre(fB, b.w, b.h, ux, uy); tx = ux * m / gb; ty = uy * m / gb; }
+    return [(1 - t) * q.x + t * tx, (1 - t) * q.y + t * ty];
+  };
+  /** Vértice de la capa j del contorno c, punto i. */
+  const V = contornos.map(ct => Array.from({ length: pasos + 1 }, (_, j) => ct.map(q => {
+    const [x, y] = morfa(q, j / pasos), ox = x * cx - y * cy, oy = x * cy + y * cx;
+    return new THREE.Vector3().copy(P[j]).addScaledVector(F.normals[j], ox).addScaledVector(F.binormals[j], oy);
+  })));
+  const pos: number[] = [], tri = (u: THREE.Vector3, v: THREE.Vector3, w: THREE.Vector3, ref: THREE.Vector3, sentido: number) => {   // sentido +1: normal hacia `ref`; −1: en sentido contrario
+    const n = new THREE.Vector3().subVectors(v, u).cross(new THREE.Vector3().subVectors(w, u)); if (n.dot(ref) * sentido < 0) [v, w] = [w, v]; pos.push(u.x, u.y, u.z, v.x, v.y, v.z, w.x, w.y, w.z);
+  };
+  contornos.forEach((ct, c) => { const n = ct.length; for (let i = 0; i < n; i++) { const i2 = (i + 1) % n; for (let j = 0; j < pasos; j++) {
+    const a0 = V[c][j][i], b0 = V[c][j][i2], c0 = V[c][j + 1][i2], d0 = V[c][j + 1][i], fuera = new THREE.Vector3().subVectors(a0, P[j]), s = c === 0 ? 1 : -1;
+    tri(a0, b0, c0, fuera, s); tri(a0, c0, d0, fuera, s); } } });
+  const todos = contornos.flat(), tr = THREE.ShapeUtils.triangulateShape(contornos[0], contornos.slice(1)), desde = contornos.map((_, c) => contornos.slice(0, c).reduce((q, x) => q + x.length, 0));
+  const cuenta = (c: number, i: number) => ({ c, i });
+  const idx = (k: number) => { let c = desde.length - 1; while (desde[c] > k) c--; return cuenta(c, k - desde[c]); };
+  for (const [j, sent] of [[0, -1], [pasos, 1]] as const) for (const [p, q, r] of tr) { const A0 = idx(p), B0 = idx(q), C0 = idx(r); tri(V[A0.c][j][A0.i], V[B0.c][j][B0.i], V[C0.c][j][C0.i], F.tangents[j], sent); }
+  void todos;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 /** Reducción: transición hueca entre las secciones de A y B. */
 export function geoReductor(r: Reductor, seg: number): THREE.BufferGeometry {
@@ -142,11 +178,11 @@ export function geoDeriv(d: Deriv): THREE.BufferGeometry {
 /** Pieza de transición del pantalón: de media sección del tramo, desplazada hacia un lado, a la sección y eje de la salida. */
 export function geoPantalon(d: Pantalon): THREE.BufferGeometry {
   const dir = new THREE.Vector3(...d.dir), lat = new THREE.Vector3(...d.lat), fa = new THREE.Vector3(...(d.fa ?? ejeLateral(d.lat, d.dir))), ob = new THREE.Vector3().crossVectors(dir, fa).normalize(), p0 = new THREE.Vector3(...d.p0);
-  const N = 8, M = d.circ ? 24 : 4, pos: number[] = [], idx: number[] = [];
+  const N = 8, M = d.circ ? 24 : 4, pos: number[] = [], idx: number[] = [], uA = d.uA ? new THREE.Vector3(...d.uA) : null;   // el arranque se apoya en la cara final del ducto de origen (plano ⟂ uA) y se funde con la salida (t = 1)
   for (let i = 0; i <= N; i++) {
     const t = i / N, c = p0.clone().addScaledVector(dir, d.L * t).addScaledVector(lat, 1 - t), w = d.w0 + (d.wb - d.w0) * t, h = d.h0 + (d.hb - d.h0) * t;
     const rt = (d.rotB ?? 0) * t, cr = Math.cos(rt), sr = Math.sin(rt);
-    for (let k = 0; k < M; k++) { let x: number, y: number; if (d.circ) { const f = 2 * Math.PI * k / M; x = Math.cos(f) * w / 2; y = Math.sin(f) * h / 2; } else { [x, y] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k].map((q, j) => q * (j ? h : w) / 2); } const xr = x * cr - y * sr, yr = x * sr + y * cr, q = c.clone().addScaledVector(fa, xr).addScaledVector(ob, yr); pos.push(q.x, q.y, q.z); }
+    for (let k = 0; k < M; k++) { let x: number, y: number; if (d.circ) { const f = 2 * Math.PI * k / M; x = Math.cos(f) * w / 2; y = Math.sin(f) * h / 2; } else { [x, y] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k].map((q, j) => q * (j ? h : w) / 2); } const xr = x * cr - y * sr, yr = x * sr + y * cr, q = c.clone().addScaledVector(fa, xr).addScaledVector(ob, yr); if (uA) q.addScaledVector(uA, -q.clone().sub(p0).dot(uA) * (1 - t)); pos.push(q.x, q.y, q.z); }
     if (i) { const o = M * (i - 1), m = M * i; for (let k = 0; k < M; k++) { const k2 = (k + 1) % M; idx.push(o + k, o + k2, m + k2, o + k, m + k2, m + k, o + k, m + k2, o + k2, o + k, m + k, m + k2); } }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;

@@ -8,8 +8,10 @@ export interface Reductor { uid: string; p0: V3; p1: V3; A: Tramo3d; B: Tramo3d;
 /** Pieza de derivación rectangular (T con radio o zapato) que une el ramal con la pared del conducto principal. */
 export interface Deriv { uid: string; p0: V3; dir: V3; /** eje del conducto principal (sentido del aire) */ fa: V3; L: number; wb: number; hb: number; /** radio de garganta */ r: number; /** giro (rad, |·| ≤ 45°) del ancho del ramal respecto a los ejes de la pieza; la sección gira linealmente hasta él en el extremo del ramal */ rotB?: number; tipo: 'zapato' | 'tRadio'; B: Tramo3d }
 /** Pantalón (Y): cada salida arranca con la mitad de la sección del tramo y se desplaza lateralmente hasta su propio eje. */
-export interface Pantalon { uid: string; p0: V3; dir: V3; /** desplazamiento lateral inicial del centro (hacia el lado de la salida) */ lat: V3; L: number; circ: boolean; w0: number; h0: number; wb: number; hb: number; /** giro (rad, |·| ≤ 45°) de la sección de salida respecto a los ejes de la pieza, cuando el ancho del ducto de salida no está alineado con el eje lateral */ rotB?: number; /** eje X de la pieza: lateral de la salida, siempre perpendicular a su sentido aunque el desplazamiento lateral sea paralelo a la salida (bifurcación a 90°) */ fa?: V3 }
-export interface Piezas { trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
+export interface Pantalon { uid: string; p0: V3; dir: V3; /** desplazamiento lateral inicial del centro (hacia el lado de la salida) */ lat: V3; L: number; circ: boolean; w0: number; h0: number; wb: number; hb: number; /** giro (rad, |·| ≤ 45°) de la sección de salida respecto a los ejes de la pieza, cuando el ancho del ducto de salida no está alineado con el eje lateral */ rotB?: number; /** eje X de la pieza: lateral de la salida, siempre perpendicular a su sentido aunque el desplazamiento lateral sea paralelo a la salida (bifurcación a 90°) */ fa?: V3; /** sentido del ducto de origen: el anillo de arranque se apoya en su cara final (plano perpendicular a este eje) */ uA?: V3 }
+/** Hueco que el ramal abre en la pared del ducto principal: centro en la pared, sentido de salida, ejes de la sección del ramal y medidas (circular: w = h = Ø) */
+export interface Hueco { /** tramos cuya pared se recorta */ uids: string[]; c: V3; dir: V3; ex: V3; ey: V3; w: number; h: number; circ: boolean; /** distancia desde el eje (a lo largo de dir) a partir de la cual se recorta */ s0: number }
+export interface Piezas { huecos: Hueco[]; trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
 
 /** Eje lateral unitario perpendicular a `dir`: la componente de `lat` perpendicular a `dir`; si `lat` es (casi) paralelo a `dir` (salida a 90° del tramo: el desplazamiento lateral coincide con la salida) esa componente es ruido numérico, y se toma un eje cualquiera perpendicular. */
 export function ejeLateral(lat: readonly number[], dir: readonly number[]): V3 {
@@ -26,7 +28,7 @@ const compat = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ') === (B.forma ===
 const dif = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ' ? Math.abs(A.d - B.d) : Math.max(Math.abs(A.a - B.a), Math.abs(A.h - B.h)));
 
 export function piezas3d(tr: Tramo3d[]): Piezas {
-  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], hijos = new Map<string, Tramo3d[]>();
+  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], huecos: Hueco[] = [], hijos = new Map<string, Tramo3d[]>();
   for (const t of tr) { trim.set(t.uid, [0, 0]); const up = t.cont || t.padre; if (up && !t.toma) { const a = hijos.get(up); if (a) a.push(t); else hijos.set(up, [t]); } }
   for (const A of tr) {
     const cs = hijos.get(A.uid); if (!cs?.length) continue; const uA = dirV(A);
@@ -39,8 +41,12 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           reductores.push({ uid: B.uid, p0: A.p1, p1: add(A.p1, uB, Lr), A, B, ex: eX, rotB: Math.abs(rotB) < 1e-3 ? 0 : rotB, offL: Math.hypot(...of) > 0.5 ? [dot(of, eX), dot(of, eY)] : undefined });
         }
       } else if (th < Math.PI - 0.05) { // codo
-        let R = Math.max(100, (A.forma === 'circ' ? tam(A) : A.a) * (B.radK ?? 1)); const tipo = B.codoTipo ?? 'arco', Ls = tipo === 'recto' ? Math.max(100, 0.5 * (A.forma === 'circ' ? A.d : A.a)) : 0, R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 1 - Ls; if (R * tg > disp) R = disp / tg;
+        // Con secciones distintas a cada lado, el radio sale de la mayor (la sección pasa de una a otra a lo largo del codo).
+        let R = Math.max(100, Math.max(A.forma === 'circ' ? tam(A) : A.a, B.forma === 'circ' ? tam(B) : B.a) * (B.radK ?? 1)); const tipo = B.codoTipo ?? 'arco', Ls = tipo === 'recto' ? Math.max(100, 0.5 * (A.forma === 'circ' ? A.d : A.a)) : 0, R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 1 - Ls; if (R * tg > disp) R = disp / tg;
         if (R < 0.3 * tam(A)) continue;
+        // Con secciones distintas, si el radio (reducido por la longitud disponible) es menor que la semi-dimensión mayor de las dos secciones, el barrido se cruzaría consigo mismo: sin codo curvo.
+        const mayor = (t: Tramo3d) => (t.forma === 'circ' ? t.d : Math.max(t.a, t.h)), distinta = A.forma !== B.forma || Math.abs(mayor(A) - mayor(B)) > 0.5 || (A.forma !== 'circ' && Math.abs(Math.min(A.a, A.h) - Math.min(B.a, B.h)) > 0.5);
+        if (distinta && R < 0.5 * Math.max(mayor(A), mayor(B))) continue;
         const T = R * tg, k: V3 = [uB[0] - c * uA[0], uB[1] - c * uA[1], uB[2] - c * uA[2]], kl = Math.hypot(...k) || 1, n: V3 = [k[0] / kl, k[1] / kl, k[2] / kl];
         trim.get(A.uid)![1] += T + Ls; trim.get(B.uid)![0] += T + Ls; codos.push({ uid: B.uid, a: add(A.p1, uA, -T), uA, n, R, theta: th, A, B, reducido: R < R0 - 0.5, tipo, recto: Ls });
       }
@@ -51,7 +57,7 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
         const exR = r.ex ?? ejeAnchoBase(dr), latD: V3 = ejeLateral(nL, dr), obD: V3 = [dr[1] * latD[2] - dr[2] * latD[1], dr[2] * latD[0] - dr[0] * latD[2], dr[0] * latD[1] - dr[1] * latD[0]],
           giro = Math.atan2(dot(exR as V3, obD), dot(exR as V3, latD)), kq = Math.round(giro / (Math.PI / 2)), rotB = circ ? 0 : giro - kq * Math.PI / 2, impar = Math.abs(kq) % 2 === 1, // la salida se dibuja con los ejes de la pieza; el resto del giro (si no es múltiplo de 90°) se aplica a su anillo
           wb = circ ? r.d : impar ? r.h : r.a, hb = circ ? r.d : impar ? r.a : r.h, L = Math.max(150, Math.min(0.6 * W / Math.max(0.2, Math.sin(Math.acos(Math.max(-1, Math.min(1, cd))))), 0.4 * r.long));
-        trim.get(r.uid)![0] += L; pantalones.push({ uid: r.uid, p0: A.p1, dir: dr, lat: [nL[0] * (W / 4), nL[1] * (W / 4), nL[2] * (W / 4)], L, circ, w0: W / 2, h0: H, wb, hb, rotB: Math.abs(rotB) < 1e-3 ? 0 : rotB, fa: latD });
+        trim.get(r.uid)![0] += L; pantalones.push({ uid: r.uid, p0: A.p1, dir: dr, lat: [nL[0] * (W / 4), nL[1] * (W / 4), nL[2] * (W / 4)], L, circ, w0: W / 2, h0: H, wb, hb, rotB: Math.abs(rotB) < 1e-3 ? 0 : rotB, fa: latD, uA });
       }
     } else { // derivaciones: los ramales perpendiculares a la continuación arrancan en su pared
       const paso = cs.find(x => x.cont === A.uid); if (!paso) continue; const uC = dirV(paso), rC = tam(paso) / 2;
@@ -59,6 +65,7 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           const dr0 = dirV(r), exC = paso.ex ?? ejeAnchoBase(uC), eyC: V3 = [uC[1] * exC[2] - uC[2] * exC[1], uC[2] * exC[0] - uC[0] * exC[2], uC[0] * exC[1] - uC[1] * exC[0]], cx = Math.abs(dot(dr0, exC as V3)), cy = Math.abs(dot(dr0, eyC));
           // la pared de la continuación está a la distancia que marca SU sección en la dirección del ramal (rectangular: a/2 según el ancho, h/2 según el alto), no a la mitad de su mayor dimensión
           const t0 = paso.forma === 'circ' ? rC / Math.max(0.5, Math.sqrt(1 - cd * cd)) : Math.min(cx > 1e-6 ? paso.a / 2 / cx : Infinity, cy > 1e-6 ? paso.h / 2 / cy : Infinity); trim.get(r.uid)![0] += t0;
+          { const exR = (r.ex ?? ejeAnchoBase(dr0)) as V3, eyR: V3 = [dr0[1] * exR[2] - dr0[2] * exR[1], dr0[2] * exR[0] - dr0[0] * exR[2], dr0[0] * exR[1] - dr0[1] * exR[0]], cR = r.forma === 'circ'; huecos.push({ uids: [A.uid, paso.uid], c: add(A.p1, dr0, t0), dir: dr0, ex: exR, ey: eyR, w: cR ? r.d : r.a, h: cR ? r.d : r.h, circ: cR, s0: t0 * 0.5 }); }
           if ((r.derivTipo === 'zapato' || r.derivTipo === 'tRadio') && cd < 0.3 && r.forma !== 'circ' && paso.forma !== 'circ') {
             const dr = dirV(r), ex = (r.ex ?? ejeAnchoBase(dr)) as V3, fl = (paso.flujo ?? 1) as number;
             // ejes de la pieza (los de geoDeriv): X = flujo principal proyectado perpendicular al ramal, Y = ramal × X; el giro del ancho del ramal respecto a ellos se reparte en rotB
@@ -68,5 +75,5 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           } } } // en ramales oblicuos el recorte crece como 1/sen(ángulo)
     }
   }
-  return { trim, codos, reductores, derivs, pantalones };
+  return { huecos, trim, codos, reductores, derivs, pantalones };
 }

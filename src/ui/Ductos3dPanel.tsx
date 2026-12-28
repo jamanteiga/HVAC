@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { AIRES, infoAire, vectorAE, aeDeVector, ejeCercano, comoEje, ejeAnchoBase } from '../engine/ductos3d';
 import { PALETA } from '../engine/ductos3d';
 import { piezas3d } from '../engine/ductos3dPiezas';
+import { conHuecos, type HuecoGl } from './huecos3d';
+import { huecosDeObstaculos } from '../engine/huecosObst3d';
 import { cajaDe, ejeN, obstaculoATramo, TIPO_OBST, type Obstaculo3d } from '../engine/obstaculos3d';
 import { geoTramo, caraEn, mejorMarca, mejorArista, marcaCercana, resDeMarca, resDeArista, resDeCara, type GeoTramo, type GeoRes, type SnapTipo, type Proy } from '../engine/snap3d';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -124,7 +126,7 @@ export function Ductos3dPanel(props: Props3d) {
     const m3 = new THREE.Matrix3();
     scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-1, -2, 3); scene.add(dl, dl.target); const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.25 })); suelo.visible = false; suelo.receiveShadow = true; scene.add(suelo); let composer: EffectComposer | null = null, gtao: GTAOPass | null = null;
     const grupo = new THREE.Group(); scene.add(grupo); const mallas: THREE.Mesh[] = [], manijas: THREE.Mesh[] = [], nodos: THREE.Mesh[] = [], ghost = new THREE.Group(), medG = new THREE.Group(); scene.add(ghost, medG);
-    let cotasEls: { el: HTMLInputElement; pos: THREE.Vector3 }[] = [], tramosAct: Tramo3d[] = [], rejMenor: THREE.LineSegments | null = null; const flechas: THREE.Mesh[] = [], puntos: { m: THREE.Mesh; uid: string; ini: boolean; p: THREE.Vector3 }[] = [], nodoGeo = new THREE.SphereGeometry(1, 10, 8), mNodo = new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }), mNodoH = new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false }), mNodoS = new THREE.MeshBasicMaterial({ color: 0x1565c0, depthTest: false }); nodoGeo.userData.c = 1; let nodoH: (typeof puntos)[number] | null = null;
+    let redibujaObst: (() => void) | null = null, cotasEls: { el: HTMLInputElement; pos: THREE.Vector3 }[] = [], tramosAct: Tramo3d[] = [], rejMenor: THREE.LineSegments | null = null; const flechas: THREE.Mesh[] = [], puntos: { m: THREE.Mesh; uid: string; ini: boolean; p: THREE.Vector3 }[] = [], nodoGeo = new THREE.SphereGeometry(1, 10, 8), mNodo = new THREE.MeshBasicMaterial({ color: 0x0d9488, depthTest: false }), mNodoH = new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false }), mNodoS = new THREE.MeshBasicMaterial({ color: 0x1565c0, depthTest: false }); nodoGeo.userData.c = 1; let nodoH: (typeof puntos)[number] | null = null;
     let geoCache: GeoTramo[] | null = null, trimAct: Map<string, [number, number]> | null = null;
     // Triada de ejes (escena y cámara aparte, en la esquina inferior izquierda)
     const sc2 = new THREE.Scene(); const cam2 = new THREE.PerspectiveCamera(35, 1, 0.1, 100); cam2.up.set(0, 0, 1);
@@ -166,7 +168,8 @@ export function Ductos3dPanel(props: Props3d) {
       const P = pr.current, tr = P.tramos, et = P.etiquetas, sel = P.seleccionado, paso = P.malla ?? 1000, multi = P.seleccionados, opc = P.opac ?? 1, f = P.filtro;
       limpiar(grupo); limpiar(rejilla); parp.length = 0; aplicaFondo(scene, P.fondo, () => pintar()); mallas.length = 0; manijas.length = 0; nodos.length = 0; flechas.length = 0; puntos.length = 0; nodoH = null; notasMk.length = 0; hovMesh = []; const mats = new Map<string, THREE.Material>(), getMat = (k: string, mk: () => THREE.Material) => { let m = mats.get(k); if (!m) { m = mk(); mats.set(k, m); } return m; };
       const lineal = (P.modoVis ?? '') === 'alambrico' || P.modoVis === 'ocultas', pz = (P.piezas ?? true) && P.modoVis !== 'simbolico' ? piezas3d(tr) : null, NT = tr.length, det = P.detalle ?? 'auto', seg = lineal ? 16 : det === 'alto' || (det === 'auto' && NT <= 150) ? 32 : 12, lod = det === 'bajo' || (det === 'auto' && NT > 150), mv = P.modoVis ?? 'sombreado-aristas', pre = PRESETS[P.material ?? 'galv'], matDe = new Map<string, THREE.Material>(), bbS = new THREE.Box3();
-      renderer.shadowMap.enabled = !!P.sombras; dl.castShadow = !!P.sombras; rejMenor = null; cotasEls.forEach(c => c.el.remove()); cotasEls = []; tramosAct = tr; geoCache = null; trimAct = pz?.trim ?? null;
+      const huecosPor = new Map<string, HuecoGl[]>(); if (pz) for (const h of pz.huecos) for (const u of h.uids) { const l = huecosPor.get(u) ?? []; l.push({ c: h.c, dir: h.dir, ex: h.ex, ey: h.ey, w: h.w, h: h.h, circ: h.circ, o: h.c.map((x, i) => x - h.dir[i] * h.s0 * 2) as number[], s0: h.s0 }); huecosPor.set(u, l); }
+      renderer.shadowMap.enabled = !!P.sombras; dl.castShadow = !!P.sombras; rejMenor = null; cotasEls.forEach(c => c.el.remove()); cotasEls = []; tramosAct = tr; geoCache = null; redibujaObst?.(); trimAct = pz?.trim ?? null;
       // Malla del plano XY (z = 0), con paso editable; cubre la red y el origen
       if (paso > 0) {
         let m = 0; for (const t of tr) for (const p of [t.p0, t.p1]) m = Math.max(m, Math.abs(p[0]), Math.abs(p[1]));
@@ -203,7 +206,7 @@ export function Ductos3dPanel(props: Props3d) {
         const parte = (f: (Lr: number, cen: THREE.Vector3) => void) => { for (const [s0, s1] of partes) { const Lp = s1 - s0; if (Lp >= 1) f(Lp, a.clone().add(u.clone().multiplyScalar(s0 + Lp / 2))); } };
         if (Lr >= 1) {
           parte((Lr, cen) => {
-            const mesh = new THREE.Mesh(geo, mat); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = mat; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
+            const hu = huecosPor.get(t.uid), matT = hu ? conHuecos(mat, hu) : mat, mesh = new THREE.Mesh(geo, matT); mesh.quaternion.copy(q); mesh.position.copy(cen); mesh.scale.set(simb ? dw / 2 : 1, simb ? dh / 2 : 1, Lr); mesh.userData.uid = t.uid; mesh.userData.mat0 = matT; mesh.castShadow = !!P.sombras && ok; mesh.receiveShadow = !!P.sombras; grupo.add(mesh); if (ok) mallas.push(mesh); bbS.expandByObject(mesh);
             if (!simb && (mv !== 'sombreado' || roja)) { const ln = new THREE.LineSegments(geoAristas(geo, lineal ? 5 : 30), getMat(`l|${roja}|${ok}`, () => new THREE.LineBasicMaterial({ color: roja ? 0xdc2626 : 0x1f2937, transparent: !ok, opacity: !ok ? 0.12 : 1 })) as THREE.LineBasicMaterial); ln.quaternion.copy(q); ln.position.copy(cen); ln.scale.set(1, 1, Lr); grupo.add(ln); }
             if (t.espiro && !simb && (!lod || esSel)) { const es = new THREE.LineSegments(geoEspiral(t.d / 2, Lr, pasoEspiral(t.d)), getMat(`esp|${ok}`, () => new THREE.LineBasicMaterial({ color: 0x374151, transparent: true, opacity: ok ? 0.8 : 0.12 })) as THREE.LineBasicMaterial); es.quaternion.copy(q); es.position.copy(cen); grupo.add(es); }
           });
@@ -510,7 +513,9 @@ export function Ductos3dPanel(props: Props3d) {
     const pickT = (e: MouseEvent) => { rayo(e); return rc.intersectObjects(mallas, false)[0]; };
     // ── Obstáculos (estructura, cenefa, tuberías, bandejas, equipos)
     const obsG = new THREE.Group(); obsG.name = 'obstaculos'; scene.add(obsG);
+    let listaObst: Obstaculo3d[] = [], firmaHuecosObst = '';
     const dibujaObst = (lista: Obstaculo3d[]) => {
+      listaObst = lista; const hOb = huecosDeObstaculos(tramosAct, lista); firmaHuecosObst = JSON.stringify([...hOb]);
       for (const c of [...obsG.children]) { obsG.remove(c); (c as THREE.Mesh).geometry?.dispose(); const mm = (c as THREE.Mesh).material as THREE.Material | undefined; mm?.dispose?.(); }
       for (const o of lista) {
         const col = TIPO_OBST[o.tipo].color, mat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.55, transparent: true, opacity: o.tipo === 'mantenimiento' || o.tipo === 'montaje' ? 0.16 : o.atravesable ? 0.28 : 0.5, side: THREE.DoubleSide, depthWrite: false });
@@ -518,11 +523,12 @@ export function Ductos3dPanel(props: Props3d) {
         if (o.forma === 'cilindro') { const a = new THREE.Vector3(...o.a), b = new THREE.Vector3(...o.b), L = Math.max(1, a.distanceTo(b)); g = new THREE.CylinderGeometry((o.d ?? 100) / 2 + (o.ais ?? 0), (o.d ?? 100) / 2 + (o.ais ?? 0), L, 24); pos = a.clone().add(b).multiplyScalar(0.5); q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
         else if (o.or) { const r = o.or, n = ejeN(r); g = new THREE.BoxGeometry(Math.max(1, r.L), Math.max(1, r.W), Math.max(1, r.H)); pos.set(...r.c); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...r.u), new THREE.Vector3(...r.w), new THREE.Vector3(...n))); }
         else { const c = cajaDe(o); g = new THREE.BoxGeometry(Math.max(1, c.hi[0] - c.lo[0]), Math.max(1, c.hi[1] - c.lo[1]), Math.max(1, c.hi[2] - c.lo[2])); pos.set((c.lo[0] + c.hi[0]) / 2, (c.lo[1] + c.hi[1]) / 2, (c.lo[2] + c.hi[2]) / 2); }
-        const me = new THREE.Mesh(g, mat); me.position.copy(pos); me.quaternion.copy(q); me.userData.obstId = o.id; me.renderOrder = 2;
+        const hh = hOb.get(o.id), me = new THREE.Mesh(g, hh ? conHuecos(mat, hh.map(h => ({ c: h.c, dir: h.dir, ex: h.ex, ey: h.ey, w: h.w, h: h.h, circ: h.circ }))) : mat); me.position.copy(pos); me.quaternion.copy(q); me.userData.obstId = o.id; me.renderOrder = 2;
         const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: o.tipo === 'mantenimiento' ? 0x6d28d9 : o.tipo === 'montaje' ? 0x0284c7 : o.atravesable ? 0x334155 : 0x1f2937 })); me.add(ed); obsG.add(me);
       }
       obsG.visible = true; pintar();
     };
+    redibujaObst = () => { if (listaObst.length && JSON.stringify([...huecosDeObstaculos(tramosAct, listaObst)]) !== firmaHuecosObst) dibujaObst(listaObst); };
     // ── Selección geométrica (vértice / arista / cara / punto con osnap)
     const geoTr = () => (geoCache ??= [...tramosAct.map(t => geoTramo(t, trimAct?.get(t.uid) ?? [0, 0], pr.current.uniones?.get(t.uid))), ...(pr.current.obstaculos ?? []).map(o => geoTramo(obstaculoATramo(o)))]);
     const proyG: Proy = p => { const v = new THREE.Vector3(p[0], p[1], p[2]).project(cam); if (v.z > 1) return null; return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h]; };

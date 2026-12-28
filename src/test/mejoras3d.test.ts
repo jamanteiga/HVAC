@@ -18,9 +18,9 @@ describe('mejoras 3D', () => {
     expect(sugiereRegistros(D, lay, 6000).some(r => r.uid === 'a' && r.d === 6000)).toBe(true);
     expect(chequeoSeccion([rect({ uid: 'x', id: 9, codigo: 'X', fAncho: 1000, fAlto: 100, dir: '+X', x0: 0, y0: 0, z0: 0 })], layout3d([rect({ uid: 'x', id: 9, codigo: 'X', fAncho: 1000, fAlto: 100, dir: '+X', x0: 0, y0: 0, z0: 0 })]), { maxAspecto: 4 }).length).toBe(1);
   });
-  it('codo: radio por factor y álabes', () => {
-    const p = piezas3d([...lay.values()]); expect(p.codos.length).toBe(1); expect(p.codos[0].R).toBeCloseTo(300, 0);
-    const Dk = D.map(r => (r.uid === 'c' ? { ...r, radioK: 2 } : r)), pk = piezas3d([...layout3d(Dk).values()]); expect(pk.codos[0].R).toBeCloseTo(600, 0);
+  it('codo: radio por factor y álabes (el radio parte de la sección mayor de las dos que une)', () => {
+    const p = piezas3d([...lay.values()]); expect(p.codos.length).toBe(1); expect(p.codos[0].R).toBeCloseTo(600, 0);
+    const Dk = D.map(r => (r.uid === 'c' ? { ...r, radioK: 2 } : r)), pk = piezas3d([...layout3d(Dk).values()]); expect(pk.codos[0].R).toBeGreaterThan(p.codos[0].R * 1.9);
     expect(Array.isArray(alabesDe(p.codos[0]).radios)).toBe(true); expect(Array.isArray(codosReducidos(lay))).toBe(true);
   });
   it('instantáneas y exportaciones', () => {

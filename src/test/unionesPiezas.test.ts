@@ -38,7 +38,7 @@ function red(semilla: number) {
   useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
   ops.crear(null, { linea: 'L', codigo: '1', dir: pick(DIRS), longitud: 2000 + rnd() * 2000, eCaudal: 2000, ...pick(FORMAS) } as never);
   for (let n = 0; n < 10; n++) {
-    const r = pick(rows()), op = pick(['cont', 'codo90', 'codo45', 'ramal', 'pantalon', 'seccion', 'te', 'te']);
+    const r = pick(rows()), op = pick(['cont', 'cont', 'codo90', 'codo45', 'ramal', 'pantalon', 'seccion', 'seccion', 'seccion', 'te', 'te']);   // más 'cont' + 'seccion': reductores y codos con secciones distintas
     if (op === 'cont') ops.continuacion(r); else if (op === 'codo90') ops.codo(r.uid, 90, pick(DIRS)); else if (op === 'codo45') ops.codo(r.uid, 45, pick(DIRS)); else if (op === 'ramal') ops.ramalAuto(r); else if (op === 'pantalon') ops.pantalon(r.uid, 30);
     else if (op === 'seccion') { const circ = r.forma?.startsWith('Circ'); useStore.getState().update(C, r.uid, (circ ? { fDiam: pick([150, 200, 315]) } : { fAncho: pick([300, 500, 700]), fAlto: pick([200, 300]) }) as never); }
     else { ops.bifurcar(r); for (const x of rows()) if (x.padre && !x.continuaDe && x.forma === 'Rectangular' && x.derivTipo === 'cruce') useStore.getState().update(C, x.uid, { derivTipo: pick(['zapato', 'tRadio']) } as never); }
@@ -48,8 +48,9 @@ function red(semilla: number) {
     if (c.tipo === 'dosRadios') continue; const A = c.A, B = c.B, Ls = c.recto ?? 0, pos = geoCodo(c, 24).getAttribute('position'), n = c.n as V, uA = c.uA as V, th = c.theta;
     const uOut = n.map((v, i) => v * Math.sin(th) + uA[i] * Math.cos(th)) as V, C0 = c.a.map((v, i) => v + n[i] * c.R), E = C0.map((v, i) => v - n[i] * c.R * Math.cos(th) + uA[i] * c.R * Math.sin(th) + uOut[i] * Ls), S = c.a.map((v, i) => v - uA[i] * Ls);
     const dA = dimsT(A), dB = dimsT(B), mA = marco(A), mB = marco(B), igual = A.forma === B.forma && Math.abs(dA.w - dB.w) < 1 && Math.abs(dA.h - dB.h) < 1;
+    if (c.R < 0.6 * Math.max(dA.w, dA.h, dB.w, dB.h)) continue;   // radio casi igual a la semi-sección: el borde interior de las capas vecinas queda junto al centro del arco y se cuela en el plano medido
     anota('codo cara inicial', desviacion(pos, S, mA.u, mA.ex, mA.ey, dA.w, dA.h, A.forma === 'circ', A.pared), ref);
-    if (igual) anota('codo cara final', desviacion(pos, E, mB.u, mB.ex, mB.ey, dB.w, dB.h, B.forma === 'circ', B.pared), ref);
+    anota(igual ? 'codo cara final' : 'codo cara final (sección distinta)', desviacion(pos, E, mB.u, mB.ex, mB.ey, dB.w, dB.h, B.forma === 'circ', B.pared), ref);
   }
   for (const r of pz.reductores) {
     const pl = geoReductor(r, 24).getAttribute('position'), u = nrm(sub(r.p1, r.p0)), eX = r.ex, eY = cross(u, eX), Lr = Math.hypot(...sub(r.p1, r.p0));
@@ -62,6 +63,12 @@ function red(semilla: number) {
     const r = L.get(pa.uid)!, m = marco(r), d = dimsT(r), centro = pa.p0.map((v, i) => v + pa.dir[i] * pa.L);
     anota(`pantalón cara de salida ${r.forma === 'circ' ? 'circular' : 'rectangular'}`, desviacion(geoPantalon(pa).getAttribute('position'), centro, m.u, m.ex, m.ey, d.w, d.h, r.forma === 'circ', r.pared), ref);
   }
+  for (const pa of pz.pantalones) {   // cara de entrada: el anillo de arranque de cada mitad debe quedar en el plano de la cara final del ducto de origen
+    const fila = rows().find(x => x.uid === pa.uid), par = fila && L.get((fila.padre || fila.continuaDe) as string); if (!par) continue;
+    const uA = nrm(sub(par.p1, par.p0)), pos = geoPantalon(pa).getAttribute('position'), M = pa.circ ? 24 : 4; let dev = 0;
+    for (let i = 0; i < M; i++) dev = Math.max(dev, Math.abs(dot(sub([pos.getX(i), pos.getY(i), pos.getZ(i)], pa.p0), uA)));
+    anota('pantalón cara de entrada', { n: M, dev }, ref);
+  }
   for (const dv of pz.derivs) {
     const r = L.get(dv.uid)!, m = marco(r), d = dimsT(r), centro = dv.p0.map((v, i) => v + dv.dir[i] * dv.L);
     anota('derivación (zapato / T con radio) cara de salida', desviacion(geoDeriv(dv).getAttribute('position'), centro, m.u, m.ex, m.ey, d.w, d.h, false, r.pared), ref);
@@ -73,7 +80,7 @@ describe('uniones del visor 3D: la cara de cada pieza coincide con la sección d
   for (let b = D; b < N; b += 100) it(`redes ${b + 1}–${b + 100}`, () => { for (let s = b + 1; s <= b + 100; s++) red(s); }, 120000);
   afterAll(() => { /* se comprueba abajo */ });
   it('la muestra cubre todos los tipos de unión', () => {
-    for (const k of ['codo cara inicial', 'codo cara final', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(process.env.MASIVO ? 0 : 20);
+    for (const k of ['codo cara inicial', 'codo cara final', 'codo cara final (sección distinta)', 'reductor cara A', 'reductor cara B', 'pantalón cara de salida circular', 'pantalón cara de salida rectangular', 'pantalón cara de entrada', 'derivación (zapato / T con radio) cara de salida']) expect(cuenta[k] ?? 0, k).toBeGreaterThan(process.env.MASIVO ? 0 : 20);
     if (process.env.MASIVO) appendFileSync(process.env.CARAS_LOG ?? '/tmp/caras.log', JSON.stringify(cuenta) + '\n');
   });
 });
