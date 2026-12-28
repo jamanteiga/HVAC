@@ -1,18 +1,26 @@
 // Genera las capturas de la ayuda del visor 3D en public/ayuda/ (node scripts/ayuda_img.mjs; necesita `npm run build`).
+// Con LANG_IMG=gl|en|pt|ko las deja en public/ayuda/<idioma>/ con la interfaz traducida (el idioma se cambia sólo al capturar).
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
-const BASE = 'http://localhost:4173/', OUT = 'public/ayuda/';
+import fs from 'node:fs';
+const LANG = process.env.LANG_IMG || 'es', BASE = 'http://localhost:4173/', OUT = 'public/ayuda/' + (LANG === 'es' ? '' : LANG + '/');
+fs.mkdirSync(OUT, { recursive: true });
 const vivo = async () => { try { return (await fetch(BASE)).ok; } catch { return false; } };
 let srv = null; if (!(await vivo())) { srv = spawn('npx', ['vite', 'preview', '--port', '4173'], { stdio: 'ignore' }); for (let i = 0; i < 40 && !(await vivo()); i++) await new Promise(r => setTimeout(r, 500)); }
-const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const esp = ms => new Promise(r => setTimeout(r, ms));
+let parcheado = false;
+/** Cambia la interfaz al idioma pedido sólo durante la captura y la devuelve al español (los selectores del script son en español). */
+const parchear = pagina => { if (parcheado || LANG === 'es') return; parcheado = true;
+  const envolver = (proto, pg) => { const orig = proto.screenshot; proto.screenshot = async function (...a) { const p = pg(this); await p.evaluate(l => window.__lang?.getState().setLang(l), LANG); await esp(700); try { return await orig.apply(this, a); } finally { await p.evaluate(() => window.__lang?.getState().setLang('es')); await esp(900); } }; };
+  envolver(Object.getPrototypeOf(pagina), x => x); envolver(Object.getPrototypeOf(pagina.locator('body')), x => x.page()); };
 const OBST = [
   { id: 'o1', tipo: 'estructura', nombre: 'Mamparo', forma: 'caja', a: [4600, -2500, -1500], b: [4620, 3500, 2500], atravesable: true },
   { id: 'o2', tipo: 'tuberia', nombre: 'Tubería', forma: 'cilindro', a: [3300, -800, 400], b: [3300, 2200, 400], d: 300, ais: 30, atravesable: false },
   { id: 'o3', tipo: 'equipo', nombre: 'Equipo', forma: 'caja', a: [5600, 600, -600], b: [6600, 1600, 600], atravesable: false },
 ];
 try {
-  const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } }), pg = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } }), pg = await ctx.newPage(); parchear(pg);
   await pg.goto(BASE); await esp(800);
   await pg.evaluate(o => { localStorage.clear(); localStorage.setItem('hvac.d3.obstaculos', JSON.stringify(o)); window.__nav.getState().setModule('D3'); }, OBST); await pg.reload(); await esp(800);
   await pg.evaluate(() => window.__nav.getState().setModule('D3'));

@@ -231,6 +231,11 @@ export function Ductos3dPanel(props: Props3d) {
             else if (t.rej) { // rejilla de impulsión (7.8.6): marco (L+28)×(H+28)×6 en la cara exterior, cuerpo (L−20)×(H−20) y aletas cada 20 mm
               const { L: rL, H: rH, aletas: al } = t.rej, z0 = Lr / 2 - 3;
               put(new THREE.BoxGeometry(rL + 28, rH + 28, 6), [0, 0, z0]);
+              if (t.rej.marco) { // marco metálico MM empotrado en el paramento: cuatro perfiles de 8 mm alrededor del hueco L×H, detrás del marco visto
+                const th = 8, dp = Math.min(50, Lr), zc = z0 - dp / 2;
+                put(new THREE.BoxGeometry(rL + 2 * th, th, dp), [0, rH / 2 + th / 2, zc]); put(new THREE.BoxGeometry(rL + 2 * th, th, dp), [0, -rH / 2 - th / 2, zc]);
+                put(new THREE.BoxGeometry(th, rH, dp), [rL / 2 + th / 2, 0, zc]); put(new THREE.BoxGeometry(th, rH, dp), [-rL / 2 - th / 2, 0, zc]);
+              }
               put(new THREE.BoxGeometry(rL - 20, rH - 20, Math.max(2, Lr - 8)), [0, 0, -3]);
               const nb = Math.max(1, Math.floor(((al === 'H' ? rH : rL) - 20) / 20));
               for (let i = 0; i < nb; i++) { const o = (i - (nb - 1) / 2) * 20; put(al === 'H' ? new THREE.BoxGeometry(rL - 20, 2, 10) : new THREE.BoxGeometry(2, rH - 20, 10), al === 'H' ? [0, o, z0 + 6] : [o, 0, z0 + 6]); }

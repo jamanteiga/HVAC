@@ -103,3 +103,4 @@ export function instalarTraductor() {
   }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   useLang.subscribe(aplicarIdioma); aplicarIdioma();
 }
+if (typeof window !== 'undefined') (window as unknown as { __lang?: typeof useLang }).__lang = useLang; // sólo para el script de capturas de la ayuda

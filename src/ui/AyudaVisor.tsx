@@ -4,7 +4,9 @@ import { tr, useLang } from '../i18n';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const textoDe = (b: BloqueAyuda): string => b.t === 'p' || b.t === 'nota' ? tr(b.txt) : b.t === 'img' ? tr(b.pie) : b.t === 'pasos' || b.t === 'lista' ? b.items.map(x => tr(x)).join(' ') : [...b.cab, ...b.filas.flat()].map(x => tr(x)).join(' ');
-const IMG = (n: string) => `./ayuda/${n}`;
+/** Capturas por idioma: `ayuda/<idioma>/nombre.png`; si no existe, se usa la española (`onError` → `ES`). */
+const IMG = (n: string, l: string = 'es') => l === 'es' ? `./ayuda/${n}` : `./ayuda/${l}/${n}`;
+const alEs = (n: string) => (e: React.SyntheticEvent<HTMLImageElement>) => { const i = e.currentTarget, es = `./ayuda/${n}`; if (!i.src.endsWith(es.slice(1))) i.src = es; };
 
 function Bloque({ b, ampliar }: { b: BloqueAyuda; ampliar: (src: string, pie: string) => void }) {
   if (b.t === 'p') return <p style={{ margin: '8px 0', lineHeight: 1.5 }}>{b.txt}</p>;
@@ -12,7 +14,7 @@ function Bloque({ b, ampliar }: { b: BloqueAyuda; ampliar: (src: string, pie: st
   if (b.t === 'pasos') return <ol style={{ margin: '8px 0', paddingLeft: 22, lineHeight: 1.5 }}>{b.items.map((x, i) => <li key={i} style={{ margin: '3px 0' }}>{x}</li>)}</ol>;
   if (b.t === 'lista') return <ul style={{ margin: '8px 0', paddingLeft: 22, lineHeight: 1.5 }}>{b.items.map((x, i) => <li key={i} style={{ margin: '3px 0' }}>{x}</li>)}</ul>;
   if (b.t === 'tabla') return <table style={{ borderCollapse: 'collapse', margin: '8px 0', fontSize: 13 }}><thead><tr>{b.cab.map(c => <th key={c} style={{ border: '1px solid #cbd5e1', padding: '3px 10px', background: '#f1f5f9', textAlign: 'left' }}>{c}</th>)}</tr></thead><tbody>{b.filas.map((f, i) => <tr key={i}>{f.map((c, j) => <td key={j} style={{ border: '1px solid #cbd5e1', padding: '3px 10px' }}>{c}</td>)}</tr>)}</tbody></table>;
-  return <figure style={{ margin: '12px 0' }}><img data-testid="ayuda-img" loading="lazy" src={IMG(b.src)} alt={b.pie} onClick={() => ampliar(b.src, b.pie)} title="Clic para ampliar" style={{ maxWidth: '100%', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'zoom-in', background: '#fff' }} /><figcaption style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{b.pie}</figcaption></figure>;
+  return <figure style={{ margin: '12px 0' }}><img data-testid="ayuda-img" loading="lazy" src={IMG(b.src, useLang.getState().lang)} onError={alEs(b.src)} alt={b.pie} onClick={() => ampliar(b.src, b.pie)} title="Clic para ampliar" style={{ maxWidth: '100%', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'zoom-in', background: '#fff' }} /><figcaption style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{b.pie}</figcaption></figure>;
 }
 
 /** Ayuda del visor 3D: índice, buscador y secciones con imágenes (traducida al idioma de la interfaz) */
@@ -42,6 +44,6 @@ export function AyudaVisor({ onClose }: { onClose: () => void }) {
       </div>
     </div>
     {zoom && <div data-testid="ayuda-zoom" onClick={() => setZoom(null)} style={{ position: 'fixed', inset: 0, zIndex: 3100, background: 'rgba(15,23,42,.8)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-out', padding: 16 }}>
-      <img src={IMG(zoom.src)} alt={zoom.pie} style={{ maxWidth: '96vw', maxHeight: '88vh', background: '#fff', borderRadius: 4 }} /><div style={{ color: '#fff', marginTop: 8, fontSize: 13, maxWidth: '90vw', textAlign: 'center' }}>{zoom.pie}</div></div>}
+      <img src={IMG(zoom.src, useLang.getState().lang)} onError={alEs(zoom.src)} alt={zoom.pie} style={{ maxWidth: '96vw', maxHeight: '88vh', background: '#fff', borderRadius: 4 }} /><div style={{ color: '#fff', marginTop: 8, fontSize: 13, maxWidth: '90vw', textAlign: 'center' }}>{zoom.pie}</div></div>}
   </div>;
 }

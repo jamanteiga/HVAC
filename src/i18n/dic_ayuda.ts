@@ -323,4 +323,6 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Recorrido", "Percorrido", "Walkthrough", "Percurso", "투어"],
   ["Parar", "Parar", "Stop", "Parar", "중지"],
   ["La rejilla {}×{} no cubre el ducto {}×{} (hueco libre {}×{})", "A reixa {}×{} non cobre o conduto {}×{} (oco libre {}×{})", "The grille {}×{} does not cover the duct {}×{} (free opening {}×{})", "A grelha {}×{} não cobre o duto {}×{} (vão livre {}×{})", "그릴 {}×{}이(가) 덕트 {}×{}을(를) 덮지 못합니다 (유효 개구부 {}×{})"],
+  ["Tubo {}×{}", "Tubo {}×{}", "Duct {}×{}", "Duto {}×{}", "덕트 {}×{}"],
+  ["Penetración estanca", "Penetración estanca", "Airtight penetration", "Penetração estanque", "기밀 관통부"],
 ];
