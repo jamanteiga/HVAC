@@ -27,7 +27,7 @@ import { layout3d, type Tramo3d, DIRS, dirPorDefecto, nombreDir, AIRES, infoAire
 import type { Dir3 } from '../engine/types';
 import { moverRama, ModoMover, esContenedor, dhDeLinea, calcDuct, VelState, nivelesDuctos, descendientes, ordenArbol, nuevaLinea, codigoContinuacion, esCirc } from '../engine/ducts';
 import { calcGrille } from '../engine/grilles';
-import { ESPIRO_DIAMETROS } from '../engine/components';
+import { espiroSerie } from '../engine/components';
 import { calcLosses } from '../engine/losses';
 import { ELEMENT_TYPES, Shape, DuctRow, ESTADOS_LINEA } from '../engine/types';
 import { DUCT_TYPE_TABLE, defaultLocales } from '../engine/defaults';
@@ -106,7 +106,7 @@ export function Ducts({ modo3d = false }: { modo3d?: boolean } = {}) {
     { ...numCol('velTeorica', 'V teórica diagrama (m/s)', { d: 2, width: 120 }), valueGetter: x => x.data?.velTeorica ?? x.data?._c.velTeor, headerTooltip: 'Según diagrama; si se deja sin tocar, la de los datos de diseño' },
     numCol('eCaudal', 'Q diagrama (m³/h)', { d: 1, width: 125, editable: (x: any) => !hijosRef.current.has(x.data?.uid), headerTooltip: 'Los tramos con ramales o continuaciones suman automáticamente el caudal de los suyos' }),
     numCol('fAlto', 'Alto conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }), numCol('fAncho', 'Ancho conducto (mm)', { d: 0, width: 82, minWidth: 60, editable: (x: any) => !esCirc(x.data) }),
-    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2, sin aislamiento)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: ESPIRO_DIAMETROS } } : undefined }),
+    numCol('fDiam', 'Diámetro conducto (mm)', { d: 0, width: 88, minWidth: 60, editable: (x: any) => esCirc(x.data), headerTooltip: 'Solo conductos circulares y circular-espiro. En circular-espiro se elige de la lista (tabla 4A-2; aislado: tabla 4S-1, 80…315)', cellEditorSelector: (x: any) => x.data?.forma === 'Circular-espiro' ? { component: 'agSelectCellEditor', params: { values: espiroSerie(x.data?.aislado) } } : undefined }),
     { field: 'estado', headerName: 'Estado', width: 105, editable: true, cellEditor: 'agSelectCellEditor', cellEditorParams: { values: ESTADOS_LINEA.map(e => e[1]) }, valueGetter: (x: any) => ESTADOS_LINEA.find(e => e[0] === (x.data?.estado ?? 'pendiente'))![1], headerTooltip: 'Estado de la línea frente al cliente: pendiente / enviado / aprobado. Los cambios quedan en el historial de la línea (Editar).' },
     { field: 'comentario', headerName: 'Comentario', width: 160, editable: true },
     calcCol('V calculada en ducto (m/s)', x => x._c.velForan, { width: 110, cellStyle: x => paint(x.data._c.state === 'high' && x.data._c.dhOk === true ? COLORS.blue : stateColor(x.data._c.state)), headerTooltip: 'Verde: cumple · Rojo: no cumple · Azul: de acuerdo a Cliente (velocidad alta pero ØDh del diagrama cumplido)' }),

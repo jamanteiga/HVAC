@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Subtitle2 } from '@fluentui/react-components';
 import { descendientes, esContenedor, dhDeLinea, esCirc } from '../engine/ducts';
-import { ESPIRO_DIAMETROS } from '../engine/components';
+import { espiroSerie } from '../engine/components';
 import { DuctRow, ESTADOS_LINEA } from '../engine/types';
 import { NumBox } from './NumBox';
 
@@ -29,7 +29,7 @@ export function DuctDialog({ r, modo, todos, onSave, onClose, incrustado }: { r:
         {fila('Q diagrama (m³/h)', <NumBox style={inp} value={v.eCaudal} onNum={num('eCaudal')} disabled={esContenedor(todos, r.uid)} title={esContenedor(todos, r.uid) ? 'Suma automática de sus ramales y continuaciones' : undefined} />)}
         {esCirc(v as DuctRow)
           ? fila('Diámetro conducto (mm)', v.forma === 'Circular-espiro'
-            ? <select style={inp} value={v.fDiam ?? ''} onChange={e => set('fDiam', e.target.value === '' ? null : Number(e.target.value))}><option value="">—</option>{[...new Set([...(v.fDiam != null && !ESPIRO_DIAMETROS.includes(v.fDiam) ? [v.fDiam] : []), ...ESPIRO_DIAMETROS])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select>
+            ? <select style={inp} value={v.fDiam ?? ''} onChange={e => set('fDiam', e.target.value === '' ? null : Number(e.target.value))}><option value="">—</option>{[...new Set([...(v.fDiam != null && !espiroSerie(v.aislado).includes(v.fDiam) ? [v.fDiam] : []), ...espiroSerie(v.aislado)])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select>
             : <NumBox style={inp} value={v.fDiam} onNum={num('fDiam')} />)
           : <>{fila('Alto conducto (mm)', <NumBox style={inp} value={v.fAlto} onNum={num('fAlto')} />)}
             {fila('Ancho conducto (mm)', <NumBox style={inp} value={v.fAncho} onNum={num('fAncho')} />)}</>}

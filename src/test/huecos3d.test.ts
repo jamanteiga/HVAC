@@ -59,3 +59,14 @@ describe('espirotubo: el Ø sale de la serie', () => {
     expect(rows()[0].fDiam).toBeGreaterThanOrEqual(233);
   });
 });
+
+describe('espirotubo aislado: Ø de la serie 4S-1 (80…315)', () => {
+  it('convertir a espirotubo aislado ajusta a la serie aislada; sin aislar usa la serie completa', async () => {
+    const { ESPIRO_AIS_DN, ESPIRO_DIAMETROS, espiroSup, espiroSerie } = await import('../engine/components');
+    expect(espiroSerie(true)).toEqual([...ESPIRO_AIS_DN].sort((a, b) => a - b)); expect(espiroSerie(false)).toEqual([...ESPIRO_DIAMETROS].sort((a, b) => a - b));
+    expect(espiroSup(400, true)).toBe(400);   // no existe aislado: se conserva para que la validación lo avise
+    const ops = nueva({ forma: 'Circular', fDiam: 222, eDiam: 222 });
+    ops.convertirRama(rows()[0].uid, 'espiroAis'); expect(ESPIRO_AIS_DN).toContain(rows()[0].fDiam); expect(rows()[0].aislado).toBe(true);
+    ops.medidasRama(rows()[0].uid, { d: 290 }); expect(ESPIRO_AIS_DN).toContain(rows()[0].fDiam); expect(rows()[0].fDiam).toBeGreaterThanOrEqual(290);
+  });
+});
