@@ -31,3 +31,11 @@ describe('montaje: casos límite', () => {
     expect(n).toBeGreaterThan(1);
   });
 });
+import { comprobacionesExtra } from '../engine/edicion3d';
+describe('avisos de montaje: rejilla', () => {
+  const mk = (ancho: number) => { const rej = { L: 250, H: 150, aletas: 'H' as const, doble: false, acero: true, comp: false, marco: false, des: '21-SH 250x150' };
+    const D = [{ forma: 'Rectangular', uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 700, x0: 0, y0: 0, z0: 0, fAncho: ancho, fAlto: 145, eAncho: ancho, eAlto: 145, aire: 'IMP', linea: '1' }, { forma: 'Rectangular', uid: 'b', id: 2, codigo: '1B', continuaDe: 'a', longitud: 33, fAncho: ancho, fAlto: 145, eAncho: ancho, eAlto: 145, comp: { kind: 'terminal', nombre: rej.des, ficha: 'x', sub: 'rejImp', rej } }] as unknown as DuctRow[];
+    return comprobacionesExtra(D, layout3d(D)).filter(a => a.tipo === 'seccion'); };
+  it('ducto 245×145 cabe: sin aviso', () => expect(mk(245)).toHaveLength(0));
+  it('ducto 300×145 no cabe: aviso', () => expect(mk(300)).toHaveLength(1));
+});

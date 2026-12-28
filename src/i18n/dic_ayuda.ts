@@ -322,4 +322,5 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Descargar PNG", "Descargar PNG", "Download PNG", "Descarregar PNG", "PNG 다운로드"],
   ["Recorrido", "Percorrido", "Walkthrough", "Percurso", "투어"],
   ["Parar", "Parar", "Stop", "Parar", "중지"],
+  ["La rejilla {}×{} no cubre el ducto {}×{} (hueco libre {}×{})", "A reixa {}×{} non cobre o conduto {}×{} (oco libre {}×{})", "The grille {}×{} does not cover the duct {}×{} (free opening {}×{})", "A grelha {}×{} não cobre o duto {}×{} (vão livre {}×{})", "그릴 {}×{}이(가) 덕트 {}×{}을(를) 덮지 못합니다 (유효 개구부 {}×{})"],
 ];

@@ -1,4 +1,5 @@
 import type { DuctRow } from './types';
+import { huecoRej } from './rejImp';
 import type { Tramo3d } from './ductos3d';
 import { raizDe } from './ductos3d';
 import { descendientes } from './ducts';
@@ -76,6 +77,8 @@ export function comprobacionesExtra(D: DuctRow[], lay: Map<string, Tramo3d>, hol
   for (const r of D) {
     if (r.inactivo) continue;
     if (!hijos.has(r.uid) && !r.terminal && !r.termCuello && r.comp?.kind !== 'tapon' && r.comp?.kind !== 'terminal' && !r.bridaFin) out.push({ uid: r.uid, tipo: 'abierto', texto: 'Final abierto: sin continuación, terminal, brida ni tapón' });
+    const rj = r.comp?.rej, tp = rj && r.continuaDe ? lay.get(r.continuaDe) : undefined; // rejilla 7.8.6: el ducto que llega debe caber en el hueco libre
+    if (rj && tp && tp.forma !== 'circ') { const hu = huecoRej(rj.L, rj.H, rj.marco); if (tp.a > hu.L + 1e-6 || tp.h > hu.H + 1e-6) out.push({ uid: r.uid, tipo: 'seccion', texto: `La rejilla ${rj.L}×${rj.H} no cubre el ducto ${Math.round(tp.a)}×${Math.round(tp.h)} (hueco libre ${hu.L}×${hu.H})` }); }
     const k = r.comp?.kind; if (k === 'damper' || k === 'valvula') {
       const t = lay.get(r.uid); if (!t) continue; const rr = rad(t) + holguraMant;
       for (const o of T) { if (o.uid === r.uid || o.uid === r.continuaDe || o.uid === r.padre || D.find(x => x.uid === o.uid)?.continuaDe === r.uid || D.find(x => x.uid === o.uid)?.padre === r.uid) continue;
