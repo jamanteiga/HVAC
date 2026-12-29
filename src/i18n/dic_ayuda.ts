@@ -354,4 +354,12 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Color por caudal", "Cor por caudal", "Colour by flow rate", "Cor por vazão", "유량별 색상"],
   ["Sin dato", "Sen dato", "No data", "Sem dado", "데이터 없음"],
   ["Ir al tramo en el visor", "Ir ao tramo no visor", "Go to the run in the viewer", "Ir ao trecho no visor", "뷰어에서 해당 구간으로 이동"],
+  ["Resumen de la red", "Resumo da rede", "Network summary", "Resumo da rede", "네트워크 요약"],
+  ["Distancias mínimas a obstáculos ({})", "Distancias mínimas a obstáculos ({})", "Minimum distances to obstacles ({})", "Distâncias mínimas a obstáculos ({})", "장애물까지 최소 거리 ({})"],
+  ["Mostrar las menores de", "Amosar as menores de", "Show those below", "Mostrar as menores que", "다음 값 미만만 표시"],
+  ["No hay obstáculos definidos", "Non hai obstáculos definidos", "No obstacles defined", "Não há obstáculos definidos", "정의된 장애물 없음"],
+  ["Ningún tramo más cerca de ese valor", "Ningún tramo máis preto deste valor", "No run closer than that value", "Nenhum trecho mais perto desse valor", "해당 값보다 가까운 구간 없음"],
+  ["Ir a:", "Ir a:", "Go to:", "Ir para:", "이동:"],
+  ["velocidad máxima", "velocidade máxima", "maximum velocity", "velocidade máxima", "최대 속도"],
+  ["velocidad mínima", "velocidade mínima", "minimum velocity", "velocidade mínima", "최소 속도"],
 ];

@@ -106,7 +106,7 @@ export function redParaInv3d(D: DuctRow[], lay: Map<string, Tramo3d>, res: Resul
 }
 
 // ───────── 9. Informe de revisión en PDF ─────────
-export interface DatosInforme { proyecto: string; avisos: string[]; incumplen: string[]; colisiones: string[]; auditoria: string[]; notasAbiertas: string[]; bom: Bom; imagen?: string }
+export interface DatosInforme { proyecto: string; resumen?: string[]; distancias?: string[]; avisos: string[]; incumplen: string[]; colisiones: string[]; auditoria: string[]; notasAbiertas: string[]; bom: Bom; imagen?: string }
 export async function informePdf(d: DatosInforme): Promise<Blob> {
   const { jsPDF } = await import('jspdf'), { default: autoTable } = await import('jspdf-autotable'), doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), mg = 12;
@@ -114,6 +114,7 @@ export async function informePdf(d: DatosInforme): Promise<Blob> {
   if (d.imagen) { try { doc.addImage(d.imagen, 'PNG', mg, 26, W - 2 * mg, H - 40, undefined, 'FAST'); } catch { /* imagen no válida */ } }
   doc.setFontSize(7); doc.text('Captura del visor 3D', mg, H - 5);
   const sec = (titulo: string, filas: string[]) => { doc.addPage(); doc.setFontSize(12); doc.text(`${titulo} (${filas.length})`, mg, 16); autoTable(doc, { startY: 20, head: [[titulo]], body: filas.length ? filas.map(f => [f]) : [['Sin incidencias']], theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, headStyles: { fillColor: [31, 58, 138] } }); };
+  if (d.resumen) sec('Resumen de la red', d.resumen); if (d.distancias) sec('Distancias mínimas a obstáculos', d.distancias);
   sec('Avisos del modelo', d.avisos); sec('Tramos que no cumplen ØDh o velocidad', d.incumplen); sec('Colisiones y holguras', d.colisiones); sec('Datos que faltan', d.auditoria); sec('Notas de revisión abiertas', d.notasAbiertas);
   doc.addPage(); doc.setFontSize(12); doc.text(`Spools (${d.bom.spools.length}) · ${d.bom.juntas} juntas de ${JUNTA_MM} mm`, mg, 16);
   autoTable(doc, { startY: 20, head: [BOM_CAB], body: bomFilas(d.bom) as (string | number)[][], theme: 'grid', styles: { fontSize: 7, cellPadding: 1 }, headStyles: { fillColor: [31, 58, 138] } });

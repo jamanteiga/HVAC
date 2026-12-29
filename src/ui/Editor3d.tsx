@@ -44,6 +44,7 @@ import { Calculo3dPanel, type DatosFila } from './Calculo3dPanel';
 import { VentanaObstaculos, VentanaRuta, VentanaHolgura } from './RutaAuto3d';
 const AyudaVisor = lazy(() => import('./AyudaVisor').then(m => ({ default: m.AyudaVisor })));
 import { holguras, type Obstaculo3d, type V3 as V3o } from '../engine/obstaculos3d';
+import { resumenRed, distanciasMinimas } from '../engine/resumenRed3d';
 import { Mas3dPanel, guardaRed3d, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
 import { aIfc, aStep, puntosDeArchivo, distARef } from '../io/stepIfc';
@@ -271,6 +272,11 @@ export function Editor3d() {
   const bom = useMemo(() => (win.bom || win.revision ? bomSpools(spl.D2, spl.lay2, spl) : null), [win.bom, win.revision, spl]);
   const colis = useMemo(() => (win.revision ? colisiones3d(D, lay, Math.max(0, num(holg) || 0)) : []), [win.revision, D, lay, holg]);
   const audit = useMemo(() => (win.revision ? auditar3d(D) : []), [win.revision, D]);
+  const [umbralDist, setUmbralDist] = useState('100'), resRed = useMemo(() => (win.revision ? resumenRed(D, lay) : null), [win.revision, D, lay]);
+  const lineasResumen = useMemo(() => { if (!resRed) return []; const cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u;
+    return [`Tramos: ${resRed.tramos} · longitud total ${resRed.longitudM} m · codos ${resRed.codos} · reductores ${resRed.reductores} · derivaciones ${resRed.derivaciones} · pantalones ${resRed.pantalones}`, ...(bom ? [`Chapa de los tubos: ${Math.round(bom.tubo.reduce((a, t) => a + t.kg, 0))} kg · aislamiento ${bom.aislM2} m² · juntas ${bom.juntas}`] : []),
+      resRed.vMax ? `Velocidad máxima ${resRed.vMax.v.toFixed(1)} m/s (${cod(resRed.vMax.uid)}) · mínima ${resRed.vMin!.v.toFixed(1)} m/s (${cod(resRed.vMin!.uid)}) · caudal máximo en un tramo ${Math.round(resRed.qMax!.q)} m³/h` : 'Ningún tramo tiene caudal: no se pueden calcular velocidades',
+      ...(resRed.sinCaudal ? [`${resRed.sinCaudal} tramos sin caudal`] : [])]; }, [resRed, bom, D]);
   const [flujo, setFlujo] = useState(false), velocidades = useMemo(() => { const m = new Map<string, number>(); if (flujo || colorPor === 'vel') for (const r of D) { const t = lay.get(r.uid); if (t && r.eCaudal) m.set(r.uid, r.eCaudal / 3600 / ((t.forma === 'circ' ? Math.PI * t.d * t.d / 4 : t.a * t.h) / 1e6)); } return m; }, [flujo, colorPor, D, lay]);
   const valoresColor = useMemo(() => { if (colorPor === 'vel') return velocidades; const m = new Map<string, number>(); if (colorPor === 'caudal') for (const r of D) if (r.eCaudal) m.set(r.uid, r.eCaudal); return m; }, [colorPor, velocidades, D]);
   const [medidasG, setMedidasG] = useLocal<MedidaG[]>('hvac.d3.medidas', []), [fabColor, setFabColor] = useState(false);
@@ -284,6 +290,7 @@ export function Editor3d() {
   const [plano, setPlano] = useState<{ z: number; paso: number }>({ z: 0, paso: 100 });
   const pedir = (f: (p: V3o) => void) => { setPickCb({ f }); setGeoUso('info'); setGeoA(null); setGeoModo('punto'); setWin(w => ({ ...w, geo: true })); avisar('Elige el punto en el visor (osnap)'); };
   const holgLista = useMemo(() => (obst.length ? holguras(D, lay, obst, 50) : []), [D, lay, obst]);
+  const distMin = useMemo(() => (win.revision ? distanciasMinimas(D, lay, obst, num(umbralDist) || 0) : []), [win.revision, D, lay, obst, umbralDist]);
   const [holgInt, setHolgInt] = useState('0'), interf = useMemo(() => interferencias3d(D, lay, obst, num(holgInt) || 0), [D, lay, obst, holgInt]);
   const holgPend = useMemo(() => new Set(holgLista.filter(i => !D.find(r => r.uid === i.uid)?.holgura50).map(i => i.uid)).size, [holgLista, D]);
   const latentes = useMemo(() => new Map(Array.from(new Set(holgLista.map(i => i.uid))).map(u => [u, D.find(r => r.uid === u)?.holgura50 ? 'ok' as const : 'pend' as const])), [holgLista, D]);
@@ -1091,14 +1098,20 @@ export function Editor3d() {
       <div style={{ fontSize: 11.5, color: '#666', marginTop: 6 }}>Pulsa una fila para ir al tramo. Se actualiza al editar el modelo.</div>
     </Flotante>}
     {win.revision && <Flotante id="ed3-revision" titulo="Revisión del modelo" x={window.innerWidth - 480} y={110} ancho={450} onClose={() => { setWin(w => ({ ...w, revision: false })); setMarcCol(new Set()); }}>
-      <div style={{ fontWeight: 700 }}>Colisiones y holguras ({colis.length})</div>
+      <div style={{ fontWeight: 700 }}>Resumen de la red</div>
+      <div data-testid="rev-resumen" style={{ fontSize: 12, padding: '2px 0 6px' }}>{lineasResumen.map((l, i) => <div key={i}>{l}</div>)}
+        {resRed?.vMax && <div style={{ marginTop: 2 }}>Ir a: <a href="#" data-testid="rev-vmax" onClick={e => { e.preventDefault(); clic(resRed.vMax!.uid); setTimeout(() => apiRef.current?.zoomSel(), 50); }}>velocidad máxima</a> · <a href="#" data-testid="rev-vmin" onClick={e => { e.preventDefault(); clic(resRed.vMin!.uid); setTimeout(() => apiRef.current?.zoomSel(), 50); }}>velocidad mínima</a></div>}</div>
+      <div style={{ fontWeight: 700 }}>Distancias mínimas a obstáculos ({distMin.length})</div>
+      <label style={fila}>Mostrar las menores de <input inputMode="decimal" data-testid="rev-umbral" style={{ width: 60, padding: '2px 4px' }} value={umbralDist} onChange={e => setUmbralDist(e.target.value)} /> mm</label>
+      <div style={{ maxHeight: 130, overflow: 'auto', fontSize: 12 }}>{!obst.length ? <div style={{ opacity: 0.6 }}>No hay obstáculos definidos</div> : distMin.length ? distMin.map((d, i) => <div key={i} data-testid={`rev-dist-${i}`} style={{ cursor: 'pointer', padding: '1px 0', color: d.dist < 50 ? '#c62828' : undefined }} onClick={() => { clic(d.uid); setTimeout(() => apiRef.current?.zoomSel(), 50); }}><b>{D.find(r => r.uid === d.uid)?.codigo}</b> → {d.nombre}: {d.dist} mm libres</div>) : <div style={{ opacity: 0.6 }}>Ningún tramo más cerca de ese valor</div>}</div>
+      <div style={{ fontWeight: 700, marginTop: 8 }}>Colisiones y holguras ({colis.length})</div>
       <label style={fila}>Holgura mínima <input inputMode="decimal" data-testid="rev-holg" style={{ width: 60, padding: '2px 4px' }} value={holg} onChange={e => setHolg(e.target.value)} /> mm</label>
       <div style={{ maxHeight: 130, overflow: 'auto', fontSize: 12 }}>{colis.length ? colis.map((c, i) => <div key={i} data-testid={`rev-col-${i}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => { setMarcCol(new Set(colis.flatMap(x => [x.a, x.b]))); clic(c.a); }}>{c.texto}</div>) : <div style={{ opacity: 0.6 }}>Sin colisiones</div>}</div>
       <div style={{ fontWeight: 700, marginTop: 8 }}>Datos que faltan ({audit.length})</div>
       <div style={{ maxHeight: 150, overflow: 'auto', fontSize: 12 }}>{audit.length ? audit.map(h => <div key={h.uid} data-testid={`rev-aud-${h.uid}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => clic(h.uid)}><b>{h.codigo}</b> {h.falta}</div>) : <div style={{ opacity: 0.6 }}>Todo completo</div>}</div>
       <div style={{ display: 'flex', gap: 6, marginTop: 8 }}><Button size="small" appearance="primary" data-testid="rev-pdf" onClick={async () => {
         const cod = (u: string) => D.find(r => r.uid === u)?.codigo ?? u, img = apiRef.current?.capturaHD(1600);
-        const blob = await informePdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), avisos: avisos.map(a => `${cod(a.uid)}: ${a.texto}`), incumplen: [...estados].filter(([, v]) => v === 'rojo').map(([u]) => `${cod(u)} ${D.find(r => r.uid === u)?.linea ?? ''}: no cumple ØDh o velocidad`), colisiones: colis.map(c => c.texto), auditoria: audit.map(h => `${h.codigo}: ${h.falta}`), notasAbiertas: notasAll.filter(x => x.estado === 'abierta').map(x => `${cod(x.uid)}: ${x.texto ?? ''}`), bom: bomSpools(spl.D2, spl.lay2, spl), imagen: img ?? undefined });
+        const blob = await informePdf({ proyecto: String((useStore.getState().project.design as unknown as Record<string, unknown>).proyecto ?? ''), resumen: lineasResumen, distancias: distMin.map(d => `${cod(d.uid)} → ${d.nombre}: ${d.dist} mm libres`), avisos: avisos.map(a => `${cod(a.uid)}: ${a.texto}`), incumplen: [...estados].filter(([, v]) => v === 'rojo').map(([u]) => `${cod(u)} ${D.find(r => r.uid === u)?.linea ?? ''}: no cumple ØDh o velocidad`), colisiones: colis.map(c => c.texto), auditoria: audit.map(h => `${h.codigo}: ${h.falta}`), notasAbiertas: notasAll.filter(x => x.estado === 'abierta').map(x => `${cod(x.uid)}: ${x.texto ?? ''}`), bom: bomSpools(spl.D2, spl.lay2, spl), imagen: img ?? undefined });
         descarga(URL.createObjectURL(blob), 'informe_revision_ductos3d.pdf'); }} icon={<Ico3d id="pdf" size={16} />}>Informe PDF</Button><Button size="small" onClick={() => setMarcCol(new Set())} icon={<Ico3d id="quitar" size={16} />}>Quitar marcas</Button></div></Flotante>}
     {win.calc && <Flotante id="ed3-calc" titulo="Cálculo de sección" x={80} y={110} ancho={470} onClose={() => setWin(w => ({ ...w, calc: false }))}><Calculo3dPanel fila={sel ? ({ clave: sel.uid, texto: `Tramo ${sel.codigo ?? sel.id} (marcado en el 3D)`, forma: sel.forma, q: sel.eCaudal, v: sel.velTeorica ?? null, d: sel.fDiam ?? sel.eDiam, a: sel.fAncho ?? sel.eAncho, h: sel.fAlto ?? sel.eAlto } as DatosFila) : null} /></Flotante>}
     {win.mas && <Flotante id="ed3-mas" titulo="Más herramientas" x={window.innerWidth - 560} y={100} ancho={530} onClose={() => setWin(w => ({ ...w, mas: false }))}>
