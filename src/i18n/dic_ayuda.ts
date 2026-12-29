@@ -348,4 +348,10 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Spooleado correcto: {} bridas insertadas.", "Spooleado correcto: {} bridas inseridas.", "Spooling correct: {} flanges inserted.", "Spooleado correto: {} flanges inseridos.", "스풀 처리 완료: 플랜지 {}개 삽입됨."],
   ["Long. (mm)", "Long. (mm)", "Length (mm)", "Comp. (mm)", "길이 (mm)"],
   ["Peso (kg)", "Peso (kg)", "Weight (kg)", "Peso (kg)", "중량 (kg)"],
+  ["Velocidad (m/s)", "Velocidade (m/s)", "Velocity (m/s)", "Velocidade (m/s)", "속도 (m/s)"],
+  ["Caudal (m³/h)", "Caudal (m³/h)", "Flow rate (m³/h)", "Vazão (m³/h)", "유량 (m³/h)"],
+  ["Color por velocidad", "Cor por velocidade", "Colour by velocity", "Cor por velocidade", "속도별 색상"],
+  ["Color por caudal", "Cor por caudal", "Colour by flow rate", "Cor por vazão", "유량별 색상"],
+  ["Sin dato", "Sen dato", "No data", "Sem dado", "데이터 없음"],
+  ["Ir al tramo en el visor", "Ir ao tramo no visor", "Go to the run in the viewer", "Ir ao trecho no visor", "뷰어에서 해당 구간으로 이동"],
 ];
