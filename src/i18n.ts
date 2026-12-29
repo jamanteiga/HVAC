@@ -1,14 +1,10 @@
 import { create } from 'zustand';
-import { DIC as DIC0 } from './i18n/dic';
-import { VISOR } from './i18n/dic_visor';
-import { EXTRA as EXTRA0 } from './i18n/dic_extra';
-import { AYUDA } from './i18n/dic_ayuda';
-const EXTRA = [...EXTRA0, ...AYUDA];
-import { PT as PT0 } from './i18n/dic_pt';
-import { KO as KO0 } from './i18n/dic_ko';
-const DIC: [string, string, string][] = [...DIC0, ...VISOR.map(r => [r[0], r[1], r[2]] as [string, string, string]), ...EXTRA.map(r => [r[0], r[1], r[2]] as [string, string, string])];
-const PT: Record<string, string> = { ...PT0, ...Object.fromEntries(VISOR.map(r => [r[0], r[3]])), ...Object.fromEntries(EXTRA.map(r => [r[0], r[3]])) };
-const KO: Record<string, string> = { ...KO0, ...Object.fromEntries(VISOR.map(r => [r[0], r[4]])), ...Object.fromEntries(EXTRA.map(r => [r[0], r[4]])) };
+type Datos = { DIC: [string, string, string][]; PT: Record<string, string>; KO: Record<string, string> };
+let DATOS: Datos | null = null;
+/** Registra los diccionarios (los carga `cargarIdiomas`; las pruebas los registran en su preparación). */
+export function registrarDatos(d: Datos) { DATOS = d; IDX = null; }
+/** Descarga los diccionarios si hacen falta (en español no se necesitan). */
+export async function cargarIdiomas(): Promise<void> { if (!DATOS) registrarDatos((await import('./i18nDatos')).DATOS); }
 
 /** Idiomas de la interfaz. El texto original de la aplicación está en español y es la clave del diccionario. */
 export type Lang = 'es' | 'gl' | 'en' | 'pt' | 'ko';
@@ -17,13 +13,15 @@ const KEY = 'hvac.lang';
 const initial = (): Lang => { try { const v = localStorage.getItem(KEY); if (LANGS.some(k => k.id === v)) return v as Lang; } catch { /* */ } return 'es'; };
 export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>(set => ({
   lang: initial(),
-  setLang: l => { try { localStorage.setItem(KEY, l); } catch { /* */ } set({ lang: l }); },
+  // otro idioma que no sea el español: primero se descargan los diccionarios y luego se cambia (sin parpadeo en español)
+  setLang: l => { const ir = () => { try { localStorage.setItem(KEY, l); } catch { /* */ } set({ lang: l }); }; if (l !== 'es' && !DATOS) void cargarIdiomas().then(ir); else ir(); },
 }));
 
 type Idx = { exact: Map<string, string>; tpl: { re: RegExp; out: string }[]; cache: Map<string, string> };
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TOK = /\{\*\}|\{\}/g; // {} = número, {*} = texto libre
 function build(col: 1 | 2 | 'pt' | 'ko'): Idx {
+  const { DIC, PT, KO } = DATOS!;
   const exact = new Map<string, string>(), tpl: Idx['tpl'] = [];
   for (const r of DIC) {
     const es = r[0], out = col === 'pt' ? (PT[es] || r[1]) : col === 'ko' ? (KO[es] || r[2]) : r[col]; if (!out) continue; // pt cae al gallego y ko al inglés si falta la traducción
@@ -38,7 +36,8 @@ function build(col: 1 | 2 | 'pt' | 'ko'): Idx {
   return { exact, tpl, cache: new Map() };
 }
 let IDX: Record<'gl' | 'en' | 'pt' | 'ko', Idx> | null = null;
-const idx = (l: 'gl' | 'en' | 'pt' | 'ko') => (IDX ??= { gl: build(1), en: build(2), pt: build('pt'), ko: build('ko') })[l];
+const VACIO: Idx = { exact: new Map(), tpl: [], cache: new Map() };
+const idx = (l: 'gl' | 'en' | 'pt' | 'ko'): Idx => DATOS ? (IDX ??= { gl: build(1), en: build(2), pt: build('pt'), ko: build('ko') })[l] : VACIO;
 
 /** Textos visibles sin traducción (solo se rellena con window.__i18nDebug = true). */
 export const FALTAN = new Set<string>();

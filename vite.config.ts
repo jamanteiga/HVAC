@@ -27,5 +27,5 @@ export default defineConfig({
       { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
     ] } } },
   },
-  test: { environment: 'node' },
+  test: { environment: 'node', setupFiles: ['src/test/setupI18n.ts'] },
 } as any);

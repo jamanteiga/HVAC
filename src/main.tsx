@@ -1,14 +1,16 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { VisorTab } from './ui/VisorTab';
+import { lazy, Suspense } from 'react';
 import { ES_VISOR, FICHA_PARAMS } from './ui/sync3d';
 import { useStore } from './store';
-import { instalarTraductor } from './i18n';
+import { instalarTraductor, cargarIdiomas, useLang } from './i18n';
 import { instalaCalcCajas } from './ui/calcCajas';
 if (FICHA_PARAMS) { const { d, a, b } = FICHA_PARAMS; useStore.setState(s => ({ project: { ...s.project, calc: { ...(s.project.calc ?? {}), 'm6.trab': { d, a, b, auto: true } } } })); document.title = 'Ficha del componente'; }
-instalarTraductor();
-instalaCalcCajas();
-createRoot(document.getElementById('root')!).render(ES_VISOR ? <VisorTab /> : <App />);
+// El visor 3D (three.js y el editor 3D) solo se descarga cuando se abre en su pestaña propia
+const VisorTab = lazy(() => import('./ui/VisorTab').then(m => ({ default: m.VisorTab })));
+const arranca = () => { instalarTraductor(); instalaCalcCajas(); createRoot(document.getElementById('root')!).render(ES_VISOR ? <Suspense fallback={null}><VisorTab /></Suspense> : <App />); };
+// En español no hace falta ningún diccionario; con otro idioma guardado se descargan antes de pintar (así no se ve un instante en español)
+if (useLang.getState().lang !== 'es') void cargarIdiomas().then(arranca, arranca); else arranca();
 // Caché sin conexión (solo en la versión publicada; en desarrollo estorbaría) y aviso cuando hay una versión nueva.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;

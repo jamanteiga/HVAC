@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { ModuleRegistry, ColDef, ClientSideRowModelModule, ClientSideRowModelApiModule, TextEditorModule, NumberEditorModule, SelectEditorModule, LargeTextEditorModule, CellStyleModule, RowStyleModule, RowSelectionModule, ColumnAutoSizeModule, ScrollApiModule, RenderApiModule, EventApiModule, CellApiModule, ColumnApiModule, RowApiModule, TooltipModule, LocaleModule, CheckboxEditorModule, RowAutoHeightModule } from 'ag-grid-community';
-import { gridThemeFor, useUi } from '../theme';
+import { useUi } from '../theme';
+import { gridThemeFor } from '../gridTheme';
 import { Button, Toolbar, ToolbarButton, ToolbarDivider, Tooltip } from '@fluentui/react-components';
 import { Add24Regular, ArrowUp24Regular, ArrowDown24Regular, Delete24Regular, ArrowUpload24Regular } from '@fluentui/react-icons';
 

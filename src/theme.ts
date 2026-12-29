@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { webLightTheme, webDarkTheme, Theme } from '@fluentui/react-components';
-import { themeQuartz, colorSchemeDark } from 'ag-grid-community';
 
 export type ThemeId = 'claro' | 'medio' | 'grisClaro' | 'grisOscuro' | 'oscuro';
 export interface Palette { name: string; dark: boolean; bg: string; surface: string; nav: string; border: string; border2: string; hdr: string; text: string; subtle: string; hover: string; selected: string; best: string; accent: string }
@@ -49,7 +48,7 @@ export function paletaEfectiva(id: ThemeId, c: Custom): Palette {
   if (c.contraste) { p.text = p.dark ? '#ffffff' : '#000000'; p.subtle = p.dark ? '#e6e6e6' : '#1f1f1f'; p.border = p.dark ? '#c8c8c8' : '#4a4a4a'; p.border2 = p.dark ? '#9a9a9a' : '#7a7a7a'; }
   return p;
 }
-const ESC_RADIO = { recto: [0, 0, 0, 0], suave: [2, 4, 6, 8], redondo: [6, 10, 14, 18] } as const;
+export const ESC_RADIO = { recto: [0, 0, 0, 0], suave: [2, 4, 6, 8], redondo: [6, 10, 14, 18] } as const;
 
 export function applyPalette(id: ThemeId, c: Custom = CUSTOM0) {
   const p = paletaEfectiva(id, c), r = document.documentElement.style;
@@ -80,12 +79,3 @@ export function fluentTheme(id: ThemeId, c: Custom = CUSTOM0): Theme {
   };
 }
 
-export function gridThemeFor(id: ThemeId, c: Custom = CUSTOM0) {
-  const p = paletaEfectiva(id, c);
-  const base = p.dark ? themeQuartz.withPart(colorSchemeDark) : themeQuartz;
-  return base.withParams({
-    accentColor: p.accent, fontFamily: FUENTES[c.font].css, fontSize: Math.round(12.5 * c.fontScale) / 100,
-    backgroundColor: p.surface, foregroundColor: p.text, headerBackgroundColor: p.hdr, headerTextColor: p.text, headerFontWeight: 600,
-    borderColor: p.border, borderRadius: ESC_RADIO[c.radius][1], rowHoverColor: p.hover, selectedRowBackgroundColor: p.selected, spacing: c.density === 'compacta' ? 3.5 : c.density === 'amplia' ? 7.5 : 5,
-  });
-}
