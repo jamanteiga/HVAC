@@ -367,4 +367,10 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Pérdida de carga · solo informativa", "Perda de carga · só informativa", "Pressure loss · informative only", "Perda de carga · somente informativa", "압력 손실 · 참고용"],
   ["Camino crítico:", "Camiño crítico:", "Critical path:", "Caminho crítico:", "임계 경로:"],
   ["No hay tramos con caudal.", "Non hai tramos con caudal.", "No runs with flow rate.", "Não há trechos com vazão.", "유량이 있는 구간 없음."],
+  ["Espacio libre de mantenimiento ({})", "Espazo libre de mantemento ({})", "Maintenance clearance ({})", "Espaço livre de manutenção ({})", "유지보수 여유 공간 ({})"],
+  ["Espacio libre alrededor de los componentes", "Espazo libre arredor dos compoñentes", "Clearance around components", "Espaço livre em torno dos componentes", "구성품 주변 여유 공간"],
+  ["Ningún componente con acceso invadido", "Ningún compoñente con acceso invadido", "No component with blocked access", "Nenhum componente com acesso invadido", "접근이 막힌 구성품 없음"],
+  ["Pendiente y puntos bajos ({})", "Pendente e puntos baixos ({})", "Slope and low points ({})", "Inclinação e pontos baixos ({})", "경사 및 저점 ({})"],
+  ["Marcar horizontales con menos de", "Marcar horizontais con menos de", "Flag horizontal runs below", "Marcar horizontais com menos de", "다음 미만의 수평 구간 표시"],
+  ["% de pendiente", "% de pendente", "% slope", "% de inclinação", "% 경사"],
 ];
