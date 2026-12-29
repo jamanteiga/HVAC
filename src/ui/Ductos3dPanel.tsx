@@ -61,7 +61,7 @@ export interface Api3d {
   /** tramo bajo el puntero (coordenadas de pantalla) con la distancia d (mm) de su inicio al punto proyectado sobre su eje, o null */ /** punto del plano horizontal z bajo el puntero (redondeado a `paso` mm; se imanta a extremos de tramo a menos de 150 mm), o null */ sondeaPlano: (cx: number, cy: number, z: number, paso: number) => [number, number, number] | null; sondea: (cx: number, cy: number) => { uid: string; d: number; long: number; p: [number, number, number] } | null;
   /** marca de imán en el modelo (null la quita); r = radio en mm */ fantasma: (p: [number, number, number] | null, r?: number) => void;
 }
-export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor' | 'spool' | 'vel' | 'caudal';
+export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor' | 'spool' | 'vel' | 'caudal' | 'perdida';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
 export interface InfoDibujo { uid: string | null; p: [number, number, number]; dir: Dir3; long: number; /** sentido libre (vector unitario); null si es un eje */ v?: [number, number, number] | null }
 interface Ent { tipo: 'ext' | 'dib'; uid: string; p0: [number, number, number]; long: string; az: string; el: string }
@@ -182,7 +182,7 @@ export function Ductos3dPanel(props: Props3d) {
       }
       // Colores por categoría
       const cp = (P.colorPor ?? 'ninguno') === 'ninguno' ? 'aire' : P.colorPor!, clave = (t: Tramo3d) => (cp === 'diam' ? `Ø${Math.round(tam(t))}` : cp === 'linea' ? (t.linea || '(sin línea)') : cp === 'espesor' ? `e=${t.pared} mm` : cp === 'aire' ? t.aire : cp === 'spool' ? (P.spoolDe?.get(t.uid) ?? 'Accesorio') : mag ? (mag.banda.has(t.uid) ? mag.etiquetas[mag.banda.get(t.uid)!] : 'Sin dato') : '');
-      const mag = cp === 'vel' || cp === 'caudal' ? bandasDe(P.valores ?? new Map(), cp === 'vel' ? 'm/s' : 'm³/h') : null;
+      const mag = cp === 'vel' || cp === 'caudal' || cp === 'perdida' ? bandasDe(P.valores ?? new Map(), cp === 'vel' ? 'm/s' : cp === 'caudal' ? 'm³/h' : 'Pa') : null;
       const cats = mag ? [...mag.etiquetas, ...(tr.some(t => !mag.banda.has(t.uid)) ? ['Sin dato'] : [])] : cp === 'diam' || cp === 'linea' || cp === 'espesor' || cp === 'spool' ? [...new Set(tr.map(clave))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) : [], colCat = new Map(cats.map((c, i) => [c, mag ? (mag.colores[i] ?? 0x9e9e9e) : PALETA[i % PALETA.length]]));
       setLey(cats.map(c => [c, hex(colCat.get(c)!)]));
       const pasa = (t: Tramo3d) => (!f?.linea || t.linea === f.linea) && (!f?.aire || t.aire === f.aire);
@@ -808,7 +808,7 @@ export function Ductos3dPanel(props: Props3d) {
       {props.estados && props.estados.size > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Comprobación (ØDh / velocidad)</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#e53935', display: 'inline-block' }} />Rojo parpadeante: no cumple</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: '#9cc8f0', display: 'inline-block' }} />Azul: de acuerdo a Cliente</div></>}
-      {ley.length > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Color por {colorPor === 'diam' ? 'diámetro' : colorPor === 'linea' ? 'línea' : colorPor === 'spool' ? 'spool' : colorPor === 'vel' ? 'velocidad' : colorPor === 'caudal' ? 'caudal' : 'espesor'}</div>
+      {ley.length > 0 && <><div style={{ fontWeight: 700, margin: '6px 0 2px' }}>Color por {colorPor === 'diam' ? 'diámetro' : colorPor === 'linea' ? 'línea' : colorPor === 'spool' ? 'spool' : colorPor === 'vel' ? 'velocidad' : colorPor === 'caudal' ? 'caudal' : colorPor === 'perdida' ? 'pérdida acumulada (informativa)' : 'espesor'}</div>
         {ley.map(([n, c]) => <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 16, background: c, display: 'inline-block', borderRadius: 2 }} />{n}</div>)}</>}
     </div>
   </div>;

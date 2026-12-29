@@ -362,4 +362,9 @@ export const AYUDA: [string, string, string, string, string][] = [
   ["Ir a:", "Ir a:", "Go to:", "Ir para:", "이동:"],
   ["velocidad máxima", "velocidade máxima", "maximum velocity", "velocidade máxima", "최대 속도"],
   ["velocidad mínima", "velocidade mínima", "minimum velocity", "velocidade mínima", "최소 속도"],
+  ["Pérdida acumulada (Pa, informativa)", "Perda acumulada (Pa, informativa)", "Cumulative loss (Pa, informative)", "Perda acumulada (Pa, informativa)", "누적 손실 (Pa, 참고용)"],
+  ["Color por pérdida acumulada (informativa)", "Cor por perda acumulada (informativa)", "Colour by cumulative loss (informative)", "Cor por perda acumulada (informativa)", "누적 손실별 색상 (참고용)"],
+  ["Pérdida de carga · solo informativa", "Perda de carga · só informativa", "Pressure loss · informative only", "Perda de carga · somente informativa", "압력 손실 · 참고용"],
+  ["Camino crítico:", "Camiño crítico:", "Critical path:", "Caminho crítico:", "임계 경로:"],
+  ["No hay tramos con caudal.", "Non hai tramos con caudal.", "No runs with flow rate.", "Não há trechos com vazão.", "유량이 있는 구간 없음."],
 ];
