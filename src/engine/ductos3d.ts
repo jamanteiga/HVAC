@@ -171,6 +171,8 @@ export function validar(D: DuctRow[], lay: Map<string, Tramo3d>): Aviso3d[] {
     // Si comparten un nudo SIN estar conectados (la red vuelve sobre sí misma), sí se comprueba: se solapan.
     if (cerca(A.p0, B.p0) || cerca(A.p0, B.p1) || cerca(A.p1, B.p0) || cerca(A.p1, B.p1)) { if (conectados(A.uid, B.uid)) continue; }
     if (par(A, B) && mismaLinea(A, B)) continue;
+    // Una toma lateral nace en la cara de su tramo padre: sus ejes quedan a medio ancho por construcción, no es un cruce.
+    if ((porUid.get(A.uid)?.toma && porUid.get(A.uid)?.padre === B.uid) || (porUid.get(B.uid)?.toma && porUid.get(B.uid)?.padre === A.uid)) continue;
     if (distSegmentos(A.p0, A.p1, B.p0, B.p1) < radio(A) + radio(B) - 1e-6) { out.push({ uid: A.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(B.uid)}` }); out.push({ uid: B.uid, tipo: 'cruce', texto: `Cruza con el tramo ${cod(A.uid)}` }); }
   }
   for (const r of D) {

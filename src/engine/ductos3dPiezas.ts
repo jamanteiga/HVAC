@@ -81,5 +81,12 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
           } } } // en ramales oblicuos el recorte crece como 1/sen(ángulo)
     }
   }
+  // Toma lateral a 90°: abertura en la cara del tramo padre, con la sección del ramal.
+  const porU = new Map(tr.map(x => [x.uid, x] as [string, Tramo3d]));
+  for (const t of tr) {
+    if (!t.toma || !t.padre) continue; const A = porU.get(t.padre); if (!A || Math.abs(t.v[0] * A.v[0] + t.v[1] * A.v[1] + t.v[2] * A.v[2]) > 0.01) continue;
+    const d = Math.max(0, Math.min(A.long, (t.p0[0] - A.p0[0]) * A.v[0] + (t.p0[1] - A.p0[1]) * A.v[1] + (t.p0[2] - A.p0[2]) * A.v[2])), eje: V3 = [A.p0[0] + A.v[0] * d, A.p0[1] + A.v[1] * d, A.p0[2] + A.v[2] * d], half = Math.hypot(t.p0[0] - eje[0], t.p0[1] - eje[1], t.p0[2] - eje[2]), dr = t.v as V3, ex = (t.ex ?? ejeAnchoBase(dr)) as V3, ey: V3 = [dr[1] * ex[2] - dr[2] * ex[1], dr[2] * ex[0] - dr[0] * ex[2], dr[0] * ex[1] - dr[1] * ex[0]], c = t.forma === 'circ';
+    huecos.push({ uids: [A.uid], c: t.p0 as V3, dir: dr, ex, ey, w: c ? t.d : t.a, h: c ? t.d : t.h, circ: c, s0: half * 0.5 });
+  }
   return { omitidos, huecos, trim, codos, reductores, derivs, pantalones };
 }

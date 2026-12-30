@@ -41,11 +41,13 @@ function red(semilla: number) {
     const r = pick(rows()), op = pick(['cont', 'cont', 'codo90', 'codo45', 'ramal', 'pantalon', 'seccion', 'seccion', 'seccion', 'te', 'te']);   // más 'cont' + 'seccion': reductores y codos con secciones distintas
     if (op === 'cont') ops.continuacion(r); else if (op === 'codo90') ops.codo(r.uid, 90, pick(DIRS)); else if (op === 'codo45') ops.codo(r.uid, 45, pick(DIRS)); else if (op === 'ramal') ops.ramalAuto(r); else if (op === 'pantalon') ops.pantalon(r.uid, 30);
     else if (op === 'seccion') { const circ = r.forma?.startsWith('Circ'); useStore.getState().update(C, r.uid, (circ ? { fDiam: pick([150, 200, 315]) } : { fAncho: pick([300, 500, 700]), fAlto: pick([200, 300]) }) as never); }
-    else { ops.bifurcar(r); for (const x of rows()) if (x.padre && !x.continuaDe && x.forma === 'Rectangular' && x.derivTipo === 'cruce') useStore.getState().update(C, x.uid, { derivTipo: pick(['zapato', 'tRadio']) } as never); }
+    else if (rnd() < 0.5) ops.bifurcar(r);   // Te directa a la cara del principal (toma lateral): su abertura se comprueba abajo
+    else { const antes = new Set(rows().map(x => x.uid)); ops.continuacion(r); ops.ramalAuto(r);   // derivación con pieza (zapato / T con radio) sobre un tramo con continuación
+      for (const x of rows()) if (!antes.has(x.uid) && x.padre === r.uid && !x.continuaDe && x.forma === 'Rectangular') useStore.getState().update(C, x.uid, { toma: undefined, derivTipo: pick(['zapato', 'tRadio']) } as never); }
   }
   const L = layout3d(rows()), pz = piezas3d([...L.values()]), ref = `semilla ${semilla}`;
   for (const h of pz.huecos) {   // la boca del ramal está sobre la pared del ducto principal (rectangular: en el contorno de su sección; circular: a su radio del eje)
-    const A = L.get(h.uids[1])!, m = marco(A), q = sub(h.c as V, A.p0 as V);   // la pared es la del tramo que continúa (su sección fija t0)
+    const A = L.get(h.uids[h.uids.length - 1])!, m = marco(A), q = sub(h.c as V, A.p0 as V);   // la pared es la del tramo que continúa (su sección fija t0)
     let dev: number; if (A.forma === 'circ') { const a = dot(q, m.u), perp = Math.hypot(q[0] - m.u[0] * a, q[1] - m.u[1] * a, q[2] - m.u[2] * a); dev = Math.abs(perp - A.d / 2); }
     else { const qx = Math.abs(dot(q, m.ex)), qy = Math.abs(dot(q, m.ey)); dev = qx > A.a / 2 + 1 || qy > A.h / 2 + 1 ? Math.max(qx - A.a / 2, qy - A.h / 2) : Math.min(Math.abs(qx - A.a / 2), Math.abs(qy - A.h / 2)); }
     anota('hueco de la Te sobre la pared del principal', { n: 1, dev }, ref);

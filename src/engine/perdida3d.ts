@@ -24,7 +24,7 @@ export interface ResultadoPerdida {
 export const SUPUESTOS = [
   'Solo informativa: no modifica ningún dato ni se usa en otro cálculo.',
   'Fricción: Darcy-Weisbach con Colebrook (acero galvanizado) y el caudal de cada tramo.',
-  'Singulares: K de la tabla de accesorios del proyecto. Codos: por ángulo (90°: radio largo si R ≥ lado mayor); reductores: reducción o expansión gradual (con la velocidad de la sección menor); derivaciones: Te balanceada o abrupta, aplicada al ramal; el paso recto no pierde.',
+  'Singulares: K de la tabla de accesorios del proyecto. Codos: por ángulo (90°: radio largo si R ≥ lado mayor); reductores: reducción o expansión gradual (con la velocidad de la sección menor); derivaciones: Te balanceada o abrupta (las tomas laterales cuentan como abrupta), aplicada al ramal; el paso recto no pierde.',
   'Componentes (dampers, válvulas…): solo cuentan si su nombre está en la tabla de accesorios. No incluye terminales ni equipos.',
   'Se suma el tramo completo del que cuelga cada ramal (la derivación se supone al final del tramo origen).',
 ];
@@ -69,6 +69,9 @@ export function perdidaRed(D: DuctRow[], lay: Map<string, Tramo3d>, aire: DatosA
   }
   for (const d of pz.derivs) { const n = d.B.derivTipo === 'tRadio' || d.B.derivTipo === 'pantalon' ? 'Te derivación balanceada' : 'Te derivación abrupta'; suma(d.uid, n, kDe(acc, n), vel.get(d.uid)); }
   for (const p of pz.pantalones) suma(p.uid, 'Te derivación balanceada', kDe(acc, 'Te derivación balanceada'), vel.get(p.uid));
+  // Tomas laterales (el ramal sale directo de la cara del principal): derivación abrupta, con la velocidad del ramal. Las que ya tienen pieza de derivación no se cuentan dos veces.
+  const conPieza = new Set([...pz.derivs.map(d => d.uid), ...pz.pantalones.map(p => p.uid)]);
+  for (const r of D) if (r.toma && r.padre && !r.continuaDe && lay.has(r.uid) && !conPieza.has(r.uid)) suma(r.uid, 'Te derivación abrupta', kDe(acc, 'Te derivación abrupta'), vel.get(r.uid));
   for (const r of D) { const t = lay.get(r.uid); if (t?.comp && r.comp) suma(r.uid, r.comp.nombre, kDe(acc, r.comp.nombre), vel.get(r.uid)); }
 
   for (const p of res.values()) p.dp = p.fric + p.sing;

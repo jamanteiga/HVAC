@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { planMoverPieza, type PiezaSel, type RefPieza } from '../engine/moverPieza3d';
 import { nivelesDuctos, descendientes, nuevaLinea, codigoContinuacion } from '../engine/ducts';
 import type { DuctRow, Dir3, PuntoFicha } from '../engine/types';
-import { layout3d, riteMin, raizDe, DIRS, AJUSTES3D } from '../engine/ductos3d';
+import { layout3d, riteMin, raizDe, DIRS, AJUSTES3D, carasToma, ejeAnchoBase } from '../engine/ductos3d';
 import { motivoNoInsertar, type CompItem } from '../engine/ductos3dComp';
 import { giraHacia, parcheSentido } from '../engine/ductos3dNodo';
 import { calcularSpoolsLim, type LimitesSpool } from '../engine/spools3d';
@@ -51,8 +51,12 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     if (C !== 'ducts3d') return [{}, {}];
     const t = layout3d(filas()).get(b.uid); if (!t) return [{}, {}];
     const lat: [Dir3, Dir3] = Math.abs(t.v[2]) > 0.9 || Math.abs(t.v[0]) > 0.5 ? ['+Y', '-Y'] : ['+X', '-X'];
-    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5, med = medidasEscala(t, f), dv = t.forma === 'rect' ? { derivTipo: 'cruce' as const } : {};
-    return lat.map(dir => ({ dir, ...med, ...dv }));
+    const f = qRamal != null && qTramo ? Math.min(1, Math.max(0.1, qRamal / qTramo)) : 0.5, med = medidasEscala(t, f), caras = carasToma(t.v);
+    // El ramal sale directo de la cara del principal (toma lateral a 90° en el punto medio del tramo): el principal no se parte ni se crea ningún tubo intermedio.
+    // La toma exige que la cara sea una cara real del tramo: en un ducto rectangular girado sobre su eje (sección no alineada con los ejes del mundo) no la hay, y entonces el ramal sale como antes (cruce simple).
+    const ex = (t.ex ?? ejeAnchoBase(t.v)) as number[], ey = [t.v[1] * ex[2] - t.v[2] * ex[1], t.v[2] * ex[0] - t.v[0] * ex[2], t.v[0] * ex[1] - t.v[1] * ex[0]];
+    const sobreCara = (dir: Dir3) => { if (t.forma === 'circ') return true; const n = DIRS.find(d => d.d === dir)!.v; return Math.abs(n[0] * ex[0] + n[1] * ex[1] + n[2] * ex[2]) > 0.99 || Math.abs(n[0] * ey[0] + n[1] * ey[1] + n[2] * ey[2]) > 0.99; };
+    return lat.map(dir => caras.includes(dir) && sobreCara(dir) ? { dir, ...med, toma: { d: Math.round(t.long / 2), cara: dir, ang: 90 as const, hacia: 1 as const }, elemento: 'Toma lateral 90°' } : { dir, ...med, ...(t.forma === 'rect' ? { derivTipo: 'cruce' as const } : {}) });
   };
   /** Ramal nuevo con valores sensatos (3D): sale hacia un lado libre del eje, con la misma sección que el tramo (se reescala al dar el caudal) y derivación en zapato si es rectangular. */
   const ramalAuto = (base: DuctRow | undefined, nombre = '', q: number | null = null) => {
@@ -73,17 +77,15 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
       crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: t, ...heredar(b), ...sal[k] });
     }
   };
-  /** Te: continuación recta (misma sección, el tramo sigue) y UN ramal lateral perpendicular que se lleva la mitad del caudal; la continuación lleva el resto. Sin pantalón. */
+  /** Te: UN ramal lateral perpendicular que sale directo de la cara del tramo (toma lateral) y se lleva la mitad del caudal. El tramo principal sigue entero: no se crea ningún tubo de continuación.
+   *  Lo que ya continuaba detrás del tramo (continuaciones existentes, que heredaban el caudal de entrada) solo recibe lo que no se lleva el ramal. */
   const te = (base: DuctRow | undefined) => {
-    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, antes = new Set(filas().map(r => r.uid));
-    continuacion(base);
-    const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
-    const qCont = q != null ? red(q - (qr as number)) : null;
-    useStore.getState().update(C, cont.uid, { bifurca: true, eCaudal: qCont });
-    // Conservación del caudal: lo que sigue detrás de la Te (continuaciones ya existentes, que heredaban el caudal de entrada) solo recibe lo que no se lleva el ramal.
-    if (q != null) { let u = cont.uid; for (;;) { const sig = filas().find(r => r.continuaDe === u); if (!sig || sig.eCaudal !== q) break; useStore.getState().update(C, sig.uid, { eCaudal: qCont }); u = sig.uid; } }
+    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, qCont = q != null ? red(q - (qr as number)) : null;
+    if (q != null) { let u = base.uid; for (;;) { const sig = filas().find(r => r.continuaDe === u); if (!sig || sig.eCaudal !== q) break; useStore.getState().update(C, sig.uid, { eCaudal: qCont }); u = sig.uid; } }
     const P = filas(), b = P.find(r => r.uid === base.uid)!, nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1, ds = descendientes(P, b.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b, sal = salidasLaterales(b, qr, q);
-    const lado = (sal[0] ?? {}) as Partial<DuctRow>;
+    // Una Te nueva sobre un tramo que ya tiene tomas no se superpone: alterna la cara y, a partir de la tercera, la desplaza a lo largo del tramo.
+    const n = P.filter(r => r.padre === b.uid && !r.continuaDe && r.toma).length, lado = { ...(sal[n % 2] ?? sal[0] ?? {}) } as Partial<DuctRow>;
+    if (lado.toma && n >= 2) lado.toma = { ...lado.toma, d: Math.min(layout3d(P).get(b.uid)?.long ?? lado.toma.d, Math.round((layout3d(P).get(b.uid)?.long ?? 2 * lado.toma.d) * (0.5 + 0.15 * Math.floor(n / 2)))) };
     crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: qr, ...heredar(b), ...lado });
   };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */

@@ -60,3 +60,19 @@ describe('tabla y desglose de la pérdida de carga 3D', () => {
     }
   });
 });
+
+describe('Te directa (toma lateral en la cara del principal)', () => {
+  it('suma la K de Te abrupta en el ramal, una sola vez, y el principal no se parte', () => {
+    useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 4000, eCaudal: 3600, ...MED } as never); ops.bifurcar(rows()[0]);
+    const { D, r } = calc(); expect(D.length).toBe(2);
+    const ram = D.find(x => x.padre)!, p = r.tramos.get(ram.uid)!;
+    expect(p.piezas.filter(x => x.nombre === 'Te derivación abrupta').length).toBe(1); expect(p.sing).toBeGreaterThan(0); expect(r.tramos.get(D[0].uid)!.piezas.length).toBe(0);
+  });
+  it('la toma lleva abertura en la cara del principal con la sección del ramal', async () => {
+    const { piezas3d } = await import('../engine/ductos3dPiezas');
+    useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 4000, eCaudal: 3600, ...MED } as never); ops.bifurcar(rows()[0]);
+    const lay = layout3d(rows()), h = piezas3d([...lay.values()]).huecos; expect(h.length).toBe(1); expect(h[0].uids).toEqual([rows()[0].uid]); expect(h[0].w * h[0].h).toBeGreaterThan(0);
+  });
+});

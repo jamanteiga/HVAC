@@ -27,26 +27,20 @@ describe('recorrido completo de una línea (3D)', () => {
     invariantes(); ops.continuacion(rows()[0]); invariantes(); ops.continuacion(rows().find(r => r.continuaDe)!); invariantes();
     ops.bifurcar(rows()[0]); invariantes();
     const R = rows(), base = R[0], c = R.find(r => r.continuaDe === base.uid)!, ram = R.find(r => r.padre === base.uid && !r.continuaDe)!;
-    expect(c.bifurca).toBe(true); expect(ram.derivTipo).toBe('cruce');
+    expect(ram.toma).toMatchObject({ ang: 90 }); expect(ram.derivTipo).toBeUndefined(); expect(R.length).toBe(4);
     expect(c.eCaudal! + ram.eCaudal!).toBe(base.eCaudal);              // conservación en la Te
     let u = c.uid; for (;;) { const s = rows().find(r => r.continuaDe === u); if (!s) break; expect(s.eCaudal).toBe(c.eCaudal); u = s.uid; } // y detrás
   });
-  it('dos Te seguidas sobre la misma línea siguen siendo una cadena', () => {
-    ops.bifurcar(rows()[0]); invariantes(); ops.bifurcar(rows().find(r => r.continuaDe)!); invariantes();
-    expect(rows().filter(r => r.padre && !r.continuaDe).length).toBe(2);
+  it('dos Te seguidas sobre el mismo tramo: ramales en caras opuestas, sin superponerse', () => {
+    ops.bifurcar(rows()[0]); invariantes(); ops.bifurcar(rows()[0]); invariantes();
+    const ram = rows().filter(r => r.padre && !r.continuaDe); expect(ram.length).toBe(2); expect(new Set(ram.map(r => r.toma!.cara)).size).toBe(2);
+    expect(rows().length).toBe(3);
   });
-  it('borrar el recto de la Te: el ramal se endereza y no quedan codos', () => {
-    ops.bifurcar(rows()[0]); const base = rows()[0], c = rows().find(r => r.continuaDe === base.uid)!;
-    useStore.getState().remove(C, c.uid);
-    for (const x of cambiosTrasBorrarSalida(rows(), base.uid)) useStore.getState().update(C, x.uid, x.patch);
-    invariantes(); expect(codos()).toBe(0);
-    expect(rows().some(r => r.continuaDe === base.uid)).toBe(true);
-  });
-  it('borrar el ramal de la Te: la continuación deja de ser bifurcación', () => {
+  it('borrar el ramal de la Te: el tramo queda como estaba, sin codos', () => {
     ops.bifurcar(rows()[0]); const base = rows()[0], ram = rows().find(r => r.padre === base.uid && !r.continuaDe)!;
     useStore.getState().remove(C, ram.uid);
     for (const x of cambiosTrasBorrarSalida(rows(), base.uid)) useStore.getState().update(C, x.uid, x.patch);
-    invariantes(); expect(rows().find(r => r.continuaDe === base.uid)!.bifurca).toBeFalsy(); expect(codos()).toBe(0);
+    invariantes(); expect(rows().length).toBe(1); expect(codos()).toBe(0);
   });
   it('línea circular: bifurcación (pantalón) y borrar una salida endereza la otra', () => {
     nueva(false); ops.bifurcar(rows()[0]); invariantes();
@@ -68,15 +62,15 @@ describe('todas las formas × todas las operaciones de derivación', () => {
   for (const [i, f] of FORMAS.entries()) for (const op of ['bifurcar', 'te', 'trifurcar', 'continuacion'] as const) {
     it(`${f.forma}${f.aislado ? ' aislado' : ''} #${i}: ${op} → invariantes y sin avisos de forma`, () => {
       desde(f); ops[op](rows()[0]); invariantes();
-      if (op === 'bifurcar' || op === 'trifurcar') { const R = rows(), b = R[0], c = R.find(r => r.continuaDe === b.uid)!; expect(c).toBeTruthy(); expect(c.forma).toBe(b.forma); }
+      if ((op === 'bifurcar' && !String(f.forma).startsWith('Rect') && f.forma !== 'Oval') || op === 'trifurcar') { const R = rows(), b = R[0], c = R.find(r => r.continuaDe === b.uid)!; expect(c).toBeTruthy(); expect(c.forma).toBe(b.forma); }
       expect(avisosTe()).toEqual([]);
-      ops[op](rows().find(r => r.continuaDe)!); invariantes();            // y una segunda vez sobre la continuación
+      ops[op](rows().find(r => r.continuaDe) ?? rows()[0]); invariantes();            // y una segunda vez sobre la continuación
       for (const r of rows()) expect(Number.isFinite(r.eCaudal ?? 0)).toBe(true);
     });
   }
-  it('la bifurcación rectangular es Te (cruce) y la circular es pantalón', () => {
-    desde(FORMAS[3]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.derivTipo === 'cruce').length).toBe(1); expect(rows().some(r => r.derivTipo === 'pantalon')).toBe(false);
-    desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.derivTipo === 'pantalon').length).toBe(2); expect(rows().some(r => r.derivTipo === 'cruce')).toBe(false);
+  it('la bifurcación rectangular es una Te directa (toma en la cara) y la circular es pantalón', () => {
+    desde(FORMAS[3]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.toma).length).toBe(1); expect(rows().length).toBe(2); expect(rows().some(r => r.derivTipo === 'pantalon')).toBe(false);
+    desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.derivTipo === 'pantalon').length).toBe(2); expect(rows().some(r => r.toma)).toBe(false);
   });
 });
 
@@ -84,17 +78,14 @@ describe('cambios de forma sobre una derivación ya hecha: se avisa', () => {
   it('Te rectangular y el tramo base pasa a circular', () => {
     desde(FORMAS[3]); ops.bifurcar(rows()[0]); expect(avisosTe()).toEqual([]);
     useStore.getState().update(C, rows()[0].uid, { forma: 'Circular', fDiam: 400 } as never);
-    expect(avisosTe().length).toBeGreaterThanOrEqual(1); invariantes();
+    expect(avisosTe()).toEqual([]); invariantes();   // la toma sigue saliendo de la cara (ahora en el tubo circular): no hay pieza que rehacer
   });
   it('pantalón circular y el tramo base pasa a rectangular', () => {
     desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(avisosTe()).toEqual([]);
     const c = rows().find(r => r.bifurca)!; useStore.getState().update(C, c.uid, { forma: 'Rectangular', fAncho: 400, fAlto: 250 } as never);
     expect(avisosTe().length).toBeGreaterThanOrEqual(1); invariantes();
   });
-  it('la continuación de la Te cambia de forma respecto a su tramo', () => {
-    desde(FORMAS[3]); ops.bifurcar(rows()[0]); const c = rows().find(r => r.bifurca)!;
-    useStore.getState().update(C, c.uid, { forma: 'Circular', fDiam: 300 } as never); expect(avisosTe().some(a => a.uid === c.uid)).toBe(true);
-  });
+
 });
 
 describe('secuencias aleatorias con semilla: ninguna deja la red incoherente', () => {

@@ -226,10 +226,10 @@ describe('Continuación', () => {
 describe('Bifurcación, trifurcación y ramal', () => {
   const mk = (o: Partial<DuctRow>) => ({ forma: 'Rectangular', fAncho: 600, fAlto: 400, aire: 'IMP', linea: '1', eCaudal: 6000, ...o }) as DuctRow;
   const base = () => { useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]); return crearOps('ducts3d', () => {}); };
-  it('bifurcación en ducto rectangular: instala una Te (continuación recta + un ramal lateral), sin pantalón', () => {
+  it('bifurcación en ducto rectangular: instala una Te directa (un solo ramal lateral en la cara del principal, sin partirlo), sin pantalón', () => {
     const ops = base(); ops.bifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], ram = R.filter(r => r.padre), cont = R.filter(r => r.continuaDe);
-    expect(ram.length).toBe(1); expect(cont.length).toBe(1); expect(ram[0].derivTipo).toBe('cruce'); expect(ram[0].eCaudal).toBe(3000); expect(cont[0].eCaudal).toBe(3000);
+    expect(ram.length).toBe(1); expect(cont.length).toBe(0); expect(R.length).toBe(2); expect(ram[0].toma).toMatchObject({ ang: 90, hacia: 1 }); expect(ram[0].derivTipo).toBeUndefined(); expect(ram[0].eCaudal).toBe(3000);
     expect(piezas3d([...layout3d(R).values()]).pantalones.length).toBe(0);
   });
   it('bifurcación en ducto circular: pantalón con dos salidas a lados opuestos, caudal a la mitad', () => {
@@ -239,19 +239,22 @@ describe('Bifurcación, trifurcación y ramal', () => {
     expect(ram.length).toBe(2); expect(ram.every(r => r.derivTipo === 'pantalon' && r.eCaudal === 3000)).toBe(true);
     const ys = ram.map(r => lay.get(r.uid)!.p1[1] - lay.get(r.uid)!.p0[1]); expect(ys[0] * ys[1]).toBeLessThan(0);
   });
-  it('te: continuación recta y un solo ramal lateral perpendicular, sin pantalón', () => {
+  it('te: un solo ramal lateral perpendicular que sale de la cara del principal; el principal sigue entero y sin pantalón', () => {
     const ops = base(); ops.te(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre), cont = R.filter(r => r.continuaDe);
-    expect(ram.length).toBe(1); expect(cont.length).toBe(1); expect(ram[0].derivTipo).not.toBe('pantalon');
-    const a = lay.get('a')!, t = lay.get(ram[0].uid)!, c = lay.get(cont[0].uid)!;
-    expect(Math.abs(t.v[0] * a.v[0] + t.v[1] * a.v[1] + t.v[2] * a.v[2])).toBeLessThan(1e-6); expect(c.v[0]).toBeCloseTo(1);
-    expect(t.p0[0]).toBeCloseTo(a.p1[0]); expect((ram[0].eCaudal ?? 0) + (cont[0].eCaudal ?? 0)).toBe(6000);
-    expect(piezas3d([...lay.values()]).pantalones.length).toBe(0);
+    expect(R.length).toBe(2); expect(ram.length).toBe(1); expect(cont.length).toBe(0); expect(ram[0].derivTipo).not.toBe('pantalon');
+    const a = lay.get('a')!, t = lay.get(ram[0].uid)!;
+    expect(Math.abs(t.v[0] * a.v[0] + t.v[1] * a.v[1] + t.v[2] * a.v[2])).toBeLessThan(1e-6);
+    // el ramal nace en la cara del principal (a medio ancho de su eje, no en el eje) y a media longitud del tramo
+    const k = (t.p0[0] - a.p0[0]) * a.v[0] + (t.p0[1] - a.p0[1]) * a.v[1] + (t.p0[2] - a.p0[2]) * a.v[2]; expect(k).toBeCloseTo(a.long / 2, 3);
+    const dist = Math.hypot(t.p0[0] - a.p0[0] - a.v[0] * k, t.p0[1] - a.p0[1] - a.v[1] * k, t.p0[2] - a.p0[2] - a.v[2] * k); expect(dist).toBeGreaterThan(99);
+    expect(ram[0].eCaudal).toBe(3000); expect(piezas3d([...lay.values()]).pantalones.length).toBe(0);
+    expect(piezas3d([...lay.values()]).huecos.length).toBe(1);   // abertura en la cara del principal
   });
   it('trifurcación: salidas a cada lado con medidas y Te, sin solaparse', () => {
     const ops = base(); ops.trifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
     const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);
-    expect(ram.map(r => r.dir).sort()).toEqual(['+Y', '-Y']); ram.forEach(r => { expect(r.fAncho).toBe(200); expect(r.fAlto).toBe(400); expect(r.derivTipo).toBe('cruce'); expect(lay.get(r.uid)!.p1[1]).not.toBe(lay.get(r.uid)!.p0[1]); });
+    expect(ram.map(r => r.dir).sort()).toEqual(['+Y', '-Y']); ram.forEach(r => { expect(r.fAncho).toBe(200); expect(r.fAlto).toBe(400); expect(r.toma).toMatchObject({ ang: 90 }); expect(r.derivTipo).toBeUndefined(); expect(lay.get(r.uid)!.p1[1]).not.toBe(lay.get(r.uid)!.p0[1]); });
     expect(ram.reduce((s, r) => s + (r.eCaudal ?? 0), 0) + R.find(r => r.continuaDe)!.eCaudal!).toBeCloseTo(6000, 0);
   });
   it('ramal: sale a un lado libre con la misma sección y el segundo al lado contrario; medidas por caudal', () => {

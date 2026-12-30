@@ -74,18 +74,16 @@ describe('borrar una salida de una Te rectangular', () => {
 });
 
 describe('Te sobre un tramo que ya tenía continuación', () => {
-  it('intercala la continuación en la cadena (sin dos continuaciones del mismo tramo)', async () => {
+  it('la Te directa no parte el tramo: lo que ya continuaba detrás solo recibe el caudal que no se lleva el ramal', async () => {
     const { crearOps } = await import('../ui/opsDuctos'); const { useStore } = await import('../store');
     useStore.getState().replaceRows('ducts3d', []); const ops = crearOps('ducts3d', () => {});
     ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eCaudal: 4000 } as never);
     const f = () => useStore.getState().project.ducts3d as DuctRow[];
-    ops.continuacion(f()[0]); ops.bifurcar(f()[0]);
-    const base = f()[0], hijas = f().filter(r => r.continuaDe === base.uid);
-    expect(hijas.length).toBe(1);
-    expect(hijas[0].bifurca).toBe(true);
-    expect(f().filter(r => r.continuaDe === hijas[0].uid).length).toBe(1);
-    // conservación de caudal: entrada 4000 = ramal 2000 + recto 2000, y lo que sigue detrás lleva 2000
-    expect(base.eCaudal).toBe(4000); expect(hijas[0].eCaudal).toBe(2000);
+    ops.continuacion(f()[0]); ops.continuacion(f().find(r => r.continuaDe === f()[0].uid)!); ops.bifurcar(f()[0]);
+    const base = f()[0], hijas = f().filter(r => r.continuaDe === base.uid), ramales = f().filter(r => r.padre === base.uid && !r.continuaDe);
+    expect(f().length).toBe(4); expect(hijas.length).toBe(1); expect(ramales.length).toBe(1); expect(ramales[0].toma).toBeTruthy();
+    // conservación de caudal: entrada 4000 = ramal 2000 + lo que sigue detrás (2000, en toda la cadena)
+    expect(base.eCaudal).toBe(4000); expect(ramales[0].eCaudal).toBe(2000); expect(hijas[0].eCaudal).toBe(2000);
     expect(f().find(r => r.continuaDe === hijas[0].uid)!.eCaudal).toBe(2000);
     expect(f().find(r => r.padre === base.uid && !r.continuaDe)!.eCaudal).toBe(2000);
   });
