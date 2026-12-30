@@ -136,3 +136,11 @@ export async function etiquetasPdf(proyecto: string, b: Bom): Promise<Blob> {
   });
   return doc.output('blob');
 }
+
+/** Excel de la pérdida de carga por tramo (solo informativa). */
+export async function perdidaExcel(filas: (string | number)[][], cab: string[], notas: string[]): Promise<Blob> {
+  const { default: ExcelJS } = await import('exceljs'), wb = new ExcelJS.Workbook(), w = wb.addWorksheet('Pérdida de carga');
+  w.addRow(cab).font = { bold: true }; filas.forEach(f => w.addRow(f)); w.columns.forEach((c, i) => { c.width = i === cab.length - 1 ? 60 : 16; });
+  w.addRow([]); notas.forEach(n => w.addRow([n]));
+  return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}

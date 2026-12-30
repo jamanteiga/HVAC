@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D, esSoloCodo } from '../engine/ductos3d';
-import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d } from './informes3d';
+import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d, perdidaExcel } from './informes3d';
 import { normalizarDuctos } from '../engine/ducts';
 import { sigueAncla } from '../engine/dibujoObst3d';
 import { BarraRed3d, redNuevo, redCerrar, redGuardar } from './BarraRed3d';
@@ -45,7 +45,7 @@ import { VentanaObstaculos, VentanaRuta, VentanaHolgura } from './RutaAuto3d';
 const AyudaVisor = lazy(() => import('./AyudaVisor').then(m => ({ default: m.AyudaVisor })));
 import { holguras, type Obstaculo3d, type V3 as V3o } from '../engine/obstaculos3d';
 import { resumenRed, distanciasMinimas } from '../engine/resumenRed3d';
-import { perdidaRed } from '../engine/perdida3d';
+import { perdidaRed, desglosePerdida, tablaPerdida, filaPerdidaXls, CAB_PERDIDA } from '../engine/perdida3d';
 import { faltaAcceso, pendientes } from '../engine/mantenimientoPendiente3d';
 import { Mas3dPanel, guardaRed3d, useLocal, type MedidaG } from './Mas3dPanel';
 import { COLOR_FAB } from '../engine/mejoras3d';
@@ -284,6 +284,7 @@ export function Editor3d() {
   const [flujo, setFlujo] = useState(false), velocidades = useMemo(() => { const m = new Map<string, number>(); if (flujo || colorPor === 'vel') for (const r of D) { const t = lay.get(r.uid); if (t && r.eCaudal) m.set(r.uid, r.eCaudal / 3600 / ((t.forma === 'circ' ? Math.PI * t.d * t.d / 4 : t.a * t.h) / 1e6)); } return m; }, [flujo, colorPor, D, lay]);
   // Pérdida de carga: SOLO informativa (lectura pura; no escribe en el proyecto ni la usa ningún otro cálculo)
   const perdida = useMemo(() => { if (!win.revision && colorPor !== 'perdida') return null; const pr = useStore.getState().project; return perdidaRed(D, lay, { tC: pr.design.tIntVerano, presionPa: pr.design.presion }, pr.accessories, pr.materials); }, [win.revision, colorPor, D, lay]);
+  const desg = useMemo(() => (perdida?.critica ? desglosePerdida(perdida) : null), [perdida]);
   const valoresColor = useMemo(() => { if (colorPor === 'perdida') return new Map([...(perdida?.tramos ?? [])].map(([u, p]) => [u, p.acum] as [string, number])); if (colorPor === 'vel') return velocidades; const m = new Map<string, number>(); if (colorPor === 'caudal') for (const r of D) if (r.eCaudal) m.set(r.uid, r.eCaudal); return m; }, [colorPor, velocidades, D, perdida]);
   const [medidasG, setMedidasG] = useLocal<MedidaG[]>('hvac.d3.medidas', []), [fabColor, setFabColor] = useState(false);
   // Selección geométrica (vértice / arista / cara / punto con osnap) y mover piezas
@@ -1117,6 +1118,14 @@ export function Editor3d() {
             <b>{D.find(r => r.uid === h.uid)?.codigo}</b>: {h.acum.toFixed(1)} Pa{h.exceso > 0.05 ? <> · sobran {h.exceso.toFixed(1)} Pa (regular en {D.find(r => r.uid === h.ramal)?.codigo})</> : ' · crítico'}</div>)}</div>}
           {perdida.sinCaudal > 0 && <div style={{ color: '#b45309' }}>{perdida.sinCaudal} tramos sin caudal: no suman pérdida.</div>}
           {perdida.sinK.length > 0 && <div style={{ color: '#b45309' }} title={perdida.sinK.join('\n')}>{perdida.sinK.length} componentes sin K en la tabla de accesorios: no suman.</div>}
+          {desg && <div data-testid="rev-desglose" style={{ marginTop: 4 }}>
+            <div title="Del camino crítico: qué parte es rozamiento del aire en el tubo y qué parte son piezas (codos, derivaciones, compuertas…)"><b>Desglose del camino crítico</b>: fricción {desg.fric.toFixed(1)} Pa ({(100 - desg.pctSing).toFixed(0)} %) · piezas {desg.sing.toFixed(1)} Pa ({desg.pctSing.toFixed(0)} %)</div>
+            {desg.piezas.slice(0, 5).map((p, i) => <div key={i} data-testid={`rev-desg-pieza-${i}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => { clic(p.uid); setTimeout(() => apiRef.current?.zoomSel(), 50); }}>{p.nombre} en <b>{D.find(r => r.uid === p.uid)?.codigo}</b>: {p.dp.toFixed(1)} Pa ({p.pct.toFixed(0)} %)</div>)}
+            {desg.piezas.length === 0 && <div style={{ opacity: 0.7 }}>Sin piezas con K en el camino crítico.</div>}
+            <div style={{ marginTop: 2 }}>Tramos que más pierden:</div>
+            {desg.tramos.slice(0, 3).map((t, i) => <div key={t.uid} data-testid={`rev-desg-tramo-${i}`} style={{ cursor: 'pointer', padding: '1px 0' }} onClick={() => { clic(t.uid); setTimeout(() => apiRef.current?.zoomSel(), 50); }}><b>{D.find(r => r.uid === t.uid)?.codigo}</b>: {t.dp.toFixed(1)} Pa ({t.pct.toFixed(0)} %)</div>)}
+          </div>}
+          <Button size="small" data-testid="rev-perdida-xlsx" style={{ marginTop: 4 }} onClick={async () => descarga(URL.createObjectURL(await perdidaExcel(tablaPerdida(D, lay, perdida).map(filaPerdidaXls), CAB_PERDIDA, ['Pérdida de carga solo informativa.', ...perdida.supuestos])), 'perdida_de_carga.xlsx')} icon={<Ico3d id="excel" size={16} />}>Excel de pérdida por tramo</Button>
         </div> : <div style={{ opacity: 0.6, fontSize: 12 }}>No hay tramos con caudal.</div>}
       </div>}
       <div style={{ fontWeight: 700 }} title="Damper, válvula, compuerta, registro, cortafuego o filtro: se mira el espacio a los lados (a lo largo del eje la red continúa). Solo informativo.">Espacio libre de mantenimiento ({accesoLista.length})</div>

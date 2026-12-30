@@ -94,3 +94,34 @@ export function perdidaRed(D: DuctRow[], lay: Map<string, Tramo3d>, aire: DatosA
   }).sort((a, b) => b.acum - a.acum || a.uid.localeCompare(b.uid));
   return { tramos: res, hojas, critica: hojas.find(h => h.uid === crit) ?? null, caminoCritico, sinCaudal: [...res.values()].filter(p => p.sinCaudal && !lay.get(p.uid)?.comp).length, sinK: [...sinK].sort(), rho, supuestos: SUPUESTOS };
 }
+
+/* ───────── Tabla por tramo y desglose del camino crítico (también solo informativos: lectura pura) ───────── */
+export interface FilaPerdida {
+  uid: string; codigo: string; linea: string; medidas: string; longMm: number; caudal: number | null; v: number | null;
+  fric: number; sing: number; dp: number; acum: number; /** % de la pérdida del camino crítico que aporta este tramo (0 si no está en él) */ pctCritico: number; enCritico: boolean; piezas: string;
+}
+const medTxt = (t: Tramo3d) => (t.forma === 'circ' ? `Ø${t.d}` : `${t.a}x${t.h}`);
+export function tablaPerdida(D: DuctRow[], lay: Map<string, Tramo3d>, r: ResultadoPerdida): FilaPerdida[] {
+  const crit = new Set(r.caminoCritico), tot = r.critica?.acum ?? 0, filas: FilaPerdida[] = [];
+  for (const row of D) {
+    const t = lay.get(row.uid), p = r.tramos.get(row.uid); if (!t || !p) continue;
+    filas.push({ uid: row.uid, codigo: String(row.codigo ?? ''), linea: String(row.linea ?? ''), medidas: medTxt(t), longMm: Math.round(t.long), caudal: row.eCaudal ?? null, v: p.v, fric: p.fric, sing: p.sing, dp: p.dp, acum: p.acum,
+      enCritico: crit.has(row.uid), pctCritico: crit.has(row.uid) && tot > 0 ? (p.dp / tot) * 100 : 0, piezas: p.piezas.map(x => `${x.nombre} (K ${x.k}) ${x.dp.toFixed(1)} Pa`).join('; ') });
+  }
+  return filas;
+}
+export const CAB_PERDIDA = ['Código', 'Línea', 'Medidas', 'Longitud (mm)', 'Caudal (m³/h)', 'Velocidad (m/s)', 'Fricción (Pa)', 'Singulares (Pa)', 'Pérdida del tramo (Pa)', 'Acumulada desde el origen (Pa)', '% del camino crítico', 'Piezas con K'];
+export const filaPerdidaXls = (f: FilaPerdida): (string | number)[] => [f.codigo, f.linea, f.medidas, f.longMm, f.caudal ?? '', f.v == null ? '' : +f.v.toFixed(2), +f.fric.toFixed(2), +f.sing.toFixed(2), +f.dp.toFixed(2), +f.acum.toFixed(2), f.enCritico ? +f.pctCritico.toFixed(1) : '', f.piezas];
+
+export interface DesglosePerdida {
+  total: number; fric: number; sing: number; pctSing: number;
+  /** piezas del camino crítico, de más a menos pérdida */ piezas: { uid: string; nombre: string; k: number; dp: number; pct: number }[];
+  /** tramos del camino crítico, de más a menos pérdida */ tramos: { uid: string; dp: number; fric: number; sing: number; pct: number }[];
+}
+export function desglosePerdida(r: ResultadoPerdida): DesglosePerdida {
+  let fric = 0, sing = 0; const piezas: DesglosePerdida['piezas'] = [], tramos: DesglosePerdida['tramos'] = [];
+  for (const u of r.caminoCritico) { const p = r.tramos.get(u); if (!p) continue; fric += p.fric; sing += p.sing; for (const x of p.piezas) piezas.push({ uid: u, nombre: x.nombre, k: x.k, dp: x.dp, pct: 0 }); tramos.push({ uid: u, dp: p.dp, fric: p.fric, sing: p.sing, pct: 0 }); }
+  const total = fric + sing; for (const x of piezas) x.pct = total > 0 ? (x.dp / total) * 100 : 0; for (const x of tramos) x.pct = total > 0 ? (x.dp / total) * 100 : 0;
+  piezas.sort((a, b) => b.dp - a.dp); tramos.sort((a, b) => b.dp - a.dp);
+  return { total, fric, sing, pctSing: total > 0 ? (sing / total) * 100 : 0, piezas, tramos };
+}
