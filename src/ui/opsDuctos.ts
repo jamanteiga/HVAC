@@ -90,12 +90,11 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
   const bifurcar = (base: DuctRow | undefined) => {
-    if (!base) return; if (C === 'ducts3d' && layout3d(filas()).get(base.uid)?.forma === 'rect') { te(base); return; } // ducto rectangular: la bifurcación es una Te (continuación recta + ramal lateral a 90°)
+    if (!base) return; if (C === 'ducts3d') { te(base); return; } // 3D: la bifurcación es por defecto una Te a 90° (un ramal que sale de la cara del tramo), sea el ducto rectangular o circular; el pantalón se pide aparte
     const q = base.eCaudal ?? null, antes = new Set(filas().map(r => r.uid));
     continuacion(base);
     const cont = filas().find(r => !antes.has(r.uid)); if (!cont) return;
     useStore.getState().update(C, cont.uid, { bifurca: true });
-    if (C === 'ducts3d') { pantalon(cont.uid, 90); return; } // bifurcación en Te: las dos salidas a ±90° del eje y medidas a la mitad
     for (let k = 0; k < 2; k++) {
       const P = filas(), nv = (nivelesDuctos(P).get(cont.uid) ?? 1) + 1, ds = descendientes(P, cont.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : P.find(r => r.uid === cont.uid)!;
       crear({ uid: ult.uid, where: 'below' }, { padre: cont.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: q != null ? Math.round(q / 2 * 100) / 100 : null, ...heredar(cont) });
@@ -159,8 +158,9 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     return null;
   };
   /** Componente «suelto»: línea independiente con un solo componente, centrado en `pos` y orientado hacia `dir`; hereda tipo, medidas y aire del tramo de referencia. */
-  const insertarCompLibre = (refUid: string, it: CompItem, pos: [number, number, number], dir: Dir3, extra: Partial<DuctRow> = {}): string | null => {
-    const D = filas(), r = D.find(x => x.uid === refUid); if (!r) return 'Selecciona antes un tramo de referencia: de él toma el tipo de ducto y las medidas';
+  const insertarCompLibre = (refUid: string, it: CompItem, pos: [number, number, number], dir: Dir3, extra: Partial<DuctRow> = {}, refFila?: DuctRow): string | null => {
+    // `refFila`: referencia que no está en la tabla (proyecto sin ningún ducto): permite empezar una línea principal con un componente.
+    const D = filas(), r = D.find(x => x.uid === refUid) ?? refFila; if (!r) return 'Selecciona antes un tramo de referencia: de él toma el tipo de ducto y las medidas';
     const no = motivoNoInsertar(D, refUid, it); if (no) return no;
     const V: Record<string, [number, number, number]> = { '+X': [1, 0, 0], '-X': [-1, 0, 0], '+Y': [0, 1, 0], '-Y': [0, -1, 0], '+Z': [0, 0, 1], '-Z': [0, 0, -1] }, v = V[dir] ?? V['+X'], h = it.largo / 2, d = it.dSal ?? r.fDiam ?? r.eDiam ?? null;
     crear(null, { ...heredar(r), codigo: nuevaLinea(D, 1), padre: null, continuaDe: null, x0: Math.round(pos[0] - v[0] * h), y0: Math.round(pos[1] - v[1] * h), z0: Math.round(pos[2] - v[2] * h), dir, dirV: null, eCaudal: r.eCaudal ?? null, fDiam: d, fAncho: r.fAncho, fAlto: r.fAlto, eDiam: it.dSal != null ? it.dSal : r.eDiam, eAncho: r.eAncho, eAlto: r.eAlto, aireInv: r.aireInv, longitud: it.largo, elemento: it.nombre, comp: { kind: it.kind, nombre: it.nombre, ficha: it.ficha, copic: it.copic || undefined, masa: it.masa, sub: it.clave.startsWith('gen:') ? it.clave.slice(4) : undefined, orient: it.kind === 'generico' ? true : undefined }, ...extra });

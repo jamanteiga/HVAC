@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useStore } from '../store';
+import { useStore, newDuct } from '../store';
 import { chaflan45 } from '../engine/ruta3d';
 import { riteMin, AJUSTES3D, esSoloCodo } from '../engine/ductos3d';
 import { bomSpools, bomExcel, bomFilas, BOM_CAB, colisiones3d, auditar3d, informePdf, redParaInv3d, perdidaExcel } from './informes3d';
@@ -750,10 +750,11 @@ export function Editor3d() {
   /** Coloca el componente «suelto» en el espacio (línea independiente); toma tipo y medidas del tramo seleccionado (o del último). */
   const colocaLibre = (n: NodoFicha, pos: [number, number, number]) => {
     const col = n.col; if (!col || (col.t !== 'linea' && col.t !== 'generica')) { avisar('Este elemento solo se coloca sobre un tramo (no admite posición libre)'); return; }
-    const ref = (selUid && D.find(x => x.uid === selUid && !x.comp)) || [...D].reverse().find(x => !x.comp); if (!ref) { avisar('Selecciona antes un tramo de referencia: de él toma el tipo de ducto y las medidas'); return; }
+    // Sin ningún ducto en el proyecto (o solo con componentes), el componente abre una línea principal con un ducto de referencia por defecto (circular Ø200, sin guardarlo).
+    const ref = (selUid && D.find(x => x.uid === selUid && !x.comp)) || [...D].reverse().find(x => !x.comp) || [...D].reverse()[0] || ({ ...newDuct(), forma: 'Circular', fDiam: 200, eDiam: 200 } as DuctRow); if (!ref) { avisar('Selecciona antes un tramo de referencia: de él toma el tipo de ducto y las medidas'); return; }
     const cat = catalogoComp(ref), it = col.t === 'generica' ? itemDe(n, col.largo) : elige(itemsDeFicha(col, cat), diamDeFila(ref));
     if (!it) { avisar(estadoFicha(n, tipoBaseDeFila(ref), diamDeFila(ref), cat).motivo ?? 'No existe para el tramo de referencia'); return; }
-    const m = opsSil.insertarCompLibre(ref.uid, it, pos, libre.dir); avisar(m ?? `${n.titulo} colocado en X ${pos[0]} · Y ${pos[1]} · Z ${pos[2]} (línea independiente; usa «Mover pieza (G)» para ajustarlo)`);
+    const m = opsSil.insertarCompLibre(ref.uid, it, pos, libre.dir, {}, ref); avisar(m ?? `${n.titulo} colocado en X ${pos[0]} · Y ${pos[1]} · Z ${pos[2]} (línea independiente; usa «Mover pieza (G)» para ajustarlo)`);
   };
   const cotaDe = (): { mm: number; desde: 'ini' | 'fin' } | undefined => { const v = Number(cotaIns.mm.replace(',', '.')); return cotaIns.mm.trim() !== '' && isFinite(v) && v >= 0 ? { mm: v, desde: cotaIns.desde } : undefined; };
   useEffect(() => { alRecibirInsertar3d((sub, cfg) => { if (sub === 'rejImp') rejCfg.current = (cfg as CfgRejilla | null | undefined) ?? null; const n = [...arbolFichas().flatMap(t => (t.hijos.length ? t.hijos : [t]))].find(x => x.sub === sub); if (n?.col) { setPendiente(n); avisar(`«${n.titulo}»: haz clic sobre el tramo donde colocarla; sigue activa para colocar más (Esc termina)`); } }); return () => alRecibirInsertar3d(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps

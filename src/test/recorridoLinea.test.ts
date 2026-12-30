@@ -18,6 +18,7 @@ const invariantes = () => {
   for (const r of R) { if (r.continuaDe) expect(R.some(x => x.uid === r.continuaDe), `continuación huérfana ${r.codigo}`).toBe(true); if (r.padre) expect(R.some(x => x.uid === r.padre), `ramal huérfano ${r.codigo}`).toBe(true); }
   expect(new Set(R.map(r => r.uid)).size).toBe(R.length);
 };
+const pantalonExp = () => { ops.continuacion(rows()[0]); const c = rows().find(r => r.continuaDe)!; useStore.getState().update(C, c.uid, { bifurca: true } as never); ops.pantalon(c.uid, 90); };   // el pantalón ya no es la bifurcación por defecto: se pide aparte
 const codos = () => piezas3d([...layout3d(rows()).values()]).codos.length;
 const nueva = (rect = true) => { useStore.getState().replaceRows(C, []); ops = crearOps(C, () => {}); ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, forma: rect ? 'Rectangular' : 'Circular', ...(rect ? { fAncho: 500, fAlto: 300 } : { fDiam: 400 }), eCaudal: 4000 } as never); };
 
@@ -42,8 +43,8 @@ describe('recorrido completo de una línea (3D)', () => {
     for (const x of cambiosTrasBorrarSalida(rows(), base.uid)) useStore.getState().update(C, x.uid, x.patch);
     invariantes(); expect(rows().length).toBe(1); expect(codos()).toBe(0);
   });
-  it('línea circular: bifurcación (pantalón) y borrar una salida endereza la otra', () => {
-    nueva(false); ops.bifurcar(rows()[0]); invariantes();
+  it('línea circular: pantalón y borrar una salida endereza la otra', () => {
+    nueva(false); pantalonExp(); invariantes();
     const sal = rows().filter(r => r.padre && !r.continuaDe); expect(sal.length).toBe(2);
     useStore.getState().remove(C, sal[0].uid);
     for (const x of cambiosTrasBorrarSalida(rows(), sal[0].padre)) useStore.getState().update(C, x.uid, x.patch);
@@ -62,15 +63,16 @@ describe('todas las formas × todas las operaciones de derivación', () => {
   for (const [i, f] of FORMAS.entries()) for (const op of ['bifurcar', 'te', 'trifurcar', 'continuacion'] as const) {
     it(`${f.forma}${f.aislado ? ' aislado' : ''} #${i}: ${op} → invariantes y sin avisos de forma`, () => {
       desde(f); ops[op](rows()[0]); invariantes();
-      if ((op === 'bifurcar' && !String(f.forma).startsWith('Rect') && f.forma !== 'Oval') || op === 'trifurcar') { const R = rows(), b = R[0], c = R.find(r => r.continuaDe === b.uid)!; expect(c).toBeTruthy(); expect(c.forma).toBe(b.forma); }
+      if (op === 'trifurcar') { const R = rows(), b = R[0], c = R.find(r => r.continuaDe === b.uid)!; expect(c).toBeTruthy(); expect(c.forma).toBe(b.forma); }
       expect(avisosTe()).toEqual([]);
       ops[op](rows().find(r => r.continuaDe) ?? rows()[0]); invariantes();            // y una segunda vez sobre la continuación
       for (const r of rows()) expect(Number.isFinite(r.eCaudal ?? 0)).toBe(true);
     });
   }
-  it('la bifurcación rectangular es una Te directa (toma en la cara) y la circular es pantalón', () => {
+  it('la bifurcación es una Te directa (toma en la cara), rectangular o circular; el pantalón se pide aparte', () => {
     desde(FORMAS[3]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.toma).length).toBe(1); expect(rows().length).toBe(2); expect(rows().some(r => r.derivTipo === 'pantalon')).toBe(false);
-    desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.derivTipo === 'pantalon').length).toBe(2); expect(rows().some(r => r.toma)).toBe(false);
+    desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(rows().filter(r => r.toma).length).toBe(1); expect(rows().some(r => r.derivTipo === 'pantalon')).toBe(false);
+    desde(FORMAS[0]); pantalonExp(); expect(rows().filter(r => r.derivTipo === 'pantalon').length).toBe(2); expect(rows().some(r => r.toma)).toBe(false);
   });
 });
 
@@ -81,7 +83,7 @@ describe('cambios de forma sobre una derivación ya hecha: se avisa', () => {
     expect(avisosTe()).toEqual([]); invariantes();   // la toma sigue saliendo de la cara (ahora en el tubo circular): no hay pieza que rehacer
   });
   it('pantalón circular y el tramo base pasa a rectangular', () => {
-    desde(FORMAS[0]); ops.bifurcar(rows()[0]); expect(avisosTe()).toEqual([]);
+    desde(FORMAS[0]); pantalonExp(); expect(avisosTe()).toEqual([]);
     const c = rows().find(r => r.bifurca)!; useStore.getState().update(C, c.uid, { forma: 'Rectangular', fAncho: 400, fAlto: 250 } as never);
     expect(avisosTe().length).toBeGreaterThanOrEqual(1); invariantes();
   });

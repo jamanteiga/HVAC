@@ -232,11 +232,16 @@ describe('Bifurcación, trifurcación y ramal', () => {
     expect(ram.length).toBe(1); expect(cont.length).toBe(0); expect(R.length).toBe(2); expect(ram[0].toma).toMatchObject({ ang: 90, hacia: 1 }); expect(ram[0].derivTipo).toBeUndefined(); expect(ram[0].eCaudal).toBe(3000);
     expect(piezas3d([...layout3d(R).values()]).pantalones.length).toBe(0);
   });
-  it('bifurcación en ducto circular: pantalón con dos salidas a lados opuestos, caudal a la mitad', () => {
+  it('bifurcación en ducto circular: Te a 90° (un ramal en la cara), caudal a la mitad; el pantalón con dos salidas se pide aparte', () => {
     useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', forma: 'Circular', fDiam: 400, eDiam: 400, fAncho: null, fAlto: null, dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]);
     const ops = crearOps('ducts3d', () => {}); ops.bifurcar(useStore.getState().project.ducts3d![0] as DuctRow);
-    const R = useStore.getState().project.ducts3d as DuctRow[], lay = layout3d(R), ram = R.filter(r => r.padre);
-    expect(ram.length).toBe(2); expect(ram.every(r => r.derivTipo === 'pantalon' && r.eCaudal === 3000)).toBe(true);
+    let R = useStore.getState().project.ducts3d as DuctRow[], ram = R.filter(r => r.padre);
+    expect(R.length).toBe(2); expect(ram.length).toBe(1); expect(ram[0].toma).toMatchObject({ ang: 90 }); expect(ram[0].derivTipo).not.toBe('pantalon'); expect(ram[0].eCaudal).toBe(3000);
+    // pantalón explícito: continuación + dos salidas a lados opuestos
+    useStore.getState().replaceRows('ducts3d', [mk({ uid: 'a', id: 1, codigo: '1', forma: 'Circular', fDiam: 400, eDiam: 400, fAncho: null, fAlto: null, dir: '+X', longitud: 3000, x0: 0, y0: 0, z0: 0 })]);
+    ops.continuacion(useStore.getState().project.ducts3d![0] as DuctRow); const c = (useStore.getState().project.ducts3d as DuctRow[]).find(r => r.continuaDe)!; ops.pantalon(c.uid, 90);
+    R = useStore.getState().project.ducts3d as DuctRow[]; const lay = layout3d(R); ram = R.filter(r => r.padre && !r.continuaDe);
+    expect(ram.length).toBe(2); expect(ram.every(r => r.derivTipo === 'pantalon')).toBe(true);
     const ys = ram.map(r => lay.get(r.uid)!.p1[1] - lay.get(r.uid)!.p0[1]); expect(ys[0] * ys[1]).toBeLessThan(0);
   });
   it('te: un solo ramal lateral perpendicular que sale de la cara del principal; el principal sigue entero y sin pantalón', () => {
