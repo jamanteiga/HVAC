@@ -11,12 +11,8 @@ const BANDERA: Record<Lang, React.ReactNode> = {
   ko: <><rect width="22" height="15" fill="#fff" /><circle cx="11" cy="7.5" r="3.2" fill="#cd2e3a" /><path d="M7.8 7.5 A3.2 3.2 0 0 0 14.2 7.5 A1.6 1.6 0 0 0 11 7.5 A1.6 1.6 0 0 1 7.8 7.5 Z" fill="#0047a0" />
     {[[3, 2.4, 40], [19, 12.6, 40], [19, 2.4, -40], [3, 12.6, -40]].map(([x, y, a], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a})`} fill="#000"><rect x="-2.2" y="-1.2" width="4.4" height=".6" /><rect x="-2.2" y="0" width="4.4" height=".6" /><rect x="-2.2" y="1.2" width="4.4" height=".6" /></g>)}</>,
 };
-const CODIGO: Record<Lang, string> = { es: 'es', gl: 'es-ga', en: 'gb', pt: 'br', ko: 'kr' };
-/** Bandera descargada de flagcdn.com; si no hay conexión se usa el dibujo SVG de reserva. */
+/** Bandera dibujada en SVG, sin pedir nada a servidores externos. */
 export function Bandera({ id }: { id: Lang }) {
-  const [fallo, setFallo] = React.useState(false);
-  const c = CODIGO[id];
-  if (!fallo) return <img src={`https://flagcdn.com/w40/${c}.png`} srcSet={`https://flagcdn.com/w80/${c}.png 2x`} width={W} height={H} alt="" aria-hidden onError={() => setFallo(true)} style={{ flex: 'none', objectFit: 'cover', borderRadius: 2, boxShadow: '0 0 0 .6px rgba(0,0,0,.35)' }} />;
   return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden style={{ flex: 'none', borderRadius: 2, boxShadow: '0 0 0 .6px rgba(0,0,0,.35)' }}>{BANDERA[id]}</svg>;
 }
 

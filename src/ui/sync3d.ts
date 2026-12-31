@@ -1,3 +1,4 @@
+import { filasValidas } from '../io/validar';
 import * as St from '../store';
 import { useStore, guardaAhora } from '../store';
 
@@ -18,9 +19,9 @@ export function iniciarSync3d() {
   useStore.subscribe(s => { const sl = s.selected.ducts3d; if (sl !== ultSel) { ultSel = sl; if (!remoto) c.postMessage({ t: 'sel', uid: sl }); } const r = s.project.ducts3d; if (r === ultima) return; ultima = r; if (!remoto && !esperandoDatos) c.postMessage({ t: 'rows', rows: r }); });
   c.onmessage = e => {
     const m = e.data as { t: string; rows?: any[]; uid?: string | null; ok?: boolean; n?: number };
-    if (m.t === 'rows' && m.rows) { esperandoDatos = false; remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
+    if (m.t === 'rows' && m.rows && filasValidas(m.rows)) { esperandoDatos = false; remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } }
     else if (m.t === 'sel') { remoto = true; try { useStore.getState().setSelected('ducts3d', m.uid ?? null); } finally { remoto = false; ultSel = useStore.getState().selected.ducts3d; } }
-    else if (m.t === 'guardar' && !ES_VISOR && m.rows) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } c.postMessage({ t: 'guardado', ok: guardaAhora(), n: m.rows!.length }); }
+    else if (m.t === 'guardar' && !ES_VISOR && m.rows && filasValidas(m.rows)) { remoto = true; try { useStore.getState().replaceRows('ducts3d', m.rows); } finally { remoto = false; ultima = useStore.getState().project.ducts3d; } c.postMessage({ t: 'guardado', ok: guardaAhora(), n: m.rows!.length }); }
     else if (m.t === 'insertar' && ES_VISOR && (m as { sub?: string }).sub) { const f = alInsertar; f?.((m as unknown as { sub: string }).sub, (m as unknown as { cfg?: unknown }).cfg); }
     else if (m.t === 'guardado') { const f = esperaG; esperaG = null; f?.(m as unknown as { ok: boolean; n: number }); }
     else if (m.t === 'pedir' && !ES_VISOR) { c.postMessage({ t: 'rows', rows: useStore.getState().project.ducts3d }); c.postMessage({ t: 'sel', uid: useStore.getState().selected.ducts3d }); }
