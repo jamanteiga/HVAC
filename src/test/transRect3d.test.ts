@@ -51,3 +51,14 @@ describe('transición tras un codo', () => {
       expect(p.reductores.length).toBe(1); expect(B).toBeTruthy();
     });
 });
+
+describe('transición excéntrica', () => {
+  for (const lado of ['arriba', 'abajo', 'babor', 'estribor'] as const) it(`rectangular 500×300 → 800×300 alineada ${lado}: el eje se desplaza y se dibuja con desfase`, () => {
+    useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, eCaudal: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 } as never);
+    expect(ops.insertarComp(rows()[0].uid, trans(400), { forma: 'Rectangular', fAncho: 800, fAlto: 600, eAncho: 800, eAlto: 600, fDiam: null, eDiam: null, reducExc: lado })).toBeNull();
+    const tr = [...layout3d(rows()).values()], p = piezas3d(tr), A = tr[0], B = tr.find(t => t.comp === 'reduccion')!;
+    const off = Math.hypot(B.p0[1] - A.p1[1], B.p0[2] - A.p1[2]); expect(off).toBeGreaterThan(50);
+    expect(p.reductores.length).toBe(1); expect(p.reductores[0].offL).toBeTruthy();
+  });
+});
