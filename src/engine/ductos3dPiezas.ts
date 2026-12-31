@@ -13,7 +13,7 @@ export interface Pantalon { uid: string; p0: V3; dir: V3; /** desplazamiento lat
 export interface Hueco { /** tramos cuya pared se recorta */ uids: string[]; c: V3; dir: V3; ex: V3; ey: V3; w: number; h: number; circ: boolean; /** distancia desde el eje (a lo largo de dir) a partir de la cual se recorta */ s0: number }
 /** Codo que no se puede dibujar curvo (queda sin pieza): radio disponible R, mínimo necesario y si lo limita la longitud de los tramos */
 export interface CodoOmitido { uid: string; theta: number; R: number; min: number; porLongitud: boolean; A: Tramo3d; B: Tramo3d }
-export interface Piezas { omitidos: CodoOmitido[]; huecos: Hueco[]; trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
+export interface Piezas { omitidos: CodoOmitido[]; huecos: Hueco[]; /** tomas laterales cuyo punto cae sobre un codo, reducción o derivación de su tramo (no se les abre hueco) */ tomasEnCodo: string[]; trim: Map<string, [number, number]>; codos: Codo[]; reductores: Reductor[]; derivs: Deriv[]; pantalones: Pantalon[] }
 
 /** Eje lateral unitario perpendicular a `dir`: la componente de `lat` perpendicular a `dir`; si `lat` es (casi) paralelo a `dir` (salida a 90° del tramo: el desplazamiento lateral coincide con la salida) esa componente es ruido numérico, y se toma un eje cualquiera perpendicular. */
 export function ejeLateral(lat: readonly number[], dir: readonly number[]): V3 {
@@ -29,8 +29,14 @@ const dirV = (t: Tramo3d): V3 => { const v: V3 = [t.p1[0] - t.p0[0], t.p1[1] - t
 const compat = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ') === (B.forma === 'circ');
 const dif = (A: Tramo3d, B: Tramo3d) => (A.forma === 'circ' ? Math.abs(A.d - B.d) : Math.max(Math.abs(A.a - B.a), Math.abs(A.h - B.h)));
 
+/** Tramo recto libre de un tramo para una toma lateral: entre lo que ocupan los codos, reducciones y derivaciones de sus extremos (trim) y con `ancho` (mm) de ramal más 25 mm de holgura a cada lado.
+ *  Si `ok` es falso, no cabe ninguna toma en ese tramo. Una toma fuera de [lo, hi] caería sobre un codo (la abertura se cortaría en la curva). */
+export function rangoToma(long: number, trim: [number, number] | undefined, ancho: number): { lo: number; hi: number; ok: boolean } {
+  const m = ancho / 2 + 25, lo = (trim?.[0] ?? 0) + m, hi = long - (trim?.[1] ?? 0) - m;
+  return { lo, hi, ok: hi >= lo };
+}
 export function piezas3d(tr: Tramo3d[]): Piezas {
-  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], huecos: Hueco[] = [], omitidos: CodoOmitido[] = [], hijos = new Map<string, Tramo3d[]>();
+  const trim = new Map<string, [number, number]>(), codos: Codo[] = [], reductores: Reductor[] = [], derivs: Deriv[] = [], pantalones: Pantalon[] = [], huecos: Hueco[] = [], tomasEnCodo: string[] = [], omitidos: CodoOmitido[] = [], hijos = new Map<string, Tramo3d[]>();
   for (const t of tr) { trim.set(t.uid, [0, 0]); const up = t.cont || t.padre; if (up && !t.toma) { const a = hijos.get(up); if (a) a.push(t); else hijos.set(up, [t]); } }
   for (const A of tr) {
     const cs = hijos.get(A.uid); if (!cs?.length) continue; const uA = dirV(A);
@@ -86,7 +92,8 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
   for (const t of tr) {
     if (!t.toma || !t.padre) continue; const A = porU.get(t.padre); if (!A || Math.abs(t.v[0] * A.v[0] + t.v[1] * A.v[1] + t.v[2] * A.v[2]) > 0.01) continue;
     const d = Math.max(0, Math.min(A.long, (t.p0[0] - A.p0[0]) * A.v[0] + (t.p0[1] - A.p0[1]) * A.v[1] + (t.p0[2] - A.p0[2]) * A.v[2])), eje: V3 = [A.p0[0] + A.v[0] * d, A.p0[1] + A.v[1] * d, A.p0[2] + A.v[2] * d], half = Math.hypot(t.p0[0] - eje[0], t.p0[1] - eje[1], t.p0[2] - eje[2]), dr = t.v as V3, ex = (t.ex ?? ejeAnchoBase(dr)) as V3, ey: V3 = [dr[1] * ex[2] - dr[2] * ex[1], dr[2] * ex[0] - dr[0] * ex[2], dr[0] * ex[1] - dr[1] * ex[0]], c = t.forma === 'circ';
+    { const ancho = c ? t.d : Math.max(t.a, t.h), rg = rangoToma(A.long, trim.get(A.uid), ancho); if (!rg.ok || d < rg.lo - 0.5 || d > rg.hi + 0.5) { tomasEnCodo.push(t.uid); continue; } } // sobre un codo, reducción o derivación: no se abre hueco (se avisa en la revisión y la colocación lo impide)
     huecos.push({ uids: [A.uid], c: t.p0 as V3, dir: dr, ex, ey, w: c ? t.d : t.a, h: c ? t.d : t.h, circ: c, s0: half * 0.5 });
   }
-  return { omitidos, huecos, trim, codos, reductores, derivs, pantalones };
+  return { omitidos, huecos, tomasEnCodo, trim, codos, reductores, derivs, pantalones };
 }

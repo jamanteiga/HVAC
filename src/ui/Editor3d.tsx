@@ -211,7 +211,7 @@ function Campo({ id, etiqueta, valor, onCommit, unidad = 'mm', ayuda, neg }: { i
 export function Editor3d() {
   const D = useStore(s => s.project[C]) ?? VACIO, selUid = useStore(s => s.selected[C]), update = useStore(s => s.update), setSelected = useStore(s => s.setSelected);
   const [ajuste, setAjuste] = useState(0), [cola, setCola] = useState<string[]>([]);
-  const ops = useMemo(() => crearOps(C, uid => setCola(c => [...c, uid])), []);
+  const avisoOps = useRef<(m: string) => void>(() => {}), ops = useMemo(() => crearOps(C, uid => setCola(c => [...c, uid]), m => avisoOps.current(m)), []);
   const [radioKDef, setRadioKDef] = useLocal<number>('hvac.d3.radioK', 1); AJUSTES3D.radioK = radioKDef > 0 ? radioKDef : 1;
   const lay = useMemo(() => layout3d(D), [D, radioKDef]), tramos = useMemo(() => [...lay.values()], [lay]), avisos = useMemo(() => [...validar(D, lay), ...comprobacionesExtra(D, lay)], [D, lay]), avisosSet = useMemo(() => new Set(avisos.filter(a => a.tipo !== 'abierto').map(a => a.uid)), [avisos]);
   const [limSp, setLimSp] = useState<{ maxL: string; maxP: string }>(() => { try { return { maxL: '1500', maxP: '80', ...JSON.parse(localStorage.getItem('hvac.d3.spoolLim') || '{}') }; } catch { return { maxL: '1500', maxP: '80' }; } });
@@ -394,9 +394,9 @@ export function Editor3d() {
   const repetir = (b: DuctRow) => { opsSil.continuacion(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: lay.get(b.uid)?.dir ?? b.dir, dirV: lay.get(b.uid)?.libre ? lay.get(b.uid)!.v : null, longitud: b.longitud, fDiam: b.fDiam, fAncho: b.fAncho, fAlto: b.fAlto, espesor3d: b.espesor3d, aire: b.aire, aireInv: b.aireInv }); };
   const onDibujo = (i: { uid: string | null; dir: Dir3; long: number; v?: [number, number, number] | null }) => { const b = D.find(r => r.uid === i.uid); if (!b) return; opsSil.ramal(b); const n = useStore.getState().selected[C]; if (n) update(C, n, { dir: i.dir, dirV: i.v ?? null, longitud: i.long }); };
   // Avisos breves sobre el área gráfica, partir / unir / recortar / arrastrar
-  const tAviso = useRef(0), avisar = (m: string) => { setAviso3(m); window.clearTimeout(tAviso.current); tAviso.current = window.setTimeout(() => setAviso3(''), 12000); };
+  const tAviso = useRef(0), avisar = (m: string) => { setAviso3(m); window.clearTimeout(tAviso.current); tAviso.current = window.setTimeout(() => setAviso3(''), 12000); }; avisoOps.current = avisar;
   useEffect(() => { if (modo !== 'recortar') setRecA(null); }, [modo]);
-  const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
+  const partir = (uid: string, d: number) => { const m = opsSil.partir(uid, d, true); if (m) avisar(m); else { avisar(`Tramo partido a ${Math.round(d)} mm del inicio`); setModo('normal'); } };
   const insertarComp = (uid: string, it: CompItem) => { const m = opsSil.insertarComp(uid, it); if (m) avisar(m); else { guardaRec(it.clave); avisar(`${it.nombre} añadido al final del tramo (L ${Math.round(it.largo)} mm)`); } return m; };
   const accionNodo = (r: DuctRow, id: string) => {
     if (id === 'ramal') ops.ramalAuto(r); else if (id === 'cont') ops.continuacion(r); else if (id === 'te') ops.te(r); else if (id === 'bif') ops.bifurcar(r); else if (id === 'cruz') ops.trifurcar(r);
@@ -716,7 +716,7 @@ export function Editor3d() {
     if (im.modo === 'ini') {
       if (col.t === 'brida' && !row0.padre && !row0.continuaDe) { const m = opsSil.brida(uid, n.sub, false); avisar(m ?? 'Brida puesta en el inicio'); return; }
       if (row0.continuaDe) uid = row0.continuaDe; else { avisar('El inicio de una línea principal o de un ramal solo admite bridas (línea principal) y puntos; suéltalo hacia el final'); return; }
-    } else if (im.modo === 'medio') { const m = opsSil.partir(uid, im.d); if (m) { avisar(m); return; } }
+    } else if (im.modo === 'medio') { const m = opsSil.partir(uid, im.d, true); if (m) { avisar(m); return; } }
     const row = f().find(x => x.uid === uid); if (!row) return;
     if (col.t === 'brida') { const m = opsSil.brida(uid, n.sub, true); avisar(m ?? 'Brida puesta'); return; }
     if (col.t === 'accion' && (col.id === 'd45' || col.id === 'd90' || col.id === 'dcono') && f().some(x => x.continuaDe === uid)) { // te entre dos ductos: ambos reducen su longitud

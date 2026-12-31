@@ -80,6 +80,7 @@ export function comprobacionesExtra(D: DuctRow[], lay: Map<string, Tramo3d>, hol
     const r = D.find(x => x.uid === o.uid); if (!r || r.inactivo) continue;
     out.push({ uid: o.uid, tipo: o.porLongitud ? 'longitud' : 'seccion', texto: `Codo de ${Math.round(o.theta * 180 / Math.PI)}° sin pieza curva: el radio disponible (${Math.round(o.R)} mm) es menor que el mínimo (${Math.round(o.min)} mm)${o.porLongitud ? ' porque los tramos son cortos: alárgalos' : ' con estas dos secciones: reduce la sección de un lado o pon antes del codo un reductor'}` });
   }
+  for (const u of pzAll.tomasEnCodo) { const r = D.find(x => x.uid === u); if (r && !r.inactivo) out.push({ uid: u, tipo: 'longitud', texto: 'Toma lateral sobre un codo, reducción o derivación de su tramo: muévala al tramo recto o alargue el tramo' }); }
   for (const r of D) {
     if (r.inactivo) continue;
     if (!hijos.has(r.uid) && !r.terminal && !r.termCuello && r.comp?.kind !== 'tapon' && r.comp?.kind !== 'terminal' && !r.bridaFin) out.push({ uid: r.uid, tipo: 'abierto', texto: 'Final abierto: sin continuación, terminal, brida ni tapón' });

@@ -1,3 +1,4 @@
+import { rangoToma, piezas3d } from '../engine/ductos3dPiezas';
 import { bloqueActual } from '../io/redDuctos3d';
 import { useStore } from '../store';
 import { planMoverPieza, type PiezaSel, type RefPieza } from '../engine/moverPieza3d';
@@ -17,7 +18,7 @@ const VACIO: DuctRow[] = [];
 export type Colec = 'ducts' | 'ducts3d';
 
 /** Operaciones de ramas sobre la tabla de ductos (la del 2 o la del 3D). Siempre leen el estado actual del store, así que sirven igual desde la tabla que desde el visor 3D. */
-export function crearOps(C: Colec, onNueva: (uid: string) => void) {
+export function crearOps(C: Colec, onNueva: (uid: string) => void, onAviso: (m: string) => void = () => {}) {
   const filas = () => (useStore.getState().project[C] ?? VACIO);
   const crear = (at: { uid: string; where: 'above' | 'below' } | null, patch: Partial<DuctRow>) => {
     const st = useStore.getState(), antes = new Set(filas().map(r => r.uid)); st.add(C, at);
@@ -56,7 +57,9 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     // La toma exige que la cara sea una cara real del tramo: en un ducto rectangular girado sobre su eje (sección no alineada con los ejes del mundo) no la hay, y entonces el ramal sale como antes (cruce simple).
     const ex = (t.ex ?? ejeAnchoBase(t.v)) as number[], ey = [t.v[1] * ex[2] - t.v[2] * ex[1], t.v[2] * ex[0] - t.v[0] * ex[2], t.v[0] * ex[1] - t.v[1] * ex[0]];
     const sobreCara = (dir: Dir3) => { if (t.forma === 'circ') return true; const n = DIRS.find(d => d.d === dir)!.v; return Math.abs(n[0] * ex[0] + n[1] * ex[1] + n[2] * ex[2]) > 0.99 || Math.abs(n[0] * ey[0] + n[1] * ey[1] + n[2] * ey[2]) > 0.99; };
-    return lat.map(dir => caras.includes(dir) && sobreCara(dir) ? { dir, ...med, toma: { d: Math.round(t.long / 2), cara: dir, ang: 90 as const, hacia: 1 as const }, elemento: 'Toma lateral 90°' } : { dir, ...med, ...(t.forma === 'rect' ? { derivTipo: 'cruce' as const } : {}) });
+    // La toma va en el centro del tramo RECTO libre (entre los recortes de codos, reducciones y derivaciones de sus extremos): nunca sobre un codo.
+    const rg = rangoToma(t.long, piezas3d([...layout3d(filas()).values()]).trim.get(b.uid), t.forma === 'circ' ? (med.fDiam ?? t.d) : Math.max(med.fAncho ?? t.a, med.fAlto ?? t.h)), dToma = Math.round((rg.lo + rg.hi) / 2);
+    return lat.map(dir => caras.includes(dir) && sobreCara(dir) && rg.ok ? { dir, ...med, toma: { d: dToma, cara: dir, ang: 90 as const, hacia: 1 as const }, elemento: 'Toma lateral 90°' } : { dir, ...med, ...(t.forma === 'rect' ? { derivTipo: 'cruce' as const } : {}) });
   };
   /** Ramal nuevo con valores sensatos (3D): sale hacia un lado libre del eje, con la misma sección que el tramo (se reescala al dar el caudal) y derivación en zapato si es rectangular. */
   const ramalAuto = (base: DuctRow | undefined, nombre = '', q: number | null = null) => {
@@ -79,13 +82,19 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
   };
   /** Te: UN ramal lateral perpendicular que sale directo de la cara del tramo (toma lateral) y se lleva la mitad del caudal. El tramo principal sigue entero: no se crea ningún tubo de continuación.
    *  Lo que ya continuaba detrás del tramo (continuaciones existentes, que heredaban el caudal de entrada) solo recibe lo que no se lleva el ramal. */
+  /** Comprueba que el tramo tiene recto libre para una toma lateral (fuera de codos, reducciones y derivaciones de sus extremos). Devuelve el motivo si no cabe. */
+  const sinSitioToma = (b: DuctRow): string | null => {
+    if (C !== 'ducts3d') return null; const lay = layout3d(filas()), t = lay.get(b.uid); if (!t) return null;
+    const med = medidasEscala(t, 0.5), rg = rangoToma(t.long, piezas3d([...lay.values()]).trim.get(b.uid), t.forma === 'circ' ? (med.fDiam ?? t.d) : Math.max(med.fAncho ?? t.a, med.fAlto ?? t.h));
+    return rg.ok ? null : `No cabe una Te en «${b.codigo}»: entre los codos o piezas de sus extremos queda poco tramo recto. Alargue el tramo o ponga la Te en otro.`;
+  };
   const te = (base: DuctRow | undefined) => {
-    if (!base) return; const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, qCont = q != null ? red(q - (qr as number)) : null;
+    if (!base) return; const motivo = sinSitioToma(base); if (motivo) { onAviso(motivo); return; } const q = base.eCaudal ?? null, red = (x: number) => Math.round(x * 100) / 100, qr = q != null ? red(q / 2) : null, qCont = q != null ? red(q - (qr as number)) : null;
     if (q != null) { let u = base.uid; for (;;) { const sig = filas().find(r => r.continuaDe === u); if (!sig || sig.eCaudal !== q) break; useStore.getState().update(C, sig.uid, { eCaudal: qCont }); u = sig.uid; } }
     const P = filas(), b = P.find(r => r.uid === base.uid)!, nv = (nivelesDuctos(P).get(b.uid) ?? 1) + 1, ds = descendientes(P, b.uid), ult = ds.length ? P.filter(r => ds.includes(r.uid)).pop()! : b, sal = salidasLaterales(b, qr, q);
     // Una Te nueva sobre un tramo que ya tiene tomas no se superpone: alterna la cara y, a partir de la tercera, la desplaza a lo largo del tramo.
     const n = P.filter(r => r.padre === b.uid && !r.continuaDe && r.toma).length, lado = { ...(sal[n % 2] ?? sal[0] ?? {}) } as Partial<DuctRow>;
-    if (lado.toma && n >= 2) lado.toma = { ...lado.toma, d: Math.min(layout3d(P).get(b.uid)?.long ?? lado.toma.d, Math.round((layout3d(P).get(b.uid)?.long ?? 2 * lado.toma.d) * (0.5 + 0.15 * Math.floor(n / 2)))) };
+    if (lado.toma && n >= 2) { const tb = layout3d(P).get(b.uid), med = medidasEscala(tb!, 0.5), rg = rangoToma(tb!.long, piezas3d([...layout3d(P).values()]).trim.get(b.uid), tb!.forma === 'circ' ? (med.fDiam ?? tb!.d) : Math.max(med.fAncho ?? tb!.a, med.fAlto ?? tb!.h)), c0 = (rg.lo + rg.hi) / 2; lado.toma = { ...lado.toma, d: Math.round(Math.min(rg.hi, c0 + (rg.hi - rg.lo) * 0.3 * Math.floor(n / 2))) }; }
     crear({ uid: ult.uid, where: 'below' }, { padre: b.uid, linea: '', codigo: nuevaLinea(P, nv), eCaudal: qr, ...heredar(b), ...lado });
   };
   /** Bifurcación: continuación del tramo (3B → 3BC, con sus propias medidas) y dos ramales que cuelgan de ella y reparten su caudal a partes iguales. */
@@ -119,8 +128,11 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     return primero;
   };
   /** Parte el tramo a d mm de su inicio. La pieza nueva es continuación suya, con las mismas medidas, y recibe lo que colgaba del final. Devuelve el motivo si no se puede. */
-  const partir = (uid: string, d: number): string | null => {
-    const D = filas(), lay = layout3d(D), r0 = D.find(x => x.uid === uid), minP = r0?.forma === 'Circular-espiro' ? 80 : 100, L0 = lay.get(uid)?.long ?? 0; if (r0 && (d < minP || L0 - d < minP)) return `Cada parte debe medir al menos ${minP} mm`; const plan = planPartir(D, lay, uid, d); if (typeof plan === 'string') return plan;
+  /** `soloRecto`: el punto de corte (elegido a mano por el usuario) debe caer en el tramo recto, no sobre un codo o pieza de sus extremos. */
+  const partir = (uid: string, d: number, soloRecto = false): string | null => {
+    const D = filas(), lay = layout3d(D), r0 = D.find(x => x.uid === uid), minP = r0?.forma === 'Circular-espiro' ? 80 : 100, L0 = lay.get(uid)?.long ?? 0; if (r0 && (d < minP || L0 - d < minP)) return `Cada parte debe medir al menos ${minP} mm`;
+    if (C === 'ducts3d' && soloRecto) { const tr = piezas3d([...lay.values()]).trim.get(uid); if (tr && (d < tr[0] - 0.5 || d > L0 - tr[1] + 0.5)) return `Ese punto cae sobre un codo o una pieza del extremo del tramo: elija un punto del tramo recto (entre ${Math.ceil(tr[0])} y ${Math.floor(L0 - tr[1])} mm del inicio)`; }
+    const plan = planPartir(D, lay, uid, d); if (typeof plan === 'string') return plan;
     const r = D.find(x => x.uid === uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
     const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza nueva';
     const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, t = lay.get(uid)!;
@@ -196,7 +208,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const pn = penetracion2De(t, e1, null, estanca); if (!pn) return 'No se puede calcular la penetración para este tramo';
     const largo = Math.ceil(pn.L + 2 * (3 + pn.brida.t)), it: CompItem = { clave: `gen:${sub}`, kind: 'generico', familia: 'penetraciones', nombre, detalle: estanca ? 'penetración tipo 2' : 'penetración tipo 2 (bridas no estancas)', largo, dSal: null, ficha: 'penetraciones', copic: '', masa: null, avisos: [], cierra: false };
     const extra: Partial<DuctRow> = { comp: { kind: 'generico', nombre, ficha: 'penetraciones', sub, pen: { e1, estanca } } };
-    if (d != null && d > 0 && d < t.long - 0.5) { const m = partir(uid, d); if (m) return m; return insertarCompHueco(uid, it, extra, true); }
+    if (d != null && d > 0 && d < t.long - 0.5) { const m = partir(uid, d, true); if (m) return m; return insertarCompHueco(uid, it, extra, true); }
     return insertarCompHueco(uid, it, extra);
   };
   /** Convierte las penetraciones antiguas (puntos a una distancia del inicio) en piezas en línea: así cada brida, junta y anillo es un elemento propio del árbol. Devuelve cuántas ha convertido. */
@@ -407,5 +419,5 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void) {
     const D = filas(), plan = planArrastre(D, layout3d(D), uid, k, delta); if (typeof plan === 'string') return plan;
     const st = useStore.getState(); for (const [u, p] of Object.entries(plan)) st.update(C, u, p as Record<string, unknown>); return null;
   };
-  return { cambiarComp, insertarCompLibre, insertarPen, migraPenetraciones, quitaSpoolLinea, quitaSpoolTramo, quitaSpoolTodo, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
+  return { sinSitioToma, cambiarComp, insertarCompLibre, insertarPen, migraPenetraciones, quitaSpoolLinea, quitaSpoolTramo, quitaSpoolTodo, crear, ramal, ramalAuto, medidasEscala, continuacion, trifurcar, bifurcar, te, pantalon, heredar, heredarCont, copiarRama, partir, unir, arrastrar, moverPieza, insertarComp, codo, ruta, spoolear, derivar, spoolearGen, respoolLinea, derivarEn, separar, unirDuctos, insertarCompHueco, huecoEntre, medidasRama, convertirRama, aislarRama, brida, punto, quitaPunto };
 }
