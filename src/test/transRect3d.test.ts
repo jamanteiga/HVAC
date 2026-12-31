@@ -24,3 +24,15 @@ describe('transición rectangular-rectangular', () => {
     expect(p.reductores.length).toBe(1);
   });
 });
+
+describe('transición rectangular → circular', () => {
+  for (const largo of [200, 400]) it(`largo ${largo}`, () => {
+    useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, eCaudal: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 } as never);
+    const it2: CompItem = { ...trans(largo), kind: 'transicion', nombre: 'Transición rectangular-circular' };
+    expect(ops.insertarComp(rows()[0].uid, it2, { forma: 'Circular', fDiam: 400, eDiam: 400, fAncho: null, fAlto: null, eAncho: null, eAlto: null })).toBeNull();
+    const tr = [...layout3d(rows()).values()], p = piezas3d(tr);
+    console.log('RC', largo, tr.map(t => `${t.forma} ${t.a}x${t.h}/${t.d} L${t.long} x0=${t.p0[0]}`).join(' | '), 'red', p.reductores.length, JSON.stringify(rows().map(r => [r.forma, r.fAncho, r.fDiam, r.longitud, r.comp?.kind])));
+    expect(p.reductores.length).toBe(1);
+  });
+});
