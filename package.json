@@ -18,7 +18,8 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
+  "private": true,
   "dependencies": {
     "@fluentui/react-components": "^9.75.2",
     "@fluentui/react-icons": "^2.0.346",
