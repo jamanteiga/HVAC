@@ -20,8 +20,9 @@ describe('transición rectangular-rectangular', () => {
     ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, eCaudal: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 } as never);
     const m = ops.insertarComp(rows()[0].uid, trans(largo), { forma: 'Rectangular', fAncho: 800, fAlto: 300, eAncho: 800, eAlto: 300, fDiam: null, eDiam: null }); expect(m).toBeNull();
     const lay = layout3d(rows()), tr = [...lay.values()], p = piezas3d(tr);
-    console.log(largo, tr.map(t => `${t.uid.slice(0, 4)} ${t.forma} ${t.a}x${t.h} L${t.long} cont=${!!t.cont} comp=${(t.comp as { kind?: string } | undefined)?.kind}`).join(' | '), 'reductores', p.reductores.length, 'trim', JSON.stringify([...p.trim.values()]));
+    console.log(largo, tr.map(t => `${t.uid.slice(0, 4)} ${t.forma} ${t.a}x${t.h} L${t.long} cont=${!!t.cont} comp=${t.comp}`).join(' | '), 'reductores', p.reductores.length, 'trim', JSON.stringify([...p.trim.values()]));
     expect(p.reductores.length).toBe(1);
+    const B = tr.find(t => t.comp === 'reduccion')!; expect(p.trim.get(B.uid)![0]).toBeCloseTo(largo, 6); // la pieza entera es el cono
   });
 });
 
