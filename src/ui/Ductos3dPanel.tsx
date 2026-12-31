@@ -140,13 +140,22 @@ export function Ductos3dPanel(props: Props3d) {
     dom.addEventListener('pointerdown', e => {
       const orb = (e.button === 1 && e.shiftKey) || (navModo === 'orbit' && e.button === 0), pan = navModo === 'pan' && e.button === 0, zm = navModo === 'zoom' && e.button === 0;
       if (e.button === 2 && navModo) { navModo = null; navCursor(); return; } // botón derecho: termina la orden
+      if (e.button === 2) { // ratón convencional sin botón central: arrastrar con el botón derecho gira (un clic derecho sin mover abre el menú)
+        let x = e.clientX, y = e.clientY, ya = false; const x0 = x, y0 = y; menuRetenido = true; // en Linux y Mac el menú contextual salta al pulsar: se retiene hasta saber si fue clic o arrastre
+        const mv = (m: PointerEvent) => { if (!ya) { if (Math.hypot(m.clientX - x0, m.clientY - y0) <= 4) return; ya = true; paraAnim(); } orbitar(m.clientX - x, m.clientY - y); x = m.clientX; y = m.clientY; };
+        const up = (m: PointerEvent) => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); menuRetenido = false; if (ya) navFin(); else if (m.type === 'pointerup' && menuVisto) dom.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: m.clientX, clientY: m.clientY, button: 2 })); menuVisto = false; };
+        window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); return;
+      }
       if (!orb && !pan && !zm) return;
       e.stopImmediatePropagation(); e.preventDefault(); paraAnim(); try { dom.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
       let x = e.clientX, y = e.clientY; const mv = (m: PointerEvent) => { const dx = m.clientX - x, dy = m.clientY - y; x = m.clientX; y = m.clientY; if (orb) orbitar(dx, dy); else if (pan) panear(dx, dy); else zoomear(dy); };
       const up = (m: PointerEvent) => { dom.removeEventListener('pointermove', mv); dom.removeEventListener('pointerup', up); dom.removeEventListener('pointercancel', up); try { dom.releasePointerCapture(m.pointerId); } catch { /* ya liberado */ } navFin(); };
       dom.addEventListener('pointermove', mv); dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);
     }, true);
+    let menuRetenido = false, menuVisto = false;
+    dom.addEventListener('contextmenu', e => { if (!menuRetenido) return; menuVisto = true; e.stopImmediatePropagation(); e.preventDefault(); }, true);
     dom.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+    dom.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }, true); // evita el desplazamiento automático del navegador con el botón central
     // Rueda: en Inventor, hacia delante aleja y hacia atrás acerca (al revés que AutoCAD); la opción «Invertir» de Inventor lo deja al revés. OrbitControls hace zoom sobre el cursor.
     let rueda = false;
     dom.addEventListener('wheel', e => { if (rueda) return; let inv = false; try { inv = localStorage.getItem('hvac.d3.zoomInv') === '1'; } catch { /* sin almacenamiento */ }

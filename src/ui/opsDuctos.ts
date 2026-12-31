@@ -146,6 +146,7 @@ export function crearOps(C: Colec, onNueva: (uid: string) => void, onAviso: (m: 
   const insertarComp = (uid: string, it: CompItem, extra: Partial<DuctRow> = {}): string | null => {
     const D = filas(), r = D.find(x => x.uid === uid); if (!r) return 'No existe el tramo';
     const no = motivoNoInsertar(D, uid, it); if (no) return no;
+    if (it.kind === 'reduccion' && (extra.fAncho != null || extra.fDiam != null) && ((extra.fDiam != null && extra.fDiam === (r.eDiam ?? r.fDiam)) || (extra.fAncho != null && extra.fAncho === (r.eAncho ?? r.fAncho) && extra.fAlto === (r.eAlto ?? r.fAlto)))) return 'La sección de salida es igual a la del tramo: no hay transición que dibujar';
     const lay = layout3d(D), t = lay.get(uid)!, antes = new Set(D.map(x => x.uid)); continuacion(r);
     const n = filas().find(x => !antes.has(x.uid)); if (!n) return 'No se pudo crear la pieza';
     const { fDiam, fAncho, fAlto, eDiam, eAncho, eAlto, aireInv, terminal, termCuello } = r, st = useStore.getState(), d = it.dSal ?? fDiam ?? eDiam ?? null;
