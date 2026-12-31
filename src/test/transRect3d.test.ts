@@ -37,3 +37,17 @@ describe('transición rectangular → circular', () => {
     expect(p.reductores.length).toBe(1);
   });
 });
+
+describe('transición tras un codo', () => {
+  for (const [nom, f, dim] of [['rect→rect', { forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 }, { forma: 'Rectangular', fAncho: 800, fAlto: 300, eAncho: 800, eAlto: 300, fDiam: null, eDiam: null }], ['rect→circ', { forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 }, { forma: 'Circular', fDiam: 400, eDiam: 400, fAncho: null, fAlto: null, eAncho: null, eAlto: null }], ['circ→rect', { forma: 'Circular', fDiam: 400, eDiam: 400 }, { forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300, fDiam: null, eDiam: null }]] as const)
+    it(`${nom}: codo + transición en el tramo siguiente`, () => {
+      useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+      ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, eCaudal: 3000, ...f } as never);
+      expect(ops.codo(rows()[0].uid, 90, '+Y')).toBeNull();
+      const b = rows().find(r => r.continuaDe)!; const it2: CompItem = { ...trans(200), kind: nom === 'rect→rect' ? 'reduccion' : 'transicion' };
+      expect(ops.insertarComp(b.uid, it2, dim as never)).toBeNull();
+      const tr = [...layout3d(rows()).values()], p = piezas3d(tr), B = tr.find(t => t.comp === it2.kind)!;
+      console.log('CODO', nom, tr.map(t => `${t.forma} L${t.long}`).join(' | '), 'red', p.reductores.length, 'codos', p.codos.length, 'trim', JSON.stringify([...p.trim.entries()].map(([k, v]) => [k.slice(0, 3), v])), 'omit', JSON.stringify([...p.omitidos]));
+      expect(p.reductores.length).toBe(1); expect(B).toBeTruthy();
+    });
+});
