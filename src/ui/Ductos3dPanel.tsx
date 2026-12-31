@@ -122,7 +122,43 @@ export function Ductos3dPanel(props: Props3d) {
     renderer.setClearColor(0xffffff, 1); el.appendChild(renderer.domElement); renderer.domElement.style.display = 'block'; renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
     renderer.localClippingEnabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(40, 1, 10, 1e7); cam.up.set(0, 0, 1); cam.position.set(-3000, -3000, 2400); // orientación por defecto: +X hacia la derecha, +Y hacia la izquierda, +Z arriba
-    const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = false; ctl.zoomToCursor = true; ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+    const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = false; ctl.zoomToCursor = true; ctl.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: null }; // como Autodesk Inventor: el botón izquierdo selecciona (no gira) y el derecho abre el menú
+    // ── Navegación idéntica a Autodesk Inventor ──
+    //  · Rueda: zoom sobre el cursor (por defecto, hacia delante aleja y hacia atrás acerca; «Invertir» lo cambia) · Botón central: encuadre · Mayús + botón central: órbita libre (sin límite de polos)
+    //  · F2 encuadre, F3 zoom (arrastrar hacia abajo acerca), F4 órbita: la orden sigue activa hasta Esc, botón derecho u otra tecla F · F5 vista anterior · F6 vista inicial
+    let navModo: 'pan' | 'zoom' | 'orbit' | null = null;
+    const dom = renderer.domElement, upp = () => 2 * cam.position.distanceTo(ctl.target) * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, dom.clientHeight);
+    const navCursor = () => { dom.style.cursor = navModo === 'pan' ? 'move' : navModo === 'zoom' ? 'ns-resize' : navModo === 'orbit' ? 'grab' : ''; };
+    const navFin = () => ctl.dispatchEvent({ type: 'end' } as never);
+    const ejesPantalla = () => ({ r: new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), u: new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion) });
+    const orbitar = (dx: number, dy: number) => { // giro libre alrededor del punto de mira (sin fijar el «arriba»: se puede pasar por los polos y volcar la pieza)
+      const k = 2 * Math.PI / Math.max(1, dom.clientHeight), { r, u } = ejesPantalla(), q = new THREE.Quaternion().setFromAxisAngle(u, -dx * k).multiply(new THREE.Quaternion().setFromAxisAngle(r, -dy * k));
+      const off = cam.position.clone().sub(ctl.target).applyQuaternion(q); cam.position.copy(ctl.target).add(off); cam.up.copy(u).applyQuaternion(q).normalize(); cam.lookAt(ctl.target); ctl.update(); pintar();
+    };
+    const panear = (dx: number, dy: number) => { const { r, u } = ejesPantalla(), k = upp(), d = r.multiplyScalar(-dx * k).add(u.multiplyScalar(dy * k)); cam.position.add(d); ctl.target.add(d); ctl.update(); pintar(); };
+    const zoomear = (dy: number) => { const off = cam.position.clone().sub(ctl.target); cam.position.copy(ctl.target).add(off.multiplyScalar(Math.exp(-dy * 0.005))); /* arrastrar hacia abajo acerca (aumenta la escala), hacia arriba aleja */ ctl.update(); ajustaPlanos(cam.position.distanceTo(ctl.target)); pintar(); };
+    dom.addEventListener('pointerdown', e => {
+      const orb = (e.button === 1 && e.shiftKey) || (navModo === 'orbit' && e.button === 0), pan = navModo === 'pan' && e.button === 0, zm = navModo === 'zoom' && e.button === 0;
+      if (e.button === 2 && navModo) { navModo = null; navCursor(); return; } // botón derecho: termina la orden
+      if (!orb && !pan && !zm) return;
+      e.stopImmediatePropagation(); e.preventDefault(); paraAnim(); try { dom.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+      let x = e.clientX, y = e.clientY; const mv = (m: PointerEvent) => { const dx = m.clientX - x, dy = m.clientY - y; x = m.clientX; y = m.clientY; if (orb) orbitar(dx, dy); else if (pan) panear(dx, dy); else zoomear(dy); };
+      const up = (m: PointerEvent) => { dom.removeEventListener('pointermove', mv); dom.removeEventListener('pointerup', up); dom.removeEventListener('pointercancel', up); try { dom.releasePointerCapture(m.pointerId); } catch { /* ya liberado */ } navFin(); };
+      dom.addEventListener('pointermove', mv); dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', up);
+    }, true);
+    dom.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+    // Rueda: en Inventor, hacia delante aleja y hacia atrás acerca (al revés que AutoCAD); la opción «Invertir» de Inventor lo deja al revés. OrbitControls hace zoom sobre el cursor.
+    let rueda = false;
+    dom.addEventListener('wheel', e => { if (rueda) return; let inv = false; try { inv = localStorage.getItem('hvac.d3.zoomInv') === '1'; } catch { /* sin almacenamiento */ }
+      if (inv) return; e.stopImmediatePropagation(); e.preventDefault(); rueda = true; try { dom.dispatchEvent(new WheelEvent('wheel', { deltaY: -e.deltaY, deltaX: e.deltaX, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, bubbles: true, cancelable: true })); } finally { rueda = false; } }, { capture: true, passive: false });
+    const teclasNav = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null; if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const m = e.key === 'F2' ? 'pan' : e.key === 'F3' ? 'zoom' : e.key === 'F4' ? 'orbit' : null;
+      if (m) { e.preventDefault(); navModo = navModo === m ? null : m; navCursor(); return; }
+      if (e.key === 'Escape' && navModo) { navModo = null; navCursor(); return; }
+      if (e.key === 'F5') { e.preventDefault(); apiObj.anterior(); } else if (e.key === 'F6') { e.preventDefault(); apiObj.vista('iso'); }
+    };
+    window.addEventListener('keydown', teclasNav, true);
     const pm = new THREE.PMREMGenerator(renderer), envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex; scene.environmentIntensity = 0.55;
     const m3 = new THREE.Matrix3();
     scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-1, -2, 3); scene.add(dl, dl.target); const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.25 })); suelo.visible = false; suelo.receiveShadow = true; scene.add(suelo); let composer: EffectComposer | null = null, gtao: GTAOPass | null = null;
@@ -377,13 +413,13 @@ export function Ductos3dPanel(props: Props3d) {
       const c = bb.getCenter(new THREE.Vector3()), r = Math.max(400, bb.getSize(new THREE.Vector3()).length() / 2), d = r / Math.sin((cam.fov * Math.PI / 180) / 2) * 0.9; return { c, d, dir: dir.clone().normalize() };
     };
     const ajustaPlanos = (d: number) => { cam.near = d / 500; cam.far = d * 50; cam.updateProjectionMatrix(); };
-    const encuadrar = (bb: THREE.Box3, dir: THREE.Vector3) => { const { c, d, dir: dn } = calc(bb, dir); ctl.target.copy(c); cam.position.copy(c).add(dn.multiplyScalar(d)); ajustaPlanos(d); ctl.update(); pintar(); };
+    const encuadrar = (bb: THREE.Box3, dir: THREE.Vector3) => { cam.up.set(0, 0, 1); const { c, d, dir: dn } = calc(bb, dir); ctl.target.copy(c); cam.position.copy(c).add(dn.multiplyScalar(d)); ajustaPlanos(d); ctl.update(); pintar(); };
     // ── Animación de cámara e historial de vistas (Anterior / Siguiente) ──
     let anim = 0; const hv: { p: THREE.Vector3; t: THREE.Vector3 }[] = []; let hi = -1, enAnim = false;
     const guardaVista = () => { const p = cam.position.clone(), t = ctl.target.clone(), u = hv[hi]; if (u && u.p.distanceTo(p) < 1e-3 && u.t.distanceTo(t) < 1e-3) return; hv.length = hi + 1; hv.push({ p, t }); if (hv.length > 60) hv.shift(); hi = hv.length - 1; };
     const paraAnim = () => { if (anim) { cancelAnimationFrame(anim); anim = 0; } enAnim = false; };
     const mover = (t1: THREE.Vector3, p1: THREE.Vector3, guardar = true, ms = 380) => {
-      paraAnim(); enAnim = true; const t0 = performance.now(), tA = ctl.target.clone(), offA = cam.position.clone().sub(tA), dA = offA.length(), off1 = p1.clone().sub(t1), d1 = off1.length(), vA = offA.clone().normalize(), v1 = off1.clone().normalize();
+      cam.up.set(0, 0, 1); paraAnim(); /* las vistas predefinidas vuelven a dejar la pieza derecha (Z arriba) */ enAnim = true; const t0 = performance.now(), tA = ctl.target.clone(), offA = cam.position.clone().sub(tA), dA = offA.length(), off1 = p1.clone().sub(t1), d1 = off1.length(), vA = offA.clone().normalize(), v1 = off1.clone().normalize();
       const qq = new THREE.Quaternion().setFromUnitVectors(vA, v1), id = new THREE.Quaternion();
       const paso = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, q = new THREE.Quaternion().slerpQuaternions(id, qq, e), tg = tA.clone().lerp(t1, e);
         ctl.target.copy(tg); cam.position.copy(tg).add(vA.clone().applyQuaternion(q).multiplyScalar(dA + (d1 - dA) * e)); ajustaPlanos(Math.max(1, dA + (d1 - dA) * e)); ctl.update(); pintar(); if (k < 1) anim = requestAnimationFrame(paso); else { anim = 0; enAnim = false; if (guardar) guardaVista(); } };
@@ -770,7 +806,7 @@ export function Ductos3dPanel(props: Props3d) {
     const ro = new ResizeObserver(() => { medir(); pintar(); }); ro.observe(el); medir(); pintar();
     (st.current as { limpiarMedida?: () => void }).limpiarMedida = () => { medPts = []; limpiar(medG); pintar(); };
     (st.current as { geoLimpia?: () => void }).geoLimpia = geoLimpia; (st.current as { obstaculos?: (l: Obstaculo3d[]) => void }).obstaculos = (l) => { dibujaObst(l); geoCache = null; };
-    return () => { window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearTimeout(hovT); paraFlujo(); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); geoMk.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
+    return () => { window.removeEventListener('keydown', teclasNav, true); window.removeEventListener('keydown', teclas, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', soltar, true); window.clearTimeout(holdT); window.clearTimeout(hovT); paraFlujo(); window.clearInterval(timerP); ro.disconnect(); paraAnim(); if (spAnim) cancelAnimationFrame(spAnim); if (animC) cancelAnimationFrame(animC); if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } tc?.dispose(); composer?.dispose(); pm.dispose(); cajaEl.remove(); geoMk.remove(); ctl.dispose(); renderer.dispose(); renderer.domElement.remove(); cotasEls.forEach(c => c.el.remove()); st.current = null; if (pr.current.apiRef) pr.current.apiRef.current = null; };
   }, []);
 
   const firma = useRef('');
