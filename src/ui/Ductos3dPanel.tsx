@@ -59,7 +59,7 @@ export interface Api3d {
   /** animación de cámara; con grabar se graba un vídeo webm */ anima: (modo: 'orbita' | 'recorrido' | null, grabar?: boolean) => void; hayHistorial: () => [boolean, boolean];
   /** ratón 3D: 6 ejes (tx, ty, tz, rx, ry, rz) en −1…1 y sensibilidad */ espacio: (v: number[], sens: number) => void;
   /** tramo bajo el puntero (coordenadas de pantalla) con la distancia d (mm) de su inicio al punto proyectado sobre su eje, o null */ /** punto del plano horizontal z bajo el puntero (redondeado a `paso` mm; se imanta a extremos de tramo a menos de 150 mm), o null */ sondeaPlano: (cx: number, cy: number, z: number, paso: number) => [number, number, number] | null; sondea: (cx: number, cy: number) => { uid: string; d: number; long: number; p: [number, number, number] } | null;
-  /** marca de imán en el modelo (null la quita); r = radio en mm */ fantasma: (p: [number, number, number] | null, r?: number) => void;
+  /** marca de imán en el modelo (null la quita); r = radio en mm */ fantasma: (p: [number, number, number] | null, r?: number) => void; /** punto pequeño de tamaño constante en pantalla que señala la pieza elegida en el árbol (null lo quita) */ marcaPieza: (p: [number, number, number] | null) => void;
 }
 export type ColorPor = 'ninguno' | 'aire' | 'diam' | 'linea' | 'espesor' | 'spool' | 'vel' | 'caudal' | 'perdida';
 export interface Filtro3d { linea: string; aire: string; modo: 'atenuar' | 'ocultar' }
@@ -173,7 +173,9 @@ export function Ductos3dPanel(props: Props3d) {
     });
     const rc = new THREE.Raycaster(); let w = 1, h = 1, hd = false;
     const medir = () => { w = Math.max(50, el.clientWidth); h = Math.max(50, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); composer?.setSize(w, h); };
+    let marca: THREE.Mesh | undefined; // punto que señala la pieza elegida en el árbol
     const pintar = () => {
+      if (marca?.visible) marca.scale.setScalar(cam.position.distanceTo(marca.position) * 0.006);
       { const kf = Math.tan(cam.fov * Math.PI / 360) / Math.tan(20 * Math.PI / 180); // rótulos y chinchetas de tamaño constante en pantalla aunque cambie el FOV (vistas casi ortogonales)
         scene.traverse(o => { const sp = o as THREE.Sprite; if (sp.isSprite && sp.material.sizeAttenuation === false) { const s0 = (sp.userData.s0 ??= sp.scale.clone()) as THREE.Vector3; sp.scale.set(s0.x * kf, s0.y * kf, s0.z); } }); }
       if (rejMenor) { const dist = cam.position.distanceTo(ctl.target), pxmm = h / (2 * dist * Math.tan(cam.fov * Math.PI / 360)); rejMenor.visible = (pr.current.malla ?? 0) * pxmm >= 5; } // la malla fina solo se ve si las líneas quedan separadas
@@ -465,7 +467,7 @@ export function Ductos3dPanel(props: Props3d) {
       pintar();
     };
     st.current = { fit, dibujar, irA: d => irA(new THREE.Vector3(...d)), girarZ: g => { const r = cam.position.clone().sub(ctl.target), a = g * Math.PI / 180, c = Math.cos(a), si = Math.sin(a); mover(ctl.target.clone(), ctl.target.clone().add(new THREE.Vector3(r.x * c - r.y * si, r.x * si + r.y * c, r.z))); }, setGizmo, previa: () => {}, quitaPrevia: () => {} };
-    const apiObj: Api3d = { previaRutas: () => {}, sondea: () => null, sondeaPlano: () => null, fantasma: () => {}, previaSegs: () => {},
+    const apiObj: Api3d = { previaRutas: () => {}, sondea: () => null, sondeaPlano: () => null, fantasma: () => {}, marcaPieza: () => {}, previaSegs: () => {},
       getCam: () => ({ p: cam.position.toArray() as [number, number, number], t: ctl.target.toArray() as [number, number, number] }),
       setCam: v => mover(new THREE.Vector3(...v.t), new THREE.Vector3(...v.p), true),
       vista: v => { const dir = v === 'planta' ? new THREE.Vector3(0, -0.001, 1) : v === 'alzado' ? new THREE.Vector3(0, -1, 0) : v === 'perfil' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, -1, 0.75), { c, d, dir: dn } = (ponFov(dir), calc(bbTodo(), dir)); mover(c, c.clone().add(dn.multiplyScalar(d))); },
@@ -536,6 +538,8 @@ export function Ductos3dPanel(props: Props3d) {
       for (const t of tramosAct) for (const e of [t.p0, t.p1]) { const dd = Math.hypot(e[0] - q.x, e[1] - q.y, e[2] - z); if (dd < mejor) { mejor = dd; P = [e[0], e[1], e[2]]; } }
       return P;
     };
+    marca = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x1e88e5, transparent: true, opacity: 0.95, depthTest: false })); marca.renderOrder = 998; marca.visible = false; scene.add(marca);
+    apiObj.marcaPieza = q => { const m = marca; if (!m) return; if (!q) m.visible = false; else { m.position.set(q[0], q[1], q[2]); m.scale.setScalar(cam.position.distanceTo(m.position) * 0.006); m.visible = true; } pintar(); };
     apiObj.fantasma = (q, r = 120) => { if (!q) fan.visible = false; else { fan.position.set(q[0], q[1], q[2]); fan.scale.setScalar(r); fan.visible = true; } pintar(); };
     if (pr.current.apiRef) pr.current.apiRef.current = apiObj;
     // Solo para pruebas de verificación (Playwright): posición en pantalla del centro de un tramo y del extremo
