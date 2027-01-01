@@ -73,3 +73,12 @@ describe('transición con desplazamiento libre del eje', () => {
   it('+Z (vertical): no falla y desplaza', () => { const { A, B } = mk('+Z', [0, 50]); expect(Math.hypot(B.p0[0] - A.p1[0], B.p0[1] - A.p1[1])).toBeCloseTo(50, 6); });
   it('sin desplazamiento no mueve nada', () => { const { A, B } = mk('+X', [0, 0]); expect(B.p0[1] - A.p1[1]).toBeCloseTo(0, 9); expect(B.p0[2] - A.p1[2]).toBeCloseTo(0, 9); });
 });
+
+describe('codo omitido: el umbral usa la dimensión del plano de giro', () => {
+  const ops0 = (hacia: '+Y' | '+Z', long: number) => { useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir: '+X', longitud: 3000, eCaudal: 3000, forma: 'Rectangular', fAncho: 600, fAlto: 200, eAncho: 600, eAlto: 200 } as never);
+    ops.codo(rows()[0].uid, 90, hacia); const b = rows().find(r => r.continuaDe)!; useStore.getState().update(C, b.uid, { longitud: long } as never);
+    return piezas3d([...layout3d(rows()).values()]); };
+  it('giro en vertical (plano = alto 200): con radio reducido a ~149 (> 0,3·200; antes se omitía por 0,3·600) y el codo se dibuja', () => { const p = ops0('+Z', 150); expect(p.codos.length).toBe(1); });
+  it('giro en horizontal (plano = ancho 600): con poco sitio queda por debajo de 0,3·600 y se omite', () => { const p = ops0('+Y', 150); expect(p.omitidos.length).toBe(1); });
+});

@@ -51,7 +51,9 @@ export function piezas3d(tr: Tramo3d[]): Piezas {
       } else if (th < Math.PI - 0.05) { // codo
         // Con secciones distintas a cada lado, el radio sale de la mayor (la sección pasa de una a otra a lo largo del codo).
         let R = Math.max(100, Math.max(A.forma === 'circ' ? tam(A) : A.a, B.forma === 'circ' ? tam(B) : B.a) * (B.radK ?? 1)); const tipo = B.codoTipo ?? 'arco', Ls = tipo === 'recto' ? Math.max(100, 0.5 * (A.forma === 'circ' ? A.d : A.a)) : 0, R0 = R, tg = Math.tan(th / 2), disp = Math.min(A.long - trim.get(A.uid)![0], B.long) - 1 - Ls; if (R * tg > disp) R = disp / tg;
-        if (R < 0.3 * tam(A)) { omitidos.push({ uid: B.uid, theta: th, R, min: 0.3 * tam(A), porLongitud: R < R0 - 0.5, A, B }); continue; }
+        /* dimensión de la sección en el plano de giro (circular: Ø; rectangular/oval: ancho o alto según cómo esté girada la sección respecto al plano del codo) */
+        const dimPlano = (() => { if (A.forma === 'circ') return A.d; const kq: V3 = [uB[0] - c * uA[0], uB[1] - c * uA[1], uB[2] - c * uA[2]], lk = Math.hypot(...kq) || 1, ex = (A.ex ?? ejeAnchoBase(uA)) as V3, cc = Math.min(1, Math.abs(dot(ex, [kq[0] / lk, kq[1] / lk, kq[2] / lk]))); return cc * cc * A.a + (1 - cc * cc) * A.h; })();
+        if (R < 0.3 * dimPlano) { omitidos.push({ uid: B.uid, theta: th, R, min: 0.3 * dimPlano, porLongitud: R < R0 - 0.5, A, B }); continue; }
         // Con secciones distintas, si el radio (reducido por la longitud disponible) es menor que la semi-dimensión mayor de las dos secciones, el barrido se cruzaría consigo mismo: sin codo curvo.
         const mayor = (t: Tramo3d) => (t.forma === 'circ' ? t.d : Math.max(t.a, t.h)), distinta = A.forma !== B.forma || Math.abs(mayor(A) - mayor(B)) > 0.5 || (A.forma !== 'circ' && Math.abs(Math.min(A.a, A.h) - Math.min(B.a, B.h)) > 0.5);
         if (distinta && R < 0.5 * Math.max(mayor(A), mayor(B))) { omitidos.push({ uid: B.uid, theta: th, R, min: 0.5 * Math.max(mayor(A), mayor(B)), porLongitud: R < R0 - 0.5, A, B }); continue; }
