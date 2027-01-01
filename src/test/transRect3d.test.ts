@@ -62,3 +62,14 @@ describe('transición excéntrica', () => {
     expect(p.reductores.length).toBe(1); expect(p.reductores[0].offL).toBeTruthy();
   });
 });
+
+describe('transición con desplazamiento libre del eje', () => {
+  const mk = (dir: string, desp: [number, number]) => { useStore.getState().replaceRows(C, []); const ops = crearOps(C, () => {});
+    ops.crear(null, { linea: 'L', codigo: '1', dir, longitud: 3000, eCaudal: 3000, forma: 'Rectangular', fAncho: 500, fAlto: 300, eAncho: 500, eAlto: 300 } as never);
+    expect(ops.insertarComp(rows()[0].uid, trans(400), { forma: 'Rectangular', fAncho: 800, fAlto: 600, eAncho: 800, eAlto: 600, fDiam: null, eDiam: null, reducDesp: desp })).toBeNull();
+    const tr = [...layout3d(rows()).values()]; return { A: tr[0], B: tr.find(t => t.comp === 'reduccion')!, C: tr[tr.length - 1], p: piezas3d(tr) }; };
+  it('+X: 40 mm a babor y 100 mm abajo', () => { const { A, B, C: Z, p } = mk('+X', [40, -100]); expect(B.p0[1] - A.p1[1]).toBeCloseTo(40, 6); expect(B.p0[2] - A.p1[2]).toBeCloseTo(-100, 6); expect(Z.p0[1] - A.p1[1]).toBeCloseTo(40, 6); expect(p.reductores[0].offL).toBeTruthy(); });
+  it('+Y: horizontal = hacia babor del sentido (-X)', () => { const { A, B } = mk('+Y', [30, 0]); expect(B.p0[0] - A.p1[0]).toBeCloseTo(-30, 6); });
+  it('+Z (vertical): no falla y desplaza', () => { const { A, B } = mk('+Z', [0, 50]); expect(Math.hypot(B.p0[0] - A.p1[0], B.p0[1] - A.p1[1])).toBeCloseTo(50, 6); });
+  it('sin desplazamiento no mueve nada', () => { const { A, B } = mk('+X', [0, 0]); expect(B.p0[1] - A.p1[1]).toBeCloseTo(0, 9); expect(B.p0[2] - A.p1[2]).toBeCloseTo(0, 9); });
+});
